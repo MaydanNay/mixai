@@ -5,22 +5,26 @@
 {% block extra_css %}
 <link rel="stylesheet" href="/business/css/ai-settings.css">
 <style>
-  .ai-settings { max-width:900px; margin:0 auto; }
-  .block { background:#070707; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.03); margin-bottom:12px; }
-  .block h3 { margin:0 0 8px 0; font-size:16px; }
-  .row { display:flex; gap:8px; align-items:center; }
-  input[type="text"], textarea { flex:1; padding:8px; border-radius:8px; background:#0b0b0b; border:1px solid rgba(255,255,255,0.03); color:#fff; }
-  textarea { min-height:120px; resize:vertical; }
-  .small-muted { color:#9ca3af; font-size:13px; margin-top:8px; }
-  .btn { padding:8px 12px; border-radius:8px; cursor:pointer; border:1px solid rgba(255,255,255,0.06); background:transparent; color:#ddd; }
-  .primary { background:#1f2937; border-color:#3b82f6; color:#fff; }
-  .toggle { display:flex; gap:6px; }
-  .toggle button { padding:6px 8px; border-radius:6px; cursor:pointer; border:1px solid rgba(255,255,255,0.04); background:transparent; color:#ddd; }
-  .toggle button.active { background:#111827; border-color:#3b82f6; }
   .source-list { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
-  .source-item { padding:10px; background:#050505; border-radius:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
-  .progress-bar { height:8px; background:rgba(255,255,255,0.03); border-radius:6px; overflow:hidden; width:160px; }
-  .progress-fill { height:100%; width:0%; transition:width .3s; background:#7fe8f4; }
+  .source-item { padding:10px; background:#0b0b0b; border-radius:10px; border:1px solid rgba(255,255,255,0.03); display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .source-meta { color:#9ca3af; font-size:13px; }
+  .progress-bar { height:8px; background:rgba(255,255,255,0.03); border-radius:6px; overflow:hidden; width:200px; }
+  .progress-fill { height:100%; width:0%; background:#7fe8f4; transition:width 0.4s; }
+  .add-source { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+  .add-row { display:flex; gap:8px; align-items:center; }
+  .small-muted { color: #9ca3af; font-size:13px; margin-top:8px; }
+  .btn-ghost { background:transparent; border:1px solid rgba(255,255,255,0.06); padding:6px 10px; border-radius:8px; cursor:pointer; color:#ddd; }
+  .small-action { padding:8px 12px; border-radius:8px; cursor:pointer; border:1px solid rgba(255,255,255,0.06); background:transparent; color:#ddd; }
+  .small-action.primary { background:#111827; border-color:#2563eb; color:#fff; }
+  .small-action[disabled], .small-action.disabled { opacity:0.4; cursor:not-allowed; }
+  textarea { min-height:120px; padding:8px; border-radius:8px; background:#0b0b0b; border:1px solid rgba(255,255,255,0.03); color:#fff; width:100%; }
+  .type-toggle { display:flex; gap:6px; }
+  .type-toggle button { padding:6px 8px; border-radius:6px; cursor:pointer; border:1px solid rgba(255,255,255,0.06); background:transparent; color:#ddd; }
+  .type-toggle button.active { background:#1f2937; border-color:#3b82f6; }
+  .file-chooser { display:flex; gap:8px; align-items:center; }
+  .file-name { color:#9ca3af; font-size:13px; max-width:320px; word-break:break-all; }
+  /* simple toast */
+  .toast { position:fixed; right:16px; bottom:24px; background:#111827; color:#fff; padding:10px 14px; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.5); z-index:9999; }
 </style>
 {% endblock %}
 
@@ -28,182 +32,374 @@
 <div class="header">
   <div class="header-title">Знания AI-агента</div>
   <div class="header-right">
-    <button class="notification-button" onclick="window.location.href='/business/notifications'"><img src="/common/images/notification.svg" alt="Уведомления" /></button>
-    <button class="close-button" onclick="history.back()"><img src="/common/images/close_button.svg" alt="Закрыть" /></button>
+    <button class="notification-button" onclick="window.location.href='/business/notifications'">
+      <img src="/common/images/notification.svg" alt="Уведомления" />
+    </button>
+    <button class="close-button" onclick="history.back()">
+      <img src="/common/images/close_button.svg" alt="Закрыть" />
+    </button>
   </div>
 </div>
 
 <div class="ai-settings">
+  <h2>Источники знаний</h2>
 
-  <!-- 1) URL -->
-  <div class="block" id="block-url">
-    <h3>1) URL (страница или документ)</h3>
-    <div class="row" style="margin-bottom:8px;">
-      <input id="url-input" type="text" placeholder="https://example.com или ссылка на документ" />
-      <div class="toggle" id="url-type-toggle" aria-hidden>
-        <button data-val="url" class="active">URL</button>
-        <button data-val="site">Парсить сайт</button>
+  <div class="add-source">
+    <div class="type-toggle" id="type-toggle">
+      <button data-type="url" class="active">URL</button>
+      <button data-type="file">Файл</button>
+      <button data-type="site">Сайт (парсинг)</button>
+      <button data-type="text">Текст</button>
+    </div>
+
+    <div class="add-row" id="input-row" style="margin-top:8px;">
+      <!-- inputs rendered by JS -->
+      <input id="src-url" placeholder="Добавить URL (https://...)" style="flex:1; padding:8px; border-radius:8px; background:#0b0b0b; border:1px solid rgba(255,255,255,0.03); color:#fff;">
+      <input id="src-file" type="file" accept=".pdf,.docx,.txt" style="display:none;" />
+      <div class="file-chooser" style="display:none;" id="file-chooser">
+        <button type="button" id="choose-file" class="btn-ghost">Выбрать файл</button>
+        <span id="chosen-filename" class="file-name"></span>
       </div>
-      <button id="add-url-btn" class="btn primary">Добавить</button>
     </div>
-    <div class="small-muted">Выберите «Парсить сайт», чтобы worker рекурсивно собрал страницы и контент. Обычный URL будет обработан как единичный документ.</div>
-  </div>
 
-  <!-- 2) File (upload or link) -->
-  <div class="block" id="block-file">
-    <h3>2) Файл (ссылка или загрузка)</h3>
-    <div class="row" style="margin-bottom:8px;">
-      <div class="toggle" id="file-mode-toggle">
-        <button data-mode="upload" class="active">Загрузить файл</button>
-        <button data-mode="link">Вставить ссылку</button>
-      </div>
-      <input id="file-input" type="file" accept=".pdf,.docx,.txt" />
-      <input id="file-link-input" type="text" placeholder="Ссылка на файл (https://...)" style="display:none;" />
-      <button id="add-file-btn" class="btn primary">Добавить</button>
+    <div id="text-row" style="display:none; margin-top:8px;">
+      <input id="text-title" placeholder="Краткий заголовок" style="width:100%; padding:8px; border-radius:8px; background:#0b0b0b; border:1px solid rgba(255,255,255,0.03); color:#fff; margin-bottom:8px;">
+      <textarea id="src-text" placeholder="Вставьте текстовые знания сюда..."></textarea>
     </div>
-    <div class="small-muted">Максимум 50MB. Для ссылок обработка проходит как URL-источник.</div>
-  </div>
 
-  <!-- 3) Text -->
-  <div class="block" id="block-text">
-    <h3>3) Текстовая информация</h3>
-    <input id="text-title" type="text" placeholder="Заголовок (необязательно)" style="margin-bottom:8px;" />
-    <textarea id="text-input" placeholder="Вставьте знания в виде обычного текста. Поддерживаемый максимум ~100000 символов."></textarea>
-    <div style="margin-top:8px;">
-      <button id="add-text-btn" class="btn primary">Добавить текст</button>
-      <span class="small-muted" style="margin-left:12px;">Текст будет сохранён в metadata и поставлен в очередь индексации.</span>
+    <div style="display:flex; gap:8px; margin-top:8px; align-items:center;">
+      <!-- всегда видимая кнопка загрузки -->
+      <button id="upload-btn" class="small-action primary" disabled>Загрузить</button>
+      <div style="align-self:center;color:#9ca3af;font-size:13px;">(файл сохраняется отдельно, URL и сайт — ставятся в очередь парсинга)</div>
     </div>
   </div>
 
-  <!-- existing list + actions -->
+  <div class="source-list" id="source-list" aria-live="polite">
+    <div class="small-muted" id="sources-loading">Загрузка…</div>
+  </div>
+
   <div style="margin-top:12px;">
-    <div style="display:flex; gap:8px; margin-bottom:8px;">
-      <button id="reindex-all-btn" class="btn">Переиндексировать все</button>
-      <button id="export-knowledge-btn" class="btn">Экспорт знаний (JSON)</button>
-    </div>
-
-    <div class="source-list" id="source-list" aria-live="polite">
-      <div class="small-muted" id="sources-loading">Загрузка…</div>
-    </div>
+    <button id="reindex-all-btn" class="small-action">Переиндексировать все</button>
+    <button id="export-knowledge-btn" class="small-action">Экспорт знаний (JSON)</button>
   </div>
 
-  <div class="small-muted" style="margin-top:10px;">Индексация выполняется на сервере. UI опрашивает статус каждые 2.5s.</div>
+  <div class="small-muted">Примечание: индексация выполняется на сервере — прогресс обновляется периодически.</div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
 (function(){
-  const AGENT_ID = "{{ agent_id | default('') }}";
-  const apiBase = `/business/agent/${encodeURIComponent(AGENT_ID)}/knowledge`;
   const listEl = document.getElementById('source-list');
-  const loadingHint = document.getElementById('sources-loading');
-
-  if (!AGENT_ID) { listEl.innerHTML = '<div style="color:#f66">Agent_id не задан. Откройте страницу агента.</div>'; return; }
-
-  // helpers
-  function el(q){ return document.querySelector(q); }
-  function showToast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.style.opacity='0.01',2600); setTimeout(()=>d.remove(),3000); }
-  async function fetchJSON(path, opts){ const r = await fetch(path, opts); if(!r.ok){ const t=await r.text().catch(()=>null); throw new Error(t||r.statusText);} return r.json(); }
-
-  // load list
-  async function loadSources(){
-    loadingHint && (loadingHint.style.display='block');
-    try{ const data = await fetchJSON(apiBase + '/list',{method:'GET', credentials:'same-origin'}); renderSources(data.sources||[]); }
-    catch(e){ listEl.innerHTML = '<div style="color:#f66">Ошибка загрузки</div>'; console.error(e); }
-    finally{ loadingHint && (loadingHint.style.display='none'); }
+  const AGENT_ID = "{{ agent_id | default('') }}";
+  if (!AGENT_ID) {
+    listEl.innerHTML = '<div style="color:#f66">Agent_id не задан. Откройте страницу агента.</div>';
+    return;
   }
 
+  const apiBase = `/business/agent/${encodeURIComponent(AGENT_ID)}/knowledge`;
+  const uploadBtn = document.getElementById('upload-btn');
+  const urlInput = document.getElementById('src-url');
+  const fileInput = document.getElementById('src-file');
+  const fileChooser = document.getElementById('file-chooser');
+  const chooseFileBtn = document.getElementById('choose-file');
+  const chosenFilename = document.getElementById('chosen-filename');
+  const textRow = document.getElementById('text-row');
+  const srcText = document.getElementById('src-text');
+  const textTitle = document.getElementById('text-title');
+  const reindexBtn = document.getElementById('reindex-all-btn');
+  const exportBtn = document.getElementById('export-knowledge-btn');
+  const loadingHint = document.getElementById('sources-loading');
+  const typeToggle = document.getElementById('type-toggle');
+
+  let currentType = 'url';
+
+  function showNotification(text){
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(()=> el.style.opacity = '0.01', 2600);
+    setTimeout(()=> el.remove(), 3000);
+  }
+
+  async function fetchJSON(path, opts){
+    try {
+      const r = await fetch(path, opts);
+      if (!r.ok) {
+        const txt = await r.text().catch(()=>null);
+        throw new Error(txt || r.statusText);
+      }
+      return await r.json();
+    } catch(e){
+      console.error('fetchJSON error', e);
+      throw e;
+    }
+  }
+
+  // type toggle UI
+  typeToggle.addEventListener('click', (ev)=>{
+    const btn = ev.target.closest('button[data-type]');
+    if (!btn) return;
+    Array.from(typeToggle.querySelectorAll('button')).forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    setType(btn.dataset.type);
+  });
+
+  function setType(t){
+    currentType = t;
+    // reset view
+    urlInput.style.display = 'none';
+    fileInput.style.display = 'none';
+    fileChooser.style.display = 'none';
+    textRow.style.display = 'none';
+
+    if (t === 'url') {
+      urlInput.placeholder = 'Добавить URL (https://...)';
+      urlInput.style.display = 'block';
+    } else if (t === 'file') {
+      fileInput.style.display = 'none'; // keep native file input hidden
+      fileChooser.style.display = 'flex';
+      // show fallback url input for "link to file"
+      urlInput.placeholder = 'Или вставьте ссылку на файл (https://...)';
+      urlInput.style.display = 'block';
+    } else if (t === 'site') {
+      urlInput.placeholder = 'Укажите адрес сайта для парсинга (https://...)';
+      urlInput.style.display = 'block';
+    } else if (t === 'text') {
+      textRow.style.display = 'block';
+    }
+
+    // update upload button state
+    updateUploadButtonState();
+  }
+
+  // render list
   function renderSources(arr){
     listEl.innerHTML = '';
-    if (!arr.length){ const empty=document.createElement('div'); empty.style.color='#9ca3af'; empty.textContent='Источники не добавлены'; listEl.appendChild(empty); return; }
-    arr.forEach(s=>{
-      const d=document.createElement('div'); d.className='source-item';
+    if (!arr || !arr.length) {
+      const empty = document.createElement('div');
+      empty.style.color = '#9ca3af';
+      empty.textContent = 'Источники не добавлены';
+      listEl.appendChild(empty);
+      return;
+    }
+    arr.forEach(s => {
+      const div = document.createElement('div');
+      div.className = 'source-item';
       const title = s.title || s.uri || s.source_id;
-      const meta = `${s.type||'url'} • ${s.status||'unknown'} ${s.last_updated? '• '+s.last_updated : ''}`;
-      const prog = Number(s.progress||0);
-      d.innerHTML = `<div style="max-width:60%"><div style="font-weight:700;word-break:break-all">${escapeHtml(title)}</div><div class="source-meta">${escapeHtml(meta)}</div></div>
-        <div style="display:flex;gap:8px;align-items:center"><div class="progress-bar" title="Индексация"><div class="progress-fill" style="width:${prog}%"></div></div>
-        <button class="btn" data-action="reindex" data-id="${s.source_id}">Reindex</button>
-        <button class="btn" data-action="remove" data-id="${s.source_id}">Удалить</button></div>`;
-      listEl.appendChild(d);
+      const metaText = `${s.type || 'url'} • ${s.status || 'unknown'} ${s.last_updated ? '• ' + s.last_updated : ''}`;
+      const progress = Number(s.progress || 0);
+
+      div.innerHTML = `<div style="max-width:60%">
+              <div style="font-weight:700; word-break:break-all">${escapeHtml(title)}</div>
+              <div class="source-meta">${escapeHtml(metaText)}</div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+              <div class="progress-bar" title="Индексация">
+                  <div class="progress-fill" style="width:${progress}%"></div>
+              </div>
+              <button class="btn-ghost" data-action="reindex" data-id="${s.source_id}">Reindex</button>
+              <button class="btn-ghost" data-action="remove" data-id="${s.source_id}">Удалить</button>
+          </div>`;
+
+      listEl.appendChild(div);
     });
   }
+
   function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-  // URL block
-  const urlInput = el('#url-input');
-  const urlTypeToggle = el('#url-type-toggle');
-  let urlType = 'url';
-  urlTypeToggle.addEventListener('click', ev=>{ const b=ev.target.closest('button[data-val]'); if(!b) return; urlTypeToggle.querySelectorAll('button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); urlType = b.dataset.val; });
+  async function loadSources(){
+    loadingHint && (loadingHint.style.display = 'block');
+    try {
+      const data = await fetchJSON(apiBase + '/list', { method: 'GET', credentials:'same-origin' });
+      renderSources(data.sources || []);
+    } catch (err){
+      listEl.innerHTML = '<div style="color:#f66">Ошибка загрузки</div>';
+      console.error(err);
+    } finally {
+      loadingHint && (loadingHint.style.display = 'none');
+    }
+  }
 
-  el('#add-url-btn').addEventListener('click', async ()=>{
-    const val = (urlInput.value||'').trim(); if(!val){ showToast('Укажите URL'); return; }
-    try{
-      await fetchJSON(apiBase + '/add', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ type: urlType, uri: val, title: val }) });
-      urlInput.value=''; showToast('URL добавлен');
-      await loadSources();
-    }catch(e){ console.error(e); showToast('Ошибка добавления URL'); }
+  function hasInputForCurrentType(){
+    if (currentType === 'file'){
+      const fileSelected = fileInput.files && fileInput.files.length > 0;
+      const link = (urlInput.value || '').trim();
+      return fileSelected || !!link;
+    }
+    if (currentType === 'url' || currentType === 'site'){
+      return (urlInput.value || '').trim().length > 0;
+    }
+    if (currentType === 'text'){
+      return (srcText.value || '').trim().length > 0;
+    }
+    return false;
+  }
+
+  function updateUploadButtonState(){
+    const ok = hasInputForCurrentType();
+    if (ok){
+      uploadBtn.removeAttribute('disabled');
+      uploadBtn.classList.remove('disabled');
+    } else {
+      uploadBtn.setAttribute('disabled','true');
+      uploadBtn.classList.add('disabled');
+    }
+  }
+
+  // choose file UX
+  chooseFileBtn && chooseFileBtn.addEventListener('click', ()=> fileInput.click());
+  fileInput && fileInput.addEventListener('change', ()=>{
+    const f = fileInput.files && fileInput.files[0];
+    chosenFilename.textContent = f ? f.name : '';
+    updateUploadButtonState();
   });
 
-  // File block (toggle upload/link)
-  const fileModeToggle = el('#file-mode-toggle');
-  const fileInput = el('#file-input');
-  const fileLinkInput = el('#file-link-input');
-  let fileMode = 'upload';
-  fileModeToggle.addEventListener('click', ev=>{ const b=ev.target.closest('button[data-mode]'); if(!b) return; fileModeToggle.querySelectorAll('button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); fileMode = b.dataset.mode; if(fileMode==='upload'){ fileInput.style.display='inline-block'; fileLinkInput.style.display='none'; } else { fileInput.style.display='none'; fileLinkInput.style.display='inline-block'; } });
+  // inputs events to update upload button
+  urlInput && urlInput.addEventListener('input', updateUploadButtonState);
+  srcText && srcText.addEventListener('input', updateUploadButtonState);
+  textTitle && textTitle.addEventListener('input', updateUploadButtonState);
 
-  el('#add-file-btn').addEventListener('click', async ()=>{
-    try{
-      if (fileMode === 'upload'){
-        const f = fileInput.files && fileInput.files[0];
-        if (!f){ showToast('Выберите файл'); return; }
-        const fd = new FormData(); fd.append('file', f);
-        const r = await fetch(apiBase + '/upload', { method:'POST', body: fd, credentials:'same-origin' });
-        if (!r.ok) throw new Error('upload failed');
-        fileInput.value = ''; showToast('Файл загружен');
-      } else {
-        const link = (fileLinkInput.value||'').trim(); if(!link){ showToast('Вставьте ссылку на файл'); return; }
-        await fetchJSON(apiBase + '/add', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ type:'url', uri: link, title: link }) });
-        fileLinkInput.value=''; showToast('Ссылка на файл добавлена');
+  // upload button behavior: validate and perform same actions as before
+  uploadBtn && uploadBtn.addEventListener('click', async (e)=>{
+    e.preventDefault();
+    try {
+      if (!hasInputForCurrentType()){
+        // кнопка обычно отключена, но на всякий случай уведомляем
+        if (currentType === 'file') showNotification('Выберите файл или вставьте ссылку на файл');
+        else if (currentType === 'url' || currentType === 'site') showNotification('Укажите URL');
+        else if (currentType === 'text') showNotification('Вставьте текст');
+        return;
       }
+
+      if (currentType === 'file') {
+        const file = fileInput.files && fileInput.files[0];
+        const link = (urlInput.value || '').trim();
+        if (file) {
+          const fd = new FormData();
+          fd.append('file', file);
+          const r = await fetch(apiBase + '/upload', { method: 'POST', body: fd, credentials:'same-origin' });
+          if (!r.ok) throw new Error('Ошибка загрузки файла');
+          showNotification('Файл загружен и поставлен в индексирование');
+          // clear file input after success
+          fileInput.value = '';
+          chosenFilename.textContent = '';
+        } else {
+          await fetchJSON(apiBase + '/add', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'url', uri: link, title: link })
+          });
+          showNotification('Ссылка на файл добавлена');
+          urlInput.value = '';
+        }
+      } else if (currentType === 'url') {
+        const url = (urlInput.value || '').trim();
+        if (!url) { showNotification('Укажите URL'); return; }
+        await fetchJSON(apiBase + '/add', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'url', uri: url, title: url })
+        });
+        urlInput.value = '';
+        showNotification('URL добавлен, индексация начнётся на сервере');
+      } else if (currentType === 'site') {
+        const site = (urlInput.value || '').trim();
+        if (!site) { showNotification('Укажите адрес сайта для парсинга'); return; }
+        await fetchJSON(apiBase + '/add', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'site', uri: site, title: site })
+        });
+        urlInput.value = '';
+        showNotification('Сайт добавлен в очередь парсинга');
+      } else if (currentType === 'text') {
+        const text = (srcText.value || '').trim();
+        const title = (textTitle.value || '').trim() || (text.slice(0,80) || 'text-source');
+        if (!text) { showNotification('Вставьте текст'); return; }
+        await fetchJSON(apiBase + '/add', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'text', content: text, title })
+        });
+        srcText.value = '';
+        textTitle.value = '';
+        showNotification('Текст добавлен в знания и поставлен в индексирование');
+      }
+
+      // обновляем список и состояние кнопки
       await loadSources();
-    }catch(e){ console.error(e); showToast('Ошибка добавления файла'); }
+      updateUploadButtonState();
+    } catch(err){
+      console.error(err);
+      showNotification('Ошибка добавления источника');
+    }
   });
 
-  // Text block
-  const textInput = el('#text-input');
-  const textTitle = el('#text-title');
-  el('#add-text-btn').addEventListener('click', async ()=>{
-    const txt = (textInput.value||'').trim(); if(!txt){ showToast('Вставьте текст'); return; }
-    const title = (textTitle.value||'').trim() || (txt.slice(0,80) || 'text-source');
-    if (txt.length > 200000){ showToast('Текст слишком длинный'); return; }
-    try{
-      await fetchJSON(apiBase + '/add', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ type:'text', content: txt, title }) });
-      textInput.value=''; textTitle.value=''; showToast('Текст добавлен');
+  // delegated click actions (reindex / remove)
+  listEl && listEl.addEventListener('click', async (e)=>{
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const action = btn.dataset.action;
+    if (!id) return;
+    if (action === 'reindex') {
+      try {
+        await fetchJSON(apiBase + '/reindex', { method: 'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ source_id: id }) });
+        showNotification('Переиндексация запущена');
+        await loadSources();
+      } catch(e){
+        showNotification('Ошибка запуска переиндексации');
+      }
+    } else if (action === 'remove') {
+      if (!confirm('Удалить источник?')) return;
+      try {
+        await fetchJSON(apiBase + '/remove', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ source_id: id }) });
+        showNotification('Источник удалён');
+        await loadSources();
+      } catch(e){
+        showNotification('Ошибка удаления');
+      }
+    }
+  });
+
+  // reindex all
+  reindexBtn && reindexBtn.addEventListener('click', async ()=>{
+    if (!confirm('Переиндексировать все источники?')) return;
+    try {
+      await fetchJSON(apiBase + '/reindex', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ all: true }) });
+      showNotification('Перезапуск переиндексации всех источников');
       await loadSources();
-    }catch(e){ console.error(e); showToast('Ошибка добавления текста'); }
+    } catch(e){
+      showNotification('Ошибка');
+    }
   });
 
-  // delegated buttons for list (reindex/remove)
-  listEl.addEventListener('click', async (ev)=>{
-    const btn = ev.target.closest('button[data-action]'); if(!btn) return;
-    const id = btn.dataset.id; const action = btn.dataset.action;
-    if (action === 'reindex'){ try{ await fetchJSON(apiBase + '/reindex',{ method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ source_id: id }) }); showToast('Reindex started'); await loadSources(); }catch(e){ showToast('Ошибка'); } }
-    if (action === 'remove'){ if(!confirm('Удалить источник?')) return; try{ await fetchJSON(apiBase + '/remove',{ method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ source_id: id }) }); showToast('Удалено'); await loadSources(); }catch(e){ showToast('Ошибка'); } }
+  // export
+  exportBtn && exportBtn.addEventListener('click', ()=>{
+    const url = apiBase + '/export';
+    window.open(url, '_blank');
   });
-
-  // reindex all / export
-  el('#reindex-all-btn').addEventListener('click', async ()=>{ if(!confirm('Переиндексировать все источники?')) return; try{ await fetchJSON(apiBase + '/reindex',{ method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ all: true }) }); showToast('Переиндексация запущена'); await loadSources(); }catch(e){ showToast('Ошибка'); } });
-  el('#export-knowledge-btn').addEventListener('click', ()=>{ window.open(apiBase + '/export', '_blank'); });
 
   // polling
-  let poll = null;
-  function startPoll(){ if(poll) return; poll = setInterval(()=>loadSources().catch(()=>{}), 2500); }
-  function stopPoll(){ if(poll){ clearInterval(poll); poll=null; } }
-  loadSources().then(startPoll).catch(startPoll);
-  window.addEventListener('beforeunload', stopPoll);
+  let pollTimer = null;
+  function startPolling(){
+    if (pollTimer) return;
+    pollTimer = setInterval(() => { loadSources().catch(()=>{}); }, 2500);
+  }
+  function stopPolling(){
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
 
+  // initial state
+  setType('url');
+  loadSources().then(startPolling).catch(startPolling);
+  window.addEventListener('beforeunload', stopPolling);
 })();
 </script>
 {% endblock %}
