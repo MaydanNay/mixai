@@ -378,6 +378,24 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
             saved_path = meta.get("saved_path") or rec.get("uri")
             if not saved_path:
                 return JSONResponse({"ok": False, "error": "no_file"}, status_code=404)
+            
+            # если worker заранее положил извлечённый текст в metadata, вернуть его как preview
+            for key in ("text", "extracted_text", "preview_text", "ocr_text"):
+                if isinstance(meta, dict) and meta.get(key):
+                    content = meta.get(key) or ""
+                    truncated = False
+                    if isinstance(content, (bytes, bytearray)):
+                        try:
+                            content = content.decode("utf-8", errors="replace")
+                        except:
+                            content = str(content)
+                    return JSONResponse({"ok": True, "type": "text", "content": content, "title": title, "truncated": truncated, "source_id": rec.get("source_id")})
+            
+            # если metadata содержит публичную ссылку на файл, вернуть её
+            if isinstance(meta, dict) and meta.get("file_url"):
+                return JSONResponse({"ok": True, "type": "file", "file_url": meta.get("file_url"), "filename": rec.get("title"), "title": title, "source_id": rec.get("source_id")})
+
+
             ext = os.path.splitext(saved_path)[1].lower()
             if ext in (".txt", ".md", ".html"):
                 MAX_PREVIEW_CHARS = 200_000
@@ -392,7 +410,6 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
                     logging.exception("Failed to read file for preview %s", saved_path)
                     content = ""
                 return JSONResponse({"ok": True, "type": "text", "content": content, "title": title, "truncated": truncated, "source_id": rec.get("source_id")})
-            # otherwise provide a file URL endpoint for download/iframe
             file_url = f"/business/agent/{agent_id}/knowledge/file/{rec.get('source_id')}"
             return JSONResponse({"ok": True, "type": "file", "file_url": file_url, "filename": rec.get("title"), "title": title, "source_id": rec.get("source_id")})
 

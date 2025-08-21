@@ -330,7 +330,6 @@
     }
     function updateActionButtons(){
         const ok = hasInputForCurrentState();
-        // uploadBtn controls file-block actions; other blocks have their own buttons
         if (ok && currentBlock === 'file'){
             uploadBtn.removeAttribute('disabled');
             uploadBtn.classList.remove('disabled');
@@ -385,9 +384,67 @@
                     if (!file) { showNotification('Выберите файл'); return; }
                     const fd = new FormData();
                     fd.append('file', file);
-                    const r = await fetch(apiBase + '/upload', { method: 'POST', body: fd, credentials:'same-origin' });
+                    const r = await fetch(apiBase + '/upload', { 
+                        method: 'POST', 
+                        body: fd, 
+                        credentials:'same-origin' 
+                    });
                     if (!r.ok) throw new Error('Ошибка загрузки файла');
-                    showNotification('Файл загружен и поставлен в индексирование');
+                    
+                    // после успешной загрузки
+                    const result = await r.json().catch(()=>({ok:false}));
+                    if (result && result.ok && result.source_id) {
+                        showNotification('Файл загружен и поставлен в индексирование');
+                        fileInput.value = '';
+                        chosenFilename.textContent = '';
+
+                        // обновим список и сразу попробуем открыть превью
+                        await loadSources();
+                        openViewer();
+                        viewerBody.innerHTML = '<div style="color:#9ca3af">Ожидание обработки и получение превью...</div>';
+
+                        // функция-рендерер (вынести/повторно использовать тот же код, что используется для action === 'open')
+                        async function tryShowPreview(source_id, attempts=8, delay=1500) {
+                            for (let i=0;i<attempts;i++){
+                                try {
+                                    const data = await fetchJSON(apiBase + '/view?source_id=' + encodeURIComponent(source_id), { method: 'GET', credentials:'same-origin' });
+                                    if (data && data.ok) {
+                                        // если вернулся текст — показать и выйти
+                                        if (data.type === 'text') {
+                                            viewerTitle.textContent = data.title || 'Источник';
+                                            viewerBody.innerHTML = `<pre>${escapeHtml(data.content || '')}</pre>`;
+                                            return;
+                                        }
+                                        // если файл — показать iframe или ссылку
+                                        if (data.type === 'file' && data.file_url) {
+                                            viewerTitle.textContent = data.title || 'Файл';
+                                            viewerDownload.style.display = '';
+                                            viewerDownload.onclick = ()=> window.open(data.file_url, '_blank');
+                                            viewerBody.innerHTML = `<iframe src="${data.file_url}" style="width:100%; height:60vh; border:0;"></iframe>`;
+                                            return;
+                                        }
+                                        // url/type - вывести базовую информацию и остановиться
+                                        if (data.type === 'url') {
+                                            viewerTitle.textContent = data.title || 'URL';
+                                            viewerBody.innerHTML = `URL: <a href="${escapeHtml(data.uri)}" target="_blank">${escapeHtml(data.uri)}</a>`;
+                                            return;
+                                        }
+                                    }
+                                } catch(e){
+                                    console.error('preview poll error', e);
+                                }
+                                // ждём и пробуем снова
+                                await new Promise(r=>setTimeout(r, delay));
+                            }
+                            // если после попыток так и не получили превью
+                            viewerBody.innerHTML = '<div style="color:#9ca3af">Предпросмотр пока недоступен. Попробуйте позже.</div>';
+                        }
+
+                        tryShowPreview(result.source_id);
+                    } else {
+                        showNotification('Файл загружен, но превью получить не удалось');
+                    }
+
                     fileInput.value = '';
                     chosenFilename.textContent = '';
                 } else {
@@ -464,7 +521,6 @@
                 const data = await fetchJSON(apiBase + '/view?source_id=' + encodeURIComponent(id), { method: 'GET', credentials:'same-origin' });
                 if (!data.ok) throw new Error('no data');
                 viewerTitle.textContent = data.title || 'Источник';
-                // existing preview logic (kept the same as before)
                 if (data.type === 'text'){
                     viewerBody.innerHTML = `<pre>${escapeHtml(data.content || '')}</pre>`;
                     return;
@@ -509,12 +565,12 @@
                 if (data.type === 'file'){
                     if (data.file_url){
                         viewerBody.innerHTML = `
-                        <div style="margin-bottom:8px;color:#9ca3af">Файл: <strong>${escapeHtml(data.filename || '')}</strong></div>
-                        <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap;">
-                            <a class="btn-ghost" id="open-file-link" href="${escapeHtml(data.file_url)}" target="_blank" rel="noopener noreferrer">Открыть / Скачать</a>
-                            <button class="btn-ghost" id="preview-file-btn">Попробовать предпросмотр</button>
-                        </div>
-                        <div id="file-preview-container"></div>
+                            <div style="margin-bottom:8px;color:#9ca3af">Файл: <strong>${escapeHtml(data.filename || '')}</strong></div>
+                            <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap;">
+                                <a class="btn-ghost" id="open-file-link" href="${escapeHtml(data.file_url)}" target="_blank" rel="noopener noreferrer">Открыть / Скачать</a>
+                                <button class="btn-ghost" id="preview-file-btn">Попробовать предпросмотр</button>
+                            </div>
+                            <div id="file-preview-container"></div>
                         `;
                         viewerDownload.style.display = '';
                         viewerDownload.onclick = ()=> window.open(data.file_url, '_blank');
@@ -641,8 +697,6 @@
             listEl.appendChild(div);
         });
     }
-
-    // init
     setBlock('file');
     setFileMode('upload');
     loadSources();
