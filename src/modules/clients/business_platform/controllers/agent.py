@@ -616,7 +616,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
     @business_router.post("/business/agent/{agent_id}/knowledge/add", response_class=JSONResponse)
     async def knowledge_add(
-        agent_id: str | UUID, 
+        agent_id: UUID, 
         request: Request, 
         payload: dict = Depends(lambda request: None), 
         current_user: dict = Depends(get_current_entity)
@@ -660,7 +660,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.post("/business/agent/{agent_id}/knowledge/upload", response_class=JSONResponse)
-    async def knowledge_upload(agent_id: str | UUID, file: UploadFile = File(...), current_user: dict = Depends(get_current_entity)):
+    async def knowledge_upload(agent_id: UUID, file: UploadFile = File(...), current_user: dict = Depends(get_current_entity)):
         """Загружает файл и создаёт запись источника.
         Файл сохраняется во временную директорию (пример).
         """
@@ -701,8 +701,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         return JSONResponse({"ok": True, "source_id": source_id})
 
+
     @business_router.post("/business/agent/{agent_id}/knowledge/reindex", response_class=JSONResponse)
-    async def knowledge_reindex(agent_id: str | UUID, request: Request, current_user: dict = Depends(get_current_entity)):
+    async def knowledge_reindex(agent_id: UUID, request: Request, current_user: dict = Depends(get_current_entity)):
         """Запуск переиндексации: body { source_id: <id> } или { all: true }.
         В этой реализации мы просто ставим status='pending', progress=0 — worker должен подобрать задания.
         """
@@ -750,7 +751,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.post("/business/agent/{agent_id}/knowledge/remove", response_class=JSONResponse)
-    async def knowledge_remove(agent_id: str | UUID, request: Request, current_user: dict = Depends(get_current_entity)):
+    async def knowledge_remove(agent_id: UUID, request: Request, current_user: dict = Depends(get_current_entity)):
         """Удаляет источник: body { source_id: <id> }
         """
         if not current_user or not current_user.get("business_id"):
@@ -782,7 +783,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.get("/business/agent/{agent_id}/knowledge/export", response_class=JSONResponse)
-    async def knowledge_export(agent_id: str | UUID, request: Request, current_user: dict = Depends(get_current_entity)):
+    async def knowledge_export(agent_id: UUID, request: Request, current_user: dict = Depends(get_current_entity)):
         """Экспорт всех источников в JSON (скачивание).
         """
         if not current_user or not current_user.get("business_id"):
