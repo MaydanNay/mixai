@@ -265,7 +265,6 @@
         if (vd && vd.parentNode) {
             vd.parentNode.insertBefore(a, vd);
         } else {
-            // fallback: вставим в начало viewer-body
             const vb = document.getElementById('viewer-body');
             if (vb) vb.prepend(a);
         }
@@ -766,7 +765,7 @@
                         <div class="progress-fill" style="width:${progress}%"></div>
                     </div>
                     <div class="actions">
-                        <button class="btn-ghost" data-action="open" data-id="${s.source_id}">Открыть</button>
+                        <button class="btn-ghost" data-action="open" data-id="${s.source_id}">Посмотреть</button>
                         <button class="btn-ghost" data-action="reindex" data-id="${s.source_id}">Reindex</button>
                         <button class="btn-ghost" data-action="remove" data-id="${s.source_id}">Удалить</button>
                     </div>
