@@ -223,7 +223,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
     
 
     @business_router.get("/business/agent/{agent_id}", response_class=HTMLResponse)
-    async def get_agent_page(request: Request, agent_id: str, current_user: dict = Depends(get_current_entity)):
+    async def get_agent_page(request: Request, agent_id: UUID, current_user: dict = Depends(get_current_entity)):
         """Страница конкретного агента (просмотр / переключение активности)"""
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
