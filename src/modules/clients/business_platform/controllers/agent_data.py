@@ -194,30 +194,30 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
 
 
 
-    @business_router.get("/business/agent/skills", response_class=HTMLResponse)
-    async def get_agent_skills(request: Request, current_user: dict = Depends(get_current_entity)):
-        """Управление навыками агента"""
-        if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-            return RedirectResponse(url="/business/login", status_code=303)
+    # @business_router.get("/business/agent/skills", response_class=HTMLResponse)
+    # async def get_agent_skills(request: Request, current_user: dict = Depends(get_current_entity)):
+    #     """Управление навыками агента"""
+    #     if not current_user:
+    #         request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+    #         return RedirectResponse(url="/business/login", status_code=303)
         
-        # Проверяем, есть ли agent_id и business_id
-        agent_id = current_user.get("agent_id")
-        business_id = current_user.get("business_id")
-        if not agent_id or not business_id:
-            request.session["error"] = "У вас нету AI-агента, создайте его"
-            return RedirectResponse(url="/business/agent/create", status_code=303)
+    #     # Проверяем, есть ли agent_id и business_id
+    #     agent_id = current_user.get("agent_id")
+    #     business_id = current_user.get("business_id")
+    #     if not agent_id or not business_id:
+    #         request.session["error"] = "У вас нету AI-агента, создайте его"
+    #         return RedirectResponse(url="/business/agent/create", status_code=303)
         
-        selected_tools = []
-        selected_subagents = []
-        await db_conn.execute_query("""
-            INSERT INTO bots.agent_configs (
-                business_id, agent_id, agent_tools, agent_subagents)
-            VALUES ($1, $2, $3, $4)
-            ON CONFLICT ON CONSTRAINT agent_configs_business_agent_key
-            DO UPDATE SET
-                agent_tools = EXCLUDED.agent_tools,
-                agent_subagents = EXCLUDED.agent_subagents;
-        """, params=(business_id, agent_id, json.dumps(selected_tools), json.dumps(selected_subagents),), fetch=False)
+    #     selected_tools = []
+    #     selected_subagents = []
+    #     await db_conn.execute_query("""
+    #         INSERT INTO bots.agent_configs (
+    #             business_id, agent_id, agent_tools, agent_subagents)
+    #         VALUES ($1, $2, $3, $4)
+    #         ON CONFLICT ON CONSTRAINT agent_configs_business_agent_key
+    #         DO UPDATE SET
+    #             agent_tools = EXCLUDED.agent_tools,
+    #             agent_subagents = EXCLUDED.agent_subagents;
+    #     """, params=(business_id, agent_id, json.dumps(selected_tools), json.dumps(selected_subagents),), fetch=False)
 
-        return templates.TemplateResponse("agent/agent-skills.html", {"request": request})
+    #     return templates.TemplateResponse("agent/agent-skills.html", {"request": request})

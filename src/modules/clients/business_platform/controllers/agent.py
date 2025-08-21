@@ -330,6 +330,82 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         return JSONResponse({"ok": True, "agent_channels": channels})
 
 
+    @business_router.get("/business/agent/skills", response_class=HTMLResponse)
+    async def get_agent_skills(request: Request, current_user: dict = Depends(get_current_entity)):
+        """
+        Страница управления умениями.
+        Поддерживает вызов без явного agent_id — в этом случае берём текущий agent_id из current_user
+        или первый available agent для бизнеса.
+        """
+        if not current_user or not current_user.get("business_id"):
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+
+        business_id = str(current_user.get("business_id"))
+
+        # Попробуем получить agent_id из current_user (если пользователь уже переключён на агент)
+        agent_id = current_user.get("agent_id")
+        if not agent_id:
+            # пробуем взять agent_id из role.businesses (primary agent)
+            try:
+                rows = await db_conn.execute_query("""
+                    SELECT agent_id
+                    FROM role.businesses
+                    WHERE business_id = $1
+                    LIMIT 1
+                """, params=(business_id,), fetch=True)
+                if rows and rows[0].get("agent_id"):
+                    agent_id = str(rows[0].get("agent_id"))
+            except Exception:
+                agent_id = None
+
+        # Если всё ещё нет agent_id — пытаемся взять любой первый агент из bots.agent_configs
+        if not agent_id:
+            try:
+                rows = await db_conn.execute_query("""
+                    SELECT agent_id, agent_name, agent_role, agent_style, agent_channels, is_main
+                    FROM bots.agent_configs
+                    WHERE business_id = $1
+                    ORDER BY is_main DESC, created_at ASC
+                    LIMIT 1
+                """, params=(business_id,), fetch=True)
+                if rows:
+                    # используем первую строку как agent_row
+                    agent_row = dict(rows[0])
+                    # нормализуем channels если нужно
+                    ch = agent_row.get("agent_channels") or []
+                    if isinstance(ch, str):
+                        try:
+                            ch = json.loads(ch)
+                        except Exception:
+                            ch = []
+                    if not isinstance(ch, (list, tuple)):
+                        ch = []
+                    agent_row["agent_channels"] = ch
+                    agent_row["agent_role"] = ROLE_LABELS.get(agent_row.get("agent_role"), agent_row.get("agent_role"))
+                    return templates.TemplateResponse("agent/agent-skills.html", {
+                        "request": request, "agent": agent_row, "current_user": current_user
+                    })
+            except Exception:
+                # если чтение сломалось — логируем, но всё равно рендерим страницу с ошибкой
+                logging.exception("Не удалось получить первый agent для business %s", business_id)
+
+        # Если есть agent_id — получим данные агента через вашу вспомогательную функцию
+        if agent_id:
+            agent_row = await _ensure_agent_belongs_to_business(business_id, str(agent_id))
+            if not agent_row:
+                request.session["error"] = "Агент не найден или не принадлежит вашему бизнесу"
+                return RedirectResponse(url="/business/agents", status_code=303)
+
+            # убедимся, что agent_row содержит agent_id и другие поля
+            agent_row["agent_role"] = ROLE_LABELS.get(agent_row.get("agent_role"), agent_row.get("agent_role"))
+            return templates.TemplateResponse("agent/agent-skills.html", {
+                "request": request, "agent": agent_row, "current_user": current_user
+            })
+
+        # Если до сих пор не удалось получить agent — покажем страницу с понятным сообщением (без agent)
+        request.session["error"] = "У вас нет настроенных AI-агентов — создайте сначала агента"
+        return RedirectResponse(url="/business/agents", status_code=303)
 
 
     @business_router.get("/business/agent/{agent_id}/skills", response_class=HTMLResponse)
