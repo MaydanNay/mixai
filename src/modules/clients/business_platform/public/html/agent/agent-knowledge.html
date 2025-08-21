@@ -1,8 +1,11 @@
 {% extends "business-base.html" %}
 
+{% block title %}
+    Знания AI-агент {{ agent_name }} | MixNet
+{% endblock %}
+
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/ai-settings.css">
-    <link rel="stylesheet" href="/business/css/agent-knowladge.css">
     <style>
         /* MOBILE-FIRST */
         .block-toggle { display:flex; gap:8px; margin-bottom:12px; }
@@ -95,6 +98,7 @@
             .viewer iframe { height:70vh; }
         }
     </style>
+    <link rel="stylesheet" href="/business/css/agent-knowladge.css">
 {% endblock %}
 
 {% block content %}
