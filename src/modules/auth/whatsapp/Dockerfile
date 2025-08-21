@@ -1,12 +1,12 @@
 # src/modules/auth/whatsapp/Dockerfile
-FROM node:20-alpine
+FROM node:20-alpine AS build
 
 LABEL maintainer="MixAI <dev@mxr.kz>"
 ENV NODE_ENV=production
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
 WORKDIR /app
 
-# Устанавливаем системные зависимости для Chromium / Puppeteer и базовые утилиты
+# системные зависимости для chromium
 RUN apk add --no-cache \
     chromium \
     nss \
@@ -18,38 +18,35 @@ RUN apk add --no-cache \
     bash \
     && rm -rf /var/cache/apk/*
 
-# Копируем только lockfile + manifest, чтобы использовать кэш docker'а при неизменных зависимостях
+# копируем только манифесты (лучше кэширование)
 COPY package.json package-lock.json ./
 
-# Надёжная установка зависимостей:
-# 1) пробуем npm ci (чистая, быстpая и детерминированная установка)
-# 2) если упало — fallback на npm install (production)
-# 3) гарантированно ставим qrcode если по какой-то причине его нет
-# 4) затем очищаем кеши и ненужные вещи
+# Устанавливаем зависимости (чтобы не терять вывод — не используем --silent)
 RUN set -eux; \
-    # попытка deterministic install
-    npm ci --production --silent --no-audit --no-fund \
-      || (npm install --production --silent --no-audit --no-fund && npm install qrcode --no-audit --no-fund --silent); \
-    # на всякий случай проверим, что пакет qrcode доступен, иначе установим
-    node -e "try{require.resolve('qrcode'); process.exit(0);}catch(e){ process.exit(1); }" \
-      || npm install qrcode --no-audit --no-fund --silent; \
-    # удаляем dev зависимости если остались и очищаем кеш
+    echo "==> npm ci start"; \
+    npm ci --production --no-audit --no-fund || (echo "npm ci failed, trying npm install"; npm install --production --no-audit --no-fund); \
+    echo "==> npm install/check qrcode if missing"; \
+    node -e "try{require.resolve('qrcode'); console.log('qrcode ok'); process.exit(0);}catch(e){console.error('qrcode missing'); process.exit(1)}" \
+      || npm install qrcode --no-audit --no-fund; \
+    echo "==> ls node_modules (preview)"; ls -la node_modules | head -n 200; \
+    echo "==> qrcode package.json if exists"; [ -f node_modules/qrcode/package.json ] && cat node_modules/qrcode/package.json || echo "no qrcode/package.json"; \
     npm prune --production || true; \
-    npm cache clean --force; \
-    rm -rf /tmp/* /root/.npm /root/.cache
+    npm cache clean --force || true
 
-# Копируем приложение
+# копируем приложение
 COPY whatsapp.js ./whatsapp.js
 
-# Создаём каталоги для сессий и логов, обеспечиваем владение пользователем node
+# создаём каталоги и даём права
 RUN mkdir -p /app/wa_session /app/logs \
-    && chown -R node:node /app/wa_session /app/logs /app/node_modules || true
+    && chown -R node:node /app
 
-# Переключаемся на непривилегированного пользователя (есть в официальном node image)
+# финальный образ — тот же, но переключаемся на node-юзера
+FROM node:20-alpine AS runtime
+WORKDIR /app
+
+# копируем только нужное из build-стейджа
+COPY --from=build /app /app
+
 USER node
-
-# Порт приложения
 EXPOSE 8070
-
-# Лёгкая команда запуска
 CMD ["node", "whatsapp.js"]
