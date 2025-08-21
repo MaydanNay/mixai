@@ -432,7 +432,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 WHERE business_id = $1 AND agent_id = $2
                 LIMIT 1
             """, params=(business_id, agent_id), fetch=True)
-            agent_row = dict(rows[0]) if rows else {}
+            agent_row = serialize_record(rows[0]) if rows else {}
         except Exception:
             agent_row = {"agent_id": agent_id, "agent_name": agent_name, "agent_style": agent_style, "agent_role": agent_role_label, "agent_role_key": agent_role_key}
 
