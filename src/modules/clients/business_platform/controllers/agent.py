@@ -282,7 +282,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Агент не найден или не принадлежит вашему бизнесу"
             return RedirectResponse(url="/business/agents", status_code=303)
 
-        agent_row = [serialize_record(r) for r in (rows or [])]
+        agent_row = serialize_record(rows[0])
 
         # Нормализация agent_channels
         try:
@@ -342,7 +342,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Агент не найден"
             return RedirectResponse(url="/business/agents", status_code=303)
 
-        agent_row = [serialize_record(r) for r in (rows or [])]
+        agent_row = serialize_record(rows[0])
 
         try:
             ch = agent_row.get("agent_channels") or []
