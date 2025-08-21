@@ -204,7 +204,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             a2 = dict(a)
             a2['agent_role'] = ROLE_LABELS.get(a2.get('agent_role'), a2.get('agent_role'))
             
-            # Нормализация agent_channels: может быть None, строка JSON, либо уже список
+            # Нормализация agent_channels
             ch = a2.get('agent_channels')
             if ch is None:
                 a2['agent_channels'] = []
@@ -214,16 +214,14 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 except Exception:
                     a2['agent_channels'] = []
             else:
-                # если это уже list/tuple - привести к list
                 a2['agent_channels'] = list(ch)
 
             mapped.append(a2)
-            
 
         icon_map = {
             'instagram': '/mixlink/basic/images/instagram-color-icon.svg',
-            'waba': '/mixlink/basic/images/whatsapp-color-icon.svg',
-            'whatsapp_business_account': '/mixlink/basic/images/whatsapp-color-icon.svg',
+            'waba': '/mixlink/basic/images/waba-color-icon.svg',
+            'whatsapp_business_account': '/mixlink/basic/images/waba-color-icon.svg',
             'whatsapp': '/mixlink/basic/images/whatsapp-color-icon.svg',
             'telegram': '/mixlink/basic/images/telegram-color-icon.svg',
         }
@@ -254,81 +252,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         
         return templates.TemplateResponse("agent/agent-tariff.html", {"request": request})
 
-    @business_router.get("/business/agent/skills", response_class=HTMLResponse)
-    async def get_agent_skills(request: Request, current_user: dict = Depends(get_current_entity)):
-        """Страница управления умениями.
-        Поддерживает вызов без явного agent_id - в этом случае берём текущий agent_id из current_user
-        или первый available agent для бизнеса.
-        """
-        if not current_user or not current_user.get("business_id"):
-            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-            return RedirectResponse(url="/business/login", status_code=303)
-
-        business_id = str(current_user.get("business_id"))
-
-        # Попробуем получить agent_id из current_user (если пользователь уже переключён на агент)
-        agent_id = current_user.get("agent_id")
-        if not agent_id:
-            # пробуем взять agent_id из role.businesses (primary agent)
-            try:
-                rows = await db_conn.execute_query("""
-                    SELECT agent_id
-                    FROM role.businesses
-                    WHERE business_id = $1
-                    LIMIT 1
-                """, params=(business_id,), fetch=True)
-                if rows and rows[0].get("agent_id"):
-                    agent_id = str(rows[0].get("agent_id"))
-            except Exception:
-                agent_id = None
-
-        # Если всё ещё нет agent_id - пытаемся взять любой первый агент из bots.agent_configs
-        if not agent_id:
-            try:
-                rows = await db_conn.execute_query("""
-                    SELECT agent_id, agent_name, agent_role, agent_style, agent_channels, is_main
-                    FROM bots.agent_configs
-                    WHERE business_id = $1
-                    ORDER BY is_main DESC, created_at ASC
-                    LIMIT 1
-                """, params=(business_id,), fetch=True)
-                if rows:
-                    # используем первую строку как agent_row
-                    agent_row = dict(rows[0])
-                    # нормализуем channels если нужно
-                    ch = agent_row.get("agent_channels") or []
-                    if isinstance(ch, str):
-                        try:
-                            ch = json.loads(ch)
-                        except Exception:
-                            ch = []
-                    if not isinstance(ch, (list, tuple)):
-                        ch = []
-                    agent_row["agent_channels"] = ch
-                    agent_row["agent_role"] = ROLE_LABELS.get(agent_row.get("agent_role"), agent_row.get("agent_role"))
-                    return templates.TemplateResponse("agent/agent-skills.html", {
-                        "request": request, "agent": agent_row, "current_user": current_user
-                    })
-            except Exception:
-                # если чтение сломалось - логируем, но всё равно рендерим страницу с ошибкой
-                logging.exception("Не удалось получить первый agent для business %s", business_id)
-
-        # Если есть agent_id - получим данные агента через вашу вспомогательную функцию
-        if agent_id:
-            agent_row = await _ensure_agent_belongs_to_business(business_id, str(agent_id))
-            if not agent_row:
-                request.session["error"] = "Агент не найден или не принадлежит вашему бизнесу"
-                return RedirectResponse(url="/business/agents", status_code=303)
-
-            # убедимся, что agent_row содержит agent_id и другие поля
-            agent_row["agent_role"] = ROLE_LABELS.get(agent_row.get("agent_role"), agent_row.get("agent_role"))
-            return templates.TemplateResponse("agent/agent-skills.html", {
-                "request": request, "agent": agent_row, "current_user": current_user
-            })
-
-        # Если до сих пор не удалось получить agent - покажем страницу с понятным сообщением (без agent)
-        request.session["error"] = "У вас нет настроенных AI-агентов - создайте сначала агента"
-        return RedirectResponse(url="/business/agents", status_code=303)
 
     @business_router.get("/business/agent/{agent_id}", response_class=HTMLResponse)
     async def get_agent_page(request: Request, agent_id: UUID, current_user: dict = Depends(get_current_entity)):
@@ -374,6 +297,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         return templates.TemplateResponse("agent/agent.html", {"request": request, "agent": agent_row})
     
+
     @business_router.post("/business/agent/{agent_id}/channels", response_class=JSONResponse)
     async def update_agent_channels(agent_id: str, request: Request, current_user: dict = Depends(get_current_entity)):
         """AJAX: сохранить список каналов для агента (agent_channels JSONB)"""
@@ -425,128 +349,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             return JSONResponse({"ok": False, "error": "db_error"}, status_code=500)
 
         return JSONResponse({"ok": True, "agent_channels": channels})
-
-
-
-
-
-    @business_router.get("/business/agent/{agent_id}/skills", response_class=HTMLResponse)
-    async def get_agent_skills_page(request: Request, agent_id: UUID, current_user: dict = Depends(get_current_entity)):
-        """Страница управления умениями (рендер)."""
-        if not current_user or not current_user.get("business_id"):
-            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-            return RedirectResponse(url="/business/login", status_code=303)
-
-        business_id = str(current_user.get("business_id"))
-        agent_id = str(agent_id)
-
-        agent_row = await _ensure_agent_belongs_to_business(business_id, agent_id)
-        if not agent_row:
-            request.session["error"] = "Агент не найден или не принадлежит вашему бизнесу"
-            return RedirectResponse(url="/business/agents", status_code=303)
-
-        # Передаём agent в шаблон - frontend использует agent.agent_id в JS
-        return templates.TemplateResponse("agent/agent-skills.html", {
-            "request": request, "agent": agent_row, "current_user": current_user
-        })
-
-
-    @business_router.get("/business/agent/{agent_id}/skills/api", response_class=JSONResponse)
-    async def get_agent_skills_api(agent_id: UUID, current_user: dict = Depends(get_current_entity)):
-        """Возвращает сохранённые skills + draft для агента."""
-        if not current_user or not current_user.get("business_id"):
-            return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
-
-        business_id = str(current_user.get("business_id"))
-        agent_id = str(agent_id)
-
-        agent_row = await _ensure_agent_belongs_to_business(business_id, agent_id)
-        if not agent_row:
-            return JSONResponse({"ok": False, "error": "agent_not_found"}, status_code=404)
-
-        try:
-            rows = await db_conn.execute_query("""
-                SELECT skills, draft, created_at, updated_at
-                FROM bots.agent_skills
-                WHERE business_id = $1 AND agent_id = $2
-                LIMIT 1
-            """, params=(business_id, agent_id), fetch=True)
-            if not rows:
-                return JSONResponse({"ok": True, "skills": [], "draft": None})
-            r = rows[0]
-            return JSONResponse({
-                "ok": True,
-                "skills": r.get("skills") or [],
-                "draft": r.get("draft")
-            })
-        except Exception as e:
-            logging.error(f"Ошибка при чтении agent_skills для {business_id}/{agent_id}: {e}", exc_info=True)
-            return JSONResponse({"ok": False, "error": "db_error"}, status_code=500)
-
-
-    @business_router.post("/business/agent/{agent_id}/skills/api", response_class=JSONResponse)
-    async def post_agent_skills_api(agent_id: UUID, payload: dict = Body(...), current_user: dict = Depends(get_current_entity)):
-        """
-        Сохраняет skills/draft.
-        Ожидаемый payload: { "skills": [...], "draft": {...} } - оба поля опциональны.
-        Делает UPSERT по (business_id, agent_id).
-        """
-        if not current_user or not current_user.get("business_id"):
-            return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
-
-        business_id = str(current_user.get("business_id"))
-        agent_id = str(agent_id)
-
-        agent_row = await _ensure_agent_belongs_to_business(business_id, agent_id)
-        if not agent_row:
-            return JSONResponse({"ok": False, "error": "agent_not_found"}, status_code=404)
-
-        skills = payload.get("skills", [])
-        draft = payload.get("draft", None)
-        now = datetime.datetime.now(datetime.timezone.utc)
-
-        try:
-            # UPSERT
-            await db_conn.execute_query("""
-                INSERT INTO bots.agent_skills (business_id, agent_id, skills, draft, created_at, updated_at)
-                VALUES ($1, $2, $3::jsonb, $4::jsonb, $5, $5)
-                ON CONFLICT (business_id, agent_id) DO UPDATE
-                  SET skills = EXCLUDED.skills,
-                      draft = EXCLUDED.draft,
-                      updated_at = EXCLUDED.updated_at
-            """, params=(business_id, agent_id, json.dumps(skills), json.dumps(draft) if draft is not None else None, now), fetch=False)
-        except Exception as e:
-            logging.error(f"Ошибка при сохранении agent_skills для {business_id}/{agent_id}: {e}", exc_info=True)
-            return JSONResponse({"ok": False, "error": "db_error"}, status_code=500)
-
-        return JSONResponse({"ok": True, "skills": skills, "draft": draft})
-
-
-    @business_router.delete("/business/agent/{agent_id}/skills/api/draft", response_class=JSONResponse)
-    async def clear_agent_skills_draft(agent_id: UUID, current_user: dict = Depends(get_current_entity)):
-        """Удаляет черновик (draft) для агента."""
-        if not current_user or not current_user.get("business_id"):
-            return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
-
-        business_id = str(current_user.get("business_id"))
-        agent_id = str(agent_id)
-
-        agent_row = await _ensure_agent_belongs_to_business(business_id, agent_id)
-        if not agent_row:
-            return JSONResponse({"ok": False, "error": "agent_not_found"}, status_code=404)
-
-        try:
-            await db_conn.execute_query("""
-                UPDATE bots.agent_skills
-                    SET draft = NULL, updated_at = $3
-                WHERE business_id = $1 AND agent_id = $2
-            """, params=(business_id, agent_id, datetime.datetime.now(datetime.timezone.utc)), fetch=False)
-        except Exception as e:
-            logging.error(f"Ошибка при удалении draft agent_skills для {business_id}/{agent_id}: {e}", exc_info=True)
-            return JSONResponse({"ok": False, "error": "db_error"}, status_code=500)
-
-        return JSONResponse({"ok": True})
-
 
 
 
