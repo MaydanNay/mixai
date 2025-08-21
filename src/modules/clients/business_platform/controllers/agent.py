@@ -3,15 +3,15 @@ import json
 import uuid
 import logging
 import datetime
+from uuid import UUID
 from pydantic import BaseModel
 from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, Depends, Form, Path, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
-from fastapi import Body
-from uuid import UUID
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
+from src.modules.clients.business_platform.controllers.agent_knowledge import serialize_record
 
 ROLE_LABELS = {
     "main": "Главный AI-агент",
@@ -275,6 +275,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 WHERE business_id = $1 AND agent_id = $2
                 LIMIT 1
             """, params=(business_id, agent_id), fetch=True)
+            agent_row = dict(rows[0]) if rows else {}
         except Exception as e:
             logging.error(f"Ошибка при получении агента {agent_id} для business_id={business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка получения агента")
@@ -282,7 +283,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Агент не найден или не принадлежит вашему бизнесу"
             return RedirectResponse(url="/business/agents", status_code=303)
 
-        agent_row = dict(rows[0])
+        agent_row = serialize_record(agent_row)
 
         # Нормализация agent_channels
         try:
@@ -333,6 +334,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 WHERE business_id = $1 AND agent_id = $2
                 LIMIT 1
             """, params=(business_id, agent_id), fetch=True)
+            agent_row = dict(rows[0]) if rows else {}
         except Exception as e:
             logging.error("Ошибка получения агента для редактирования: %s", e, exc_info=True)
             request.session["error"] = "Ошибка получения данных"
@@ -342,7 +344,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Агент не найден"
             return RedirectResponse(url="/business/agents", status_code=303)
 
-        agent_row = dict(rows[0])
+        agent_row = serialize_record(agent_row)
+
         try:
             ch = agent_row.get("agent_channels") or []
             if isinstance(ch, str):

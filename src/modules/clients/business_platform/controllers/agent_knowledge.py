@@ -249,8 +249,6 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
         source_id = str(uuid.uuid4())
         now = datetime.datetime.now(datetime.timezone.utc)
 
-        # attempt quick extraction synchronously for common types
-        # ext = os.path.splitext(dest)[1].lower()
         extracted = None
         loop = asyncio.get_running_loop()
         try:
@@ -273,7 +271,6 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
             progress = 100
         else:
             if background_tasks is not None:
-                # background task will try heavier extraction including OCR/soffice
                 background_tasks.add_task(process_and_update_metadata, business_id, agent_id, source_id, dest, file.filename)
 
         try:
