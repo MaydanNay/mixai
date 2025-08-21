@@ -70,6 +70,11 @@ CREATE_whatsapp_TABLE = """
         whatsapp_phone TEXT,
         whatsapp_contacts JSONB DEFAULT '[]'::jsonb,
 
+        whatsapp_is_business BOOLEAN DEFAULT FALSE,
+        whatsapp_avatar_url TEXT,
+        whatsapp_avatar_local TEXT,
+        whatsapp_raw JSONB DEFAULT '{}'::jsonb,
+
         whatsapp_access_token TEXT,
         whatsapp_expires_at TIMESTAMPTZ,
 

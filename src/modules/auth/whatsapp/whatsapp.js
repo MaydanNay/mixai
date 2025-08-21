@@ -111,10 +111,28 @@ function getOrCreateClient(userId) {
                const wid = client.info.wid._serialized;
                const phone = wid.split('@')[0];
                const name = client.info.pushname;
+               
+               let isBusiness = false;
+               let avatarUrl = null;
+               try {
+                    const meContact = await client.getContactById(wid);
+                    isBusiness = !!(meContact && meContact.isBusiness);
+                    avatarUrl = await client.getProfilePicUrl(wid).catch(() => null);
+               } catch (e) {
+                    logger.warn('Не удалось получить профиль/аватар', e);
+               }
+
                fetch(`https://mxr.kz/wa/profile/${userId}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ phone, name, timestamp: Date.now() })
+                    body: JSON.stringify({ 
+                         phone, 
+                         name,
+                         isBusiness,
+                         avatarUrl,
+                         rawInfo: client.info,
+                         timestamp: Date.now()
+                    })
                }).catch(e => logger.warn('Profile POST failed', { error: e }));
 
                // Список контактов

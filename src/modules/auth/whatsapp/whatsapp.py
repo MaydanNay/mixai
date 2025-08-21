@@ -4,6 +4,7 @@ import httpx
 import asyncio
 import logging
 import pydantic
+from typing import Optional, Dict
 from pydantic import BaseModel, Field
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
@@ -26,6 +27,14 @@ WHA_HOST = os.getenv("WHA_HOST", "whatsapp")
 WHA_PORT = os.getenv("WHA_PORT", "8070")
 BASE_URL = f"http://{WHA_HOST}:{WHA_PORT}/wa"
 
+
+class WAProfile(BaseModel):
+    phone: str
+    name: Optional[str] = None
+    isBusiness: Optional[bool] = False
+    avatarUrl: Optional[str] = None
+    rawInfo: Optional[Dict] = None
+
 try:
     from pydantic import ConfigDict
 
@@ -46,10 +55,33 @@ except Exception:
             allow_population_by_alias = True
 
 
+async def download_and_store_avatar(url: str, business_id: str) -> Optional[str]:
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            r = await client.get(url)
+            if r.status_code != 200:
+                return None
+            ctype = r.headers.get("content-type", "image/jpeg")
+            ext = ctype.split("/")[-1].split(";")[0] or "jpg"
+            out_dir = "./uploads_business/wa_avatars"
+            os.makedirs(out_dir, exist_ok=True)
+            filename = f"wa_avatar_{business_id}.{ext}"
+            path = os.path.join(out_dir, filename)
+            with open(path, "wb") as f:
+                f.write(r.content)
+            return path
+    except Exception as e:
+        logger.warn("avatar download failed", exc_info=e)
+        return None
+
+
+
 def whatsapp_init(auth_router: APIRouter, templates):
     @auth_router.get("/business/whatsapp", response_class=HTMLResponse)
     async def get_whatsapp(
-        request: Request, whatsapp_id: str = Cookie(None), current_user: dict = Depends(get_current_entity)
+        request: Request, 
+        whatsapp_id: str = Cookie(None), 
+        current_user: dict = Depends(get_current_entity)
     ):
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
@@ -170,7 +202,6 @@ def whatsapp_init(auth_router: APIRouter, templates):
         return Response(content=resp.content, status_code=resp.status_code, media_type="application/json")
 
 
-
     @auth_router.get("/wa/success/{user_id}")
     async def success_page(user_id: str):
         """Получили сигнал от клиента, что WhatsApp готов.
@@ -181,7 +212,6 @@ def whatsapp_init(auth_router: APIRouter, templates):
 
         return response
     
-
 
     @auth_router.post("/wa/scan/{user_id}")
     async def receive_scan(request: Request, user_id: str):
@@ -212,18 +242,35 @@ def whatsapp_init(auth_router: APIRouter, templates):
 
 
     @auth_router.post("/wa/profile/{user_id}")
-    async def save_profile(user_id: str, data: dict):
-        phone = data.get("phone")
-        name  = data.get("name")
+    async def save_profile(user_id: str, data: WAProfile):
         try:
             await db_conn.execute_query("""
                 INSERT INTO services.whatsapp (
-                    business_id, whatsapp_phone, whatsapp_name, updated_at) 
-                VALUES ($1, $2, $3, NOW())
-                ON CONFLICT (business_id) DO UPDATE
-                SET whatsapp_phone = EXCLUDED.whatsapp_phone,
-                    updated_at = NOW();
-            """, params=(user_id, str(phone), name), fetch=False)
+                    business_id, whatsapp_phone, whatsapp_name, 
+                    whatsapp_is_business, whatsapp_avatar_url, whatsapp_raw, updated_at
+                ) VALUES ($1, $2, $3, $4, $5, $6, NOW())
+                ON CONFLICT (business_id) 
+                DO UPDATE
+                    SET whatsapp_phone = EXCLUDED.whatsapp_phone,
+                        whatsapp_name = EXCLUDED.whatsapp_name,
+                        whatsapp_is_business = EXCLUDED.whatsapp_is_business,
+                        whatsapp_avatar_url = EXCLUDED.whatsapp_avatar_url,
+                        whatsapp_raw = EXCLUDED.whatsapp_raw,
+                        updated_at = NOW();
+            """, params=(user_id, str(data.phone), data.name, data.isBusiness, data.avatarUrl,
+                    json.dumps(data.rawInfo) if data.rawInfo else None
+                ), fetch=False)
+            
+            # опционально: скачать аватар и обновить локальный путь
+            if data.avatarUrl:
+                local = await download_and_store_avatar(data.avatarUrl, user_id)
+                if local:
+                    await db_conn.execute_query("""
+                        UPDATE services.whatsapp
+                        SET whatsapp_avatar_local = $2, updated_at = NOW()
+                        WHERE business_id = $1;
+                    """, params=(user_id, local), fetch=False)
+
             return {"status": "ok"}
         except Exception as e:
             logging.error("DB error on saving session_data", exc_info=e)
