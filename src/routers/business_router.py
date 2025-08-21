@@ -3,6 +3,7 @@ from fastapi.templating import Jinja2Templates
 from jinja2 import ChoiceLoader, FileSystemLoader
 
 from src.modules.clients.business_platform.controllers.agent import agent
+from src.modules.clients.business_platform.controllers.agent_knowledge import agent_knowledge
 from src.modules.auth.waba.client.controller.waba_mailing import waba_mailing
 from src.modules.auth.waba.client.controller.waba_templates import waba_templates
 from src.modules.clients.business_platform.controllers.agent_data import agent_data
@@ -31,6 +32,7 @@ business_update_profile(business_router, templates)
 
 agent_data(business_router, templates)
 agent_instructions(business_router, templates)
+agent_knowledge(business_router, templates)
 agent(business_router, templates)
 
 connect_crm(business_router, templates)
