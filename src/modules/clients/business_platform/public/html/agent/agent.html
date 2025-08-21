@@ -1120,19 +1120,16 @@
             try {
                 const arr = loadSnapshots();
                 const state = currentAgentState();
-                // optional: prompt for name
-                const name = prompt('Имя snapshot (опционально):', '');
+                const name = prompt('Имя snapshot:', '');
                 if (name && name.trim()) state.name = name.trim();
                 arr.unshift(state);
-                // лимит на количество snapshot (например 20)
                 if (arr.length > 20) arr.length = 20;
                 saveSnapshots(arr);
                 renderSnapshotList();
-                // визуальный отклик
-                if (typeof showNotification === 'function') showNotification('Snapshot сохранён локально');
+                showNotification('Snapshot сохранён локально');
             } catch (err) {
                 console.error('save snapshot failed', err);
-                if (typeof showNotification === 'function') showNotification('Ошибка при сохранении snapshot');
+                showNotification('Ошибка при сохранении snapshot');
             }
         });
     }
@@ -1287,5 +1284,191 @@
     });
 })();
 </script>
+<script>
+(function(){
+    // защита от повторной инициализации
+    if (window._agentDiffInit) return;
+    window._agentDiffInit = true;
+
+    const SNAPSHOT_KEY = typeof SNAPSHOT_KEY !== 'undefined' ? SNAPSHOT_KEY : ('agent_snapshots_' + (typeof AGENT_ID !== 'undefined' ? AGENT_ID : ''));
+
+    function q(id){ return document.getElementById(id); }
+    function loadSnapshots(){
+        try { return JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || '[]'); }
+        catch(e){ console.warn('loadSnapshots parse error', e); return []; }
+    }
+
+    function currentAgentStateForDiff(){
+        // Нужно собрать текущее состояние как в currentAgentState() — дублируем минимально
+        const channels = Array.from(document.querySelectorAll('#channels-display .channel-badge')).map(b => b.dataset.channel);
+        return {
+            id: (typeof AGENT_ID !== 'undefined' ? AGENT_ID : null),
+            name: (typeof AGENT_NAME !== 'undefined' ? AGENT_NAME : null),
+            style: (document.getElementById('bot_style') && document.getElementById('bot_style').value) || null,
+            role: "{{ agent.agent_role_key }}",
+            channels: channels,
+            ts: (new Date()).toISOString()
+        };
+    }
+
+    // рекурсивное сравнение объектов/массивов. возвращает массив различий: { path, a, b }
+    function compareObjects(a, b, basePath = '') {
+        const diffs = [];
+
+        const ta = (a === null ? 'null' : typeof a);
+        const tb = (b === null ? 'null' : typeof b);
+
+        if (ta !== 'object' || tb !== 'object' || a === null || b === null) {
+            // примитивы/разные типы — сравнить напрямую
+            if (JSON.stringify(a) !== JSON.stringify(b)) {
+                diffs.push({ path: basePath || '(root)', a: a, b: b });
+            }
+            return diffs;
+        }
+
+        // оба — объекты или массивы
+        const isArrA = Array.isArray(a);
+        const isArrB = Array.isArray(b);
+        if (isArrA || isArrB) {
+            // оба должны быть массивами, иначе разница
+            if (!isArrA || !isArrB) {
+                diffs.push({ path: basePath || '(root)', a: a, b: b });
+                return diffs;
+            }
+            const maxLen = Math.max(a.length, b.length);
+            for (let i = 0; i < maxLen; i++) {
+                const p = basePath ? `${basePath}[${i}]` : `[${i}]`;
+                diffs.push(...compareObjects(a[i], b[i], p));
+            }
+            return diffs;
+        }
+
+        // обычные объекты
+        const keys = Array.from(new Set([...Object.keys(a||{}), ...Object.keys(b||{})]));
+        keys.forEach(k => {
+            const p = basePath ? `${basePath}.${k}` : k;
+            if (!(k in a)) {
+                diffs.push({ path: p, a: undefined, b: b[k] });
+            } else if (!(k in b)) {
+                diffs.push({ path: p, a: a[k], b: undefined });
+            } else {
+                diffs.push(...compareObjects(a[k], b[k], p));
+            }
+        });
+        return diffs;
+    }
+
+    function pretty(v){
+        try { return (typeof v === 'object' ? JSON.stringify(v, null, 2) : String(v)); } catch(e){ return String(v); }
+    }
+
+    function renderDiffs(diffs){
+        const container = q('diff-result');
+        if (!container) return;
+        if (!diffs || diffs.length === 0) {
+            container.innerHTML = '<div style="font-weight:800;">Отличий не найдено</div>';
+            return;
+        }
+        const table = document.createElement('table');
+        table.style.width = '100%';
+        table.style.borderCollapse = 'collapse';
+        table.innerHTML = '<thead><tr><th style="text-align:left;padding:6px;border-bottom:1px solid rgba(255,255,255,0.04);">Путь</th><th style="text-align:left;padding:6px;border-bottom:1px solid rgba(255,255,255,0.04);">Версия A</th><th style="text-align:left;padding:6px;border-bottom:1px solid rgba(255,255,255,0.04);">Версия B</th></tr></thead>';
+        const tbody = document.createElement('tbody');
+
+        diffs.forEach(d => {
+            const tr = document.createElement('tr');
+            tr.style.verticalAlign = 'top';
+            tr.innerHTML = `<td style="padding:8px;border-bottom:1px solid rgba(255,255,255,0.02);font-weight:700">${d.path}</td>
+                            <td style="padding:8px;border-bottom:1px solid rgba(255,255,255,0.02);white-space:pre-wrap;font-family:monospace">${escapeHtml(pretty(d.a))}</td>
+                            <td style="padding:8px;border-bottom:1px solid rgba(255,255,255,0.02);white-space:pre-wrap;font-family:monospace">${escapeHtml(pretty(d.b))}</td>`;
+            tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        container.innerHTML = '';
+        container.appendChild(table);
+    }
+
+    function escapeHtml(s){
+        return String(s).replace(/[&<>"]/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[m]; });
+    }
+
+    // заполнить селекты версиями (snapshots + текущая)
+    function populateDiffSelects(){
+        const a = q('diff-a'), b = q('diff-b');
+        if (!a || !b) return;
+        const snaps = loadSnapshots();
+        // опции: текущая версия (value = '__current__') + snapshot indices
+        function fill(sel){
+            sel.innerHTML = '';
+            const optCur = document.createElement('option');
+            optCur.value = '__current__';
+            optCur.textContent = 'Текущая версия';
+            sel.appendChild(optCur);
+            snaps.forEach((s, idx) => {
+                const o = document.createElement('option');
+                o.value = String(idx);
+                o.textContent = `${s.ts}${s.name ? ' — ' + s.name : ''}`;
+                sel.appendChild(o);
+            });
+        }
+        fill(a); fill(b);
+        // выбрать первые два если существуют
+        if (snaps.length >= 2) { a.value = '0'; b.value = '1'; }
+        else if (snaps.length === 1) { a.value = '0'; b.value = '__current__'; }
+        else { a.value = '__current__'; b.value = '__current__'; }
+    }
+
+    // открыть модал сравнения
+    function openDiffModal(){
+        const modal = q('diff-modal');
+        if (!modal) return;
+        populateDiffSelects();
+        modal.style.display = 'flex';
+        // прокрутка результата вверх
+        const res = q('diff-result'); if (res) res.scrollTop = 0;
+    }
+
+    // обработчик кнопки "Показать отличия"
+    function doDiff(){
+        const aSel = q('diff-a'), bSel = q('diff-b');
+        if (!aSel || !bSel) return;
+        const snaps = loadSnapshots();
+
+        function getByValue(v){
+            if (v === '__current__' || v === '') return currentAgentStateForDiff();
+            const idx = Number(v);
+            return (snaps[idx] || null);
+        }
+
+        const A = getByValue(aSel.value);
+        const B = getByValue(bSel.value);
+
+        if (!A || !B) {
+            q('diff-result').innerHTML = '<div class="no-channels">Выберите валидные версии для сравнения</div>';
+            return;
+        }
+
+        const diffs = compareObjects(A, B);
+        renderDiffs(diffs);
+    }
+
+    // навешиваем обработчики
+    document.addEventListener('click', function(ev){
+        const btn = ev.target.closest && ev.target.closest('#compare-versions-btn');
+        if (btn) { ev.preventDefault(); openDiffModal(); }
+    });
+
+    const doBtn = q('do-diff');
+    if (doBtn) doBtn.addEventListener('click', function(e){ e.preventDefault(); doDiff(); });
+
+    const closeBtn = q('diff-close');
+    if (closeBtn) closeBtn.addEventListener('click', function(){ const m = q('diff-modal'); if (m) m.style.display = 'none'; });
+
+    // при открытии страницы заранее заполнить versions-select (если хотите синхронизировать)
+    document.addEventListener('DOMContentLoaded', function(){ try { populateDiffSelects(); } catch(e){ /* ignore */ } });
+
+})();
+</script>
+
 
 {% endblock %}
