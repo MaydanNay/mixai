@@ -119,8 +119,8 @@
         </div>
 
         <div class="last-activity" id="last-activity-line">
-            <!-- populated by JS -->
-            Последняя активность: <span id="last-activity-text">—</span> • <span id="requests-today-inline">—</span> запросов сегодня • <span id="conv-inline">—</span> % конверсия
+            Последняя активность: 
+            <span id="last-activity-text">-</span> • <span id="requests-today-inline">-</span> запросов сегодня • <span id="conv-inline">—</span> % конверсия
         </div>
 
         <!-- Каналы связи -->
@@ -188,9 +188,7 @@
                     <button id="clear-msgs-btn" class="small-btn outline" disabled>Очистить (локально)</button>
                 </div>
             </div>
-            <div class="messages-list" id="messages-list">
-                <!-- если нет обращений — JS покажет заглушку -->
-            </div>
+            <div class="messages-list" id="messages-list"></div>
         </div>
 
         <div class="buttons" style="margin-top:16px;">
@@ -225,7 +223,7 @@
                     </span>
                 </button>
 
-                <button class="test-ai-button" id="full-test-btn" data-agent-id="{{ agent.agent_id }}">
+                <button class="test-ai-button" onclick="location.href='/chat?agent_id={{ agent.agent_id }}&test=1'">
                     Протестировать
                     <span class="right-icon">
                         <img src="/common/images/arrow.svg">
@@ -248,7 +246,11 @@
                         data-agent-id="{{ agent.agent_id }}"
                         data-agent-name="{{ agent.agent_name | e }}">
                     <span class="btn-text">
-                        {% if agent.agent_active %}Отключить AI-агента{% else %}Включить AI-агента{% endif %}
+                        {% if agent.agent_active %}
+                            Отключить AI-агента
+                        {% else %}
+                            Включить AI-агента
+                        {% endif %}
                     </span>
                     <span class="right-icon">
                         {% if agent.agent_active %}
@@ -276,7 +278,7 @@
     <div id="quick-test-modal" class="modal-backdrop" style="display:none;">
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="qt-title">
             <span class="close-x" id="quick-test-close">✕</span>
-            <h3 id="qt-title">Быстрый тест агента — {{ agent.agent_name }}</h3>
+            <h3 id="qt-title">Быстрый тест агента - {{ agent.agent_name }}</h3>
             <div class="row" style="margin-top:10px;">
                 <div class="col" style="min-width:260px;">
                     <div id="qt-log" style="height:240px; overflow:auto; background:#070708; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.02);"></div>
