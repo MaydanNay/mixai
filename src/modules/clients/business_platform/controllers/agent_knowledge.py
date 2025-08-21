@@ -399,7 +399,7 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
         return JSONResponse({"ok": False, "error": "unsupported_type"}, status_code=400)
 
 
-    @business_router.get("/business/agent/{agent_id}/knowledge/file/{source_id}")
+    @business_router.get("/business/agent/{agent_id}/knowledge/file/{source_id}", methods=["GET", "HEAD"])
     async def knowledge_file(
         request: Request, 
         agent_id: UUID, 
