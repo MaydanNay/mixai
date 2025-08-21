@@ -188,7 +188,7 @@
             <div class="v-header">
                 <div id="viewer-title" style="font-weight:700">Просмотр источника</div>
                 <div>
-                    <button id="viewer-download" class="btn-ghost" style="margin-right:8px; display:none">Скачать</button>
+                    <a id="viewer-download" class="btn-ghost" style="margin-right:8px; display:none" href="#" download>Скачать</a>
                     <button id="viewer-close" class="btn-ghost">Закрыть</button>
                 </div>
             </div>
@@ -206,7 +206,6 @@
         listEl.innerHTML = '<div style="color:#f66">Agent_id не задан. Откройте страницу агента.</div>';
         return;
     }
-
     const apiBase = `/business/agent/${encodeURIComponent(AGENT_ID)}/knowledge`;
 
     // top blocks
@@ -268,6 +267,39 @@
         }
     }
     function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    function setupDownloadLink(url, filename) {
+        viewerDownload.style.display = '';
+        viewerDownload.href = url;
+        viewerDownload.setAttribute('download', filename || '');
+        viewerDownload.setAttribute('target','_blank');
+        // убираем старые обработчики
+        viewerDownload.replaceWith(viewerDownload.cloneNode(true));
+        // ре-инициализируем переменную на новый DOM-элемент
+        const newEl = document.getElementById('viewer-download');
+        // handler: fetch+blob fallback
+        newEl.addEventListener('click', async function _dlHandler(ev) {
+            if (ev.ctrlKey || ev.metaKey || ev.button === 1) return; // allow special clicks
+            ev.preventDefault();
+            try {
+                const resp = await fetch(url, { credentials:'same-origin' });
+                if (!resp.ok) throw new Error('download failed');
+                const blob = await resp.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = filename || '';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(()=> URL.revokeObjectURL(blobUrl), 30000);
+            } catch (err) {
+                window.open(url, '_blank', 'noopener');
+            }
+        });
+        // возвращаем ссылку-элемент чтобы caller мог обновить переменную
+        return document.getElementById('viewer-download');
+    }
 
     // block toggle
     blockToggle.addEventListener('click', (ev)=>{
@@ -385,7 +417,7 @@
                     const fd = new FormData();
                     fd.append('file', file);
                     const r = await fetch(apiBase + '/upload', { 
-                        method: 'POST', 
+                        method: 'POST',
                         body: fd, 
                         credentials:'same-origin' 
                     });
@@ -415,14 +447,15 @@
                                             viewerBody.innerHTML = `<pre>${escapeHtml(data.content || '')}</pre>`;
                                             return;
                                         }
+
                                         // если файл — показать iframe или ссылку
                                         if (data.type === 'file' && data.file_url) {
                                             viewerTitle.textContent = data.title || 'Файл';
-                                            viewerDownload.style.display = '';
-                                            viewerDownload.onclick = ()=> window.open(data.file_url, '_blank');
+                                            viewerDownload = setupDownloadLink(data.file_url, data.filename || data.title || 'file');
                                             viewerBody.innerHTML = `<iframe src="${data.file_url}" style="width:100%; height:60vh; border:0;"></iframe>`;
                                             return;
                                         }
+
                                         // url/type - вывести базовую информацию и остановиться
                                         if (data.type === 'url') {
                                             viewerTitle.textContent = data.title || 'URL';
@@ -433,18 +466,14 @@
                                 } catch(e){
                                     console.error('preview poll error', e);
                                 }
-                                // ждём и пробуем снова
                                 await new Promise(r=>setTimeout(r, delay));
                             }
-                            // если после попыток так и не получили превью
                             viewerBody.innerHTML = '<div style="color:#9ca3af">Предпросмотр пока недоступен. Попробуйте позже.</div>';
                         }
-
                         tryShowPreview(result.source_id);
                     } else {
                         showNotification('Файл загружен, но превью получить не удалось');
                     }
-
                     fileInput.value = '';
                     chosenFilename.textContent = '';
                 } else {
@@ -473,7 +502,8 @@
             const site = (siteUrlInput.value || '').trim();
             if (!site) { showNotification('Укажите адрес сайта для парсинга'); return; }
             await fetchJSON(apiBase + '/add', {
-                method: 'POST', credentials: 'same-origin',
+                method: 'POST', 
+                credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ type: 'site', uri: site, title: site })
             });
@@ -493,7 +523,8 @@
             const title = (textTitle.value || '').trim() || (text.slice(0,80) || 'text-source');
             if (!text) { showNotification('Вставьте текст'); return; }
             await fetchJSON(apiBase + '/add', {
-                method: 'POST', credentials: 'same-origin',
+                method: 'POST', 
+                credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ type: 'text', content: text, title })
             });
@@ -572,8 +603,8 @@
                             </div>
                             <div id="file-preview-container"></div>
                         `;
-                        viewerDownload.style.display = '';
-                        viewerDownload.onclick = ()=> window.open(data.file_url, '_blank');
+                        viewerDownload = setupDownloadLink(data.file_url, data.filename || data.title || 'file');
+
                         document.getElementById('preview-file-btn').addEventListener('click', async (ev)=>{
                             const btn = ev.currentTarget;
                             btn.setAttribute('disabled','true');
