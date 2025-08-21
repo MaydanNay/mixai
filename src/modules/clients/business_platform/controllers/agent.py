@@ -275,7 +275,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 WHERE business_id = $1 AND agent_id = $2
                 LIMIT 1
             """, params=(business_id, agent_id), fetch=True)
-            agent_row = dict(rows[0]) if rows else {}
         except Exception as e:
             logging.error(f"Ошибка при получении агента {agent_id} для business_id={business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка получения агента")
@@ -283,7 +282,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Агент не найден или не принадлежит вашему бизнесу"
             return RedirectResponse(url="/business/agents", status_code=303)
 
-        agent_row = serialize_record(agent_row)
+        agent_row = [serialize_record(r) for r in (rows or [])]
 
         # Нормализация agent_channels
         try:
@@ -334,7 +333,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 WHERE business_id = $1 AND agent_id = $2
                 LIMIT 1
             """, params=(business_id, agent_id), fetch=True)
-            agent_row = dict(rows[0]) if rows else {}
         except Exception as e:
             logging.error("Ошибка получения агента для редактирования: %s", e, exc_info=True)
             request.session["error"] = "Ошибка получения данных"
@@ -344,7 +342,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Агент не найден"
             return RedirectResponse(url="/business/agents", status_code=303)
 
-        agent_row = serialize_record(agent_row)
+        agent_row = [serialize_record(r) for r in (rows or [])]
 
         try:
             ch = agent_row.get("agent_channels") or []

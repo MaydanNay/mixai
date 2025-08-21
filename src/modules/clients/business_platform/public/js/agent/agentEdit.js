@@ -1,18 +1,4 @@
 (() => {
-    console.log("DEBUG agentEdit init:",
-        "AGENT_ID=", AGENT_ID,
-        "AGENT_NAME=", AGENT_NAME,
-        "AGENT_ROLE_KEY=", AGENT_ROLE_KEY,
-        "AGENT_STYLE_VAL=", AGENT_STYLE_VAL
-    );
-
-    console.log("DOM refs:",
-        "nameInput=", document.getElementById('agent_name'),
-        "botTypeHidden=", document.getElementById('bot_type'),
-        "botStyleHidden=", document.getElementById('bot_style'),
-        "editBtn=", document.getElementById('edit-agent-btn')
-    );
-
     const modal = document.getElementById('agent-edit-modal');
     const openBtn = document.getElementById('edit-agent-btn');
     const closeX = document.getElementById('agent-edit-close');
@@ -56,27 +42,41 @@
         nameInput.value = (AGENT_NAME || '') ;
         const initialRole = (typeof AGENT_ROLE_KEY !== 'undefined' && AGENT_ROLE_KEY && AGENT_ROLE_KEY !== 'None')
             ? AGENT_ROLE_KEY : (botTypeHidden.value || '');
-
         setBotTypeUI(initialRole);
+
         const initialStyle = (AGENT_STYLE_VAL && AGENT_STYLE_VAL !== 'None') ? AGENT_STYLE_VAL : (botStyleHidden.value || '');
         let styleKey = initialStyle;
         if (!STYLE_LABELS[initialStyle]) {
-        for (const k of Object.keys(STYLE_LABELS)) {
-            if (STYLE_LABELS[k] === initialStyle) { styleKey = k; break; }
-        }
+            for (const k of Object.keys(STYLE_LABELS)) {
+                if (STYLE_LABELS[k] === initialStyle) {
+                    styleKey = k; break; 
+                }
+            }
         }
         setBotStyleUI(styleKey);
         msg.textContent = '';
-        modal.style.display = 'block';
+        modal.style.display = 'flex';
+        document.body.classList.add('modal-open');
+        const first = modal.querySelector('input[type="text"], button.dropdown-btn');
+        if (first) first.focus();
     }
 
-    function closeModal() { modal.style.display = 'none'; }
+    function closeModal() { 
+        modal.style.display = 'none'; 
+        document.body.classList.remove('modal-open');
+    }
 
     // открыть/закрыть
     openBtn?.addEventListener('click', (e) => { e.preventDefault(); openModal(); });
     closeX?.addEventListener('click', closeModal);
     cancelBtn?.addEventListener('click', closeModal);
-    window.addEventListener('keydown', (e)=> { if(e.key === 'Escape') closeModal(); });
+
+    window.addEventListener('keydown', (e)=> {
+        if (e.key === 'Escape' && modal && modal.style.display === 'flex') closeModal();
+    });
+    modal?.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
 
     // логика дропдаунов (клик по пункту)
     botTypeList?.addEventListener('click', (ev) => {
