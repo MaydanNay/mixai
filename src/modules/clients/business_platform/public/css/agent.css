@@ -184,7 +184,7 @@
 .buttons{ display:flex; flex-direction:column; gap:10px; margin-top:14px; }
 .edit-ai-button, .test-ai-button{
   display:flex; align-items:center; justify-content:space-between;
-  padding:14px 16px;
+  padding:18px 20px;
   border-radius:14px;
   background:var(--panel);
   color:var(--subtext);
