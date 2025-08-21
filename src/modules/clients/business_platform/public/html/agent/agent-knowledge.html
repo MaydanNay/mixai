@@ -240,19 +240,11 @@
     const viewerBody = document.getElementById('viewer-body');
     const viewerTitle = document.getElementById('viewer-title');
     const viewerClose = document.getElementById('viewer-close');
-    const viewerDownload = document.getElementById('viewer-download');
 
+    let viewerDownload = document.getElementById('viewer-download');
     let currentBlock = 'file';
     let currentFileMode = 'upload';
 
-    function showNotification(text){
-        const el = document.createElement('div');
-        el.className = 'toast';
-        el.textContent = text;
-        document.body.appendChild(el);
-        setTimeout(()=> el.style.opacity = '0.01', 2600);
-        setTimeout(()=> el.remove(), 3000);
-    }
     async function fetchJSON(path, opts){
         try {
             const r = await fetch(path, opts);
@@ -269,16 +261,19 @@
     function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
     function setupDownloadLink(url, filename) {
-        viewerDownload.style.display = '';
-        viewerDownload.href = url;
-        viewerDownload.setAttribute('download', filename || '');
-        viewerDownload.setAttribute('target','_blank');
-        // убираем старые обработчики
-        viewerDownload.replaceWith(viewerDownload.cloneNode(true));
-        // ре-инициализируем переменную на новый DOM-элемент
-        const newEl = document.getElementById('viewer-download');
-        // handler: fetch+blob fallback
-        newEl.addEventListener('click', async function _dlHandler(ev) {
+        const old = document.getElementById('viewer-download');
+        if (!old) return null;
+        const clone = old.cloneNode(true);
+        clone.style.display = '';
+        clone.href = url;
+        clone.setAttribute('download', filename || '');
+        clone.setAttribute('target', '_blank');
+
+        // заменяем в DOM
+        old.replaceWith(clone);
+
+        // обработчик fallback (fetch+blob)
+        clone.addEventListener('click', async function _dlHandler(ev) {
             if (ev.ctrlKey || ev.metaKey || ev.button === 1) return; // allow special clicks
             ev.preventDefault();
             try {
@@ -297,8 +292,10 @@
                 window.open(url, '_blank', 'noopener');
             }
         });
-        // возвращаем ссылку-элемент чтобы caller мог обновить переменную
-        return document.getElementById('viewer-download');
+
+        // обновляем внешнюю переменную и возвращаем новый элемент
+        viewerDownload = document.getElementById('viewer-download');
+        return viewerDownload;
     }
 
     // block toggle
