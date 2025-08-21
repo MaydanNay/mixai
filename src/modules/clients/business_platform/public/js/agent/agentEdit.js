@@ -1,4 +1,18 @@
 (() => {
+    console.log("DEBUG agentEdit init:",
+        "AGENT_ID=", window.AGENT_ID,
+        "AGENT_NAME=", window.AGENT_NAME,
+        "AGENT_ROLE_KEY=", window.AGENT_ROLE_KEY,
+        "AGENT_STYLE_VAL=", window.AGENT_STYLE_VAL
+    );
+
+    console.log("DOM refs:",
+        "nameInput=", document.getElementById('agent_name'),
+        "botTypeHidden=", document.getElementById('bot_type'),
+        "botStyleHidden=", document.getElementById('bot_style'),
+        "editBtn=", document.getElementById('edit-agent-btn')
+    );
+
     const modal = document.getElementById('agent-edit-modal');
     const openBtn = document.getElementById('edit-agent-btn');
     const closeX = document.getElementById('agent-edit-close');
