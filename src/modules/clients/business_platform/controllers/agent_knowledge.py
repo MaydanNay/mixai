@@ -3,15 +3,22 @@ import json
 import uuid
 import logging
 import datetime
+import asyncio
+import socket
+import ipaddress
+import urllib.parse
+
 from pydantic import BaseModel
 from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, Depends, Form, Path, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi import UploadFile, File, BackgroundTasks
 import os
 import shutil
 from uuid import UUID
-
+from fastapi.responses import FileResponse
+import httpx
+from fastapi import Query
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
@@ -22,6 +29,16 @@ ROLE_LABELS = {
     "marketer": "AI-маркетолог",
     "recruiter": "AI-рекрутер",
 }
+
+def sanitize_html(raw_html: str) -> str:
+    # Очень простая санитизация: удаляем <script>...</script> и on* атрибуты.
+    # В проде — используйте библиотеку bleach или аналог.
+    import re
+    # remove script blocks
+    no_scripts = re.sub(r'<script.*?>.*?</script>', '', raw_html, flags=re.IGNORECASE | re.DOTALL)
+    # remove on* attributes like onclick
+    no_events = re.sub(r'\s(on\w+)=(".*?"|\'.*?\'|[^\s>]+)', '', no_scripts, flags=re.IGNORECASE | re.DOTALL)
+    return no_events
 
 
 def serialize_record(rec):
@@ -83,7 +100,7 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
                 WHERE business_id = $1 AND agent_id = $2
                 ORDER BY 
                     created_at DESC
-            """, params=((business_id), agent_id), fetch=True)
+            """, params=(business_id, agent_id), fetch=True)
             serialized = [serialize_record(r) for r in (rows or [])]
         except Exception as e:
             logging.exception("Failed to load knowledge list for %s/%s", business_id, agent_id)
@@ -151,7 +168,6 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
             return JSONResponse({"ok": False, "error": "db_error"}, status_code=500)
 
         return JSONResponse({"ok": True, "source_id": source_id})
-
 
 
     @business_router.post("/business/agent/{agent_id}/knowledge/upload", response_class=JSONResponse)
@@ -309,3 +325,182 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
 
 
 
+
+    @business_router.get("/business/agent/{agent_id}/knowledge/view", response_class=JSONResponse)
+    async def knowledge_view(
+        request: Request,
+        agent_id: UUID,
+        source_id: str = None,
+        current_user: dict = Depends(get_current_entity)
+    ):
+        if not current_user or not current_user.get("business_id"):
+            return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+        if not source_id:
+            return JSONResponse({"ok": False, "error": "missing_source_id"}, status_code=400)
+
+        business_id = str(current_user.get("business_id"))
+        agent_id = str(agent_id)
+        if agent_id != str(current_user.get("agent_id")):
+            return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+
+        try:
+            rows = await db_conn.execute_query("""
+                SELECT source_id, type, uri, title, status, progress, metadata, created_at, updated_at
+                FROM bots.agent_knowledge
+                WHERE business_id = $1 AND agent_id = $2 AND source_id = $3
+                LIMIT 1
+            """, params=(business_id, agent_id, source_id), fetch=True)
+        except Exception:
+            logging.exception("Failed to load knowledge source for view %s/%s/%s", business_id, agent_id, source_id)
+            return JSONResponse({"ok": False, "error": "db_error"}, status_code=500)
+
+        if not rows:
+            return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
+
+        rec = dict(rows[0])
+        meta = rec.get("metadata") or {}
+        if isinstance(meta, str):
+            try:
+                meta = json.loads(meta)
+            except Exception:
+                meta = {"raw": meta}
+
+        src_type = rec.get("type")
+        title = rec.get("title") or rec.get("uri") or rec.get("source_id")
+
+        # text stored directly in metadata
+        if src_type == "text":
+            content = meta.get("text", "")
+            return JSONResponse({"ok": True, "type": "text", "content": content, "title": title, "source_id": rec.get("source_id")})
+
+        # url/site
+        if src_type in ("url", "site"):
+            uri = rec.get("uri")
+            return JSONResponse({"ok": True, "type": "url", "uri": uri, "title": title, "source_id": rec.get("source_id")})
+
+        # file: preview text-like files, otherwise give file_url for download/iframe
+        if src_type == "file":
+            saved_path = meta.get("saved_path") or rec.get("uri")
+            if not saved_path:
+                return JSONResponse({"ok": False, "error": "no_file"}, status_code=404)
+            ext = os.path.splitext(saved_path)[1].lower()
+            if ext in (".txt", ".md", ".html"):
+                MAX_PREVIEW_CHARS = 200_000
+                truncated = False
+                try:
+                    with open(saved_path, "r", encoding="utf-8", errors="replace") as fh:
+                        content = fh.read(MAX_PREVIEW_CHARS + 1)
+                        if len(content) > MAX_PREVIEW_CHARS:
+                            truncated = True
+                            content = content[:MAX_PREVIEW_CHARS]
+                except Exception:
+                    logging.exception("Failed to read file for preview %s", saved_path)
+                    content = ""
+                return JSONResponse({"ok": True, "type": "text", "content": content, "title": title, "truncated": truncated, "source_id": rec.get("source_id")})
+            # otherwise provide a file URL endpoint for download/iframe
+            file_url = f"/business/agent/{agent_id}/knowledge/file/{rec.get('source_id')}"
+            return JSONResponse({"ok": True, "type": "file", "file_url": file_url, "filename": rec.get("title"), "title": title, "source_id": rec.get("source_id")})
+
+        return JSONResponse({"ok": False, "error": "unsupported_type"}, status_code=400)
+
+
+    @business_router.get("/business/agent/{agent_id}/knowledge/file/{source_id}")
+    async def knowledge_file(
+        request: Request, 
+        agent_id: UUID, 
+        source_id: str, 
+        current_user: dict = Depends(get_current_entity)
+    ):
+        if not current_user or not current_user.get("business_id"):
+            raise HTTPException(status_code=401)
+        business_id = str(current_user.get("business_id"))
+
+        agent_id = str(agent_id)
+        if agent_id != str(current_user.get("agent_id")):
+            raise HTTPException(status_code=403)
+
+        try:
+            rows = await db_conn.execute_query("""
+                SELECT source_id, type, uri, title, metadata
+                FROM bots.agent_knowledge
+                WHERE business_id = $1 AND agent_id = $2 AND source_id = $3
+                LIMIT 1
+            """, params=(business_id, agent_id, source_id), fetch=True)
+        except Exception:
+            logging.exception("Failed to load knowledge source for file %s/%s/%s", business_id, agent_id, source_id)
+            raise HTTPException(status_code=500)
+        if not rows:
+            raise HTTPException(status_code=404)
+
+        rec = dict(rows[0])
+        meta = rec.get("metadata") or {}
+        if isinstance(meta, str):
+            try:
+                meta = json.loads(meta)
+            except Exception:
+                meta = {"raw": meta}
+
+        saved_path = meta.get("saved_path") or rec.get("uri")
+        if not saved_path or not os.path.exists(saved_path):
+            raise HTTPException(status_code=404)
+
+        return FileResponse(saved_path, filename=rec.get("title") or os.path.basename(saved_path))
+
+
+    @business_router.get("/business/agent/{agent_id}/knowledge/preview")
+    async def preview_url(
+        agent_id: UUID,
+        url: str = Query(...),
+        current_user: dict = Depends(get_current_entity)
+    ):
+        # Проверки доступа
+        if not current_user or not current_user.get("business_id"):
+            return PlainTextResponse("unauthorized", status_code=401)
+        if str(agent_id) != str(current_user.get("agent_id")):
+            return PlainTextResponse("forbidden", status_code=403)
+
+        # Парсим URL и валидируем хост
+        parsed = urllib.parse.urlparse(url)
+        host = parsed.hostname
+        if not host:
+            return PlainTextResponse("Invalid URL", status_code=400)
+
+        # resolve host in executor (чтобы не блокировать loop) и проверить IP на приватность
+        loop = asyncio.get_running_loop()
+        try:
+            infos = await loop.run_in_executor(None, socket.getaddrinfo, host, None)
+        except Exception:
+            return PlainTextResponse("Preview not available", status_code=400)
+
+        for info in infos:
+            sockaddr = info[4]
+            ip = sockaddr[0]
+            try:
+                ip_obj = ipaddress.ip_address(ip)
+                if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_reserved:
+                    return PlainTextResponse("Preview not available", status_code=400)
+            except Exception:
+                # если не получилось распарсить IP — запрещаем
+                return PlainTextResponse("Preview not available", status_code=400)
+
+        # безопасный запрос с таймаутом и лимитом
+        MAX_BYTES = 300_000  # максимум, который допустим для предпросмотра
+        timeout = httpx.Timeout(6.0, read=6.0)
+        try:
+            async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
+                r = await client.get(url)
+                if r.status_code != 200:
+                    return PlainTextResponse("Preview not available", status_code=400)
+                ctype = r.headers.get("content-type", "")
+                if "text/html" not in ctype.lower():
+                    return PlainTextResponse("Preview not available", status_code=400)
+                content_bytes = r.content
+                if len(content_bytes) > MAX_BYTES:
+                    return PlainTextResponse("Preview not available", status_code=400)
+                html = content_bytes.decode('utf-8', errors='replace')
+        except Exception:
+            logging.exception("Preview request failed for url %s", url)
+            return PlainTextResponse("Preview not available", status_code=400)
+
+        sanitized = sanitize_html(html)
+        return HTMLResponse(sanitized)
