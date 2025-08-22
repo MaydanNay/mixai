@@ -7,19 +7,24 @@ RUN apk add --no-cache \
     freetype \
     harfbuzz \
     ca-certificates \
-    ttf-freefont
+    ttf-freefont \
+    && update-ca-certificates
 
 WORKDIR /app
 
-# Копируем только нужное
-COPY package.json package-lock.json ./
+# Копируем package.json (без package-lock.json!)
+COPY package.json ./
 
-# Устанавливаем ВСЕ зависимости 
-RUN npm install
+# Настраиваем npm и ставим зависимости
+RUN npm config set fetch-retries 5 \
+ && npm config set fetch-retry-mintimeout 20000 \
+ && npm config set fetch-retry-maxtimeout 120000 \
+ && npm install --verbose
 
+# Копируем исходники
 COPY whatsapp.js ./
 
-# Создадим папку для логов, сессии и т.п.
+# Создаем папки
 RUN mkdir -p wa_session logs
 
 # Указываем Puppeteer путь до системного Chromium
