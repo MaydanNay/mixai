@@ -1,5 +1,6 @@
 import os
 import json
+import uuid
 import httpx
 import logging
 import asyncio
@@ -60,7 +61,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
 
                 # Извлекаем данные из БД
                 rows = await db_conn.execute_query('''
-                    SELECT business_id, agent_id, agent_name, waba_access_token
+                    SELECT business_id, business_name, agent_id, agent_name, waba_access_token
                     FROM services.waba
                     WHERE waba_phone_number_id = $1
                 ''', params=(phone_id,))
@@ -70,6 +71,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
 
                 rec = rows[0]
                 business_id = rec["business_id"]
+                business_name = rec["business_name"]
                 agent_id = rec["agent_id"]
                 agent_name = rec["agent_name"]
                 enc_token = rec["waba_access_token"]
@@ -108,17 +110,17 @@ async def process_whatsapp_event(data: dict[str, Any]):
 
                 try:
                     result = await handler_services(from_number, [media_data], msg.get("reply_to", {}), waba_token)
-                    audio_urls = result["audio_url"]
-                    audio_transcripts = result["audio_transcription"]
-                    image_url = result["image_url"]
-                    share_url = result["share_url"]
-                    story_url = result["story_url"]
-                    reply_id = result["reply_id"]
                 except Exception as e:
                     logging.error(f"Handler error: {e}")
-                    errors.append(f"Handler error: {e}")
-                    return JSONResponse(status_code=500, content={"status": "error", "message": "Handler error"})
+                    continue
                 
+                audio_urls = result["audio_url"]
+                audio_transcripts = result["audio_transcription"]
+                image_url = result["image_url"]
+                share_url = result["share_url"]
+                story_url = result["story_url"]
+                reply_id = result["reply_id"]
+
                 customer_message = {
                     "role": "customer",
                     "content": text_body or "",
@@ -142,15 +144,31 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 # Временная заглушка
                 business_avatar_url = ""
 
+                # Ищем уже существующий thread_id
+                rows_thread = await db_conn.execute_query('''
+                    SELECT thread_id
+                    FROM bots.bot_customers
+                    WHERE business_id = $1 AND customer_id = $2
+                    ORDER BY 
+                        created_at DESC
+                    LIMIT 1
+                ''', params=(business_id, from_number), fetch=True)
+                if rows_thread and rows_thread[0].get("thread_id"):
+                    thread_id = str(rows_thread[0]["thread_id"])
+                else:
+                    thread_id = str(uuid.uuid4())
+                    
                 # Сохраняем данные в БД
                 asyncio.create_task(db_history(
                     business_id = business_id,
+                    business_name = business_name,
+                    # business_name = display_ph,
                     agent_id = agent_id,
                     agent_name = agent_name,
-                    business_name = display_ph,
                     service = service,
                     access_token = enc_token,
                     phone_id = phone_id,
+                    thread_id = thread_id,
                     customer_id = from_number,
                     customer_name = customer_name,
                     customer_message = customer_message,
@@ -159,11 +177,13 @@ async def process_whatsapp_event(data: dict[str, Any]):
 
                 bot_handler = await handler_bot.get_bot_handler(
                     business_id = business_id,
+                    business_name = business_name,
                     access_token = waba_token, 
                     channel = "waba",
                     manager = None,
                     customer_name = None,
                     phone_number_id = phone_id,
+                    thread_id = thread_id
                 )
                 if not bot_handler:
                     logging.info("No active agent for business=%s channel=%s - abort", business_id, service)
