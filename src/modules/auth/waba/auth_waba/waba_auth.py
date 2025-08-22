@@ -34,7 +34,8 @@ class TokenRequest(BaseModel):
 
 async def get_whatsapp_token(waba_id: str) -> str:
     rows = await db_conn.execute_query("""
-        SELECT waba_access_token FROM services.waba 
+        SELECT waba_access_token 
+        FROM services.waba 
         WHERE waba_id = $1
     """, (int(waba_id),))
     if not rows:
@@ -70,7 +71,7 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Получение предоставленных данных аккаунта WhatsApp Business
         waba_info = await make_api_call(
-            url=f"https://graph.facebook.com/v22.0/{waba_id}",
+            url = f"https://graph.facebook.com/v22.0/{waba_id}",
             params = {
                 "fields": "id,name,currency,owner_business_info",
                 "access_token": waba_access_token
@@ -80,26 +81,26 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Подписка приложения на аккаунт WhatsApp Business
         subscription_waba = await make_api_call(
-            url=f"https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps", 
-            method='POST', 
-            headers={'Authorization': f'Bearer {waba_access_token}'}
+            url = f"https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps", 
+            method = 'POST', 
+            headers = {'Authorization': f'Bearer {waba_access_token}'}
         )
         logging.info(f"\nПолучен подписка приложения на события WABA: {subscription_waba}\n")
 
         # Получение приложений, подписанных на аккаунт WhatsApp Business
         subscription_waba_list = await make_api_call(
-            url=f"https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps",
-            params={"access_token": WHATSAPP_ACCESS_TOKEN})
+            url = f"https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps",
+            params = {"access_token": WHATSAPP_ACCESS_TOKEN})
         logging.info(f"\nПолучены все приложения события WABA на которые подписан пользователь: {subscription_waba_list}\n")
 
         waba_phone_number = await waba_phone(waba_id)
 
         # Сохраняем данные в БД
         await save_whatsapp_id(
-            waba_id=waba_id, 
-            waba_phone_number_id=str(waba_phone_number_id),
-            waba_phone_number=str(waba_phone_number),
-            waba_business_id=str(waba_business_id)
+            waba_id = waba_id, 
+            waba_phone_number_id = str(waba_phone_number_id),
+            waba_phone_number = str(waba_phone_number),
+            waba_business_id = str(waba_business_id)
         )
         
         response = HTMLResponse(content=json.dumps({'success': True}), status_code=200)
@@ -125,7 +126,7 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Обмен code на короткий access_token
         data = await make_api_call(
-            url=f"https://graph.facebook.com/v22.0/oauth/access_token",
+            url = f"https://graph.facebook.com/v22.0/oauth/access_token",
             params = {
                 "client_id": META_APP_ID, 
                 "client_secret": META_APP_SECRET, 
@@ -140,8 +141,8 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Проверка валидности токена
         debug = await make_api_call(
-            url=f"https://graph.facebook.com/v22.0/debug_token",
-            params={
+            url = f"https://graph.facebook.com/v22.0/debug_token",
+            params = {
                 'input_token': user_short_access_token,
                 'access_token': f"{META_APP_ID}|{META_APP_SECRET}"
             }
@@ -161,8 +162,8 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Получение Business Manager ID
         waba_list = await make_api_call(
-            url=f"https://graph.facebook.com/v22.0/{WHATSAPP_SYSTEM_USER_ID}/client_whatsapp_business_accounts",
-            params={
+            url = f"https://graph.facebook.com/v22.0/{WHATSAPP_SYSTEM_USER_ID}/client_whatsapp_business_accounts",
+            params = {
                 "fields": "id,name,currency,owner_business_info",
                 "limit": 20,
                 'access_token': user_access_token})

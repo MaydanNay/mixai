@@ -12,14 +12,17 @@ RUN apk add --no-cache \
 
 WORKDIR /app
 
-# Копируем package.json (без package-lock.json!)
+# Копируем только package.json
 COPY package.json ./
 
-# Настраиваем npm и ставим зависимости
-RUN npm config set fetch-retries 5 \
+# Настраиваем npm на использование зеркала и таймауты
+RUN npm config set registry https://registry.npmmirror.com/ \
+ && npm config set fetch-retries 5 \
  && npm config set fetch-retry-mintimeout 20000 \
- && npm config set fetch-retry-maxtimeout 120000 \
- && npm install --verbose
+ && npm config set fetch-retry-maxtimeout 120000
+
+# Устанавливаем зависимости через зеркало
+RUN npm install --verbose --registry=https://registry.npmmirror.com/
 
 # Копируем исходники
 COPY whatsapp.js ./
