@@ -99,7 +99,7 @@ function attachSocketHandlers() {
             if (msg.type === "new_message" || msg.type === "sent_message" || msg.type === "ai_response") {
                 const customerId = String(msg.customer_id || '');
 
-                // безопасно читаем открытый чат
+                // Безопасно читаем открытый чат
                 let activeChatId = '';
                 try {
                     const chatDialogEl = document.getElementById('chat-dialog');
@@ -137,7 +137,7 @@ function attachSocketHandlers() {
                     return String(val).trim();
                 }
 
-                // нормализуем message - сделаем удобный объект для appendMessage
+                // Нормализуем message - сделаем удобный объект для appendMessage
                 const rawMsg = msg.message || {};
                 const textFromRaw = extractText(rawMsg.text_response || rawMsg.customer_message || rawMsg.content);
                 const attachmentsFromRaw = Array.isArray(rawMsg.attachments) ? rawMsg.attachments : (rawMsg.attachments ? [rawMsg.attachments] : []);

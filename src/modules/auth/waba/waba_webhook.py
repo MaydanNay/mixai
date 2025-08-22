@@ -114,32 +114,51 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     logging.error(f"Handler error: {e}")
                     continue
                 
-                audio_urls = result["audio_url"]
+                audio_urls = result["audio_url"] or []
                 audio_transcripts = result["audio_transcription"]
-                image_url = result["image_url"]
-                share_url = result["share_url"]
-                story_url = result["story_url"]
-                reply_id = result["reply_id"]
+                image_url = result["image_url"] or []
+                share_url = result["share_url"] or []
+                story_url = result["story_url"] or []
+                reply_id = result["reply_id"] or []
+
+                # Собираем attachments_out в едином формате {type, url}
+                attachments_out: list[dict] = []
+                if audio_urls:
+                    for url in audio_urls:
+                        if url:
+                            attachments_out.append({"type": "audio", "url": url})
+                if image_url:
+                    for url in image_url:
+                        if url:
+                            attachments_out.append({"type": "image", "url": url})
+                if share_url:
+                    for url in share_url:
+                        if url:
+                            attachments_out.append({"type": "image", "url": url})
+                if story_url:
+                    for url in story_url:
+                        if url:
+                            attachments_out.append({"type": "image", "url": url})
 
                 customer_message = {
                     "role": "customer",
                     "content": text_body or "",
-                    "attachments": attachments_out
+                    "attachments": list(attachments_out)
                 }
 
                 if audio_urls and audio_transcripts:
                     customer_message["content"] = audio_transcripts
-                    for url in audio_urls:
-                        attachments_out.append({"type": "audio", "payload": {"url": url}})
-                if image_url:
-                    for url in image_url:
-                        attachments_out.append({"type": "image", "payload": { "url": url }})
-                if share_url:
-                    for url in share_url:
-                        attachments_out.append({"type": "image", "payload": { "url": url }})
-                if story_url:
-                    for url in story_url:
-                        attachments_out.append({"type": "image", "payload": { "url": url }})
+                #     for url in audio_urls:
+                #         attachments_out.append({"type": "audio", "payload": {"url": url}})
+                # if image_url:
+                #     for url in image_url:
+                #         attachments_out.append({"type": "image", "payload": { "url": url }})
+                # if share_url:
+                #     for url in share_url:
+                #         attachments_out.append({"type": "image", "payload": { "url": url }})
+                # if story_url:
+                #     for url in story_url:
+                #         attachments_out.append({"type": "image", "payload": { "url": url }})
 
                 # Временная заглушка
                 business_avatar_url = ""

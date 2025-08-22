@@ -199,7 +199,6 @@ async def db_history(
 
     logging.info(f"=== Старт сохранения истории ===")
 
-
     try:
         # await bot_db.insert_bots(business_id, agent_id, agent_name, service)
         await insert_bot_customers(
@@ -216,7 +215,6 @@ async def db_history(
             customer_message = customer_message, 
             customer_avatar = customer_avatar
         )
-        logging.info(f"insert_bot_customers сыграл")
 
         await insert_bot_customer_messages(
             business_id = business_id, 
@@ -228,18 +226,36 @@ async def db_history(
             customer_id = customer_id, 
             customer_message = customer_message
         )
-        logging.info(f"insert_bot_customer_messages сыграл")
 
         msgs = await get_bot_customer_messages(business_id, agent_id, thread_id)
         if msgs:
             created_at = msgs[-1]["created_at"].isoformat()
         created_at = datetime.now(timezone.utc).isoformat()
 
-        ws_attachments = [
-            {"type": att["type"], "url": att["payload"]["url"]}
-            for att in customer_message.get("attachments", [])
-            if att["type"] in ["audio", "image", "video", "share", "story"]
-        ]
+        # ws_attachments = [
+        #     {"type": att["type"], "url": att["payload"]["url"]}
+        #     for att in customer_message.get("attachments", [])
+        #     if att["type"] in ["audio", "image", "video", "share", "story"]
+        # ]
+
+        ws_attachments = []
+        for att in customer_message.get("attachments", []) or []:
+            try:
+                if not isinstance(att, dict):
+                    continue
+
+                atype = att.get("type")
+                if atype not in ("audio", "image", "video", "share", "story"):
+                    continue
+
+                url = (att.get("payload") or {}).get("url") or att.get("url")
+                if not url:
+                    continue
+
+                ws_attachments.append({"type": atype, "url": url})
+            except Exception as e:
+                logging.warning("[db_history] skipped malformed attachment: %s (%s)", att, e)
+
 
         # Формируем данные для отправки websocket
         message_data = {
