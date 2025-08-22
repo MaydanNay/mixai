@@ -19,7 +19,7 @@ if not all([META_APP_ID, META_APP_SECRET, ENCRYPTION_KEY]):
 cipher = Fernet(ENCRYPTION_KEY)
 
 async def save_whatsapp_id(
-    waba_id: int, 
+    waba_id: int | str, 
     waba_phone_number_id: str = None, 
     waba_phone_number: str = None, 
     waba_business_id: str = None
@@ -33,8 +33,12 @@ async def save_whatsapp_id(
             DO UPDATE 
                 SET waba_phone_number_id = EXCLUDED.waba_phone_number_id,
                     waba_phone_number = EXCLUDED.waba_phone_number,
-                    waba_business_id = EXCLUDED.waba_business_id
-        """, (int(waba_id), waba_id, str(waba_phone_number_id), waba_phone_number, waba_business_id))
+                    waba_business_id = EXCLUDED.waba_business_id,
+                    updated_at = CURRENT_TIMESTAMP
+            RETURNING waba_id;
+        """, params = (int(waba_id), str(waba_id), str(waba_phone_number_id), 
+            str(waba_phone_number), str(waba_business_id)
+        ))
         logging.info(f"Токен сохранён для waba_id {waba_id}, waba_phone_number_id {waba_phone_number_id}")
         return result
     except Exception as e:
@@ -43,7 +47,7 @@ async def save_whatsapp_id(
 
 # Сохранение waba_access_token и expires_at в БД
 async def save_whatsapp_token(
-    waba_id: int, 
+    waba_id: int | str, 
     business_id: str = None, 
     business_name: str = None, 
     agent_id: str = None,
@@ -51,10 +55,14 @@ async def save_whatsapp_token(
     waba_access_token: str = None, 
     waba_expires_at: int = None
 ):
-    waba_encrypted_token = cipher.encrypt(waba_access_token.encode())
-    token_to_store = waba_encrypted_token.decode()
-    waba_expires_at = datetime.now(timezone.utc) + timedelta(seconds=waba_expires_at)
     try:
+        if not waba_access_token:
+            raise ValueError("waba_access_token is required")
+        
+        waba_encrypted_token = cipher.encrypt(waba_access_token.encode())
+        token_to_store = waba_encrypted_token.decode()
+        waba_expires_at = datetime.now(timezone.utc) + timedelta(seconds=waba_expires_at)
+
         result = await db_conn.execute_query("""
             INSERT INTO services.waba (
                 waba_id, business_id, business_name, agent_id, agent_name, waba_access_token, waba_expires_at
@@ -69,7 +77,7 @@ async def save_whatsapp_token(
                     waba_expires_at = EXCLUDED.waba_expires_at,
                     updated_at = CURRENT_TIMESTAMP
             RETURNING waba_id;
-        """, params=(int(waba_id), str(business_id), str(business_name), agent_id, agent_name, token_to_store, waba_expires_at))
+        """, params=(int(waba_id), str(business_id), str(business_name), str(agent_id), str(agent_name), token_to_store, waba_expires_at))
         logging.info(f"Токен сохранён для waba_id {waba_id}, business_id {business_id}")
         return result
     except Exception as e:

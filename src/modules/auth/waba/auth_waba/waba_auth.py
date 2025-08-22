@@ -32,16 +32,29 @@ cipher = Fernet(ENCRYPTION_KEY)
 class TokenRequest(BaseModel):
     code: str
 
-async def get_whatsapp_token(waba_id: str) -> str:
-    rows = await db_conn.execute_query("""
-        SELECT waba_access_token 
-        FROM services.waba 
-        WHERE waba_id = $1
-    """, (int(waba_id),))
-    if not rows:
-        raise Exception(f"Токен для waba_id {waba_id} не найден")
-    enc_token = rows[0]["waba_access_token"]
-    return cipher.decrypt(enc_token.encode()).decode()
+async def get_whatsapp_token(waba_id: int | str) -> str:
+    """Возвращает расшифрованный токен для переданного waba_id.
+    Важно: используем str(waba_id) - в БД сохраняем как текст, чтобы избежать несогласованности типов.
+    """
+    try:
+        key = int(waba_id)
+        row = await db_conn.execute_query("""
+            SELECT waba_access_token 
+            FROM services.waba 
+            WHERE waba_id = $1
+        """, (key,))
+        if not row:
+            raise Exception(f"Токен для waba_id {waba_id} не найден")
+        
+        enc_token = row[0]["waba_access_token"]
+        if not enc_token:
+            raise Exception(f"В записи для waba_id {waba_id} нет waba_access_token")
+        
+        return cipher.decrypt(enc_token.encode()).decode()
+    except Exception as e:
+        logging.exception(f"Ошибка при получении токена для waba_id={waba_id}: {e}")
+        raise
+
 
 def auth_whatsapp(private_router: APIRouter):
     @private_router.post('/oauth/whatsapp/assets')
