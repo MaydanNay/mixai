@@ -103,20 +103,25 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     
     @business_router.get("/business/waba/logout", response_class=HTMLResponse)
     async def logout(request: Request, current_user: dict = Depends(get_current_entity)):
-        template_response = templates.TemplateResponse("social-media.html", {"request": request})
         business_id = current_user.get("business_id")
+        if not business_id:
+            logging.warning("logout called but business_id missing in current_user")
+            raise HTTPException(status_code=400, detail="business_id отсутствует")
+    
         try:
             await db_conn.execute_query("""
                 DELETE FROM services.waba 
                 WHERE business_id = $1
             """, (business_id,))
+            logging.info(f"WABA data deleted for business_id={business_id}")
         except Exception as e:
             logging.exception(f"Ошибка при удалении данных waba для business_id={business_id}: {e}")
             raise HTTPException(status_code=500, detail="Ошибка при удалении данных")
     
-        template_response.delete_cookie(key="waba_id", path="/")
+        redirect = RedirectResponse(url="/business/social-media", status_code=302)
+        redirect.delete_cookie(key="waba_id", path="/")
         
-        return template_response
+        return redirect
     
     
     @business_router.get("/business/waba/phone/register", response_class=HTMLResponse)
