@@ -104,7 +104,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     async with httpx.AsyncClient() as client:
                         response = await client.get(
                             f"{GRAPH_API_URL}/{media_id}",
-                            headers={"Authorization": f"Bearer {waba_token}"}
+                            headers = {"Authorization": f"Bearer {waba_token}"}
                         )
                         media_data = response.json()
 
@@ -161,10 +161,10 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 # Сохраняем данные в БД
                 asyncio.create_task(db_history(
                     business_id = business_id,
-                    business_name = business_name,
-                    # business_name = display_ph,
                     agent_id = agent_id,
                     agent_name = agent_name,
+                    business_name = business_name,
+                    # business_name = display_ph,
                     service = service,
                     access_token = enc_token,
                     phone_id = phone_id,
@@ -181,9 +181,9 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     access_token = waba_token, 
                     channel = "waba",
                     manager = None,
+                    thread_id = thread_id,
                     customer_name = None,
                     phone_number_id = phone_id,
-                    thread_id = thread_id
                 )
                 if not bot_handler:
                     logging.info("No active agent for business=%s channel=%s - abort", business_id, service)

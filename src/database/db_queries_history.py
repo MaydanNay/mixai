@@ -112,7 +112,8 @@ async def insert_bot_customers(
                     customer_avatar = EXCLUDED.customer_avatar,
                     customer_message = EXCLUDED.customer_message,
                     updated_at = CURRENT_TIMESTAMP
-        ''', params=(business_id, business_name, agent_id, agent_name, service, access_token, phone_id, thread_id, customer_id, customer_name, customer_avatar, customer_message_json))
+        ''', params=(business_id, business_name, agent_id, agent_name, service, access_token, 
+            phone_id, thread_id, customer_id, customer_name, customer_avatar, customer_message_json))
     except (TypeError, ValueError) as e:
         logging.error(f"[insert_bot_customers] Ошибка сериализации JSON: {e}")
 
@@ -196,6 +197,9 @@ async def db_history(
     if customer_message is None:
         customer_message = {}
 
+    logging.info(f"=== Старт сохранения истории ===")
+
+
     try:
         # await bot_db.insert_bots(business_id, agent_id, agent_name, service)
         await insert_bot_customers(
@@ -212,6 +216,8 @@ async def db_history(
             customer_message = customer_message, 
             customer_avatar = customer_avatar
         )
+        logging.info(f"insert_bot_customers сыграл")
+
         await insert_bot_customer_messages(
             business_id = business_id, 
             business_name = business_name, 
@@ -222,6 +228,7 @@ async def db_history(
             customer_id = customer_id, 
             customer_message = customer_message
         )
+        logging.info(f"insert_bot_customer_messages сыграл")
 
         msgs = await get_bot_customer_messages(business_id, agent_id, thread_id)
         if msgs:
