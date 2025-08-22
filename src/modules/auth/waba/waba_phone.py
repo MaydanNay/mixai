@@ -13,7 +13,9 @@ async def waba_phone(waba_id):
         url=f"https://graph.facebook.com/v22.0/{waba_id}/phone_numbers",
         params={
             "fields": "id,cc,country_dial_code,display_phone_number,verified_name,status,quality_rating,search_visibility,platform_type,code_verification_status",
-            "access_token": WHATSAPP_ACCESS_TOKEN})
+            "access_token": WHATSAPP_ACCESS_TOKEN
+        }
+    )
     logging.info(f"\nПолучены номера телефонов: {json.dumps(user_phone_number, indent=4, ensure_ascii=False)}\n")
 
     result_user_phone_number = user_phone_number.get("data", [])

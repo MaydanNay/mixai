@@ -6,6 +6,7 @@ import hashlib
 import logging
 from pydantic import BaseModel
 from cryptography.fernet import Fernet
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi import APIRouter, HTTPException, Request, Response
 
 from src.database.db_connection import db_conn
@@ -45,23 +46,40 @@ def deauth_waba(private_router: APIRouter):
         form = await request.form()
         signed_request = form.get('signed_request')
         if not signed_request:
+            logging.warning("Missing signed_request in deauthorize request")
             raise HTTPException(status_code=400, detail="signed_request отсутствует")
+        
         data = parse_signed_request(signed_request, META_APP_SECRET)
         user_id = data.get('user_id')
-        await db_conn.execute_query("""
-                DELETE FROM services.waba WHERE waba_id = $1
+        if not user_id:
+            logging.warning("No user_id in signed_request payload")
+            raise HTTPException(status_code=400, detail="user_id отсутствует в signed_request")
+    
+        try:
+            await db_conn.execute_query("""
+                DELETE FROM services.waba 
+                WHERE waba_id = $1
             """, (user_id,))
+        except Exception as e:
+            logging.exception(f"Ошибка при удалении данных waba для user_id={user_id}: {e}")
+            raise HTTPException(status_code=500, detail="Ошибка при удалении данных")
+
         logging.info(f"Данные удалены для user_id={user_id}")
-        return Response(status_code=200)
+        return RedirectResponse(url="/business/social-media", status_code=302)
 
 
     @private_router.post('/oauth/whatsapp/data_deletion')
     async def data_deletion(req: DataDeletionRequest):
         uid = req.user_id
         code = req.confirmation_code
-        await db_conn.execute_query("""
-                DELETE FROM services.waba WHERE waba_id = $1
+        try:
+            await db_conn.execute_query("""
+                DELETE FROM services.waba 
+                WHERE waba_id = $1
             """, (uid,))
+        except Exception as e:
+            logging.exception(f"Ошибка при удалении данных для data_deletion user_id={uid}: {e}")
+            raise HTTPException(status_code=500, detail="Ошибка при удалении данных")
+
         status_url = f"https://mxr.kz/deletion-status?user_id={uid}"
-        payload = f"{{ url: '{status_url}', confirmation_code: '{code}' }}"
-        return Response(content=payload, media_type="application/json")
+        return JSONResponse(content={"url": status_url, "confirmation_code": code}, status_code=200)
