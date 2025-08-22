@@ -83,30 +83,52 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 media_data = {}
                 attachments_out: list[dict] = []
 
-                # Обработка текстового сообщения
-                if msg["type"] == "text":
-                    text_body = msg.get("text", {}).get("body", "")
-                
-                # Обработка изображений
-                elif msg["type"] == "image":
-                    media_id = msg["image"]["id"]
-                    text_body = msg["image"].get("caption", "")
-                    async with httpx.AsyncClient() as client:
-                        response = await client.get(
-                            f"{GRAPH_API_URL}/{media_id}",
-                            headers={"Authorization": f"Bearer {waba_token}"}
-                        )
-                        media_data = response.json()
+                # Проверка типа сообщения
+                msg_type = msg.get("type")
+                allowed_types = {"text", "image", "audio", "video", "document"}
+                if msg_type not in allowed_types:
+                    logging.info("[process_whatsapp_event] skipped message with unsupported type=%s (from=%s)", msg_type, from_number)
+                    continue
 
-                # Обработка аудиосообщений
-                elif msg["type"] == "audio":
-                    media_id = msg["audio"]["id"]
-                    async with httpx.AsyncClient() as client:
-                        response = await client.get(
-                            f"{GRAPH_API_URL}/{media_id}",
-                            headers = {"Authorization": f"Bearer {waba_token}"}
-                        )
-                        media_data = response.json()
+                # Обработка текста
+                if msg["type"] == "text":
+                    text_body = msg.get("text", {}).get("body", "") or ""
+                
+                # # Обработка изображений
+                # elif msg["type"] == "image":
+                #     media_id = msg["image"]["id"]
+                #     text_body = msg["image"].get("caption", "")
+                #     async with httpx.AsyncClient() as client:
+                #         response = await client.get(
+                #             url = f"{GRAPH_API_URL}/{media_id}",
+                #             headers={"Authorization": f"Bearer {waba_token}"}
+                #         )
+                #         media_data = response.json()
+
+                # # Обработка аудиосообщений
+                # elif msg["type"] == "audio":
+                #     media_id = msg["audio"]["id"]
+                #     async with httpx.AsyncClient() as client:
+                #         response = await client.get(
+                #             url = f"{GRAPH_API_URL}/{media_id}",
+                #             headers = {"Authorization": f"Bearer {waba_token}"}
+                #         )
+                #         media_data = response.json()
+
+                # Обработка изображений / аудио / видео / документов
+                if msg_type in {"image", "audio", "video", "document"}:
+                    media_id = msg[msg_type].get("id")
+                    text_body = (msg[msg_type].get("caption") or text_body) or ""
+                    if media_id:
+                        async with httpx.AsyncClient() as client:
+                            response = await client.get(
+                                f"{GRAPH_API_URL}/{media_id}",
+                                headers={"Authorization": f"Bearer {waba_token}"}
+                            )
+                            try:
+                                media_data = response.json()
+                            except Exception:
+                                media_data = {}
 
                 try:
                     result = await handler_services(from_number, [media_data], msg.get("reply_to", {}), waba_token)
@@ -116,29 +138,35 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 
                 audio_urls = result["audio_url"] or []
                 audio_transcripts = result["audio_transcription"]
-                image_url = result["image_url"] or []
-                share_url = result["share_url"] or []
-                story_url = result["story_url"] or []
+                image_urls = result["image_url"] or []
+                share_urls = result["share_url"] or []
+                story_urls = result["story_url"] or []
                 reply_id = result["reply_id"] or []
 
                 # Собираем attachments_out в едином формате {type, url}
-                attachments_out: list[dict] = []
-                if audio_urls:
-                    for url in audio_urls:
-                        if url:
-                            attachments_out.append({"type": "audio", "url": url})
-                if image_url:
-                    for url in image_url:
-                        if url:
-                            attachments_out.append({"type": "image", "url": url})
-                if share_url:
-                    for url in share_url:
-                        if url:
-                            attachments_out.append({"type": "image", "url": url})
-                if story_url:
-                    for url in story_url:
-                        if url:
-                            attachments_out.append({"type": "image", "url": url})
+                attachments_out = []
+                for url in audio_urls:
+                    if url:
+                        attachments_out.append({"type": "audio", "url": url})
+                for url in image_urls:
+                    if url:
+                        attachments_out.append({"type": "image", "url": url})
+                for url in share_urls:
+                    if url:
+                        attachments_out.append({"type": "image", "url": url})
+                for url in story_urls:
+                    if url:
+                        attachments_out.append({"type": "image", "url": url})
+
+                # Содержимое: если есть транскрипт - используем
+                content = text_body or ""
+                if audio_urls and audio_transcripts:
+                    content = audio_transcripts
+
+                # Если нет ни контента, ни вложений - пропускаем сохранение/обработку
+                if not content and not attachments_out:
+                    logging.info("[process_whatsapp_event] empty content and no attachments - skipping record for from=%s, msg_type=%s", from_number, msg_type)
+                    continue
 
                 customer_message = {
                     "role": "customer",
@@ -215,9 +243,9 @@ async def process_whatsapp_event(data: dict[str, Any]):
                             user_id = from_number, 
                             user_text_message = text_body, 
                             user_audio_transcription = audio_transcripts, 
-                            user_url_image = image_url, 
-                            user_url_share = share_url, 
-                            user_url_story = story_url,
+                            user_url_image = image_urls, 
+                            user_url_share = share_urls, 
+                            user_url_story = story_urls,
                             user_url_files = None,
                             user_message_id = reply_id, 
                             access_token = waba_token

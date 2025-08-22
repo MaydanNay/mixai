@@ -194,10 +194,33 @@ async def db_history(
     customer_message: Optional[dict] = None, 
     customer_avatar: Optional[str]  = None
 ):
-    if customer_message is None:
+    if not customer_message:
         customer_message = {}
 
     logging.info(f"=== Старт сохранения истории ===")
+    
+    # Защитная нормализация: гарантируем список
+    attachments_list = customer_message.get("attachments") or []
+
+    # Формируем ws_attachments устойчиво:
+    ws_attachments = []
+    for att in attachments_list:
+        if not isinstance(att, dict):
+            continue
+        atype = att.get("type")
+        if atype not in ("audio", "image", "video", "share", "story", "document"):
+            continue
+        url = (att.get("payload") or {}).get("url") or att.get("url")
+        if not url:
+            logging.debug("[db_history] skipped attachment without url: %s", att)
+            continue
+        ws_attachments.append({"type": atype, "url": url})
+
+    # Если и content, и ws_attachments пусты - не шлём в WS и не создаём запись
+    content = customer_message.get("content") or ""
+    if not content and not ws_attachments:
+        logging.info("[db_history] nothing to save/send (empty content and no attachments) for customer=%s", customer_id)
+        return
 
     try:
         # await bot_db.insert_bots(business_id, agent_id, agent_name, service)
