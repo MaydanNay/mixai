@@ -199,12 +199,28 @@ async def db_history(
     try:
         # await bot_db.insert_bots(business_id, agent_id, agent_name, service)
         await insert_bot_customers(
-            business_id, business_name, agent_id, agent_name, service, access_token, 
-            phone_id, thread_id, customer_id, customer_name, customer_message, customer_avatar
+            business_id = business_id, 
+            business_name = business_name, 
+            agent_id = agent_id, 
+            agent_name = agent_name, 
+            service = service, 
+            access_token = access_token, 
+            thread_id = thread_id, 
+            phone_id = phone_id, 
+            customer_id = customer_id, 
+            customer_name = customer_name, 
+            customer_message = customer_message, 
+            customer_avatar = customer_avatar
         )
         await insert_bot_customer_messages(
-            business_id, business_name, agent_id, agent_name, 
-            service, thread_id, customer_id, customer_message
+            business_id = business_id, 
+            business_name = business_name, 
+            agent_id = agent_id, 
+            agent_name = agent_name, 
+            service = service, 
+            thread_id = thread_id, 
+            customer_id = customer_id, 
+            customer_message = customer_message
         )
 
         msgs = await get_bot_customer_messages(business_id, agent_id, thread_id)
