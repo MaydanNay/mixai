@@ -122,7 +122,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     if media_id:
                         async with httpx.AsyncClient() as client:
                             response = await client.get(
-                                f"{GRAPH_API_URL}/{media_id}",
+                                url = f"{GRAPH_API_URL}/{media_id}",
                                 headers={"Authorization": f"Bearer {waba_token}"}
                             )
                             try:
@@ -130,18 +130,43 @@ async def process_whatsapp_event(data: dict[str, Any]):
                             except Exception:
                                 media_data = {}
 
+                elif msg_type == "document":
+                    media_id = msg["document"].get("id")
+                    text_body = (msg["document"].get("caption") or text_body) or ""
+                    media_data = {}
+                    if media_id:
+                        async with httpx.AsyncClient() as client:
+                            resp = await client.get(
+                                f"{GRAPH_API_URL}/{media_id}",
+                                headers={"Authorization": f"Bearer {waba_token}"}
+                            )
+                            try:
+                                media_data = resp.json()
+                            except Exception:
+                                media_data = {}
+                    doc_direct_url = media_data.get("url") or media_data.get("link") or f"https://lookaside.fbsbx.com/whatsapp_business/attachments/?mid={media_id}"
+
                 try:
                     result = await handler_services(from_number, [media_data], msg.get("reply_to", {}), waba_token)
                 except Exception as e:
                     logging.error(f"Handler error: {e}")
                     continue
                 
+
                 audio_urls = result["audio_url"] or []
                 audio_transcripts = result["audio_transcription"]
                 image_urls = result["image_url"] or []
                 share_urls = result["share_url"] or []
                 story_urls = result["story_url"] or []
                 reply_id = result["reply_id"] or []
+                document_urls = result.get("document_url") or result.get("file_url") or result.get("doc_url") or []
+                if not document_urls and doc_direct_url:
+                    document_urls = [doc_direct_url]
+
+                # попробуем извлечь имя из metadata, иначе из url
+                doc_name = media_data.get("file_name") or media_data.get("filename") or None
+                if not doc_name and url:
+                    doc_name = url.split("/")[-1].split("?")[0]
 
                 # Собираем attachments_out в едином формате {type, url}
                 attachments_out = []
@@ -157,6 +182,9 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 for url in story_urls:
                     if url:
                         attachments_out.append({"type": "image", "url": url})
+                for url in document_urls:
+                    if url:
+                        attachments_out.append({"type": "document", "url": url, "name": doc_name})
 
                 # Содержимое: если есть транскрипт - используем
                 content = text_body or ""
