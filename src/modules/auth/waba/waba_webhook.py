@@ -115,14 +115,20 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 #         )
                 #         media_data = response.json()
 
+                media_id = None
+                doc_direct_url = None
+                doc_name_meta = None
+                media_data = {}
+
                 # Обработка изображений / аудио / видео / документов
                 if msg_type in {"image", "audio", "video", "document"}:
-                    text_body = (msg[msg_type].get("caption") or text_body) or ""
+                    text_body = (msg.get(msg_type, {}).get("caption") or text_body) or ""
 
                     try:
-                        media_id = msg[msg_type].get("id")
+                        media_id = msg.get(msg_type, {}).get("id")
                     except Exception:
                         media_id = None
+
                     if media_id:
                         async with httpx.AsyncClient() as client:
                             response = await client.get(
@@ -130,18 +136,14 @@ async def process_whatsapp_event(data: dict[str, Any]):
                                 headers={"Authorization": f"Bearer {waba_token}"}
                             )
                             try:
-                                media_data = response.json()
+                                media_data = response.json() or {}
                             except Exception:
                                 media_data = {}
 
                     # Если документ - приготовим fallback URL (lookaside) и попробуем достать имя
                     if msg_type == "document":
-                        # facebook sometimes returns a 'url' or 'link' inside media_data
                         doc_direct_url = media_data.get("url") or media_data.get("link") or f"https://lookaside.fbsbx.com/whatsapp_business/attachments/?mid={media_id}"
                         doc_name_meta = media_data.get("file_name") or media_data.get("filename") or media_data.get("name") or None
-                    else:
-                        doc_direct_url = None
-                        doc_name_meta = None
 
                 try:
                     result = await handler_services(from_number, [media_data], msg.get("reply_to", {}), waba_token)
@@ -149,16 +151,46 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     logging.error(f"Handler error: {e}")
                     continue
                 
-                audio_transcripts = result["audio_transcription"]
-                audio_urls = result["audio_url"] or []
-                image_urls = result["image_url"] or []
-                share_urls = result["share_url"] or []
-                story_urls = result["story_url"] or []
-                reply_id = result["reply_id"] or None
+                audio_transcripts = result.get("audio_transcription")
+                audio_urls = result.get("audio_url") or []
+                image_urls = result.get("image_url") or []
+                share_urls = result.get("share_url") or []
+                story_urls = result.get("story_url") or []
+                reply_id = result.get("reply_id") or None
 
                 document_urls = result.get("document_url") or result.get("file_url") or result.get("doc_url") or []
                 if not document_urls and doc_direct_url:
                     document_urls = [doc_direct_url]
+
+                # small helper
+                def _mime_to_ext(mime: str) -> str | None:
+                    if not mime: 
+                        return None
+                    
+                    mime = mime.split(";")[0].lower().strip()
+                    mapping = {
+                        "application/pdf": "pdf",
+                        "application/msword": "doc",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+                        "application/vnd.ms-excel": "xls",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+                        "text/plain": "txt",
+                    }
+                    return mapping.get(mime)
+
+                doc_name = None
+                doc_name = (msg.get("document") or {}).get("filename") or (msg.get("document") or {}).get("file_name")
+                if not doc_name:
+                    doc_name = media_data.get("filename") or media_data.get("file_name") or media_data.get("name")
+                if not doc_name:
+                    mime = (media_data.get("mime_type") or (msg.get("document") or {}).get("mime_type") or "")
+                    ext = _mime_to_ext(mime)
+                    if ext and media_id:
+                        doc_name = f"{media_id}.{ext}"
+                    elif media_id:
+                        doc_name = str(media_id)
+                    else:
+                        doc_name = None
 
                 # Собираем attachments_out в едином формате {type, url}
                 attachments_out = []
@@ -177,10 +209,8 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 for u in document_urls:
                     if not u: 
                         continue
-
-                    if doc_name_meta:
-                        name = doc_name_meta
-                    else:
+                    name = doc_name_meta or doc_name
+                    if not name:
                         try:
                             name = os.path.basename(u.split("?")[0])
                         except Exception:
@@ -235,7 +265,8 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     thread_id = str(uuid.uuid4())
                     
                 # Сохраняем данные в БД
-                asyncio.create_task(db_history(
+                # asyncio.create_task(db_history(
+                await db_history(
                     business_id = business_id,
                     agent_id = agent_id,
                     agent_name = agent_name,
@@ -249,7 +280,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     customer_name = customer_name,
                     customer_message = customer_message,
                     customer_avatar = business_avatar_url
-                ))
+                )
 
                 bot_handler = await handler_bot.get_bot_handler(
                     business_id = business_id,
