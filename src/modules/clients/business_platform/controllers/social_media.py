@@ -1,7 +1,7 @@
 import logging
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi import APIRouter, Depends, Cookie, Form, Request
+from fastapi import APIRouter, Depends, Cookie, Form, HTTPException, Request
 
 from src.database.db_connection import db_conn
 from src.modules.auth.waba.waba_phone import waba_phone_register
@@ -66,7 +66,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.get("/business/instagram/logout", response_class=HTMLResponse)
-    async def get_instagram(request: Request):
+    async def get_instagram(request: Request, current_user: dict = Depends(get_current_entity)):
         template_response = templates.TemplateResponse("social-media.html", {"request": request})
         template_response.delete_cookie(key="instagram_auth_id", path="/")
 
@@ -102,8 +102,18 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         })
     
     @business_router.get("/business/waba/logout", response_class=HTMLResponse)
-    async def logout(request: Request):
+    async def logout(request: Request, current_user: dict = Depends(get_current_entity)):
         template_response = templates.TemplateResponse("social-media.html", {"request": request})
+        business_id = current_user.get("business_id")
+        try:
+            await db_conn.execute_query("""
+                DELETE FROM services.waba 
+                WHERE business_id = $1
+            """, (business_id,))
+        except Exception as e:
+            logging.exception(f"Ошибка при удалении данных waba для business_id={business_id}: {e}")
+            raise HTTPException(status_code=500, detail="Ошибка при удалении данных")
+    
         template_response.delete_cookie(key="waba_id", path="/")
         
         return template_response

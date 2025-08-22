@@ -40,6 +40,7 @@ def parse_signed_request(signed_request: str, secret: str) -> dict:
         logging.error(f"Error parsing signed_request: {e}")
         raise HTTPException(status_code=400, detail="Invalid signed_request")
 
+
 def deauth_waba(private_router: APIRouter):
     @private_router.post('/oauth/whatsapp/deauthorize')
     async def deauthorize(request: Request):
