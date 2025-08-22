@@ -197,33 +197,7 @@ async def db_history(
     if not customer_message:
         customer_message = {}
 
-    logging.info(f"=== Старт сохранения истории ===")
-    
-    # Защитная нормализация: гарантируем список
-    attachments_list = customer_message.get("attachments") or []
-
-    # Формируем ws_attachments устойчиво:
-    ws_attachments = []
-    for att in attachments_list:
-        if not isinstance(att, dict):
-            continue
-        atype = att.get("type")
-        if atype not in ("audio", "image", "video", "share", "story", "document"):
-            continue
-        url = (att.get("payload") or {}).get("url") or att.get("url")
-        if not url:
-            logging.debug("[db_history] skipped attachment without url: %s", att)
-            continue
-        ws_attachments.append({"type": atype, "url": url})
-
-    # Если и content, и ws_attachments пусты - не шлём в WS и не создаём запись
-    content = customer_message.get("content") or ""
-    if not content and not ws_attachments:
-        logging.info("[db_history] nothing to save/send (empty content and no attachments) for customer=%s", customer_id)
-        return
-
     try:
-        # await bot_db.insert_bots(business_id, agent_id, agent_name, service)
         await insert_bot_customers(
             business_id = business_id, 
             business_name = business_name, 
@@ -251,35 +225,58 @@ async def db_history(
         )
 
         msgs = await get_bot_customer_messages(business_id, agent_id, thread_id)
-        if msgs:
-            created_at = msgs[-1]["created_at"].isoformat()
-        created_at = datetime.now(timezone.utc).isoformat()
-
-        # ws_attachments = [
-        #     {"type": att["type"], "url": att["payload"]["url"]}
-        #     for att in customer_message.get("attachments", [])
-        #     if att["type"] in ["audio", "image", "video", "share", "story"]
-        # ]
+        if msgs and msgs[-1].get("created_at"):
+            try:
+                created_at = msgs[-1]["created_at"].isoformat()
+            except Exception:
+                created_at = datetime.now(timezone.utc).isoformat()
+        else:
+            created_at = datetime.now(timezone.utc).isoformat()
 
         ws_attachments = []
         for att in customer_message.get("attachments", []) or []:
             try:
+                if isinstance(att, str):
+                    url = att
+                    if not url:
+                        continue
+
+                    stored = os.path.basename(url).split('?')[0]
+                    name = _basename_without_uuid(stored)
+                    ws_attachments.append({"type": "document", "url": url, "name": name})
+                    continue
+
                 if not isinstance(att, dict):
                     continue
 
-                atype = att.get("type")
-                if atype not in ("audio", "image", "video", "share", "story"):
-                    continue
+                atype = (att.get("type") or "").lower()
+                if atype not in ("audio", "image", "video", "share", "story", "document"):
+                    url_guess = (att.get("payload") or {}).get("url") or att.get("url")
+                    if not url_guess:
+                        continue
+
+                    ext = (url_guess.split('?')[0].split('.')[-1] or "").lower()
+                    if ext in ("jpg", "jpeg", "png", "gif", "webp"): atype = "image"
+                    elif ext in ("mp3", "wav", "ogg", "m4a"): atype = "audio"
+                    elif ext in ("mp4", "webm", "mov", "3gp"): atype = "video"
+                    else: atype = "document"
 
                 url = (att.get("payload") or {}).get("url") or att.get("url")
                 if not url:
                     continue
 
-                ws_attachments.append({"type": atype, "url": url})
+                name = att.get("name") or att.get("filename") or os.path.basename(url).split('?')[0]
+                name = _basename_without_uuid(name)
+
+                ws_attachments.append({"type": atype, "url": url, "name": name})
             except Exception as e:
                 logging.warning("[db_history] skipped malformed attachment: %s (%s)", att, e)
 
-
+        # Если и content и ws_attachments пусты
+        content = customer_message.get("content") or ""
+        if not content and not ws_attachments:
+            return
+    
         # Формируем данные для отправки websocket
         message_data = {
             "type": "new_message",
@@ -289,7 +286,7 @@ async def db_history(
             "customer_name": customer_name,
             "message": {
                 "role": "customer",
-                "text_response": customer_message["content"],
+                "text_response": customer_message.get("content", ""),
                 "attachments": ws_attachments,
                 "created_at": created_at
             }

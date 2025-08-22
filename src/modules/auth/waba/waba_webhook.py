@@ -133,14 +133,14 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         async with httpx.AsyncClient() as client:
                             response = await client.get(
                                 url = f"{GRAPH_API_URL}/{media_id}",
-                                headers={"Authorization": f"Bearer {waba_token}"}
+                                headers = {"Authorization": f"Bearer {waba_token}"}
                             )
                             try:
                                 media_data = response.json() or {}
                             except Exception:
                                 media_data = {}
 
-                    # Если документ - приготовим fallback URL (lookaside) и попробуем достать имя
+                    # Попробуем достать название файла
                     if msg_type == "document":
                         doc_direct_url = media_data.get("url") or media_data.get("link") or f"https://lookaside.fbsbx.com/whatsapp_business/attachments/?mid={media_id}"
                         doc_name_meta = media_data.get("file_name") or media_data.get("filename") or media_data.get("name") or None
@@ -192,7 +192,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     else:
                         doc_name = None
 
-                # Собираем attachments_out в едином формате {type, url}
+                # Собираем attachments_out
                 attachments_out = []
                 for url in audio_urls:
                     if url:
@@ -235,17 +235,6 @@ async def process_whatsapp_event(data: dict[str, Any]):
 
                 if audio_urls and audio_transcripts:
                     customer_message["content"] = audio_transcripts
-                #     for url in audio_urls:
-                #         attachments_out.append({"type": "audio", "payload": {"url": url}})
-                # if image_url:
-                #     for url in image_url:
-                #         attachments_out.append({"type": "image", "payload": { "url": url }})
-                # if share_url:
-                #     for url in share_url:
-                #         attachments_out.append({"type": "image", "payload": { "url": url }})
-                # if story_url:
-                #     for url in story_url:
-                #         attachments_out.append({"type": "image", "payload": { "url": url }})
 
                 # Временная заглушка
                 business_avatar_url = ""
@@ -348,7 +337,7 @@ def webhook_whatsapp(private_router: APIRouter):
         if data.get("object") != "whatsapp_business_account" or not data.get("entry"):
             return JSONResponse(content={"status": "error", "message": "Bad payload structure"}, status_code=400)
 
-        # logging.info(f"Данные из WABA: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
+        logging.info(f"Данные из WABA: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
         asyncio.create_task(process_whatsapp_event(data))
 
         return JSONResponse({"status":"success"}, status_code=200)
