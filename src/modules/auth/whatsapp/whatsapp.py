@@ -340,7 +340,8 @@ def whatsapp_init(auth_router: APIRouter, templates):
 
         for ch in chats:
             try:
-                customer_id = ch.get("phone") or thread_id
+                thread_id = ch.get("threadId")
+                customer_id = ch.get("phone")
                 customer_name = ch.get("name") or None
                 last_msg = ch.get("lastMessage") or {}
                 customer_avatar = None
