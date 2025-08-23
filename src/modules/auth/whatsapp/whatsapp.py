@@ -1,5 +1,6 @@
 import os
 import json
+import uuid
 import httpx
 import asyncio
 import logging
@@ -341,12 +342,11 @@ def whatsapp_init(auth_router: APIRouter, templates):
 
         for ch in chats:
             try:
-                thread_id = ch.get("threadId")
-                customer_id = ch.get("phone")
+                thread_id = ''
+                customer_id = ch.get("phone") or ch.get("threadId")
                 customer_name = ch.get("name") or None
                 last_msg = ch.get("lastMessage") or {}
                 customer_avatar = None
-                thread_id = ch.get("threadId")
             
                 # Ищем уже существующий thread_id
                 rows_thread = await db_conn.execute_query('''
@@ -360,7 +360,7 @@ def whatsapp_init(auth_router: APIRouter, templates):
                 if rows_thread and rows_thread[0].get("business_name"):
                     business_name = rows_thread[0].get("business_name")
                 if rows_thread and rows_thread[0].get("thread_id"):
-                    thread_id = str(rows_thread[0]["thread_id"])
+                    thread_id = str(uuid.uuid4())
                 
                 logging.info(f"\n\n\n\n\n===== Стартует сохранение данных в БД ===== \n\n\n\n\n")
                 
