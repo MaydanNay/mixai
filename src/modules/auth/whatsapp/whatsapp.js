@@ -167,19 +167,32 @@ function getOrCreateClient(userId) {
                     const seenPhones = new Set();
                     for (const c of contacts) {
                          if (!c || !c.id) continue;
-
-                         // пропускаем групповые контакты в списке контактов
+                         
+                         // Пропускаем групповые контакты в списке контактов
                          if (String(c.id._serialized).endsWith('@g.us')) continue;
 
                          const phone = c.id.user;
                          if (!phone) continue;
-                         if (seenPhones.has(phone)) continue;
-                         seenPhones.add(phone);
+                         const normPhone = String(phone).replace(/\D/g, '');
+
+                         if (seenPhones.has(normPhone)) continue;
+                         seenPhones.add(normPhone);
+
+                         let avatar = null;
+                         try {
+                              avatar = await client.getProfilePicUrl(c.id._serialized).catch(() => null);
+                         } catch(e) {
+                              avatar = null;
+                         }
+
                          simpleContacts.push({
                               id: c.id._serialized,
-                              phone,
+                              phone: normPhone,
+                              raw_phone: phone,
                               name: c.pushname || c.shortName || null,
-                              isBusiness: !!c.isBusiness
+                              isBusiness: !!c.isBusiness,
+                              avatarUrl: avatar,
+                              raw: c
                          });
                     }
                     postToBackend(`https://mxr.kz/wa/contacts/${userId}`, { 
@@ -286,12 +299,14 @@ function getOrCreateClient(userId) {
                try {
                     const contact = await msg.getContact();
                     await postToBackend(`https://mxr.kz/wa/message/${userId}`, {
+                         id: msg.id ? (msg.id._serialized || null) : null,
                          from: msg.from,
                          phone: contact ? contact.id.user : null,
                          name: contact ? (contact.pushname || contact.shortName) : null,
                          body: msg.body,
                          timestamp: msg.timestamp,
-                         isGroup: msg.from && String(msg.from).endsWith('@g.us')
+                         isGroup: msg.from && String(msg.from).endsWith('@g.us'),
+                         isFromMe: !!msg.fromMe
                     });
                } catch (e) {
                     logger.warn('message handler failed', e);

@@ -7,6 +7,8 @@ from src.database.tables.tables_mxr import setup_tables_mixlink
 from src.database.tables.tables_services import setup_tables_services
 from src.database.tables.tables_pasiflora import setup_tables_pasiflora
 
+from src.database.tables.tables_contacts import setup_tables_contacts
+
 async def init_db():
     """Создает схемы и таблицы"""
     await db_conn.execute_query("CREATE SCHEMA IF NOT EXISTS mxr;", fetch=False)
@@ -17,6 +19,8 @@ async def init_db():
     await db_conn.execute_query("CREATE SCHEMA IF NOT EXISTS services;", fetch=False)
     await db_conn.execute_query("CREATE SCHEMA IF NOT EXISTS pasiflora;", fetch=False)
 
+    await db_conn.execute_query("CREATE SCHEMA IF NOT EXISTS contacts;", fetch=False)
+
     # Создаем таблицы
     await setup_tables_auth(db_conn)
     await setup_tables_role(db_conn)
@@ -25,3 +29,5 @@ async def init_db():
     await setup_tables_mixlink(db_conn)
     await setup_tables_services(db_conn)
     await setup_tables_pasiflora(db_conn)
+
+    await setup_tables_contacts(db_conn)

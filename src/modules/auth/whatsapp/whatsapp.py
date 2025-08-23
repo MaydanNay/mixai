@@ -1,5 +1,6 @@
 import os
 import json
+import time
 import uuid
 import httpx
 import asyncio
@@ -269,13 +270,8 @@ def whatsapp_init(auth_router: APIRouter, templates):
 
 
     @auth_router.post("/wa/contacts/{user_id}")
-    async def save_contacts(
-        request: Request, 
-        user_id: str, 
-        data: dict,
-    ):
+    async def save_contacts(user_id: str, data: dict):
         contacts = data.get("contacts", [])
-        contacts_str = json.dumps(contacts)
         # logging.info(f"\n\n\n\n\n===== Контакты от WhatsApp \n\n\n {contacts} \n ===== \n\n\n\n\n")
         
         try:
@@ -284,12 +280,52 @@ def whatsapp_init(auth_router: APIRouter, templates):
                     SET whatsapp_contacts = $2::jsonb, 
                         updated_at = NOW()
                 WHERE business_id = $1;
-            """, params=(user_id, contacts_str), fetch=False)
-            return {"status": "ok"}
+            """, params=(user_id, json.dumps(contacts)), fetch=False)
         except Exception as e:
             logging.error("DB error on saving contacts", exc_info=e)
             raise HTTPException(500, detail="Ошибка при сохранении списка контактов в БД")
         
+        # Теперь размапим и сохраним в contacts.contact_list
+        processed = 0
+        for c in contacts:
+            try:
+                raw_phone = c.get("raw_phone") or c.get("phone") or None
+                if not raw_phone:
+                    continue
+
+                # Нормализуем телефон: оставляем только цифры
+                phone = ''.join(ch for ch in str(raw_phone) if ch.isdigit())
+                if not phone:
+                    continue
+
+                contact_id = c.get("id")
+                name = c.get("name")
+                is_business = bool(c.get("isBusiness"))
+                avatar = c.get("avatarUrl")
+                raw = c.get("raw") if c.get("raw") is not None else c
+
+                await db_conn.execute_query("""
+                    INSERT INTO contacts.contact_list (
+                        business_id, service, contact_id, phone, raw_phone, name, 
+                        is_business, avatar_url, wa_raw, created_at, updated_at
+                    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW(), NOW())
+                    ON CONFLICT (business_id, phone) 
+                    DO UPDATE
+                        SET service = EXCLUDED.service,
+                            contact_id = EXCLUDED.contact_id,
+                            raw_phone = EXCLUDED.raw_phone,
+                            name = EXCLUDED.name,
+                            is_business = EXCLUDED.is_business,
+                            avatar_url = EXCLUDED.avatar_url,
+                            wa_raw = EXCLUDED.wa_raw,
+                            updated_at = NOW();
+                """, params=(user_id, "whatsapp", contact_id, phone, raw_phone, name, is_business, avatar, json.dumps(raw)), fetch=False)
+                processed += 1
+            except Exception:
+                logging.exception("[save_contacts] error saving contact")
+                continue
+        return {"status": "ok", "contacts_saved": processed}
+    
 
     @auth_router.post("/wa/message/{user_id}")
     async def message(user_id: str, msg: WhatsAppMessage):
@@ -321,28 +357,60 @@ def whatsapp_init(auth_router: APIRouter, templates):
         """Ожидает JSON: { "chats": [ { threadId, isGroup, name, phone, lastMessage, unreadCount }, ... ] }
         Для каждого чата выполняет insert_bot_customers (упрощённо).
         """
-        business_name = ''
         chats = payload.get("chats", []) or []
         try:
+            await db_conn.execute_query("""
+                UPDATE services.whatsapp
+                    SET whatsapp_chats = $2::jsonb, 
+                        updated_at = NOW()
+                WHERE business_id = $1;
+            """, params=(user_id, json.dumps(chats)), fetch=False)
+            return {"status": "ok"}
+        except Exception as e:
+            logging.error("DB error on saving contacts", exc_info=e)
+            raise HTTPException(500, detail="Ошибка при сохранении списка контактов в БД")
+    
+
+    @auth_router.post("/wa/chats/import/{user_id}")
+    async def import_chats(
+        request: Request, 
+        user_id: str, 
+        current_user: dict = Depends(get_current_entity)
+    ):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
+        try:
             rows = await db_conn.execute_query("""
-                SELECT whatsapp_phone, whatsapp_name, whatsapp_access_token
+                SELECT whatsapp_chats, whatsapp_chat_history, 
+                    whatsapp_phone, whatsapp_name, whatsapp_access_token
                 FROM services.whatsapp 
                 WHERE business_id = $1
             """, params=(user_id,))
             if rows:
+                chats = rows[0].get("whatsapp_chats")
+                histories = rows[0].get("whatsapp_chat_history")
                 business_name = rows[0].get("whatsapp_name")
                 stored_phone = rows[0].get("whatsapp_phone")
                 access_token = rows[0].get("whatsapp_access_token")
             else:
+                chats = []
+                histories = []
+                business_name = ''
                 stored_phone = None
                 access_token = None
         except Exception:
+            logging.exception("Error reading services.whatsapp")
+            chats = []
+            histories = []
+            business_name = ''
             stored_phone = None
             access_token = None
 
+        processed_chats = 0
         for ch in chats:
             try:
-                thread_id = ''
                 customer_id = ch.get("phone") or ch.get("threadId")
                 customer_name = ch.get("name") or None
                 last_msg = ch.get("lastMessage") or {}
@@ -357,14 +425,12 @@ def whatsapp_init(auth_router: APIRouter, templates):
                         created_at DESC
                     LIMIT 1
                 ''', params=(user_id, customer_id), fetch=True)
-                if rows_thread and rows_thread[0].get("business_name"):
-                    business_name = rows_thread[0].get("business_name")
                 if rows_thread and rows_thread[0].get("thread_id"):
                     thread_id = str(rows_thread[0]["thread_id"])
+                    if rows_thread and rows_thread[0].get("business_name"):
+                        business_name = rows_thread[0].get("business_name")
                 else:
                     thread_id = str(uuid.uuid4())
-                
-                logging.info(f"\n\n\n\n\n===== Стартует сохранение данных в БД ===== \n\n\n\n\n")
                 
                 # Сохраняем в БД
                 await insert_bot_customers(
@@ -381,41 +447,17 @@ def whatsapp_init(auth_router: APIRouter, templates):
                     customer_message = last_msg,
                     customer_avatar = customer_avatar
                 )
-
-                logging.info(f"\n\n\n\n\n===== Данные сохранены в БД ===== \n\n\n\n\n")
-
+                processed_chats += 1
             except Exception:
-                logging.info(f"\n\n\n\n\n===== Ошибка при сохранении в БД ===== \n\n\n\n\n")
                 logging.exception("[receive_chats] error on processing chat")
-        return {"status": "ok", "processed": len(chats)}
+                continue
 
-
-    @auth_router.post("/wa/history/{user_id}")
-    async def receive_history(
-        request: Request, 
-        user_id: str, 
-        payload: dict,
-    ):
-        """Ожидает JSON: { threadId, customer_id, messages: [ {id, from, author, body, timestamp, isFromMe, hasMedia}, ... ] }
-        Сохраняет каждое сообщение в bots.bot_customer_messages.
-        """
-        # thread_id = payload.get("threadId")
-        customer_id = payload.get("customer_id") or thread_id
-        messages = payload.get("messages", []) or []
-        # try:
-        #     rows = await db_conn.execute_query("""
-        #         SELECT whatsapp_phone, whatsapp_name
-        #         FROM services.whatsapp 
-        #         WHERE business_id = $1
-        #     """, params=(user_id,))
-        #     if rows:
-        #         business_name = rows[0].get("whatsapp_name")
-        # except Exception:
-        #     pass
-
-        processed = 0
-        for m in messages:
+        processed_messages = 0
+        for h in histories:
             try:
+                customer_id = h.get("customer_id") or h.get("threadId")
+                messages = h.get("messages") or []
+
                 # Ищем уже существующий thread_id
                 rows_thread = await db_conn.execute_query('''
                     SELECT thread_id, business_name
@@ -425,35 +467,68 @@ def whatsapp_init(auth_router: APIRouter, templates):
                         created_at DESC
                     LIMIT 1
                 ''', params=(user_id, customer_id), fetch=True)
+
                 if rows_thread and rows_thread[0].get("thread_id"):
-                    business_name = rows_thread[0].get("business_name")
                     thread_id = str(rows_thread[0]["thread_id"])
+                    business_name = rows_thread[0].get("business_name") or business_name
                 else:
-                    business_name = ""
                     thread_id = str(uuid.uuid4())
 
-                msg_obj = {
-                    "id": m.get("id"),
-                    "from": m.get("from"),
-                    "author": m.get("author"),
-                    "body": m.get("body"),
-                    "timestamp": m.get("timestamp"),
-                    "isFromMe": m.get("isFromMe"),
-                    "hasMedia": m.get("hasMedia")
-                }
+                for m in messages:
+                    msg_obj = {
+                        "id": m.get("id"),
+                        "from": m.get("from"),
+                        "author": m.get("author"),
+                        "body": m.get("body"),
+                        "timestamp": m.get("timestamp"),
+                        "isFromMe": m.get("isFromMe"),
+                        "hasMedia": m.get("hasMedia")
+                    }
 
-                # Сохраняем в БД
-                await insert_bot_customer_messages(
-                    business_id = user_id,
-                    business_name = business_name,
-                    agent_id = None,
-                    agent_name = None,
-                    service = "whatsapp",
-                    thread_id = thread_id,
-                    customer_id = customer_id,
-                    customer_message = msg_obj
-                )
-                processed += 1
+                    # Сохраняем в БД
+                    await insert_bot_customer_messages(
+                        business_id = user_id,
+                        business_name = business_name,
+                        agent_id = None,
+                        agent_name = None,
+                        service = "whatsapp",
+                        thread_id = thread_id,
+                        customer_id = customer_id,
+                        customer_message = msg_obj
+                    )
+                    processed_messages += 1
             except Exception:
                 logging.exception("[receive_history] error on saving message")
-        return {"status": "ok", "processed": processed}
+
+        return {"status": "ok", "processed_chats": processed_chats, "processed_messages": processed_messages}
+
+
+    @auth_router.post("/wa/history/{user_id}")
+    async def receive_history(user_id: str, payload: dict):
+        """Ожидает: { threadId, customer_id, messages: [...] }
+        Аппендит объект { threadId, customer_id, messages, ts } в services.whatsapp.whatsapp_chat_history (jsonb array).
+        """
+        thread_id = payload.get("threadId")
+        customer_id = payload.get("customer_id") or thread_id
+        messages = payload.get("messages", []) or []
+
+        entry = {
+            "threadId": thread_id,
+            "customer_id": customer_id,
+            "messages": messages,
+            "ts": int(time.time() * 1000)
+        }
+
+        try:
+            # Конкатенируем в массив: COALESCE(..., '[]') || to_jsonb(entry)
+            await db_conn.execute_query("""
+                UPDATE services.whatsapp
+                    SET whatsapp_chat_history = COALESCE(whatsapp_chat_history, '[]'::jsonb) 
+                            || jsonb_build_array($2::jsonb),
+                        updated_at = NOW()
+                    WHERE business_id = $1;
+            """, params=(user_id, json.dumps(entry)), fetch=False)
+            return {"status": "ok"}
+        except Exception:
+            logging.exception("DB error on appending whatsapp_chat_history")
+            raise HTTPException(500, detail="Ошибка при сохранении истории чата")

@@ -70,6 +70,9 @@ CREATE_whatsapp_TABLE = """
         whatsapp_name TEXT,
         whatsapp_phone TEXT,
         whatsapp_contacts JSONB DEFAULT '[]'::jsonb,
+        whatsapp_chats JSONB DEFAULT '[]'::jsonb,
+        whatsapp_chat_history JSONB DEFAULT '[]'::jsonb,
+
         whatsapp_is_business BOOLEAN DEFAULT FALSE,
         whatsapp_avatar_url TEXT,
         whatsapp_avatar_local TEXT,
@@ -84,6 +87,14 @@ CREATE_whatsapp_TABLE = """
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
+"""
+CREATE_services_whatsapp_chats_INDEX = """
+    CREATE INDEX IF NOT EXISTS idx_services_whatsapp_chats_gin
+        ON services.whatsapp USING GIN (whatsapp_chats);
+"""
+CREATE_services_whatsapp_chat_history_INDEX = """
+    CREATE INDEX IF NOT EXISTS idx_services_whatsapp_chat_history_gin
+        ON services.whatsapp USING GIN (whatsapp_chat_history);
 """
 
 # Создание таблицы bot_telegram
@@ -112,5 +123,7 @@ async def setup_tables_services(db_conn):
     await db_conn.execute_query(CREATE_waba_TABLE)
     await db_conn.execute_query(CREATE_whatsapp_TABLE)
 
+    await db_conn.execute_query(CREATE_services_whatsapp_chats_INDEX)
+    await db_conn.execute_query(CREATE_services_whatsapp_chat_history_INDEX)
 
     logging.debug(f'Все таблицы в схеме "services" успешно созданы.')

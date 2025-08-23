@@ -53,10 +53,10 @@
     </div>
 
     <div class="profile-actions">
-        <button class="logout" id="logout-button" onclick="logoutWhatsApp()">
+        <button class="action-button" onclick="importChats()">
             Загрузить все чаты из Whatsapp
             <span class="right-icon">
-                <img src="/common/images/logout.svg">
+                <img src="/common/images/right.svg">
             </span>
         </button>
 
@@ -84,6 +84,19 @@
             } catch (e) {
                 console.error('Error during WhatsApp logout:', e);
                 showNotification('Не удалось отвязать WhatsApp, см. консоль');
+            }
+        }
+    </script>
+    <script>
+        async function importChats() {
+            const userId = "{{ user_id }}";
+            try {
+                const resp = await fetch(`/wa/chats/import/${userId}`, { method: 'POST', credentials: 'include' });
+                const result = await resp.json();
+                showNotification('Импорт завершён: ' + (result.processed || 0) + ' чатов.');
+            } catch (e) {
+                console.error(e);
+                showNotification('Ошибка импорта чатов — см. консоль.');
             }
         }
     </script>
