@@ -14,6 +14,7 @@ from src.modules.auth.auth_mixai.controllers.new_password import new_password
 
 from src.modules.auth.auth_pasiflora.controllers.auth_pasiflora import auth_pasiflora
 from src.modules.auth.whatsapp.whatsapp import whatsapp_init
+from src.modules.auth.whatsapp.whatsapp_auth import whatsapp_auth
 
 # Создаем экземпляр APIRouter
 auth_router = APIRouter()
@@ -45,4 +46,5 @@ new_password(auth_router, templates)
 
 auth_pasiflora(auth_router, pasiflora_templates)
 
+whatsapp_auth(auth_router, templates)
 whatsapp_init(auth_router, templates)

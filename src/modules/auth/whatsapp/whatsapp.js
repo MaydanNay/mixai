@@ -150,7 +150,6 @@ function getOrCreateClient(userId) {
                } catch (e) {
                     logger.warn('Не удалось получить профиль/аватар', e);
                }
-
                postToBackend(`https://mxr.kz/wa/profile/${userId}`, {
                     phone, 
                     name, 
