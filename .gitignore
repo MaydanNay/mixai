@@ -26,4 +26,5 @@ src/modules/auth/whatsapp/node_modules
 support.txt
 pattern.txt
 
-
+src/modules/auth/whatsapp/node_modules/
+node_modules/

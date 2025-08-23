@@ -8,3 +8,6 @@ __pycache__
 .download
 .temp
 .uploads
+
+src/modules/auth/whatsapp/node_modules/
+node_modules/
