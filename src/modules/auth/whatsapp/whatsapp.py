@@ -129,8 +129,12 @@ def whatsapp_init(auth_router: APIRouter, templates):
                     try:
                         ch = json.loads(raw_ch)
                     except Exception:
-                        logging.warning("[import_chats] skipping chat: invalid json string")
-                        continue
+                        try:
+                            import ast
+                            ch = ast.literal_eval(raw_ch)
+                        except Exception:
+                            logging.warning("[import_chats] skipping chat: invalid json string (preview): %s", str(raw_ch)[:200])
+                            continue
 
                 if not isinstance(ch, dict):
                     logging.warning("[import_chats] skipping chat: not an object")

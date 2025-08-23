@@ -349,27 +349,44 @@ def whatsapp_auth(auth_router: APIRouter, templates):
     
 
     @auth_router.post("/wa/chats/{user_id}")
-    async def receive_chats(
-        request: Request, 
-        user_id: str, 
-        payload: dict,
-    ):
+    async def receive_chats(user_id: str, payload: dict):
         """Ожидает JSON: { "chats": [ { threadId, isGroup, name, phone, lastMessage, unreadCount }, ... ] }
         Для каждого чата выполняет insert_bot_customers (упрощённо).
         """
         chats = payload.get("chats", []) or []
+
+        # Нормализуем - если элемент строки, попробуем распарсить, иначе сохраним в поле "raw"
+        normalized = []
+        for c in chats:
+            if isinstance(c, str):
+                try:
+                    c_parsed = json.loads(c)
+                    normalized.append(c_parsed)
+                    continue
+                except Exception:
+                    try:
+                        import ast
+                        c_parsed = ast.literal_eval(c)
+                        normalized.append(c_parsed)
+                        continue
+                    except Exception:
+                        logging.warning("[receive_chats] couldn't parse chat string; saving as raw (preview): %s", str(c)[:200])
+                        normalized.append({"raw": c})
+                        continue
+            normalized.append(c)
+
         try:
             await db_conn.execute_query("""
                 UPDATE services.whatsapp
                     SET whatsapp_chats = $2::jsonb, 
                         updated_at = NOW()
                 WHERE business_id = $1;
-            """, params=(user_id, json.dumps(chats)), fetch=False)
-            return {"status": "ok"}
+            """, params=(user_id, json.dumps(normalized)), fetch=False)
         except Exception as e:
-            logging.error("DB error on saving contacts", exc_info=e)
-            raise HTTPException(500, detail="Ошибка при сохранении списка контактов в БД")
+            logging.error("DB error on saving whatsapp_chats", exc_info=e)
+            raise HTTPException(500, detail="Ошибка при сохранении списка чатов в БД")
     
+        return {"status": "ok"}
 
     @auth_router.post("/wa/history/{user_id}")
     async def receive_history(user_id: str, payload: dict):
