@@ -1,6 +1,6 @@
 .audio-message {
   padding: 0; 
-  max-width: 80%; 
+  max-width: 90%; 
 }
 
 /* общий контейнер внутри */
@@ -9,7 +9,6 @@
   flex-direction: column;
   background: inherit;
   border-radius: inherit;
-  padding: 10px;
   position: relative;
 }
 
