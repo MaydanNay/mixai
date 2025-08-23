@@ -97,6 +97,34 @@ CREATE_services_whatsapp_chat_history_INDEX = """
         ON services.whatsapp USING GIN (whatsapp_chat_history);
 """
 
+CREATE_whatsapp_messages_TABLE = """
+    CREATE TABLE IF NOT EXISTS services.whatsapp_messages (
+        id BIGSERIAL PRIMARY KEY,
+        business_id UUID NOT NULL,
+        thread_id TEXT,
+        customer_id TEXT,
+        message_id TEXT,
+        sender TEXT,
+        author TEXT,
+        body TEXT,
+        ts TIMESTAMPTZ,
+        is_from_me BOOLEAN,
+        has_media BOOLEAN,
+        raw JSONB,
+
+        created_at TIMESTAMPTZ DEFAULT now()
+    );
+"""
+CREATE_services_whatsapp_messages_thread_INDEX = """
+    CREATE INDEX IF NOT EXISTS idx_services_whatsapp_messages_business_thread_ts
+        ON services.whatsapp_messages (business_id, thread_id, ts DESC);
+"""
+CREATE_whatsapp_messages_message_INDEX = """
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_services_whatsapp_messages_business_messageid
+        ON services.whatsapp_messages (business_id, message_id)
+        WHERE message_id IS NOT NULL;
+"""
+
 # Создание таблицы bot_telegram
 CREATE_bot_telegram_TABLE = '''
     CREATE TABLE IF NOT EXISTS services.bot_telegram(
@@ -125,5 +153,10 @@ async def setup_tables_services(db_conn):
 
     await db_conn.execute_query(CREATE_services_whatsapp_chats_INDEX)
     await db_conn.execute_query(CREATE_services_whatsapp_chat_history_INDEX)
+
+    await db_conn.execute_query(CREATE_whatsapp_messages_TABLE)
+    await db_conn.execute_query(CREATE_services_whatsapp_messages_thread_INDEX)
+    await db_conn.execute_query(CREATE_whatsapp_messages_message_INDEX)
+
 
     logging.debug(f'Все таблицы в схеме "services" успешно созданы.')

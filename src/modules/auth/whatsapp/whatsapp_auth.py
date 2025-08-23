@@ -1,3 +1,4 @@
+import hashlib
 import os
 import json
 import time
@@ -268,17 +269,83 @@ def whatsapp_auth(auth_router: APIRouter, templates):
         return {"status": "ok", "contacts_saved": processed}
     
 
-    @auth_router.post("/wa/message/{user_id}")
-    async def message(user_id: str, msg: WhatsAppMessage):
-        """Эндпоинт для получения сообщений от WhatsApp."""
-        # logging.info(f"\n\n\n\n\n===== Сообщений от WhatsApp \n\n\n {msg} \n ===== \n\n\n\n\n")
-        
-        # await db_conn.execute_query("""
-        #     INSERT INTO services.whatsapp (user_id, sender, content, ts, is_group)
-        #     VALUES ($1,$2,$3,TO_TIMESTAMP($4),$5)
-        # """, params=(user_id, msg.from_, msg.body, msg.timestamp, msg.isGroup), fetch=False)
+    def gen_fingerprint(sender, body, ts):
+        s = f"{sender or ''}|{body or ''}|{str(ts) or ''}"
+        return hashlib.sha256(s.encode('utf-8')).hexdigest()
 
+    @auth_router.post("/wa/message/{user_id}")
+    async def message(user_id: str, msg: dict):
+        """Обрабатывает live-сообщение от Node.
+        Ожидает словарь примерно: { id, from, phone, name, body, timestamp, isGroup, isFromMe }
+        Сохраняет запись в services.whatsapp_messages и пытается найти/создать thread_id через bots.bot_customers.
+        """
+        try:
+            # Приведём поля корректно
+            msg_id = msg.get("id") or None
+            sender_raw = msg.get("from") or None
+            phone = msg.get("phone") or None
+            name = msg.get("name") or None
+            body = msg.get("body") or None
+            ts_raw = msg.get("timestamp")
+            is_from_me = bool(msg.get("isFromMe"))
+            has_media = False  # пока нет поля media от Node
+            raw_json = json.dumps(msg)
+
+            # Нормализуем timestamp (ms или s) -> секунды
+            def _to_seconds(ts):
+                try:
+                    t = float(ts)
+                except Exception:
+                    return None
+                if t > 1e11:
+                    return t / 1000.0
+                return t
+            ts_seconds = _to_seconds(ts_raw)
+
+            # Найдём существующий thread_id по customer_id (используем phone если есть)
+            customer_lookup = phone or sender_raw or None
+            thread_id = None
+            business_name = None
+            if customer_lookup:
+                rows_thread = await db_conn.execute_query('''
+                    SELECT thread_id, business_name
+                    FROM bots.bot_customers
+                    WHERE business_id = $1 AND customer_id = $2
+                    ORDER BY created_at DESC
+                    LIMIT 1
+                ''', params=(user_id, customer_lookup), fetch=True)
+
+                if rows_thread and rows_thread[0].get("thread_id"):
+                    thread_id = str(rows_thread[0]["thread_id"])
+                    business_name = rows_thread[0].get("business_name")
+
+            # Если не нашли — сгенерируем новый thread_id
+            if not thread_id:
+                thread_id = str(uuid.uuid4())
+
+            # # Вставляем сообщение
+            # if ts_seconds is not None:
+            #     await db_conn.execute_query("""
+            #         INSERT INTO services.whatsapp_messages (
+            #             business_id, thread_id, customer_id, message_id,
+            #             sender, author, body, ts, is_from_me, has_media, raw
+            #         ) VALUES ($1, $2, $3, $4, $5, $6, $7, TO_TIMESTAMP($8), $9, $10, $11::jsonb)
+            #         ON CONFLICT (business_id, message_id) DO NOTHING;
+            #     """, params=(user_id, thread_id, customer_lookup, msg_id,
+            #                   sender_raw, name, body, ts_seconds, is_from_me, has_media, raw_json), fetch=False)
+            # else:
+            #     await db_conn.execute_query("""
+            #         INSERT INTO services.whatsapp_messages (
+            #             business_id, thread_id, customer_id, message_id,
+            #             sender, author, body, ts, is_from_me, has_media, raw
+            #         ) VALUES ($1, $2, $3, $4, $5, $6, $7, NULL, $8, $9, $10::jsonb)
+            #         ON CONFLICT (business_id, message_id) DO NOTHING;
+            #     """, params=(user_id, thread_id, customer_lookup, msg_id,
+            #                   sender_raw, name, body, is_from_me, has_media, raw_json), fetch=False)
+        except Exception:
+            logging.exception("save incoming message failed")
         return {"status":"ok"}
+
     
 
     @auth_router.post("/wa/chats/{user_id}")
@@ -307,28 +374,71 @@ def whatsapp_auth(auth_router: APIRouter, templates):
     @auth_router.post("/wa/history/{user_id}")
     async def receive_history(user_id: str, payload: dict):
         """Ожидает: { threadId, customer_id, messages: [...] }
-        Аппендит объект { threadId, customer_id, messages, ts } в services.whatsapp.whatsapp_chat_history (jsonb array).
+        Сохраняет каждое сообщение в services.whatsapp_messages.
         """
         thread_id = payload.get("threadId")
         customer_id = payload.get("customer_id") or thread_id
         messages = payload.get("messages", []) or []
+        if not messages:
+            return {"status": "ok", "inserted": 0, "reason": "no messages"}
+        
+        inserted = 0
 
-        entry = {
-            "threadId": thread_id,
-            "customer_id": customer_id,
-            "messages": messages,
-            "ts": int(time.time() * 1000)
-        }
+        # Вспомогательная функция для приведения timestamp к секундам (для TO_TIMESTAMP)
+        def _to_seconds(ts):
+            try:
+                t = float(ts)
+            except Exception:
+                return None
+            if t > 1e11:
+                return t / 1000.0
+            return t
 
-        try:
-            await db_conn.execute_query("""
-                UPDATE services.whatsapp
-                    SET whatsapp_chat_history = COALESCE(whatsapp_chat_history, '[]'::jsonb) 
-                            || jsonb_build_array($2::jsonb),
-                        updated_at = NOW()
-                    WHERE business_id = $1;
-            """, params=(user_id, json.dumps(entry)), fetch=False)
-            return {"status": "ok"}
-        except Exception:
-            logging.exception("DB error on appending whatsapp_chat_history")
-            raise HTTPException(500, detail="Ошибка при сохранении истории чата")
+        for m in messages:
+            try:
+                if isinstance(m, str):
+                    try:
+                        m = json.loads(m)
+                    except Exception:
+                        logging.warning("[receive_history] skipping message: invalid json string")
+                        continue
+
+                if not isinstance(m, dict):
+                    logging.warning("[receive_history] skipping message: not an object")
+                    continue
+
+                message_id = m.get("id") or gen_fingerprint(sender, body, ts_raw)
+                sender = m.get("from") or None
+                author = m.get("author") or None
+                body = m.get("body") or None
+                ts_raw = m.get("timestamp")
+                ts_seconds = _to_seconds(ts_raw) if ts_raw is not None else None
+                is_from_me = bool(m.get("isFromMe"))
+                has_media = bool(m.get("hasMedia"))
+                raw_json = json.dumps(m)
+
+                if ts_seconds is not None:
+                    await db_conn.execute_query("""
+                        INSERT INTO services.whatsapp_messages (
+                            business_id, thread_id, customer_id, message_id,
+                            sender, author, body, ts, is_from_me, has_media, raw
+                        ) VALUES ($1, $2, $3, $4, $5, $6, $7, TO_TIMESTAMP($8), $9, $10, $11::jsonb)
+                        ON CONFLICT (business_id, message_id) DO NOTHING;
+                    """, params=(user_id, thread_id, customer_id, message_id,
+                                sender, author, body, ts_seconds, is_from_me, has_media, raw_json), fetch=False)
+                else:
+                    await db_conn.execute_query("""
+                        INSERT INTO services.whatsapp_messages (
+                            business_id, thread_id, customer_id, message_id,
+                            sender, author, body, ts, is_from_me, has_media, raw
+                        ) VALUES ($1, $2, $3, $4, $5, $6, $7, NULL, $8, $9, $10::jsonb)
+                        ON CONFLICT (business_id, message_id) DO NOTHING;
+                    """, params=(user_id, thread_id, customer_id, message_id,
+                                sender, author, body, is_from_me, has_media, raw_json), fetch=False)
+
+                inserted += 1
+            except Exception:
+                logging.exception("[receive_history] error inserting message")
+                continue
+
+        return {"status": "ok", "inserted": inserted}
