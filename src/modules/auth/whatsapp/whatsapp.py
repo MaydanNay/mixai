@@ -360,6 +360,8 @@ def whatsapp_init(auth_router: APIRouter, templates):
                 if rows_thread and rows_thread[0].get("thread_id"):
                     thread_id = str(rows_thread[0]["thread_id"])
                 
+                logging.info(f"\n\n\n\n\n===== Стартует сохранение данных в БД ===== \n\n\n\n\n")
+                
                 # Сохраняем в БД
                 await insert_bot_customers(
                     business_id = user_id,
@@ -375,7 +377,11 @@ def whatsapp_init(auth_router: APIRouter, templates):
                     customer_message = last_msg,
                     customer_avatar = customer_avatar
                 )
+
+                logging.info(f"\n\n\n\n\n===== Данные сохранены в БД ===== \n\n\n\n\n")
+
             except Exception:
+                logging.info(f"\n\n\n\n\n===== Ошибка при сохранении в БД ===== \n\n\n\n\n")
                 logging.exception("[receive_chats] error on processing chat")
         return {"status": "ok", "processed": len(chats)}
 
@@ -418,17 +424,17 @@ def whatsapp_init(auth_router: APIRouter, templates):
                     "hasMedia": m.get("hasMedia")
                 }
 
-                # Сохраняем в БД
-                await insert_bot_customer_messages(
-                    business_id = business_id,
-                    business_name = business_name,
-                    agent_id = None,
-                    agent_name = None,
-                    service = "whatsapp",
-                    thread_id = thread_id,
-                    customer_id = customer_id,
-                    customer_message = msg_obj
-                )
+                # # Сохраняем в БД
+                # await insert_bot_customer_messages(
+                #     business_id = business_id,
+                #     business_name = business_name,
+                #     agent_id = None,
+                #     agent_name = None,
+                #     service = "whatsapp",
+                #     thread_id = thread_id,
+                #     customer_id = customer_id,
+                #     customer_message = msg_obj
+                # )
                 processed += 1
             except Exception:
                 logging.exception("[receive_history] error on saving message")
