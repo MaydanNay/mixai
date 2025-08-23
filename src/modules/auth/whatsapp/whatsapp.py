@@ -180,10 +180,9 @@ def whatsapp_init(auth_router: APIRouter, templates):
         """Проксируем GET /wa/status/:userId → WhatsApp-сервер
         Возвращаем JSON { ready: true|false }
         """
-        target = f"{BASE_URL}/status/{user_id}"
         try:
             async with httpx.AsyncClient(timeout=3.0, follow_redirects=False) as client:
-                resp = await client.get(target)
+                resp = await client.get(f"{BASE_URL}/status/{user_id}")
         except httpx.RequestError as e:
                 logging.error("502 Bad Gateway on status", exc_info=e)
                 raise HTTPException(502, detail=str(e))
@@ -203,35 +202,24 @@ def whatsapp_init(auth_router: APIRouter, templates):
     
 
     @auth_router.post("/wa/scan/{user_id}")
-    async def receive_scan(
-        request: Request, 
-        user_id: str,
-        current_user: dict = Depends(get_current_entity)
-    ):
+    async def receive_scan(request: Request, user_id: str):
         """Эндпоинт для сохранения данных сессии пользователя 
         Который успешно отсканировал QR-код.
         """
-        if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-            return RedirectResponse(url="/business/login", status_code=303)
-        business_id = str(current_user.get("business_id"))
-        business_name = str(current_user.get("business_name"))
-
         payload = await request.json()
         session = payload.get("session")
         timestamp = payload.get("timestamp")
         try:
             await db_conn.execute_query("""
                 INSERT INTO services.whatsapp (
-                    business_id, business_name, whatsapp_id, session_data, session_ts, updated_at
-                ) VALUES ($1, $2, $3, $4::jsonb, TO_TIMESTAMP($3 / 1000.0), NOW())
-                ON CONFLICT (business_id) 
+                    whatsapp_id, session_data, session_ts, updated_at
+                ) VALUES ($1, $2::jsonb, TO_TIMESTAMP($3 / 1000.0), NOW())
+                ON CONFLICT (whatsapp_id) 
                 DO UPDATE
-                    SET business_name = EXCLUDED.business_name,
-                        session_data = EXCLUDED.session_data,
+                    SET session_data = EXCLUDED.session_data,
                         session_ts = EXCLUDED.session_ts,
                         updated_at = NOW();
-            """, params=(business_id, business_name, int(user_id), json.dumps(session), timestamp), fetch=False)
+            """, params=(int(user_id), json.dumps(session), timestamp), fetch=False)
             return {"status": "ok"}
         except Exception as e:
             logging.error("DB error on saving session_data", exc_info=e)
@@ -261,9 +249,10 @@ def whatsapp_init(auth_router: APIRouter, templates):
                     business_id, business_name, whatsapp_id, whatsapp_phone, whatsapp_name, 
                     whatsapp_is_business, whatsapp_avatar_url, whatsapp_raw, updated_at
                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8 NOW())
-                ON CONFLICT (business_id) 
+                ON CONFLICT (whatsapp_id) 
                 DO UPDATE
-                    SET business_name = EXCLUDED.business_name,
+                    SET business_id = EXCLUDED.business_id,
+                        business_name = EXCLUDED.business_name,
                         whatsapp_phone = EXCLUDED.whatsapp_phone,
                         whatsapp_name = EXCLUDED.whatsapp_name,
                         whatsapp_is_business = EXCLUDED.whatsapp_is_business,
@@ -301,7 +290,8 @@ def whatsapp_init(auth_router: APIRouter, templates):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
-    
+        business_name = str(current_user.get("business_name"))
+
         contacts = data.get("contacts", [])
         contacts_str = json.dumps(contacts)
         # logging.info(f"\n\n\n\n\n===== Контакты от WhatsApp \n\n\n {contacts} \n ===== \n\n\n\n\n")
@@ -344,7 +334,7 @@ def whatsapp_init(auth_router: APIRouter, templates):
     async def receive_chats(
         request: Request, 
         user_id: str, 
-        payload: dict, 
+        payload: dict,
         current_user: dict = Depends(get_current_entity)
     ):
         """Ожидает JSON: { "chats": [ { threadId, isGroup, name, phone, lastMessage, unreadCount }, ... ] }
@@ -461,7 +451,7 @@ def whatsapp_init(auth_router: APIRouter, templates):
 
                 # Сохраняем в БД
                 await insert_bot_customer_messages(
-                    business_id = str(user_id),
+                    business_id = business_id,
                     business_name = business_name,
                     agent_id = None,
                     agent_name = None,

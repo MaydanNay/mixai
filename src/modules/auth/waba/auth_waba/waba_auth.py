@@ -86,7 +86,7 @@ def auth_whatsapp(private_router: APIRouter):
         waba_info = await make_api_call(
             url = f"https://graph.facebook.com/v22.0/{waba_id}",
             params = {
-                "fields": "id,name,currency,owner_business_info",
+                "fields": "id, name, currency, owner_business_info",
                 "access_token": waba_access_token
             }
         )

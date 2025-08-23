@@ -49,6 +49,8 @@
 
 {% block extra_js %}
     <script>
+        const businessId = "{{ business_id }}";
+        const businessName = "{{ business_name }}";
         const userId = "{{ user_id }}";
         const qrImg = document.getElementById('qr');
         const qrContainer = document.getElementById('qr-container');
@@ -65,7 +67,6 @@
                 if (resp.ok) {
                     const { ready } = await resp.json();
                     if (ready) {
-                        // return window.location.reload();
                         return window.location = `/wa/success/${userId}`;
                     }
                 }
@@ -83,7 +84,6 @@
                     const { ready, qr } = await resp.json();
                     if (ready) {
                         LoadingOverlay.hide(qrContainer);
-                        // return window.location.reload();
                         return window.location = `/wa/success/${userId}`;
                     }
                     if (qr) {
