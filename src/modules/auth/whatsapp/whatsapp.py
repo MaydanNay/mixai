@@ -116,13 +116,13 @@ def whatsapp_init(auth_router: APIRouter, templates):
         # Удаляем запись из bots.bot_customers
         await db_conn.execute_query("""
             DELETE FROM bots.bot_customers
-            WHERE business_id = $1 AND service = "whatsapp"
+            WHERE business_id = $1 AND service = 'whatsapp'
         """, params=(business_id,), fetch=False)
 
         # Удаляем запись из bots.bot_customer_messages
         await db_conn.execute_query("""
             DELETE FROM bots.bot_customer_messages
-            WHERE business_id = $1 AND service = "whatsapp"
+            WHERE business_id = $1 AND service = 'whatsapp'
         """, params=(business_id,), fetch=False)
 
         # Чистим cookie
