@@ -135,7 +135,7 @@ async def process_insta_event(data: dict[str, Any]):
                         business_name = business_name,
                         agent_id = agent_id,
                         agent_name = agent_name,
-                        service = service, 
+                        service = "instagram", 
                         access_token = enc_token,
                         phone_id = None,
                         thread_id = thread_id,

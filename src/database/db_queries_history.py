@@ -156,6 +156,9 @@ async def get_bot_customer_messages(
     customer_id: str = None
 ) -> list[dict]:
     """Извлекает данные из таблицы bot_customer_messages"""
+    if not agent_id:
+        return [] 
+
     try:
         rows = await db_conn.execute_query('''
             SELECT customer_id, customer_message, assistant_response, business_response, created_at

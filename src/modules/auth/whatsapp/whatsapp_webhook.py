@@ -4,24 +4,24 @@ import json
 import logging
 import asyncio
 from typing import Any, Dict, Optional
-from fastapi import APIRouter, Request, BackgroundTasks, HTTPException
 from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Request, BackgroundTasks, HTTPException
 
 from src.database.db_connection import db_conn
-from src.database.db_queries_history import db_history
 from src.modules.bots.handler import handler_bot
+from src.database.db_queries_history import db_history
 from src.modules.bots.handler.handler_services import handler_services
 from src.modules.bots.handler.handler_user_message import is_manual_response
 
 logger = logging.getLogger(__name__)
 
 # Для совместимости с waba обработчиками используем такой же сервис-имя
-SERVICE_NAME = "whatsapp_node"
+SERVICE_NAME = "whatsapp"
 
-
-async def _find_whatsapp_record(business_id: str) -> Optional[Dict[str, Any]]:
+async def _find_whatsapp_record(business_id: str | uuid.UUID) -> Optional[Dict[str, Any]]:
     rows = await db_conn.execute_query("""
-        SELECT business_id, whatsapp_phone, whatsapp_name, whatsapp_access_token, whatsapp_avatar_local
+        SELECT business_id, business_name, agent_id, agent_name, 
+            whatsapp_phone, whatsapp_name, whatsapp_access_token, whatsapp_avatar_local
         FROM services.whatsapp
         WHERE business_id = $1
         LIMIT 1
@@ -32,8 +32,7 @@ async def _find_whatsapp_record(business_id: str) -> Optional[Dict[str, Any]]:
 
 
 async def process_node_event(business_id: str, payload: Dict[str, Any]):
-    """
-    payload expected from whatsapp.js:
+    """payload expected from whatsapp.js:
     { id, from, phone, name, body, timestamp, isGroup, isFromMe }
     """
     try:
@@ -42,8 +41,8 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
             logger.error("[process_node_event] no services.whatsapp record for business_id=%s", business_id)
             return
 
-        phone_id = rec.get("whatsapp_phone")  # not identical to WABA phone_id, but keep to store
-        access_token = rec.get("whatsapp_access_token")  # may be None
+        phone_id = rec.get("whatsapp_phone")
+        access_token = rec.get("whatsapp_access_token")
 
         msg_id = payload.get("id")
         sender_raw = payload.get("from")
@@ -65,7 +64,6 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
             return t
         ts_seconds = _to_seconds(ts_raw)
 
-        # Build simple attachments list (node currently doesn't send media here)
         attachments_out = []
 
         customer_message = {
@@ -79,7 +77,8 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
             SELECT thread_id, agent_id, agent_name
             FROM bots.bot_customers
             WHERE business_id = $1 AND customer_id = $2
-            ORDER BY created_at DESC
+            ORDER BY 
+                created_at DESC
             LIMIT 1
         ''', params=(business_id, phone), fetch=True)
 
@@ -98,7 +97,7 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
             agent_id = agent_id,
             agent_name = agent_name or "",
             business_name = rec.get("whatsapp_name") or "",
-            service = SERVICE_NAME,
+            service = "whatsapp",
             access_token = access_token,
             phone_id = phone_id,
             thread_id = thread_id,
@@ -119,7 +118,6 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
             customer_name = name,
             phone_number_id = phone_id,
         )
-
         if not bot_handler:
             logger.info("[process_node_event] No active agent for business=%s channel=whatsapp", business_id)
             return
