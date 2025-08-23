@@ -83,226 +83,279 @@ def whatsapp_init(auth_router: APIRouter, templates):
         return response
 
 
-    @auth_router.post("/wa/chats/import/{user_id}")
-    async def import_chats(
-        request: Request, 
-        user_id: str, 
-        current_user: dict = Depends(get_current_entity)
-    ):
-        if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-            return RedirectResponse(url="/business/login", status_code=303)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    # @auth_router.post("/wa/chats/import/{user_id}")
+    # async def import_chats(
+    #     request: Request, 
+    #     user_id: str, 
+    #     current_user: dict = Depends(get_current_entity)
+    # ):
+    #     if not current_user:
+    #         request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+    #         return RedirectResponse(url="/business/login", status_code=303)
         
-        try:
-            rows = await db_conn.execute_query("""
-                SELECT whatsapp_chats, 
-                    whatsapp_phone, whatsapp_name, whatsapp_access_token
-                FROM services.whatsapp 
-                WHERE business_id = $1
-            """, params=(user_id,))
-            if rows:
-                chats = rows[0].get("whatsapp_chats")
-                business_name_from_db = rows[0].get("whatsapp_name")
-                stored_phone = rows[0].get("whatsapp_phone")
-                access_token = rows[0].get("whatsapp_access_token")
-            else:
-                chats = []
-                business_name_from_db = ''
-                stored_phone = None
-                access_token = None
-        except Exception:
-            logging.exception("Error reading services.whatsapp")
-            chats = []
-            business_name_from_db = ''
-            stored_phone = None
-            access_token = None
+    #     try:
+    #         rows = await db_conn.execute_query("""
+    #             SELECT whatsapp_chats, 
+    #                 whatsapp_phone, whatsapp_name, whatsapp_access_token
+    #             FROM services.whatsapp 
+    #             WHERE business_id = $1
+    #         """, params=(user_id,))
+    #         if rows:
+    #             chats = rows[0].get("whatsapp_chats")
+    #             business_name_from_db = rows[0].get("whatsapp_name")
+    #             stored_phone = rows[0].get("whatsapp_phone")
+    #             access_token = rows[0].get("whatsapp_access_token")
+    #         else:
+    #             chats = []
+    #             business_name_from_db = ''
+    #             stored_phone = None
+    #             access_token = None
+    #     except Exception:
+    #         logging.exception("Error reading services.whatsapp")
+    #         chats = []
+    #         business_name_from_db = ''
+    #         stored_phone = None
+    #         access_token = None
 
-        seen_customers = set()       # все customer_id, которые уже обработаны (чаты или сообщения)
-        created_threads = 0
-        updated_threads = 0
+    #     seen_customers = set()       # все customer_id, которые уже обработаны (чаты или сообщения)
+    #     created_threads = 0
+    #     updated_threads = 0
 
-        processed_chats = 0
-        for raw_ch in chats:
-            try:
-                ch = raw_ch
-                if isinstance(raw_ch, str):
-                    try:
-                        ch = json.loads(raw_ch)
-                    except Exception:
-                        try:
-                            import ast
-                            ch = ast.literal_eval(raw_ch)
-                        except Exception:
-                            logging.warning("[import_chats] skipping chat: invalid json string (preview): %s", str(raw_ch)[:200])
-                            continue
+    #     processed_chats = 0
+    #     for raw_ch in chats:
+    #         try:
+    #             ch = raw_ch
+    #             if isinstance(raw_ch, str):
+    #                 try:
+    #                     ch = json.loads(raw_ch)
+    #                 except Exception:
+    #                     try:
+    #                         import ast
+    #                         ch = ast.literal_eval(raw_ch)
+    #                     except Exception:
+    #                         logging.warning("[import_chats] skipping chat: invalid json string (preview): %s", str(raw_ch)[:200])
+    #                         continue
 
-                if not isinstance(ch, dict):
-                    logging.warning("[import_chats] skipping chat: not an object")
-                    continue
+    #             if not isinstance(ch, dict):
+    #                 logging.warning("[import_chats] skipping chat: not an object")
+    #                 continue
 
-                customer_id = ch.get("phone")
-                if not customer_id:
-                    logging.warning("[import_chats] skipping chat: missing customer_id")
-                    continue
+    #             customer_id = ch.get("phone")
+    #             if not customer_id:
+    #                 logging.warning("[import_chats] skipping chat: missing customer_id")
+    #                 continue
 
-                customer_name = ch.get("name") or None
-                last_msg = ch.get("lastMessage") or {}
-                customer_avatar = None
+    #             customer_name = ch.get("name") or None
+    #             last_msg = ch.get("lastMessage") or {}
+    #             customer_avatar = None
             
-                # Ищем уже существующий thread_id
-                rows_thread = await db_conn.execute_query('''
-                    SELECT thread_id, business_name
-                    FROM bots.bot_customers
-                    WHERE business_id = $1 AND customer_id = $2
-                    ORDER BY 
-                        created_at DESC
-                    LIMIT 1
-                ''', params=(user_id, customer_id), fetch=True)
+    #             # Ищем уже существующий thread_id
+    #             rows_thread = await db_conn.execute_query('''
+    #                 SELECT thread_id, business_name
+    #                 FROM bots.bot_customers
+    #                 WHERE business_id = $1 AND customer_id = $2
+    #                 ORDER BY 
+    #                     created_at DESC
+    #                 LIMIT 1
+    #             ''', params=(user_id, customer_id), fetch=True)
 
-                if rows_thread and rows_thread[0].get("thread_id"):
-                    thread_id = str(rows_thread[0]["thread_id"])
-                    business_name = rows_thread[0].get("business_name") or business_name_from_db
-                else:
-                    thread_id = str(uuid.uuid4())
-                    business_name = business_name_from_db
+    #             if rows_thread and rows_thread[0].get("thread_id"):
+    #                 thread_id = str(rows_thread[0]["thread_id"])
+    #                 business_name = rows_thread[0].get("business_name") or business_name_from_db
+    #             else:
+    #                 thread_id = str(uuid.uuid4())
+    #                 business_name = business_name_from_db
                 
-                # Сохраняем в БД
-                await insert_bot_customers(
-                    business_id = user_id,
-                    business_name = business_name,
-                    agent_id = None,
-                    agent_name = None,
-                    service = "whatsapp",
-                    access_token = access_token,
-                    phone_id = stored_phone,
-                    thread_id = thread_id,
-                    customer_id = customer_id,
-                    customer_name = customer_name,
-                    customer_message = last_msg,
-                    customer_avatar = customer_avatar
-                )
-                processed_chats += 1
-            except Exception:
-                logging.exception("[receive_chats] error on processing chat")
-                continue
+    #             # Сохраняем в БД
+    #             await insert_bot_customers(
+    #                 business_id = user_id,
+    #                 business_name = business_name,
+    #                 agent_id = None,
+    #                 agent_name = None,
+    #                 service = "whatsapp",
+    #                 access_token = access_token,
+    #                 phone_id = stored_phone,
+    #                 thread_id = thread_id,
+    #                 customer_id = customer_id,
+    #                 customer_name = customer_name,
+    #                 customer_message = last_msg,
+    #                 customer_avatar = customer_avatar
+    #             )
+    #             processed_chats += 1
+    #         except Exception:
+    #             logging.exception("[receive_chats] error on processing chat")
+    #             continue
 
-        processed_messages = 0
+    #     processed_messages = 0
         
-        # helper: преобразовать ts (datetime | int | str) -> int (unix seconds) или None
-        def _ts_to_seconds(ts):
-            if ts is None:
-                return None
-            try:
-                if isinstance(ts, (int, float)):
-                    t = float(ts)
-                    if t > 1e11:
-                        return int(t / 1000.0)
-                    return int(t)
-                if isinstance(ts, datetime):
-                    return int(ts.timestamp())
-                if isinstance(ts, str):
-                    t = float(ts)
-                    if t > 1e11:
-                        return int(t / 1000.0)
-                    return int(t)
-            except Exception:
-                return None
+    #     # helper: преобразовать ts (datetime | int | str) -> int (unix seconds) или None
+    #     def _ts_to_seconds(ts):
+    #         if ts is None:
+    #             return None
+    #         try:
+    #             if isinstance(ts, (int, float)):
+    #                 t = float(ts)
+    #                 if t > 1e11:
+    #                     return int(t / 1000.0)
+    #                 return int(t)
+    #             if isinstance(ts, datetime):
+    #                 return int(ts.timestamp())
+    #             if isinstance(ts, str):
+    #                 t = float(ts)
+    #                 if t > 1e11:
+    #                     return int(t / 1000.0)
+    #                 return int(t)
+    #         except Exception:
+    #             return None
 
-        try:
-            # Получаем список уникальных customer_id из whatsapp_messages
-            cust_rows = await db_conn.execute_query("""
-                SELECT DISTINCT customer_id
-                FROM services.whatsapp_messages
-                WHERE business_id = $1
-            """, params=(user_id,), fetch=True)
-            customer_ids = [r.get("customer_id") for r in (cust_rows or []) if r.get("customer_id")]
-        except Exception:
-            logging.exception("[import_chats] error reading whatsapp_messages customers")
-            customer_ids = []
+    #     try:
+    #         # Получаем список уникальных customer_id из whatsapp_messages
+    #         cust_rows = await db_conn.execute_query("""
+    #             SELECT DISTINCT customer_id
+    #             FROM services.whatsapp_messages
+    #             WHERE business_id = $1
+    #         """, params=(user_id,), fetch=True)
+    #         customer_ids = [r.get("customer_id") for r in (cust_rows or []) if r.get("customer_id")]
+    #     except Exception:
+    #         logging.exception("[import_chats] error reading whatsapp_messages customers")
+    #         customer_ids = []
 
-        for cust in customer_ids:
-            try:
-                # Ищем уже существующий thread_id
-                rows_thread = await db_conn.execute_query('''
-                    SELECT thread_id, business_name
-                    FROM bots.bot_customers
-                    WHERE business_id = $1 AND customer_id = $2
-                    ORDER BY 
-                        created_at DESC
-                    LIMIT 1
-                ''', params=(user_id, cust), fetch=True)
+    #     for cust in customer_ids:
+    #         try:
+    #             # Ищем уже существующий thread_id
+    #             rows_thread = await db_conn.execute_query('''
+    #                 SELECT thread_id, business_name
+    #                 FROM bots.bot_customers
+    #                 WHERE business_id = $1 AND customer_id = $2
+    #                 ORDER BY 
+    #                     created_at DESC
+    #                 LIMIT 1
+    #             ''', params=(user_id, cust), fetch=True)
 
-                if rows_thread and rows_thread[0].get("thread_id"):
-                    thread_id = str(rows_thread[0]["thread_id"])
-                    business_name = rows_thread[0].get("business_name") or business_name_from_db
-                else:
-                    thread_id = str(uuid.uuid4())
-                    business_name = business_name_from_db
+    #             if rows_thread and rows_thread[0].get("thread_id"):
+    #                 thread_id = str(rows_thread[0]["thread_id"])
+    #                 business_name = rows_thread[0].get("business_name") or business_name_from_db
+    #             else:
+    #                 thread_id = str(uuid.uuid4())
+    #                 business_name = business_name_from_db
 
-                    # Создаём запись в bot_customers чтобы не фрагментировать потоки
-                    try:
-                        await insert_bot_customers(
-                            business_id = user_id,
-                            business_name = business_name,
-                            agent_id = None,
-                            agent_name = None,
-                            service = "whatsapp",
-                            access_token = access_token,
-                            phone_id = stored_phone,
-                            thread_id = thread_id,
-                            customer_id = cust,
-                            customer_name = None,
-                            customer_message = None,
-                            customer_avatar = None
-                        )
-                        processed_chats += 1
-                    except Exception:
-                        logging.exception("[import_chats] insert_bot_customers (from messages) failed")
+    #                 # Создаём запись в bot_customers чтобы не фрагментировать потоки
+    #                 try:
+    #                     await insert_bot_customers(
+    #                         business_id = user_id,
+    #                         business_name = business_name,
+    #                         agent_id = None,
+    #                         agent_name = None,
+    #                         service = "whatsapp",
+    #                         access_token = access_token,
+    #                         phone_id = stored_phone,
+    #                         thread_id = thread_id,
+    #                         customer_id = cust,
+    #                         customer_name = None,
+    #                         customer_message = None,
+    #                         customer_avatar = None
+    #                     )
+    #                     processed_chats += 1
+    #                 except Exception:
+    #                     logging.exception("[import_chats] insert_bot_customers (from messages) failed")
 
-                # Теперь берем все сообщения для этого customer_id
-                msgs = await db_conn.execute_query("""
-                    SELECT message_id, sender, author, body, ts, is_from_me, has_media, raw
-                    FROM services.whatsapp_messages
-                    WHERE business_id = $1 AND customer_id = $2
-                    ORDER BY ts ASC NULLS LAST
-                """, params=(user_id, cust), fetch=True)
+    #             # Теперь берем все сообщения для этого customer_id
+    #             msgs = await db_conn.execute_query("""
+    #                 SELECT message_id, sender, author, body, ts, is_from_me, has_media, raw
+    #                 FROM services.whatsapp_messages
+    #                 WHERE business_id = $1 AND customer_id = $2
+    #                 ORDER BY ts ASC NULLS LAST
+    #             """, params=(user_id, cust), fetch=True)
 
-                if not msgs:
-                    continue
+    #             if not msgs:
+    #                 continue
                 
-                for r in msgs:
-                    try:
-                        ts_val = _ts_to_seconds(r.get("ts"))
-                        msg_obj = {
-                            "id": r.get("message_id"),
-                            "from": r.get("sender"),
-                            "author": r.get("author"),
-                            "body": r.get("body"),
-                            "timestamp": ts_val,
-                            "isFromMe": bool(r.get("is_from_me")),
-                            "hasMedia": bool(r.get("has_media")),
-                        }
-                        # Сохраняем в bot_customer_messages через helper
-                        try:
-                            await insert_bot_customer_messages(
-                                business_id = user_id,
-                                business_name = business_name,
-                                agent_id = None,
-                                agent_name = None,
-                                service = "whatsapp",
-                                thread_id = thread_id,
-                                customer_id = cust,
-                                customer_message = msg_obj
-                            )
-                            processed_messages += 1
-                        except Exception:
-                            logging.exception("[import_chats] insert_bot_customer_messages failed")
-                            continue
-                    except Exception:
-                        logging.exception("[import_chats] error on processing single message")
-                        continue
-            except Exception:
-                logging.exception("[import_chats] error on saving message")
-                continue
+    #             for r in msgs:
+    #                 try:
+    #                     ts_val = _ts_to_seconds(r.get("ts"))
+    #                     msg_obj = {
+    #                         "id": r.get("message_id"),
+    #                         "from": r.get("sender"),
+    #                         "author": r.get("author"),
+    #                         "body": r.get("body"),
+    #                         "timestamp": ts_val,
+    #                         "isFromMe": bool(r.get("is_from_me")),
+    #                         "hasMedia": bool(r.get("has_media")),
+    #                     }
+    #                     # Сохраняем в bot_customer_messages через helper
+    #                     try:
+    #                         await insert_bot_customer_messages(
+    #                             business_id = user_id,
+    #                             business_name = business_name,
+    #                             agent_id = None,
+    #                             agent_name = None,
+    #                             service = "whatsapp",
+    #                             thread_id = thread_id,
+    #                             customer_id = cust,
+    #                             customer_message = msg_obj
+    #                         )
+    #                         processed_messages += 1
+    #                     except Exception:
+    #                         logging.exception("[import_chats] insert_bot_customer_messages failed")
+    #                         continue
+    #                 except Exception:
+    #                     logging.exception("[import_chats] error on processing single message")
+    #                     continue
+    #         except Exception:
+    #             logging.exception("[import_chats] error on saving message")
+    #             continue
 
-        return {"status": "ok", "processed_chats": processed_chats, "processed_messages": processed_messages}
+    #     return {"status": "ok", "processed_chats": processed_chats, "processed_messages": processed_messages}

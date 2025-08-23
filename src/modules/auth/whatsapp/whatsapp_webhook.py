@@ -1,205 +1,169 @@
 import os
-import json
 import uuid
-import asyncio
+import json
 import logging
-from typing import Any
-from cryptography.fernet import Fernet
-from fastapi.responses import JSONResponse, PlainTextResponse
-from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
+import asyncio
+from typing import Any, Dict, Optional
+from fastapi import APIRouter, Request, BackgroundTasks, HTTPException
+from fastapi.responses import JSONResponse
 
 from src.database.db_connection import db_conn
-from src.modules.bots.handler import handler_bot
 from src.database.db_queries_history import db_history
-from src.modules.auth.utils.verify_signature import verify_signature
+from src.modules.bots.handler import handler_bot
 from src.modules.bots.handler.handler_services import handler_services
 from src.modules.bots.handler.handler_user_message import is_manual_response
 
-# Секретный токен, используемый как verify_token для Instagram webhook
-VERIFY_TOKEN = os.getenv('VERIFY_TOKEN')
-INSTAGRAM_APP_SECRET = os.getenv('INSTAGRAM_APP_SECRET')
-INSTAGRAM_ACCESS_TOKEN = os.getenv('INSTAGRAM_ACCESS_TOKEN') 
+logger = logging.getLogger(__name__)
 
-# Настройка шифрования
-key = os.getenv("ENCRYPTION_KEY")
-if not key:
-    raise ValueError("ENCRYPTION_KEY не задан")
-cipher = Fernet(key)
+# Для совместимости с waba обработчиками используем такой же сервис-имя
+SERVICE_NAME = "whatsapp_node"
 
-async def process_insta_event(data: dict[str, Any]):
-    service = data.get("object")
-    for entry in data.get("entry", []):
-        errors = []
-        for msg_event in entry.get('messaging', []):
+
+async def _find_whatsapp_record(business_id: str) -> Optional[Dict[str, Any]]:
+    rows = await db_conn.execute_query("""
+        SELECT business_id, whatsapp_phone, whatsapp_name, whatsapp_access_token, whatsapp_avatar_local
+        FROM services.whatsapp
+        WHERE business_id = $1
+        LIMIT 1
+    """, params=(business_id,), fetch=True)
+    if not rows:
+        return None
+    return dict(rows[0])
+
+
+async def process_node_event(business_id: str, payload: Dict[str, Any]):
+    """
+    payload expected from whatsapp.js:
+    { id, from, phone, name, body, timestamp, isGroup, isFromMe }
+    """
+    try:
+        rec = await _find_whatsapp_record(business_id)
+        if not rec:
+            logger.error("[process_node_event] no services.whatsapp record for business_id=%s", business_id)
+            return
+
+        phone_id = rec.get("whatsapp_phone")  # not identical to WABA phone_id, but keep to store
+        access_token = rec.get("whatsapp_access_token")  # may be None
+
+        msg_id = payload.get("id")
+        sender_raw = payload.get("from")
+        phone = payload.get("phone") or payload.get("from")
+        name = payload.get("name") or ""
+        body = payload.get("body") or ""
+        ts_raw = payload.get("timestamp")
+        is_group = bool(payload.get("isGroup"))
+        is_from_me = bool(payload.get("isFromMe"))
+
+        # Normalize timestamp to seconds if needed
+        def _to_seconds(ts):
             try:
-                message = msg_event.get('message')
-                if message:
-                    if message.get('is_echo'):
-                        continue
+                t = float(ts)
+            except Exception:
+                return None
+            if t > 1e11:
+                return t / 1000.0
+            return t
+        ts_seconds = _to_seconds(ts_raw)
 
-                    business_account_id = entry.get('id')
-                    sender_id = msg_event.get('sender', {}).get('id')
-                    user_agent_id = ""
-                    customer_name = ""
-                    customer_avatar = ""
-                    
-                    # Извлекаем текст и вложения
-                    text_body = message.get('text')
-                    attachments = message.get('attachments', [])
-                    attachments_out: list[dict] = []
+        # Build simple attachments list (node currently doesn't send media here)
+        attachments_out = []
 
-                    # Извлекаем данные из БД
-                    rows = await db_conn.execute_query("""
-                        SELECT business_id, business_name, agent_id, agent_name, whatsapp_access_token 
-                        FROM services.whatsapp 
-                        WHERE whatsapp_id = $1
-                    """, params=(user_agent_id,))
-                    if not rows:
-                        logging.error(f"No record for auth_instagram_id={user_agent_id}")
-                        return JSONResponse(status_code=404, content={"status": "error", "message": "No token found"})
+        customer_message = {
+            "role": "customer",
+            "content": body or "",
+            "attachments": attachments_out
+        }
 
-                    rec = rows[0]
-                    business_id = rec["business_id"]
-                    business_name = rec["business_name"]
-                    agent_id = rec["agent_id"]
-                    agent_name = rec["agent_name"]
-                    enc_token = rec["instagram_access_token"]
+        # Try to find thread_id in bots.bot_customers (by customer_id)
+        rows_thread = await db_conn.execute_query('''
+            SELECT thread_id, agent_id, agent_name
+            FROM bots.bot_customers
+            WHERE business_id = $1 AND customer_id = $2
+            ORDER BY created_at DESC
+            LIMIT 1
+        ''', params=(business_id, phone), fetch=True)
 
-                    logging.info(f"===== business_name: {business_name} =====")
-                    
-                    # Декодируем токен
-                    instagram_access_token = cipher.decrypt(enc_token.encode()).decode()
+        if rows_thread and rows_thread[0].get("thread_id"):
+            thread_id = str(rows_thread[0]["thread_id"])
+            agent_id = rows_thread[0].get("agent_id")
+            agent_name = rows_thread[0].get("agent_name")
+        else:
+            thread_id = str(uuid.uuid4())
+            agent_id = None
+            agent_name = None
 
-                    try:
-                        result = await handler_services(sender_id, attachments, message.get('reply_to', {}))
-                    except Exception as e:
-                        logging.error(f"Handler error: {e}")
-                        continue
+        # Save history and customer record
+        await db_history(
+            business_id = business_id,
+            agent_id = agent_id,
+            agent_name = agent_name or "",
+            business_name = rec.get("whatsapp_name") or "",
+            service = SERVICE_NAME,
+            access_token = access_token,
+            phone_id = phone_id,
+            thread_id = thread_id,
+            customer_id = phone,
+            customer_name = name,
+            customer_message = customer_message,
+            customer_avatar = rec.get("whatsapp_avatar_local") or ""
+        )
 
-                    audio_urls = result.get("audio_url")
-                    audio_transcripts = result.get("audio_transcription")
-                    image_url = result.get("image_url")
-                    share_url = result.get("share_url")
-                    story_url = result.get("story_url")
-                    reply_id = result.get("reply_id")
+        # Get bot handler for this business (channel = "whatsapp")
+        bot_handler = await handler_bot.get_bot_handler(
+            business_id = business_id,
+            business_name = rec.get("whatsapp_name") or "",
+            access_token = access_token,
+            channel = "whatsapp",
+            manager = None,
+            thread_id = thread_id,
+            customer_name = name,
+            phone_number_id = phone_id,
+        )
 
-                    customer_message = {
-                        "role": "customer",
-                        "content": text_body or "",
-                        "attachments": attachments_out
-                    }
+        if not bot_handler:
+            logger.info("[process_node_event] No active agent for business=%s channel=whatsapp", business_id)
+            return
 
-                    if audio_urls and audio_transcripts:
-                        customer_message["content"] = audio_transcripts
-                        for url in audio_urls:
-                            attachments_out.append({"type": "audio", "payload": {"url": url}})
-                    if image_url:
-                        for url in image_url:
-                            attachments_out.append({"type": "image", "payload": { "url": url }})
-                    if share_url:
-                        for url in share_url:
-                            attachments_out.append({"type": "image", "payload": { "url": url }})
-                    if story_url:
-                        for url in story_url:
-                            attachments_out.append({"type": "image", "payload": { "url": url }})
-
-                    # Ищем уже существующий thread_id
-                    rows_thread = await db_conn.execute_query('''
-                        SELECT thread_id
-                        FROM bots.bot_customers
-                        WHERE business_id = $1 AND customer_id = $2
-                        ORDER BY 
-                            created_at DESC
-                        LIMIT 1
-                    ''', params=(business_id, sender_id), fetch=True)
-                    if rows_thread and rows_thread[0].get("thread_id"):
-                        thread_id = str(rows_thread[0]["thread_id"])
-                    else:
-                        thread_id = str(uuid.uuid4())
-
-                    # Сохраняем данные в БД
-                    asyncio.create_task(db_history(
-                        business_id = business_id, 
-                        business_name = business_name,
-                        agent_id = agent_id,
-                        agent_name = agent_name,
-                        service = service, 
-                        access_token = enc_token,
-                        phone_id = None,
-                        thread_id = thread_id,
-                        customer_id = sender_id,
-                        customer_name = customer_name, 
-                        customer_message = customer_message, 
-                        customer_avatar = customer_avatar
-                    ))
-
-                    # Активируем обработчик AI-агента
-                    bot_handler = await handler_bot.get_bot_handler(
-                        business_id = business_id,
-                        business_name = business_name,
-                        access_token = instagram_access_token, 
-                        channel = "whatsapp",
-                        manager = None,
-                        customer_name = customer_name,
-                        phone_number_id = None,
-                        thread_id = thread_id
-                    )
-                    if not bot_handler:
-                        logging.info("No active agent for business=%s channel=%s - abort", business_id, service)
-                        continue
-
-                    try:
-                        # Если вкл ручной режим - не отправляем агенту
-                        if not await is_manual_response(agent_id, sender_id):
-                            await bot_handler.add_message(
-                                user_id = sender_id,
-                                thread_id = thread_id,
-                                user_text_message = text_body, 
-                                user_audio_transcription = audio_transcripts, 
-                                user_url_image = image_url, 
-                                user_url_share = share_url, 
-                                user_url_story = story_url,
-                                user_url_files = None,
-                                user_message_id = reply_id
-                            )
-                    except Exception as e:
-                        logging.exception("Error while processing message with handler for agent=%s: %s", agent_id, e)
-                        continue
-            except Exception as e:
-                errors.append(f"Error processing message: {e}")
-        if errors:
-            logging.error(f"Errors occurred: {errors}")
+        # Если включён ручной режим — не отправляем агенту
+        try:
+            if not await is_manual_response(agent_id, phone):
+                await bot_handler.add_message(
+                    user_id = phone,
+                    user_text_message = body,
+                    user_audio_transcription = None,
+                    user_url_image = None,
+                    user_url_share = None,
+                    user_url_story = None,
+                    user_url_files = None,
+                    user_message_id = msg_id,
+                    access_token = access_token
+                )
+        except Exception as e:
+            logger.exception("[process_node_event] add_message failed for business=%s: %s", business_id, e)
+    except Exception as e:
+        logger.exception("[process_node_event] unexpected error: %s", e)
 
 
-def webhook_instagram(private_router: APIRouter):
-    @private_router.get('/whatsapp/webhook')
-    async def verify_webhook(
-        hub_mode: str  = Query(..., alias='hub.mode'),
-        hub_challenge: str = Query(..., alias='hub.challenge'),
-        hub_token: str = Query(..., alias='hub.verify_token')
-    ):
-        if hub_mode == 'subscribe' and hub_token == VERIFY_TOKEN:
-            return PlainTextResponse(hub_challenge, status_code=200)
-        return PlainTextResponse('Verification token mismatch', status_code=403)
-
-    @private_router.post('/whatsapp/webhook')
-    async def handle_webhook(
+def whatsapp_node_webhook(private_router: APIRouter):
+    @private_router.post("/whatsapp/business/node_webhook/{business_id}")
+    async def handle_node_webhook(
+        business_id: str,
         request: Request,
-        background_tasks: BackgroundTasks,
-        x_hub_signature_256: str = Header(None)
+        background_tasks: BackgroundTasks
     ):
-        # Проверяем подпись
-        raw_body = await request.body()
-        if not verify_signature(raw_body, x_hub_signature_256, INSTAGRAM_APP_SECRET):
-            logging.warning('Неверная подпись X-Hub-Signature-256')
-            return JSONResponse(status_code=403, content={"status": "error", "message": "Invalid signature"})
+        """Endpoint for internal Node.js whatsapp server.
+        Expects JSON body with message payload (see process_node_event docstring).
+        Will enqueue processing in background and return 200 immediately.
+        """
+        try:
+            payload = await request.json()
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid JSON")
 
-        # Разбор JSON
-        data = json.loads(raw_body)
-        # if data.get("object") != "whatsapp" or not data.get("entry"):
-        #     return JSONResponse(content={"status": "error", "message": "Bad payload structure"}, status_code=400)
+        # Basic validation
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=400, detail="Payload must be object")
 
-        # logging.info(f"Данные из Whatsapp: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
-        asyncio.create_task(process_insta_event(data))
-
-        return JSONResponse({"status": "success"}, status_code=200)
+        # Run processing in background
+        background_tasks.add_task(process_node_event, business_id, payload)
+        return JSONResponse({"status":"accepted"}, status_code=202)

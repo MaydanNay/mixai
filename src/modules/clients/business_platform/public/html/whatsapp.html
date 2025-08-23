@@ -53,12 +53,12 @@
     </div>
 
     <div class="profile-actions">
-        <button class="action-button" onclick="importChats()">
+        <!-- <button class="action-button" onclick="importChats()">
             Загрузить все чаты из Whatsapp
             <span class="right-icon">
                 <img src="/common/images/right.svg">
             </span>
-        </button>
+        </button> -->
 
         <button class="logout" id="logout-button" onclick="logoutWhatsApp()">
             Отвязать WhatsApp
@@ -91,7 +91,10 @@
         async function importChats() {
             const userId = "{{ user_id }}";
             try {
-                const resp = await fetch(`/wa/chats/import/${userId}`, { method: 'POST', credentials: 'include' });
+                const resp = await fetch(`/wa/chats/import/${userId}`, { 
+                    method: 'POST', 
+                    credentials: 'include' 
+                });
                 const result = await resp.json();
                 showNotification('Импорт завершён: ' + (result.processed || 0) + ' чатов.');
             } catch (e) {
