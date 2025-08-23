@@ -360,6 +360,8 @@ def whatsapp_init(auth_router: APIRouter, templates):
                 if rows_thread and rows_thread[0].get("business_name"):
                     business_name = rows_thread[0].get("business_name")
                 if rows_thread and rows_thread[0].get("thread_id"):
+                    thread_id = str(rows_thread[0]["thread_id"])
+                else:
                     thread_id = str(uuid.uuid4())
                 
                 logging.info(f"\n\n\n\n\n===== Стартует сохранение данных в БД ===== \n\n\n\n\n")
