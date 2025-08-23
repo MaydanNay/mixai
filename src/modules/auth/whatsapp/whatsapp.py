@@ -20,7 +20,6 @@ WHA_HOST = os.getenv("WHA_HOST", "whatsapp")
 WHA_PORT = os.getenv("WHA_PORT", "8070")
 BASE_URL = f"http://{WHA_HOST}:{WHA_PORT}/wa"
 
-
 class WAProfile(BaseModel):
     phone: str
     name: Optional[str] = None
@@ -65,7 +64,6 @@ async def download_and_store_avatar(url: str, business_id: str) -> Optional[str]
     except Exception as e:
         logging.warning("avatar download failed", exc_info=e)
         return None
-
 
 
 def whatsapp_init(auth_router: APIRouter, templates):
@@ -113,6 +111,18 @@ def whatsapp_init(auth_router: APIRouter, templates):
         await db_conn.execute_query("""
             DELETE FROM services.whatsapp 
             WHERE business_id = $1
+        """, params=(business_id,), fetch=False)
+
+        # Удаляем запись из bots.bot_customers
+        await db_conn.execute_query("""
+            DELETE FROM bots.bot_customers
+            WHERE business_id = $1 AND service = "whatsapp"
+        """, params=(business_id,), fetch=False)
+
+        # Удаляем запись из bots.bot_customer_messages
+        await db_conn.execute_query("""
+            DELETE FROM bots.bot_customer_messages
+            WHERE business_id = $1 AND service = "whatsapp"
         """, params=(business_id,), fetch=False)
 
         # Чистим cookie
