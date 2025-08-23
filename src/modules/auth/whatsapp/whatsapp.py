@@ -106,7 +106,6 @@ def whatsapp_init(auth_router: APIRouter, templates):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
-        business_name = str(current_user.get("business_name"))
 
         # Удаляем запись из services.whatsapp
         await db_conn.execute_query("""
@@ -148,7 +147,6 @@ def whatsapp_init(auth_router: APIRouter, templates):
         """Ждём, пока Node.js сгенерирует QR,
         затем сразу рендерим страницу с готовым qr_data_url.
         """
-        # Попробуем ждать до 15 секунд, опрашивая раз в секунду
         for _ in range(15):
             try:
                 async with httpx.AsyncClient(timeout=5.0) as client:
@@ -212,14 +210,14 @@ def whatsapp_init(auth_router: APIRouter, templates):
         try:
             await db_conn.execute_query("""
                 INSERT INTO services.whatsapp (
-                    whatsapp_id, session_data, session_ts, updated_at
+                    business_id, session_data, session_ts, updated_at
                 ) VALUES ($1, $2::jsonb, TO_TIMESTAMP($3 / 1000.0), NOW())
-                ON CONFLICT (whatsapp_id) 
+                ON CONFLICT (business_id) 
                 DO UPDATE
                     SET session_data = EXCLUDED.session_data,
                         session_ts = EXCLUDED.session_ts,
                         updated_at = NOW();
-            """, params=(int(user_id), json.dumps(session), timestamp), fetch=False)
+            """, params=(user_id, json.dumps(session), timestamp), fetch=False)
             return {"status": "ok"}
         except Exception as e:
             logging.error("DB error on saving session_data", exc_info=e)
@@ -235,44 +233,34 @@ def whatsapp_init(auth_router: APIRouter, templates):
         request: Request, 
         user_id: str, 
         data: WAProfile,
-        current_user: dict = Depends(get_current_entity)
     ):
-        if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-            return RedirectResponse(url="/business/login", status_code=303)
-        business_id = str(current_user.get("business_id"))
-        business_name = str(current_user.get("business_name"))
-    
         try:
             await db_conn.execute_query("""
                 INSERT INTO services.whatsapp (
-                    business_id, business_name, whatsapp_id, whatsapp_phone, whatsapp_name, 
+                    business_id, whatsapp_phone, whatsapp_name, 
                     whatsapp_is_business, whatsapp_avatar_url, whatsapp_raw, updated_at
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8 NOW())
-                ON CONFLICT (whatsapp_id) 
+                ) VALUES ($1, $2, $3, $4, $5, $6, NOW())
+                ON CONFLICT (business_id) 
                 DO UPDATE
-                    SET business_id = EXCLUDED.business_id,
-                        business_name = EXCLUDED.business_name,
-                        whatsapp_phone = EXCLUDED.whatsapp_phone,
+                    SET whatsapp_phone = EXCLUDED.whatsapp_phone,
                         whatsapp_name = EXCLUDED.whatsapp_name,
                         whatsapp_is_business = EXCLUDED.whatsapp_is_business,
                         whatsapp_avatar_url = EXCLUDED.whatsapp_avatar_url,
                         whatsapp_raw = EXCLUDED.whatsapp_raw,
                         updated_at = NOW();
-            """, params=(business_id, business_name, int(user_id), str(data.phone), data.name, data.isBusiness, data.avatarUrl,
+            """, params=(user_id, str(data.phone), data.name, data.isBusiness, data.avatarUrl,
                     json.dumps(data.rawInfo) if data.rawInfo else None), fetch=False)
             
-            # опционально: скачать аватар и обновить локальный путь
+            # Скачать аватар и обновить локальный путь
             if data.avatarUrl:
                 local = await download_and_store_avatar(data.avatarUrl, user_id)
                 if local:
                     await db_conn.execute_query("""
                         UPDATE services.whatsapp
-                            SET whatsapp_avatar_local = $3, 
+                            SET whatsapp_avatar_local = $2, 
                                 updated_at = NOW()
-                        WHERE business_id = $1 or whatsapp_id = $2;
-                    """, params=(business_id, int(user_id), local), fetch=False)
-
+                        WHERE business_id = $1;
+                    """, params=(user_id, local), fetch=False)
             return {"status": "ok"}
         except Exception as e:
             logging.error("DB error on saving session_data", exc_info=e)
@@ -284,14 +272,7 @@ def whatsapp_init(auth_router: APIRouter, templates):
         request: Request, 
         user_id: str, 
         data: dict,
-        current_user: dict = Depends(get_current_entity)
     ):
-        if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-            return RedirectResponse(url="/business/login", status_code=303)
-        business_id = str(current_user.get("business_id"))
-        business_name = str(current_user.get("business_name"))
-
         contacts = data.get("contacts", [])
         contacts_str = json.dumps(contacts)
         # logging.info(f"\n\n\n\n\n===== Контакты от WhatsApp \n\n\n {contacts} \n ===== \n\n\n\n\n")
@@ -299,10 +280,10 @@ def whatsapp_init(auth_router: APIRouter, templates):
         try:
             await db_conn.execute_query("""
                 UPDATE services.whatsapp
-                    SET whatsapp_contacts = $3::jsonb, 
+                    SET whatsapp_contacts = $2::jsonb, 
                         updated_at = NOW()
-                WHERE business_id = $1 or whatsapp_id = $2;
-            """, params=(business_id, int(user_id), contacts_str), fetch=False)
+                WHERE business_id = $1;
+            """, params=(user_id, contacts_str), fetch=False)
             return {"status": "ok"}
         except Exception as e:
             logging.error("DB error on saving contacts", exc_info=e)
@@ -312,7 +293,7 @@ def whatsapp_init(auth_router: APIRouter, templates):
     @auth_router.post("/wa/message/{user_id}")
     async def message(user_id: str, msg: WhatsAppMessage):
         """Эндпоинт для получения сообщений от WhatsApp."""
-        logging.info(f"\n\n\n\n\n===== Сообщений от WhatsApp \n\n\n {msg} \n ===== \n\n\n\n\n")
+        # logging.info(f"\n\n\n\n\n===== Сообщений от WhatsApp \n\n\n {msg} \n ===== \n\n\n\n\n")
         
         # await db_conn.execute_query("""
         #     INSERT INTO services.whatsapp (user_id, sender, content, ts, is_group)
@@ -335,17 +316,10 @@ def whatsapp_init(auth_router: APIRouter, templates):
         request: Request, 
         user_id: str, 
         payload: dict,
-        current_user: dict = Depends(get_current_entity)
     ):
         """Ожидает JSON: { "chats": [ { threadId, isGroup, name, phone, lastMessage, unreadCount }, ... ] }
         Для каждого чата выполняет insert_bot_customers (упрощённо).
         """
-        if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-            return RedirectResponse(url="/business/login", status_code=303)
-        business_id = str(current_user.get("business_id"))
-        business_name = str(current_user.get("business_name"))
-
         chats = payload.get("chats", []) or []
         try:
             rows = await db_conn.execute_query("""
@@ -370,24 +344,25 @@ def whatsapp_init(auth_router: APIRouter, templates):
                 customer_name = ch.get("name") or None
                 last_msg = ch.get("lastMessage") or {}
                 customer_avatar = None
+                thread_id = ch.get("threadId")
             
                 # Ищем уже существующий thread_id
                 rows_thread = await db_conn.execute_query('''
-                    SELECT thread_id
+                    SELECT thread_id, business_name
                     FROM bots.bot_customers
                     WHERE business_id = $1 AND customer_id = $2
                     ORDER BY 
                         created_at DESC
                     LIMIT 1
-                ''', params=(business_id, customer_id), fetch=True)
+                ''', params=(user_id, customer_id), fetch=True)
+                if rows_thread and rows_thread[0].get("business_name"):
+                    business_name = rows_thread[0].get("business_name")
                 if rows_thread and rows_thread[0].get("thread_id"):
                     thread_id = str(rows_thread[0]["thread_id"])
-                else:
-                    thread_id = ch.get("threadId")
                 
                 # Сохраняем в БД
                 await insert_bot_customers(
-                    business_id = business_id,
+                    business_id = user_id,
                     business_name = business_name,
                     agent_id = None,
                     agent_name = None,
@@ -410,17 +385,11 @@ def whatsapp_init(auth_router: APIRouter, templates):
         request: Request, 
         user_id: str, 
         payload: dict,
-        current_user: dict = Depends(get_current_entity)
     ):
         """Ожидает JSON: { threadId, customer_id, messages: [ {id, from, author, body, timestamp, isFromMe, hasMedia}, ... ] }
         Сохраняет каждое сообщение в bots.bot_customer_messages.
         """
-        if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-            return RedirectResponse(url="/business/login", status_code=303)
-        business_id = str(current_user.get("business_id"))
-        business_name = str(current_user.get("business_name"))
-
+        business_id = ''
         thread_id = payload.get("threadId")
         customer_id = payload.get("customer_id") or thread_id
         messages = payload.get("messages", []) or []
