@@ -1,6 +1,6 @@
 async def setup_tables_contacts(db_conn):
     await db_conn.execute_query("""
-        CREATE TABLE contacts.contact_list (
+        CREATE TABLE IF NOT EXISTS contacts.contact_list (
             id BIGSERIAL PRIMARY KEY,
             business_id TEXT NOT NULL,
             service TEXT NOT NULL,
@@ -16,6 +16,6 @@ async def setup_tables_contacts(db_conn):
         );
     """)
     await db_conn.execute_query("""
-        CREATE UNIQUE INDEX idx_contacts_business_phone 
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_contacts_business_phone 
             ON contacts.contact_list (business_id, phone);
     """)
