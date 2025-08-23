@@ -60,6 +60,7 @@ def _basename_without_uuid(stored_filename: str) -> str:
         return parts[1]
     return stored_filename
 
+
 async def _ensure_attachments_have_names(atts: list) -> list:
     """Приводим все attachments к объектам {url, name, type}.
     Если name отсутствует - используем basename(url) (и убираем uuid_ префикс, если есть).
@@ -116,6 +117,8 @@ async def insert_bot_customers(
             phone_id, thread_id, customer_id, customer_name, customer_avatar, customer_message_json))
     except (TypeError, ValueError) as e:
         logging.error(f"[insert_bot_customers] Ошибка сериализации JSON: {e}")
+    except Exception:
+        logging.exception("[insert_bot_customers] unexpected error")
 
 
 async def insert_bot_customer_messages(
@@ -129,7 +132,6 @@ async def insert_bot_customer_messages(
     customer_message: dict
 ):
     try:
-        # Нормализуем attachments внутри customer_message
         if isinstance(customer_message, dict):
             atts = customer_message.get("attachments")
             if atts:
@@ -145,6 +147,7 @@ async def insert_bot_customer_messages(
         logging.error(f"[insert_bot_customer_messages] Ошибка сериализации JSON: {e}")
     except Exception:
         logging.exception("[insert_bot_customer_messages] unexpected error")
+
 
 async def get_bot_customer_messages(
     business_id: str | UUID, 

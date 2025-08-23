@@ -94,27 +94,6 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 if msg["type"] == "text":
                     text_body = msg.get("text", {}).get("body", "") or ""
                 
-                # # Обработка изображений
-                # elif msg["type"] == "image":
-                #     media_id = msg["image"]["id"]
-                #     text_body = msg["image"].get("caption", "")
-                #     async with httpx.AsyncClient() as client:
-                #         response = await client.get(
-                #             url = f"{GRAPH_API_URL}/{media_id}",
-                #             headers={"Authorization": f"Bearer {waba_token}"}
-                #         )
-                #         media_data = response.json()
-
-                # # Обработка аудиосообщений
-                # elif msg["type"] == "audio":
-                #     media_id = msg["audio"]["id"]
-                #     async with httpx.AsyncClient() as client:
-                #         response = await client.get(
-                #             url = f"{GRAPH_API_URL}/{media_id}",
-                #             headers = {"Authorization": f"Bearer {waba_token}"}
-                #         )
-                #         media_data = response.json()
-
                 media_id = None
                 doc_direct_url = None
                 doc_name_meta = None

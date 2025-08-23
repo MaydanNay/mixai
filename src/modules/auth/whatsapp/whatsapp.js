@@ -31,9 +31,25 @@ const logger = winston.createLogger({
 
 const cors = require('cors');
 app.use(cors({
-     origin: 'https://mxr.kz', credentials: true
+     origin: 'https://mxr.kz', 
+     credentials: true
 }));
 
+// helper: безопасный POST на бекенд
+async function postToBackend(url, payload) {
+     try {
+          const resp = await fetch(url, {
+               method: 'POST',
+               headers: { 'Content-Type': 'application/json' },
+               body: JSON.stringify(payload)
+          });
+          if (!resp.ok) {
+               logger.warn(`Backend POST ${url} returned ${resp.status}`);
+          }
+     } catch (e) {
+          logger.warn(`Backend POST failed ${url}`, { error: e.message });
+     }
+}
 
 // Эндпоинт для логаута - уничтожаем Client и удаляем сессию
 app.post('/wa/logout/:userId', async (req, res) => {
@@ -54,7 +70,10 @@ app.post('/wa/logout/:userId', async (req, res) => {
      // Удаляем папку сессии на диске
      if (fs.existsSync(SESSION_DIR)) {
           try {
-               fs.rmSync(SESSION_DIR, { recursive: true, force: true });
+               fs.rmSync(SESSION_DIR, { 
+                    recursive: true, 
+                    force: true 
+               });
           } catch (e) {
                logger.warn(`Не смог удалить ${SESSION_DIR}: ${e.message}`);
           }
@@ -69,10 +88,18 @@ function getOrCreateClient(userId) {
 
           // Полностью удаляем старую сессию
           if (fs.existsSync(SESSION_DIR)) {
-               try { fs.rmSync(SESSION_DIR, { recursive: true, force: true }); }
-               catch (e) { logger.warn(`Не смог удалить папку сессии: ${e.message}`); }
+               try { 
+                    fs.rmSync(SESSION_DIR, { 
+                         recursive: true, 
+                         force: true 
+                    }); 
+               } catch (e) { 
+                    logger.warn(`Не смог удалить папку сессии: ${e.message}`); 
+               }
           }
-          fs.mkdirSync(SESSION_DIR, { recursive: true });
+          fs.mkdirSync(SESSION_DIR, { 
+               recursive: true 
+          });
 
           const client = new Client({
                authStrategy: new LocalAuth({ dataPath: SESSION_DIR }),
@@ -97,15 +124,16 @@ function getOrCreateClient(userId) {
           // После сканирования
           client.on('authenticated', session => {
                state.lastQrDataUrl = null;
-               fetch(`https://mxr.kz/wa/scan/${userId}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ session, timestamp: Date.now() })
-               }).catch(e => logger.warn('message POST failed', { error: e }));
+               postToBackend(`https://mxr.kz/wa/scan/${userId}`, { 
+                         session, 
+                         timestamp: Date.now() 
+                    }
+               );
           });
 
           client.on('ready', async () => {
                state.isReady = true;
+               logger.info(`[${userId}] WhatsApp client ready`);
 
                // Номер и имя текущего аккаунта
                const wid = client.info.wid._serialized;
@@ -114,6 +142,7 @@ function getOrCreateClient(userId) {
                
                let isBusiness = false;
                let avatarUrl = null;
+
                try {
                     const meContact = await client.getContactById(wid);
                     isBusiness = !!(meContact && meContact.isBusiness);
@@ -122,51 +151,151 @@ function getOrCreateClient(userId) {
                     logger.warn('Не удалось получить профиль/аватар', e);
                }
 
-               fetch(`https://mxr.kz/wa/profile/${userId}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                         phone, 
-                         name,
-                         isBusiness,
-                         avatarUrl,
-                         rawInfo: client.info,
-                         timestamp: Date.now()
-                    })
-               }).catch(e => logger.warn('Profile POST failed', { error: e }));
+               postToBackend(`https://mxr.kz/wa/profile/${userId}`, {
+                    phone, 
+                    name, 
+                    isBusiness, 
+                    avatarUrl, 
+                    rawInfo: client.info, 
+                    timestamp: Date.now()
+               });
 
                // Список контактов
-               const contacts = await client.getContacts();
+               try {
+                    const contacts = await client.getContacts();
+                    const simpleContacts = [];
+                    const seenPhones = new Set();
+                    for (const c of contacts) {
+                         if (!c || !c.id) continue;
 
-               // Отфильтруем и сведём до нужного формата
-               const simple = contacts.map(c => ({
-                    id: c.id._serialized,   // например "77005556677@c.us"
-                    phone: c.id.user,          // "77005556677"
-                    name: c.pushname || c.shortName,
-                    isBusiness: c.isBusiness     // булев
-               }));
-               fetch(`https://mxr.kz/wa/contacts/${userId}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ contacts: simple, timestamp: Date.now() })
-               }).catch(e => logger.warn('Contacts POST failed', { error: e }));
+                         // пропускаем групповые контакты в списке контактов
+                         if (String(c.id._serialized).endsWith('@g.us')) continue;
+
+                         const phone = c.id.user;
+                         if (!phone) continue;
+                         if (seenPhones.has(phone)) continue;
+                         seenPhones.add(phone);
+                         simpleContacts.push({
+                              id: c.id._serialized,
+                              phone,
+                              name: c.pushname || c.shortName || null,
+                              isBusiness: !!c.isBusiness
+                         });
+                    }
+                    postToBackend(`https://mxr.kz/wa/contacts/${userId}`, { 
+                         contacts: simpleContacts, 
+                         timestamp: Date.now() 
+                    });
+               } catch (e) {
+                   logger.warn('getContacts failed', e);
+               }
+
+               
+               // Список диалогов
+               try {
+                    const chats = await client.getChats();
+                    const chatList = [];
+                    const seen = new Set();
+                    for (const ch of chats) {
+                         if (!ch || !ch.id) continue;
+                         const threadId = ch.id._serialized;
+                         const isGroup = !!ch.isGroup;
+
+                         // ключ дедупа: для групп - threadId, для личных - номер
+                         const phoneKey = isGroup ? threadId : (ch.contact?.id?.user || threadId.split('@')[0]);
+                         if (seen.has(phoneKey)) continue;
+                         seen.add(phoneKey);
+
+                         // Получим последнее сообщение (если нет - попытаемся загрузить 1)
+                         let lastMsg = ch.lastMessage;
+                         if (!lastMsg) {
+                              try {
+                                   const msgs = await ch.fetchMessages({ limit: 1 });
+                                   if (msgs && msgs.length) lastMsg = msgs[msgs.length - 1];
+                              } catch (e) { 
+                                   /* ignore */ 
+                              }
+                         }
+
+                         const last = lastMsg ? {
+                              id: lastMsg.id ? (lastMsg.id._serialized || null) : null,
+                              from: lastMsg.from || null,
+                              author: lastMsg.author || null,
+                              body: lastMsg.body || null,
+                              timestamp: lastMsg.timestamp || null,
+                              isFromMe: !!lastMsg.fromMe,
+                              hasMedia: !!lastMsg.hasMedia
+                         } : null;
+
+                         chatList.push({
+                              threadId,
+                              isGroup,
+                              name: ch.name || (ch.contact && (ch.contact.pushname || ch.contact.shortName)) || ch.formattedTitle || null,
+                              phone: (!isGroup && ch.contact && ch.contact.id && ch.contact.id.user) ? ch.contact.id.user : null,
+                              lastMessage: last,
+                              unreadCount: ch.unreadCount || 0
+                         });
+                    }
+                    postToBackend(`https://mxr.kz/wa/chats/${userId}`, { 
+                         chats: chatList, 
+                         timestamp: Date.now() 
+                    });
+
+                    // История диалога: для активных/последних N чатов собираем историю
+                    const HISTORY_LIMIT_PER_CHAT = 100;
+                    for (const ch of chatList.slice(0, 50)) { // ограничим число чатов, чтобы не перегрузить сразу
+                         try {
+                              const chatObj = await client.getChatById(ch.threadId);
+                              if (!chatObj) continue;
+                              const msgs = await chatObj.fetchMessages({ limit: HISTORY_LIMIT_PER_CHAT });
+                              const out = [];
+                              const seenMsgIds = new Set();
+                              for (const m of msgs) {
+                                   const mid = m.id ? (m.id._serialized || null) : null;
+                                   if (mid && seenMsgIds.has(mid)) continue;
+                                   if (mid) seenMsgIds.add(mid);
+                                   out.push({
+                                        id: mid,
+                                        from: m.from || null,
+                                        author: m.author || null,
+                                        body: m.body || null,
+                                        timestamp: m.timestamp || null,
+                                        isFromMe: !!m.fromMe,
+                                        hasMedia: !!m.hasMedia,
+                                        // attachments: может быть обработано позже на бекенде
+                                   });
+                              }
+                              if (out.length) {
+                                   postToBackend(`https://mxr.kz/wa/history/${userId}`, {
+                                        threadId: ch.threadId,
+                                        customer_id: ch.phone || ch.threadId,
+                                        messages: out,
+                                        timestamp: Date.now()
+                                   });
+                              }
+                         } catch (e) {
+                              logger.warn(`Failed fetch history for ${ch.threadId}`, e.message || e);
+                         }
+                    }
+               } catch (e) {
+                   logger.warn('getChats failed', e);
+               }
           });
 
           client.on('message', async msg => {
-               const contact = await msg.getContact();
-
-               fetch(`https://mxr.kz/wa/message/${userId}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                         from: msg.from,                // id, например "77005556677@c.us"
-                         phone: contact.id.user,         // "77005556677"
-                         name: contact.pushname || contact.shortName,
+               try {
+                    const contact = await msg.getContact();
+                    await postToBackend(`https://mxr.kz/wa/message/${userId}`, {
+                         from: msg.from,
+                         phone: contact ? contact.id.user : null,
+                         name: contact ? (contact.pushname || contact.shortName) : null,
                          body: msg.body,
                          timestamp: msg.timestamp,
-                         isGroup: msg.from.endsWith('@g.us')
-                    })
-               }).catch(e => logger.warn('POST /wa/message failed', { error: e.message }))
+                         isGroup: msg.from && String(msg.from).endsWith('@g.us')
+                    });
+               } catch (e) {
+                    logger.warn('message handler failed', e);
+               }
           });
           client.initialize();
      }
@@ -177,18 +306,9 @@ function getOrCreateClient(userId) {
 app.get('/wa/qr-status/:userId', (req, res) => {
      const { userId } = req.params;
      const { lastQrDataUrl, isReady } = getOrCreateClient(userId);
-     console.log('[QR HANDLER]', {
-          params: req.params,
-          hasClient: clients.has(userId),
-          lastQrDataUrl, isReady
-     });
 
-     if (isReady) {
-          return res.json({ ready: true });
-     }
-     if (!lastQrDataUrl) {
-          return res.status(204).send();
-     }
+     if (isReady) return res.json({ ready: true });
+     if (!lastQrDataUrl) return res.status(204).send();
      res.json({ qr: lastQrDataUrl, ready: false });
 });
 
@@ -206,5 +326,5 @@ app.get("/wa/success/:userId", (req, res) => {
 
 // Запускаем веб‑сервер
 app.listen(PORT, '0.0.0.0', () => {
-     logger.info(`WhatsApp-multi listening`);
+     logger.info(`WhatsApp запустился успешно`);
 });
