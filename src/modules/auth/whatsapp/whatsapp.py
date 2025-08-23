@@ -320,6 +320,7 @@ def whatsapp_init(auth_router: APIRouter, templates):
         """Ожидает JSON: { "chats": [ { threadId, isGroup, name, phone, lastMessage, unreadCount }, ... ] }
         Для каждого чата выполняет insert_bot_customers (упрощённо).
         """
+        business_name = ''
         chats = payload.get("chats", []) or []
         try:
             rows = await db_conn.execute_query("""
@@ -328,7 +329,7 @@ def whatsapp_init(auth_router: APIRouter, templates):
                 WHERE business_id = $1
             """, params=(user_id,))
             if rows:
-                # business_name = rows[0].get("whatsapp_name")
+                business_name = rows[0].get("whatsapp_name")
                 stored_phone = rows[0].get("whatsapp_phone")
                 access_token = rows[0].get("whatsapp_access_token")
             else:
