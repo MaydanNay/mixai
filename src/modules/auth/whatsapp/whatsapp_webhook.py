@@ -15,10 +15,7 @@ from src.modules.bots.handler.handler_user_message import is_manual_response
 
 logger = logging.getLogger(__name__)
 
-# Для совместимости с waba обработчиками используем такой же сервис-имя
-SERVICE_NAME = "whatsapp"
-
-async def _find_whatsapp_record(business_id: str | uuid.UUID) -> Optional[Dict[str, Any]]:
+async def _find_whatsapp_record(business_id: str) -> Optional[Dict[str, Any]]:
     rows = await db_conn.execute_query("""
         SELECT business_id, business_name, agent_id, agent_name, 
             whatsapp_phone, whatsapp_name, whatsapp_access_token, whatsapp_avatar_local
@@ -36,6 +33,8 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
     { id, from, phone, name, body, timestamp, isGroup, isFromMe }
     """
     try:
+        logging.info(f"Данные из WhatsApp: {json.dumps(payload, indent=4, ensure_ascii=False)}\n\n")
+
         rec = await _find_whatsapp_record(business_id)
         if not rec:
             logger.error("[process_node_event] no services.whatsapp record for business_id=%s", business_id)
