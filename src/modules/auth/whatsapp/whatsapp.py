@@ -399,25 +399,39 @@ def whatsapp_init(auth_router: APIRouter, templates):
         """Ожидает JSON: { threadId, customer_id, messages: [ {id, from, author, body, timestamp, isFromMe, hasMedia}, ... ] }
         Сохраняет каждое сообщение в bots.bot_customer_messages.
         """
-        business_id = ''
-        thread_id = payload.get("threadId")
+        # thread_id = payload.get("threadId")
         customer_id = payload.get("customer_id") or thread_id
         messages = payload.get("messages", []) or []
-        business_name = None
-        try:
-            rows = await db_conn.execute_query("""
-                SELECT whatsapp_phone, whatsapp_name
-                FROM services.whatsapp 
-                WHERE business_id = $1
-            """, params=(user_id,))
-            if rows:
-                business_name = rows[0].get("whatsapp_name")
-        except Exception:
-            pass
+        # try:
+        #     rows = await db_conn.execute_query("""
+        #         SELECT whatsapp_phone, whatsapp_name
+        #         FROM services.whatsapp 
+        #         WHERE business_id = $1
+        #     """, params=(user_id,))
+        #     if rows:
+        #         business_name = rows[0].get("whatsapp_name")
+        # except Exception:
+        #     pass
 
         processed = 0
         for m in messages:
             try:
+                # Ищем уже существующий thread_id
+                rows_thread = await db_conn.execute_query('''
+                    SELECT thread_id, business_name
+                    FROM bots.bot_customers
+                    WHERE business_id = $1 AND customer_id = $2
+                    ORDER BY 
+                        created_at DESC
+                    LIMIT 1
+                ''', params=(user_id, customer_id), fetch=True)
+                if rows_thread and rows_thread[0].get("thread_id"):
+                    business_name = rows_thread[0].get("business_name")
+                    thread_id = str(rows_thread[0]["thread_id"])
+                else:
+                    business_name = ""
+                    thread_id = str(uuid.uuid4())
+
                 msg_obj = {
                     "id": m.get("id"),
                     "from": m.get("from"),
@@ -428,17 +442,17 @@ def whatsapp_init(auth_router: APIRouter, templates):
                     "hasMedia": m.get("hasMedia")
                 }
 
-                # # Сохраняем в БД
-                # await insert_bot_customer_messages(
-                #     business_id = business_id,
-                #     business_name = business_name,
-                #     agent_id = None,
-                #     agent_name = None,
-                #     service = "whatsapp",
-                #     thread_id = thread_id,
-                #     customer_id = customer_id,
-                #     customer_message = msg_obj
-                # )
+                # Сохраняем в БД
+                await insert_bot_customer_messages(
+                    business_id = user_id,
+                    business_name = business_name,
+                    agent_id = None,
+                    agent_name = None,
+                    service = "whatsapp",
+                    thread_id = thread_id,
+                    customer_id = customer_id,
+                    customer_message = msg_obj
+                )
                 processed += 1
             except Exception:
                 logging.exception("[receive_history] error on saving message")
