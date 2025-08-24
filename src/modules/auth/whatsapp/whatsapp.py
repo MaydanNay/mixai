@@ -15,6 +15,14 @@ WHA_HOST = os.getenv("WHA_HOST", "whatsapp")
 WHA_PORT = os.getenv("WHA_PORT", "8070")
 BASE_URL = f"http://{WHA_HOST}:{WHA_PORT}/wa"
 
+import requests
+
+def send_whatsapp_message(phone_number_id: str, number: str, message: str):
+    url = "http://whatsapp:8070/send"  # если внутри docker compose
+    data = {"number": number, "message": message}
+    resp = requests.post(url, json=data)
+    return resp.json()
+
 
 def whatsapp_init(auth_router: APIRouter, templates):
     @auth_router.get("/business/whatsapp", response_class=HTMLResponse)

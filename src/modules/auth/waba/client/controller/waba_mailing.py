@@ -12,7 +12,7 @@
 # from fastapi import APIRouter, Cookie, Form, File, Request, UploadFile
 
 # from src.database.db_connection import db_conn
-# from src.modules.auth.waba.waba_send_message import send_whatsapp_message
+# from src.modules.auth.waba.waba_send_message import send_waba_message
 # from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
 # from src.modules.auth.waba.waba_message_templates import get_message_templates
 
@@ -187,7 +187,7 @@
 #         for i in range(0, len(valid_recipients), batch_size):
 #             batch = valid_recipients[i:i + batch_size]
 #             tasks = [
-#                 send_whatsapp_message(
+#                 send_waba_message(
 #                     access_token=access_token,
 #                     phone_number_id=str(phone_number_id),
 #                     recipient=recipient,
@@ -200,7 +200,7 @@
 #             # Сохраняем данные в БД
 #             for recipient, result in zip(batch, results):
 #                 if not isinstance(result, dict):
-#                     logging.error(f"send_whatsapp_message вернуло не dict для {recipient}: {result!r}")
+#                     logging.error(f"send_waba_message вернуло не dict для {recipient}: {result!r}")
 #                     continue
 #                 if result.get("success"):
 #                     # Формируем сообщение для сохранения
@@ -272,7 +272,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Form, File, Request, UploadFile
 
 from src.database.db_connection import db_conn
-from src.modules.auth.waba.waba_send_message import send_whatsapp_message
+from src.modules.auth.waba.waba_send_message import send_waba_message
 from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
 from src.modules.auth.waba.waba_message_templates import get_message_templates
 
@@ -434,7 +434,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
         for i in range(0, len(valid_recipients), batch_size):
             batch = valid_recipients[i : i + batch_size]
             tasks = [
-                send_whatsapp_message(
+                send_waba_message(
                     access_token=access_token,
                     phone_number_id=str(phone_number_id),
                     recipient=rcp,
@@ -446,7 +446,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
 
             for rcp, res in zip(batch, results):
                 if not isinstance(res, dict):
-                    logging.error(f"send_whatsapp_message вернул не dict для {rcp}: {res!r}")
+                    logging.error(f"send_waba_message вернул не dict для {rcp}: {res!r}")
                     continue
                 if not res.get("success"):
                     logging.error(f"Ошибка отправки {rcp}: {res.get('error')}")
@@ -479,9 +479,8 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                 await db_conn.execute_query('''
                     INSERT INTO bots.bot_customers(
                         business_id, agent_id, service, access_token, phone_id,
-                        customer_id, customer_name, customer_avatar, customer_message)
-                    VALUES 
-                        ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+                        customer_id, customer_name, customer_avatar, customer_message
+                    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
                     ON CONFLICT (agent_id, customer_id) DO UPDATE
                         SET customer_name = EXCLUDED.customer_name,
                             customer_avatar = EXCLUDED.customer_avatar

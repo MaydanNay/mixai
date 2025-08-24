@@ -1,3 +1,7 @@
+import express from 'express';
+import bodyParser from 'body-parser';
+import { Client, LocalAuth, MessageMedia } from 'whatsapp-web.js';
+
 const fs = require('fs');
 const path = require('path');
 const qrcode = require('qrcode');
@@ -8,6 +12,8 @@ const { Client, LocalAuth } = require('whatsapp-web.js');
 
 const app = express();
 app.use(express.json());
+
+app.use(bodyParser.json());
 
 const PORT = 8070;
 const clients = new Map();
@@ -119,7 +125,7 @@ function getOrCreateClient(userId) {
 
           client.on('ready', async () => {
                state.isReady = true;
-               logger.info(`[${userId}] WhatsApp client ready`);
+               logger.info(`[${userId}] WhatsApp готов 🚀`);
 
                // Номер и имя текущего аккаунта
                const wid = client.info.wid._serialized;
@@ -187,7 +193,6 @@ function getOrCreateClient(userId) {
                } catch (e) {
                    logger.warn('getContacts failed', e);
                }
-
                
                // Список диалогов
                try {
@@ -241,7 +246,7 @@ function getOrCreateClient(userId) {
 
                     // История диалога: для активных/последних N чатов собираем историю
                     const HISTORY_LIMIT_PER_CHAT = 100;
-                    for (const ch of chatList.slice(0, 50)) { // ограничим число чатов, чтобы не перегрузить сразу
+                    for (const ch of chatList.slice(0, 50)) {
                          try {
                               const chatObj = await client.getChatById(ch.threadId);
                               if (!chatObj) continue;
@@ -281,6 +286,7 @@ function getOrCreateClient(userId) {
           });
 
           client.on('message', async msg => {
+               logger.info(`[${msg.from}] Новое сообщение: ${msg.body}`);
                try {
                     const contact = await msg.getContact();
                     await postToBackend(`https://mxr.kz/wa/message/${userId}`, {
@@ -297,6 +303,25 @@ function getOrCreateClient(userId) {
                     logger.warn('message handler failed', e);
                }
           });
+
+          // REST API для отправки сообщений
+          app.post('/send', async (req, res) => {
+               try {
+                    const { number, message } = req.body;
+                    if (!number || !message) {
+                         return res.status(400).json({ error: 'number и message обязательны' });
+                    }
+
+                    const chatId = number + '@c.us';
+                    await client.sendMessage(chatId, message);
+
+                    return res.json({ status: 'ok', number, message });
+               } catch (err) {
+                    console.error(err);
+                    res.status(500).json({ error: 'Ошибка при отправке' });
+               }
+          });
+
           client.initialize();
      }
      return clients.get(userId);

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from src.database.db_connection import db_conn
 from src.modules.bots.handler import handler_bot
 from src.database.db_queries_history import insert_bot_customer_messages
-from src.modules.auth.waba.waba_send_message import send_whatsapp_message
+from src.modules.auth.waba.waba_send_message import send_waba_message
 from src.modules.clients.chat.utils.chat_utils import normalize_attachments, sanitize_payload_field
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
@@ -149,7 +149,7 @@ def ws_socket(ws_router: APIRouter):
                             raise
                     elif service == "whatsapp_business_account":
                         if message_content and not attachments:
-                            await send_whatsapp_message(
+                            await send_waba_message(
                                 access_token = access_token,
                                 phone_number_id = phone_number_id,
                                 recipient = customer_id,
@@ -160,7 +160,7 @@ def ws_socket(ws_router: APIRouter):
                             file_ext = os.path.splitext(url)[1].lower()
                             filename = os.path.basename(url)
                             if file_ext in ['.jpg', '.jpeg', '.png']:
-                                await send_whatsapp_message(
+                                await send_waba_message(
                                     access_token = access_token,
                                     phone_number_id = phone_number_id,
                                     recipient = customer_id,
@@ -168,7 +168,7 @@ def ws_socket(ws_router: APIRouter):
                                     caption = message_content if message_content else None
                                 )
                             elif file_ext in ['.mp4', '.3gp']:
-                                await send_whatsapp_message(
+                                await send_waba_message(
                                     access_token = access_token,
                                     phone_number_id = phone_number_id,
                                     recipient = customer_id,
@@ -176,14 +176,14 @@ def ws_socket(ws_router: APIRouter):
                                     caption = message_content if message_content else None
                                 )
                             elif file_ext in ['.mp3', '.ogg', '.aac', '.m4a', '.amr', '.opus']:
-                                await send_whatsapp_message(
+                                await send_waba_message(
                                     access_token = access_token,
                                     phone_number_id = phone_number_id,
                                     recipient = customer_id,
                                     audio_url = url
                                 )
                             elif file_ext in ['.pdf', '.doc', '.docx', '.txt', '.xlsx', '.xls', '.ppt', '.pptx']:
-                                await send_whatsapp_message(
+                                await send_waba_message(
                                     access_token = access_token,
                                     phone_number_id = phone_number_id,
                                     recipient = customer_id,

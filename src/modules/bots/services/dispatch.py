@@ -6,6 +6,7 @@ from typing import Any, List
 from collections import OrderedDict
 from uuid import UUID
 
+from src.modules.auth.whatsapp.whatsapp import send_whatsapp_message
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
 from src.modules.bots.agent import AI_consultant
@@ -13,7 +14,7 @@ from src.modules.bots.assistant.agent import AI_assistant
 from src.modules.bots.foryouflowers.agent import AI_foryouflowers
 from src.modules.bots.a_fasad_07.agent import AI_consultant_a_fasad_07
 from src.modules.bots.utils.image_processing import process_user_message
-from src.modules.auth.waba.waba_send_message import send_whatsapp_message
+from src.modules.auth.waba.waba_send_message import send_waba_message
 from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
@@ -320,7 +321,7 @@ class Dispatch():
                         )
                     elif self.channel == "whatsapp_business_account":
                         if media_url:
-                            await send_whatsapp_message(
+                            await send_waba_message(
                                 access_token = self.access_token,
                                 phone_number_id = self.phone_number_id,
                                 recipient = customer_id,
@@ -328,8 +329,22 @@ class Dispatch():
                                 caption = assistant_message["text_response"]
                             )
                         else:
-                            await send_whatsapp_message(
+                            await send_waba_message(
                                 access_token = self.access_token,
+                                phone_number_id = self.phone_number_id,
+                                recipient = customer_id,
+                                text = assistant_message["text_response"]
+                            )
+                    elif self.channel == "whatsapp":
+                        if media_url:
+                            await send_whatsapp_message(
+                                phone_number_id = self.phone_number_id,
+                                recipient = customer_id,
+                                image_url = media_url,
+                                caption = assistant_message["text_response"]
+                            )
+                        else:
+                            await send_whatsapp_message(
                                 phone_number_id = self.phone_number_id,
                                 recipient = customer_id,
                                 text = assistant_message["text_response"]

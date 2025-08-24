@@ -7,7 +7,7 @@ import logging
 BASE_URL = "https://graph.facebook.com/v22.0"
 WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
 
-async def send_whatsapp_message(
+async def send_waba_message(
     access_token: str,
     phone_number_id: str,
     recipient: str,
