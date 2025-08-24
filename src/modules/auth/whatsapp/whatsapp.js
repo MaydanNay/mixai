@@ -64,20 +64,21 @@ function getOrCreateClient(userId) {
           const client = new Client({
                authStrategy: new LocalAuth({ dataPath: sessionDir }), // уникальный dataPath
                puppeteer: { 
-               headless: true,
-               executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
-               args: [
-                    '--no-sandbox',
-                    '--disable-setuid-sandbox',
-                    '--disable-dev-shm-usage',
-                    '--no-first-run',
-                    '--no-default-browser-check',
-                    '--disable-extensions',
-                    '--disable-background-networking',
-                    '--disable-sync',
-                    '--disable-gpu',
-                    '--disable-software-rasterizer',
-               ]
+                    headless: true,
+                    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
+                    userDataDir: profileDir,
+                    args: [
+                         '--no-sandbox',
+                         '--disable-setuid-sandbox',
+                         '--disable-dev-shm-usage',
+                         '--no-first-run',
+                         '--no-default-browser-check',
+                         '--disable-extensions',
+                         '--disable-background-networking',
+                         '--disable-sync',
+                         '--disable-gpu',
+                         '--disable-software-rasterizer',
+                    ]
                }
           });
 
