@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisc
 
 from src.database.db_connection import db_conn
 from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS, WSCONN_AGENT
-from src.modules.auth.waba.waba_send_message import send_whatsapp_message
+from src.modules.auth.waba.waba_send_message import send_waba_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.clients.chat.utils.chat_utils import _normalize_raw_message, normalize_attachments
