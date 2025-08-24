@@ -134,7 +134,9 @@ def ws_socket(ws_router: APIRouter):
                         continue
 
                     customer_name, service, encrypted_token, phone_number_id = rows[0]
-                    access_token = cipher.decrypt(encrypted_token.encode()).decode()
+                    access_token = ""
+                    if encrypted_token:
+                        access_token = cipher.decrypt(encrypted_token.encode()).decode()
                 
                     if service == "instagram":
                         try:
