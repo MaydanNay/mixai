@@ -85,21 +85,7 @@ app.post('/wa/logout/:userId', async (req, res) => {
 function getOrCreateClient(userId) {
      if (!clients.has(userId)) {
           const SESSION_DIR = `/app/wa_session/${userId}`;
-
-          // Полностью удаляем старую сессию
-          if (fs.existsSync(SESSION_DIR)) {
-               try { 
-                    fs.rmSync(SESSION_DIR, { 
-                         recursive: true, 
-                         force: true 
-                    }); 
-               } catch (e) { 
-                    logger.warn(`Не смог удалить папку сессии: ${e.message}`); 
-               }
-          }
-          fs.mkdirSync(SESSION_DIR, { 
-               recursive: true 
-          });
+          fs.mkdirSync(SESSION_DIR, { recursive: true });
 
           const client = new Client({
                authStrategy: new LocalAuth({ dataPath: SESSION_DIR }),

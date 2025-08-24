@@ -157,26 +157,13 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
         logger.exception("[process_node_event] unexpected error: %s", e)
 
 
-def whatsapp_node_webhook(private_router: APIRouter):
-    @private_router.post("/whatsapp/business/node_webhook/{business_id}")
-    async def handle_node_webhook(
-        business_id: str,
-        request: Request,
-        background_tasks: BackgroundTasks
-    ):
-        """Endpoint for internal Node.js whatsapp server.
-        Expects JSON body with message payload (see process_node_event docstring).
-        Will enqueue processing in background and return 200 immediately.
-        """
+def whatsapp_webhook(private_router: APIRouter):
+    @private_router.post("/wa/message/{user_id}")
+    async def message(user_id: str, request: Request, background_tasks: BackgroundTasks):
         try:
             payload = await request.json()
         except Exception:
-            raise HTTPException(status_code=400, detail="Invalid JSON")
+            return JSONResponse({"status":"error","message":"invalid json"}, status_code=400)
 
-        # Basic validation
-        if not isinstance(payload, dict):
-            raise HTTPException(status_code=400, detail="Payload must be object")
-
-        # Run processing in background
-        background_tasks.add_task(process_node_event, business_id, payload)
-        return JSONResponse({"status":"accepted"}, status_code=202)
+        background_tasks.add_task(process_node_event, user_id, payload)
+        return {"status":"ok"}

@@ -288,7 +288,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
             logging.error(f"Errors occurred: {errors}")
 
 
-def webhook_whatsapp(private_router: APIRouter):
+def waba_webhook(private_router: APIRouter):
     @private_router.get("/whatsapp/business/webhook")
     async def verify_webhook(
         hub_mode: str  = Query(..., alias="hub.mode"),
