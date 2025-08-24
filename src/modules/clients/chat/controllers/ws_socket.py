@@ -6,6 +6,7 @@ import logging
 from cryptography.fernet import Fernet
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 
+from src.modules.auth.whatsapp.whatsapp import send_whatsapp_message
 from src.database.db_connection import db_conn
 from src.modules.bots.handler import handler_bot
 from src.database.db_queries_history import insert_bot_customer_messages
@@ -192,6 +193,12 @@ def ws_socket(ws_router: APIRouter):
                                 )
                             else:
                                 logging.warning(f"Неподдерживаемый тип файла: {file_ext}")
+                    elif service == "whatsapp":
+                        await send_whatsapp_message(
+                            phone_number_id = phone_number_id,
+                            recipient = customer_id,
+                            text = message_content
+                        )
                 except Exception:
                     logging.exception("Ошибка отправки в внешний канал")
                 
