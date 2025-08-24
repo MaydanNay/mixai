@@ -52,29 +52,32 @@ async function postToBackend(url, payload) {
 
 function getOrCreateClient(userId) {
      if (!clients.has(userId)) {
+          const sessionDir = path.join(DEFAULT_WA_BASE, `session-${userId}`);
           const profileDir = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
+          fs.mkdirSync(sessionDir, { recursive: true });
           fs.mkdirSync(profileDir, { recursive: true });
 
-          const dataPath = DEFAULT_WA_BASE; 
+          // remove any leftover locks
+          removeLocks(sessionDir);
           removeLocks(profileDir);
 
           const client = new Client({
-               authStrategy: new LocalAuth({ dataPath: dataPath, clientId: userId }),
+               authStrategy: new LocalAuth({ dataPath: sessionDir }), // уникальный dataPath
                puppeteer: { 
-                    headless: true, 
-                    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
-                    args: [
-                         '--no-sandbox',
-                         '--disable-setuid-sandbox',
-                         '--disable-dev-shm-usage',
-                         '--no-first-run',
-                         '--no-default-browser-check',
-                         '--disable-extensions',
-                         '--disable-background-networking',
-                         '--disable-sync',
-                         '--disable-gpu',
-                         '--disable-software-rasterizer',
-                    ]
+               headless: true,
+               executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
+               args: [
+                    '--no-sandbox',
+                    '--disable-setuid-sandbox',
+                    '--disable-dev-shm-usage',
+                    '--no-first-run',
+                    '--no-default-browser-check',
+                    '--disable-extensions',
+                    '--disable-background-networking',
+                    '--disable-sync',
+                    '--disable-gpu',
+                    '--disable-software-rasterizer',
+               ]
                }
           });
 
@@ -348,7 +351,6 @@ function removeLocks(sessionDir) {
           const dirs = fs.readdirSync(BASE, { withFileTypes: true })
                .filter(d => d.isDirectory())
                .map(d => d.name)
-               // игнорируем profile-* чтобы не инитить профили Chromium как userId
                .filter(name => !name.startsWith('profile-'));
 
           for (const name of dirs) {
@@ -364,7 +366,7 @@ function removeLocks(sessionDir) {
 
                     // запускаем и ЖДЕМ небольшую паузу (снижение гонки за профиль)
                     getOrCreateClient(uid);
-                    await new Promise(r => setTimeout(r, 3000)); // 3s между запусками
+                    await new Promise(r => setTimeout(r, 5000));
                } catch (e) {
                     logger.warn(`[startup] failed init ${uid}`, e);
                }
@@ -442,7 +444,7 @@ app.post('/wa/init/:userId', async (req, res) => {
 // Запускаем веб‑сервер
 app.listen(PORT, '0.0.0.0', () => {
      logger.info('WhatsApp запустился успешно');
-     try { 
-          logger.info('wa_session content: ' + fs.readdirSync('/app/wa_session').join(',')); 
-     } catch(e) {}
+     // try { 
+     //      logger.info('wa_session content: ' + fs.readdirSync('/app/wa_session').join(',')); 
+     // } catch(e) {}
 });
