@@ -63,7 +63,6 @@ function getOrCreateClient(userId) {
                puppeteer: { 
                     headless: true, 
                     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
-                    userDataDir: profileDir,
                     args: [
                          '--no-sandbox',
                          '--disable-setuid-sandbox',
@@ -348,12 +347,14 @@ function removeLocks(sessionDir) {
           if (!fs.existsSync(BASE)) return;
           const dirs = fs.readdirSync(BASE, { withFileTypes: true })
                .filter(d => d.isDirectory())
-               // игнорируем profile-* чтобы не инитить профили Chromium как userId
                .map(d => d.name)
+               // игнорируем profile-* чтобы не инитить профили Chromium как userId
                .filter(name => !name.startsWith('profile-'));
 
-          for (const uid of dirs) {
-               const sessionDir = path.join(BASE, uid);
+          for (const name of dirs) {
+               // Если LocalAuth создал "session-<id>", извлекаем реальный id
+               const uid = name.startsWith('session-') ? name.slice('session-'.length) : name;
+               const sessionDir = path.join(BASE, name); // реальный каталог на диске (включая prefix)
                logger.info(`[startup] reinit wa session: ${uid}`);
                try {
                     // удаляем lock в session- и profile- местах
@@ -372,7 +373,6 @@ function removeLocks(sessionDir) {
           logger.warn('[startup] restoreSessions failed', e);
      }
 })();
-
 
 
 // Эндпоинт для логаута - уничтожаем Client и удаляем сессию
