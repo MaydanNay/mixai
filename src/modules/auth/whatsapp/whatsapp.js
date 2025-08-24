@@ -52,15 +52,11 @@ async function postToBackend(url, payload) {
 
 function getOrCreateClient(userId) {
      if (!clients.has(userId)) {
-          // const SESSION_DIR = `/app/wa_session/${userId}`;
-          // fs.mkdirSync(SESSION_DIR, { recursive: true });
-
           const client = new Client({
                authStrategy: new LocalAuth({ dataPath: DEFAULT_WA_BASE, clientId: userId }),
                puppeteer: { 
                     headless: true, 
                     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
-                    userDataDir: profileDir,
                     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
                }
           });

@@ -21,7 +21,7 @@ async def init_wa_sessions(db_conn):
                 bid = r.get('business_id')
                 if not bid:
                     continue
-                url = f"{WHA_BASE_URL}/wa/init/{bid}"
+                url = f"{WHA_BASE_URL}/init/{bid}"
                 tasks.append(client.post(url))
 
             # Параллельно, но с обработкой ошибок
