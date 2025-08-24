@@ -11,6 +11,7 @@ const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
 const app = express();
 app.use(express.json());
 app.use(bodyParser.json());
+app.use(cors({ origin: 'https://mxr.kz', credentials: true}));
 
 const PORT = 8070;
 const clients = new Map();
@@ -31,12 +32,6 @@ const logger = winston.createLogger({
           new winston.transports.File({ filename: 'logs/whatsapp.log' })
      ],
 });
-
-const cors = require('cors');
-app.use(cors({
-     origin: 'https://mxr.kz', 
-     credentials: true
-}));
 
 // helper: безопасный POST на бекенд
 async function postToBackend(url, payload) {
