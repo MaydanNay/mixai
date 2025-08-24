@@ -359,7 +359,7 @@ def whatsapp_auth(auth_router: APIRouter, templates):
         from src.modules.auth.whatsapp.whatsapp_webhook import process_node_event
 
         # Запускаем в фоне и отвечаем сразу
-        await process_node_event(user_id, payload)
+        background_tasks.add_task(process_node_event, user_id, payload)
         return {"status":"ok"}
 
 
