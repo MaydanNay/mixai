@@ -85,7 +85,8 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
         agent_name = rec.get("agent_name")
         business_phone_id = rec.get("whatsapp_phone")
         business_access_token = rec.get("whatsapp_access_token")
-
+        business_access_token = "b8e604c3b4dfa41d4485c3ba16420694257bdc3bb05cb1d292eaf8bfd8c2cb30"
+        
         customer_message = {
             "role": "customer",
             "content": text_body or "",
