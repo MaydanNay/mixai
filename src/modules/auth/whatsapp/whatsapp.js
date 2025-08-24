@@ -1,18 +1,15 @@
-import express from 'express';
-import bodyParser from 'body-parser';
-import { Client, LocalAuth, MessageMedia } from 'whatsapp-web.js';
-
+const express = require('express');
+const bodyParser = require('body-parser');
+const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
 const qrcode = require('qrcode');
 const winston = require('winston');
-const express = require('express');
-const fetch = require('node-fetch').default;
-const { Client, LocalAuth } = require('whatsapp-web.js');
+const fetch = require('node-fetch');
+const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
 
 const app = express();
 app.use(express.json());
-
 app.use(bodyParser.json());
 
 const PORT = 8070;
