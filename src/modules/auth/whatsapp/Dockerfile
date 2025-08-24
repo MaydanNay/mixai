@@ -22,12 +22,14 @@ RUN npm config set registry https://registry.npmmirror.com/ \
     && npm config set fetch-retry-maxtimeout 120000
 
 # Устанавливаем зависимости во время билда
-# Если есть package-lock.json — используем npm ci для детерминированной установки
 RUN if [ -f package-lock.json ]; then npm ci --production --no-audit --prefer-offline; else npm install --production --no-audit --prefer-offline; fi
 
 # Доп. системные пакеты (если нужно)
 RUN apk add --no-cache ca-certificates openssl \
     && update-ca-certificates
+
+RUN mkdir -p /app/wa_session && chown -R node:node /app/wa_session
+USER node
 
 # Копируем весь код (после установки зависимостей, чтобы кэш слоёв работал)
 COPY . .

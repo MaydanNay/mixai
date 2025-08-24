@@ -326,5 +326,8 @@ app.get("/wa/success/:userId", (req, res) => {
 
 // Запускаем веб‑сервер
 app.listen(PORT, '0.0.0.0', () => {
-     logger.info(`WhatsApp запустился успешно`);
+     logger.info('WhatsApp запустился успешно');
+     try { 
+          logger.info('wa_session content: ' + fs.readdirSync('/app/wa_session').join(',')); 
+     } catch(e) {}
 });
