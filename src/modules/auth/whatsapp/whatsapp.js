@@ -52,19 +52,16 @@ async function postToBackend(url, payload) {
 
 function getOrCreateClient(userId) {
      if (!clients.has(userId)) {
-          // const SESSION_DIR = `/app/wa_session/${userId}`;
-          // fs.mkdirSync(SESSION_DIR, { recursive: true });
+          const profileDir = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
+          fs.mkdirSync(profileDir, { recursive: true });
 
           const client = new Client({
                authStrategy: new LocalAuth({ dataPath: DEFAULT_WA_BASE, clientId: userId }),
                puppeteer: { 
                     headless: true, 
                     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
-                    args: [
-                         '--no-sandbox', 
-                         '--disable-setuid-sandbox', 
-                         '--disable-dev-shm-usage'
-                    ]
+                    userDataDir: profileDir,
+                    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
                }
           });
 
@@ -373,7 +370,6 @@ app.post('/wa/logout/:userId', async (req, res) => {
      return res.json({ status: 'ok' });
 });
 
-
 // Отдаём HTML с QR-кодом для конкретного пользователя
 app.get('/wa/qr-status/:userId', (req, res) => {
      const { userId } = req.params;
@@ -407,7 +403,6 @@ app.post('/wa/init/:userId', async (req, res) => {
           return res.status(500).json({ status: 'error' });
      }
 });
-
 
 // Запускаем веб‑сервер
 app.listen(PORT, '0.0.0.0', () => {
