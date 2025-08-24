@@ -12,6 +12,7 @@ from src.server.initializers.init_routes import init_routes
 from src.routers.private.init_crm import run_bot_crm_process
 from src.server.initializers.init_first_agent_id import add_bot
 from src.modules.auth.telegram.telegram_bot import telegram_bot
+from src.server.initializers.init_whatsapp import init_wa_sessions
 from src.modules.bots.handler.handler_bot import _periodic_cleanup_task
 from src.modules.auth.waba.auth_waba.waba_refresh_token import refresh_whatsapp_tokens_periodically
 
@@ -23,13 +24,11 @@ from src.modules.bots.foryouflowers.agent_server import consultant
 scheduler = AsyncIOScheduler()
 
 async def periodic_token_refresh():
-    # Получаем только те WABA, у которых токен скоро истечёт (менее 15 дней)
-    query = """
+    records = await db_conn.execute_query("""
         SELECT waba_id, agent_id 
         FROM services.waba
         WHERE waba_expires_at < NOW() + INTERVAL '15 days'
-    """
-    records = await db_conn.execute_query(query)
+    """)
     for rec in records:
         waba_id, agent_id = rec
         await refresh_whatsapp_tokens_periodically(waba_id, agent_id)
@@ -71,6 +70,9 @@ async def lifespan(app: FastAPI):
     try:
         # Вызов обновления токенов сразу при старте
         await periodic_token_refresh()
+
+        # Инициализируем сессии WhatsApp
+        await init_wa_sessions(db_conn)
 
         # Запускаем планировщик при старте приложения
         scheduler.start()

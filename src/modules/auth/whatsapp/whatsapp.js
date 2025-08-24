@@ -15,6 +15,7 @@ app.use(cors({ origin: 'https://mxr.kz', credentials: true}));
 
 const PORT = 8070;
 const clients = new Map();
+const DEFAULT_WA_BASE = '/app/wa_session';
 
 // Настройка логгера
 if (!fs.existsSync('logs')) fs.mkdirSync('logs');
@@ -49,54 +50,24 @@ async function postToBackend(url, payload) {
      }
 }
 
-// Эндпоинт для логаута - уничтожаем Client и удаляем сессию
-app.post('/wa/logout/:userId', async (req, res) => {
-     const { userId } = req.params;
-     const SESSION_DIR = `/app/wa_session/${userId}`;
-
-     // Убиваем Puppeteer-клиент
-     const state = clients.get(userId);
-     if (state && state.client) {
-          try {
-               await state.client.destroy();
-          } catch(e) {
-               logger.warn('Ошибка при destroy()', e);
-          }
-          clients.delete(userId);
-     }
-
-     // Удаляем папку сессии на диске
-     if (fs.existsSync(SESSION_DIR)) {
-          try {
-               fs.rmSync(SESSION_DIR, { 
-                    recursive: true, 
-                    force: true 
-               });
-          } catch (e) {
-               logger.warn(`Не смог удалить ${SESSION_DIR}: ${e.message}`);
-          }
-     }
-     return res.json({ status: 'ok' });
-});
-
-
 function getOrCreateClient(userId) {
      if (!clients.has(userId)) {
-          const SESSION_DIR = `/app/wa_session/${userId}`;
-          fs.mkdirSync(SESSION_DIR, { recursive: true });
+          // const SESSION_DIR = `/app/wa_session/${userId}`;
+          // fs.mkdirSync(SESSION_DIR, { recursive: true });
 
           const client = new Client({
-               authStrategy: new LocalAuth({ dataPath: SESSION_DIR }),
+               authStrategy: new LocalAuth({ dataPath: DEFAULT_WA_BASE, clientId: userId }),
                puppeteer: { 
                     headless: true, 
+                    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
                     args: [
                          '--no-sandbox', 
                          '--disable-setuid-sandbox', 
-                         '--disable-dev-shm-usage',
-                         `--user-data-dir=${SESSION_DIR}`
+                         '--disable-dev-shm-usage'
                     ]
                }
           });
+
           const state = { client, lastQrDataUrl: null, isReady: false };
           clients.set(userId, state);
 
@@ -113,6 +84,34 @@ function getOrCreateClient(userId) {
                          timestamp: Date.now() 
                     }
                );
+          });
+
+          client.on('auth_failure', msg => {
+               logger.warn(`[${userId}] auth_failure: ${msg}`);
+          });
+
+          client.on('disconnected', reason => {
+               logger.warn(`[${userId}] disconnected: ${reason}`);
+               state.isReady = false;
+
+               try { 
+                    client.destroy(); 
+               } catch(e) { 
+                    /* ignore */ 
+               }
+
+               clients.delete(userId);
+               setTimeout(() => {
+                    try { 
+                         getOrCreateClient(userId); 
+                    } catch(e) { 
+                         logger.warn('reinit error', e); 
+                    }
+               }, 5000);
+          });
+
+          client.on('change_state', stateX => {
+               logger.info(`[${userId}] change_state: ${stateX}`);
           });
 
           client.on('ready', async () => {
@@ -314,10 +313,66 @@ function getOrCreateClient(userId) {
                }
           });
 
+          // Инициализируем client
           client.initialize();
      }
      return clients.get(userId);
 }
+
+
+// restore sessions on startup
+(async function restoreSessions(){
+     const BASE = '/app/wa_session';
+     try {
+          if (!fs.existsSync(BASE)) return;
+          const dirs = fs.readdirSync(BASE, { withFileTypes: true })
+               .filter(d => d.isDirectory())
+               .map(d => d.name);
+          for (const uid of dirs) {
+               logger.info(`[startup] reinit wa session: ${uid}`);
+               try {
+                    getOrCreateClient(uid);
+                    await new Promise(r => setTimeout(r, 300));
+               } catch (e) {
+                    logger.warn(`[startup] failed init ${uid}`, e);
+               }
+          }
+     } catch (e) {
+          logger.warn('[startup] restoreSessions failed', e);
+     }
+})();
+
+
+// Эндпоинт для логаута - уничтожаем Client и удаляем сессию
+app.post('/wa/logout/:userId', async (req, res) => {
+     const { userId } = req.params;
+     const SESSION_DIR = `/app/wa_session/${userId}`;
+
+     // Убиваем Puppeteer-клиент
+     const state = clients.get(userId);
+     if (state && state.client) {
+          try {
+               await state.client.destroy();
+          } catch(e) {
+               logger.warn('Ошибка при destroy()', e);
+          }
+          clients.delete(userId);
+     }
+
+     // Удаляем папку сессии на диске
+     if (fs.existsSync(SESSION_DIR)) {
+          try {
+               fs.rmSync(SESSION_DIR, { 
+                    recursive: true, 
+                    force: true 
+               });
+          } catch (e) {
+               logger.warn(`Не смог удалить ${SESSION_DIR}: ${e.message}`);
+          }
+     }
+     return res.json({ status: 'ok' });
+});
+
 
 // Отдаём HTML с QR-кодом для конкретного пользователя
 app.get('/wa/qr-status/:userId', (req, res) => {
@@ -335,11 +390,24 @@ app.get('/wa/status/:userId', (req, res) => {
      res.json({ ready: isReady });
 });
 
-// // Успех
+// Успех
 app.get("/wa/success/:userId", (req, res) => {
      const { userId } = req.params;
      res.redirect(302, `https://mxr.kz/wa/success/${userId}`);
 });
+
+app.post('/wa/init/:userId', async (req, res) => {
+     const { userId } = req.params;
+     try {
+          // инициализирует client и попытается восстановить сессию
+          getOrCreateClient(userId); 
+          return res.json({ status: 'ok' });
+     } catch (e) {
+          logger.warn('init failed', e);
+          return res.status(500).json({ status: 'error' });
+     }
+});
+
 
 // Запускаем веб‑сервер
 app.listen(PORT, '0.0.0.0', () => {

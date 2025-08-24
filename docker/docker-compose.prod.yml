@@ -41,10 +41,13 @@ services:
     whatsapp:
         build: 
             context: ../src/modules/auth/whatsapp
-            dockerfile: Dockerfile
+            dockerfile: DockerfileWHA
         container_name: mxr_whatsapp
         ports:
             - "8070:8070"
+        user: "1000:1000"
+        environment:
+            - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
         volumes:
             - ./wa_session:/app/wa_session
             - ./logs/whatsapp:/app/logs
