@@ -339,15 +339,15 @@ class Dispatch():
                         if media_url:
                             await send_whatsapp_message(
                                 phone_number_id = self.phone_number_id,
-                                recipient = customer_id,
+                                number = customer_id,
                                 image_url = media_url,
-                                caption = assistant_message["text_response"]
+                                message = assistant_message["text_response"]
                             )
                         else:
                             await send_whatsapp_message(
                                 phone_number_id = self.phone_number_id,
-                                recipient = customer_id,
-                                text = assistant_message["text_response"]
+                                number = customer_id,
+                                message = assistant_message["text_response"]
                             )
                     else:
                         logging.error(f"Логика отправки для канала {self.channel} отсутствует")

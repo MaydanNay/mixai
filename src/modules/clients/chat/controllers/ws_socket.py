@@ -198,8 +198,8 @@ def ws_socket(ws_router: APIRouter):
                     elif service == "whatsapp":
                         await send_whatsapp_message(
                             phone_number_id = phone_number_id,
-                            recipient = customer_id,
-                            text = message_content
+                            number = customer_id,
+                            message = message_content
                         )
                 except Exception:
                     logging.exception("Ошибка отправки в внешний канал")
