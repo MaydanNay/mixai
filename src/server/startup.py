@@ -12,7 +12,7 @@ from src.server.initializers.init_routes import init_routes
 from src.routers.private.init_crm import run_bot_crm_process
 from src.server.initializers.init_first_agent_id import add_bot
 from src.modules.auth.telegram.telegram_bot import telegram_bot
-from src.server.initializers.init_whatsapp import init_wa_sessions
+# from src.server.initializers.init_whatsapp import init_wa_sessions
 from src.modules.bots.handler.handler_bot import _periodic_cleanup_task
 from src.modules.auth.waba.auth_waba.waba_refresh_token import refresh_whatsapp_tokens_periodically
 
