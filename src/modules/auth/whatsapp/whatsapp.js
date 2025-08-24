@@ -52,8 +52,8 @@ async function postToBackend(url, payload) {
 
 function getOrCreateClient(userId) {
      if (!clients.has(userId)) {
-          const profileDir = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
-          fs.mkdirSync(profileDir, { recursive: true });
+          // const SESSION_DIR = `/app/wa_session/${userId}`;
+          // fs.mkdirSync(SESSION_DIR, { recursive: true });
 
           const client = new Client({
                authStrategy: new LocalAuth({ dataPath: DEFAULT_WA_BASE, clientId: userId }),
@@ -316,20 +316,35 @@ function getOrCreateClient(userId) {
      return clients.get(userId);
 }
 
+const LOCK_FILES = ['SingletonLock','SingletonSocket','LOCK','lock'];
+function removeLocks(sessionDir) {
+     try {
+          for (const f of LOCK_FILES) {
+               const p = path.join(sessionDir, f);
+               if (fs.existsSync(p)) {
+                    try { 
+                         fs.rmSync(p, { force: true }); 
+                    } catch(e){ /* ignore */ }
+               }
+          }
+     } catch(e){ /* ignore */ }
+}
 
-// restore sessions on startup
 (async function restoreSessions(){
-     const BASE = '/app/wa_session';
+     const BASE = DEFAULT_WA_BASE;
      try {
           if (!fs.existsSync(BASE)) return;
           const dirs = fs.readdirSync(BASE, { withFileTypes: true })
                .filter(d => d.isDirectory())
                .map(d => d.name);
+
           for (const uid of dirs) {
+               const sessionDir = path.join(BASE, uid);
                logger.info(`[startup] reinit wa session: ${uid}`);
                try {
+                    removeLocks(sessionDir);
                     getOrCreateClient(uid);
-                    await new Promise(r => setTimeout(r, 300));
+                    await new Promise(r => setTimeout(r, 1500));
                } catch (e) {
                     logger.warn(`[startup] failed init ${uid}`, e);
                }
