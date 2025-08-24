@@ -52,12 +52,30 @@ async function postToBackend(url, payload) {
 
 function getOrCreateClient(userId) {
      if (!clients.has(userId)) {
+          const profileDir = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
+          fs.mkdirSync(profileDir, { recursive: true });
+
+          const dataPath = DEFAULT_WA_BASE; 
+          removeLocks(profileDir);
+
           const client = new Client({
-               authStrategy: new LocalAuth({ dataPath: DEFAULT_WA_BASE, clientId: userId }),
+               authStrategy: new LocalAuth({ dataPath: dataPath, clientId: userId }),
                puppeteer: { 
                     headless: true, 
                     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
-                    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
+                    userDataDir: profileDir,
+                    args: [
+                         '--no-sandbox',
+                         '--disable-setuid-sandbox',
+                         '--disable-dev-shm-usage',
+                         '--no-first-run',
+                         '--no-default-browser-check',
+                         '--disable-extensions',
+                         '--disable-background-networking',
+                         '--disable-sync',
+                         '--disable-gpu',
+                         '--disable-software-rasterizer',
+                    ]
                }
           });
 
@@ -305,7 +323,7 @@ function getOrCreateClient(userId) {
                     res.status(500).json({ error: 'Ошибка при отправке' });
                }
           });
-
+          
           // Инициализируем client
           client.initialize();
      }
@@ -318,9 +336,7 @@ function removeLocks(sessionDir) {
           for (const f of LOCK_FILES) {
                const p = path.join(sessionDir, f);
                if (fs.existsSync(p)) {
-                    try { 
-                         fs.rmSync(p, { force: true }); 
-                    } catch(e){ /* ignore */ }
+                    try { fs.rmSync(p, { force: true }); } catch(e){ /* ignore */ }
                }
           }
      } catch(e){ /* ignore */ }
@@ -332,15 +348,22 @@ function removeLocks(sessionDir) {
           if (!fs.existsSync(BASE)) return;
           const dirs = fs.readdirSync(BASE, { withFileTypes: true })
                .filter(d => d.isDirectory())
-               .map(d => d.name);
+               // игнорируем profile-* чтобы не инитить профили Chromium как userId
+               .map(d => d.name)
+               .filter(name => !name.startsWith('profile-'));
 
           for (const uid of dirs) {
                const sessionDir = path.join(BASE, uid);
                logger.info(`[startup] reinit wa session: ${uid}`);
                try {
+                    // удаляем lock в session- и profile- местах
                     removeLocks(sessionDir);
+                    const profileDir = path.join(BASE, `profile-${uid}`);
+                    removeLocks(profileDir);
+
+                    // запускаем и ЖДЕМ небольшую паузу (снижение гонки за профиль)
                     getOrCreateClient(uid);
-                    await new Promise(r => setTimeout(r, 1500));
+                    await new Promise(r => setTimeout(r, 3000)); // 3s между запусками
                } catch (e) {
                     logger.warn(`[startup] failed init ${uid}`, e);
                }
@@ -349,6 +372,7 @@ function removeLocks(sessionDir) {
           logger.warn('[startup] restoreSessions failed', e);
      }
 })();
+
 
 
 // Эндпоинт для логаута - уничтожаем Client и удаляем сессию
