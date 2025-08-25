@@ -18,7 +18,7 @@ INTERNAL_WA_URL = os.getenv("INTERNAL_WA_URL", "http://whatsapp:8070/wa/internal
 
 
 def send_whatsapp_message(user_id: str, phone_number_id: str, number: str, message: str, image_url = None):
-    url = f"{BASE_URL}/send"
+    url = f"http://whatsapp:8070/wa/send"
     data = {"userId": user_id, "number": number, "message": message}
     if image_url:
         data["image_url"] = image_url
