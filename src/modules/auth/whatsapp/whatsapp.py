@@ -11,7 +11,7 @@ from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.database.db_queries_history import insert_bot_customer_messages, insert_bot_customers
 
-WHA_HOST = os.getenv("WHA_HOST", "mxr_whatsapp")
+WHA_HOST = os.getenv("mxr_whatsapp")
 WHA_PORT = os.getenv("WHA_PORT", "8070")
 BASE_URL = f"http://{WHA_HOST}:{WHA_PORT}/wa"
 
