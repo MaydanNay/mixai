@@ -23,8 +23,8 @@ body {
 }
 
 /* вариант: переменная для фонового файла */
-:root { --bg-url: url("/common/images/background.webp"); }
-html.no-webp { --bg-url: url("/common/images/background.png"); }
+:root { --bg-url: url("/common/images/f.webp"); }
+html.no-webp { --bg-url: url("/common/images/f.png"); }
 
 /* body.webp {
     background-image: url('/common/images/background.webp');
