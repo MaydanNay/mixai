@@ -1,7 +1,6 @@
 import { openMediaModal } from '/chat/js/media.js';
 import { fileIcons } from '/chat/js/fileIcons.js';
 
-// const chatMessages = document.getElementById('chat-messages');
 let currentAudio = null;
 let currentImgElem = null;
 let chatMessages = null;
@@ -10,7 +9,7 @@ function getChatMessagesEl() {
     return chatMessages;
 }
 
-// helper внутри appendMessage (или вынести выше модуля)
+// helper внутри appendMessage
 function inferTypeFromUrl(url = '') {
     const ext = (url || '').split('.').pop().toLowerCase();
     if (['jpg','jpeg','png','gif','webp'].includes(ext)) return 'image';
@@ -74,7 +73,6 @@ export function appendMessage(message, role, created_at = null) {
                     mediaEl = document.createElement("img");
                     mediaEl.src = attachment.url;
                     mediaEl.className = "message-image";
-                    // mediaEl.onclick = () => openMediaModal([{ type: "image", url: attachment.url }], 0);
 
                     mediaEl.onclick = () => {
                         const idx = galleryArr.findIndex(it => it.url === (attachment.url || attachment));
@@ -100,8 +98,6 @@ export function appendMessage(message, role, created_at = null) {
                     const isUserSender = (sender === 'customer' || sender === 'user');
                     const playIcon = isUserSender ? 'gray-play.svg' : 'white-play.svg';
                     const pauseIcon = isUserSender ? 'gray-pause.svg' : 'white-pause.svg';
-                    // const playIcon = sender === 'customer' ? 'gray-play.svg' : 'white-play.svg';
-                    // const pauseIcon = sender === 'customer' ? 'gray-pause.svg' : 'white-pause.svg';
 
                     // Вставляем HTML-структуру, соответствующую audio.css
                     mediaEl.innerHTML = `
@@ -132,7 +128,6 @@ export function appendMessage(message, role, created_at = null) {
 
                     // Обработчик для кнопки воспроизведения
                     playButton.addEventListener('click', () => {
-                        // Если был старый плеер - останавливаем и возвращаем его свою Play-иконку
                         if (currentAudio && currentAudio !== audio) {
                             currentAudio.pause();
                             if (currentImgElem) {
@@ -179,19 +174,6 @@ export function appendMessage(message, role, created_at = null) {
                     mediaEl.style.borderRadius = "5px";
                     mediaEl.onclick = () => window.open(attachment.url, "_blank");
 
-                    // Выбираем иконку по расширению
-                    // const ext = attachment.url.split('.').pop().toLowerCase();
-                    // const icon = document.createElement("img");
-                    // icon.src = fileIcons[ext] || fileIcons.default;
-                    // icon.style.width = "30px";
-                    // icon.style.height = "30px";
-                    // icon.style.marginRight = "10px";
-
-                    // // Название файла
-                    // const fileName = document.createElement("span");
-                    // fileName.textContent = attachment.url.split('/').pop();
-                    // fileName.style.color = "#fff";
-
                     // Выбираем иконку по расширению - используем сначала имя файла если есть
                     const nameForExt = attachment.name || attachment.url || '';
                     const ext = (nameForExt.split('.').pop() || '').toLowerCase().split('?')[0];
@@ -236,16 +218,6 @@ export function appendMessage(message, role, created_at = null) {
                     mediaEl.style.backgroundColor = "#1C1C1C";
                     mediaEl.style.borderRadius = "5px";
                     mediaEl.onclick = () => window.open(attachment, "_blank");
-
-                    // const icon = document.createElement("img");
-                    // icon.src = "/chat/images/pip.png";
-                    // icon.style.width = "30px";
-                    // icon.style.height = "30px";
-                    // icon.style.marginRight = "10px";
-
-                    // const fileName = document.createElement("span");
-                    // fileName.textContent = attachment.split('/').pop();
-                    // fileName.style.color = "#fff";
 
                     const ext = (attachment.split('.').pop() || '').toLowerCase().split('?')[0];
                     const icon = document.createElement("img");

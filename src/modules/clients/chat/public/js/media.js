@@ -234,7 +234,6 @@ export async function uploadAttachments(files) {
                 });
                 if (!resp.ok) throw new Error("Ошибка загрузки файла");
                 const data = await resp.json();
-                // uploadedUrls.push(data.url);
                 uploaded.push({
                     url: data.url,
                     name: data.name || name || data.url.split('/').pop()
@@ -244,7 +243,6 @@ export async function uploadAttachments(files) {
             }
         }));
         return uploaded;
-        // return uploadedUrls;
     } finally {
         LoadingOverlay.hide();
     }

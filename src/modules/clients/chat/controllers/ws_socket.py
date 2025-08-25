@@ -109,7 +109,6 @@ def ws_socket(ws_router: APIRouter):
                     "content": message_content,
                     "attachments": attachments
                 }
-                # business_response_json = json.dumps(business_response, ensure_ascii=False)
                 business_response = sanitize_payload_field(business_response_obj)
                 try:
                     # Сохраняем ответ бизнеса
@@ -213,13 +212,14 @@ def ws_socket(ws_router: APIRouter):
                             for attachment in attachments:
                                 url = attachment.get("url")
                                 typ = attachment.get("type")
+                                filename = attachment.get("name")
                                 if not url:
                                     logging.warning("attachment without url, skip")
                                     valid_attachments = [a for a in attachments if isinstance(a, dict) and a.get("url")]
                                     if not valid_attachments and not message_content:
                                         await WSCONN_BUSINESS.send_personal_message({"error":"Нет валидных вложений/сообщения"}, business_id)
                                         continue
-                                filename = os.path.basename(url)
+                                    
                                 caption = message_content if (message_content and not sent_caption) else None
                                 try:
                                     await send_whatsapp_message(
