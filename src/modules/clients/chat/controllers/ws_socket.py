@@ -1,5 +1,4 @@
 import os
-import re
 import uuid
 import json
 import asyncio
@@ -211,7 +210,6 @@ def ws_socket(ws_router: APIRouter):
                             )
                         else:
                             sent_caption = False
-                            sent_attachments = []
                             for attachment in attachments:
                                 url = attachment.get("url")
                                 typ = attachment.get("type")
@@ -221,10 +219,7 @@ def ws_socket(ws_router: APIRouter):
                                     if not valid_attachments and not message_content:
                                         await WSCONN_BUSINESS.send_personal_message({"error":"Нет валидных вложений/сообщения"}, business_id)
                                         continue
-
-                                filename_from_att = attachment.get("filename") or os.path.basename(url or "")
-                                filename = re.sub(r'[<>:"/\\|?*\x00-\x1F]', '_', filename_from_att).strip()[:160]
-
+                                filename = os.path.basename(url)
                                 caption = message_content if (message_content and not sent_caption) else None
                                 try:
                                     await send_whatsapp_message(
@@ -232,10 +227,7 @@ def ws_socket(ws_router: APIRouter):
                                         phone_number_id = phone_number_id,
                                         number = customer_id,
                                         message = caption,
-                                        image_url = url if typ == 'image' else None,
-                                        video_url = url if typ == 'video' else None,
-                                        audio_url = url if typ == 'audio' else None,
-                                        document_url = url if typ == 'document' or typ == 'file' else None,
+                                        image_url = url,
                                         media_type = typ,
                                         filename = filename
                                     )

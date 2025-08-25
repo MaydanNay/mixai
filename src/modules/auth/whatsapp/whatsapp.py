@@ -25,8 +25,7 @@ async def send_whatsapp_message(
     message: str = None, 
     image_url = None,
     media_type: str = None,
-    filename: str = None,
-    **extra 
+    filename: str = None
 ):
     url = f"http://whatsapp:8070/wa/send"
     data = {"userId": user_id, "number": number}
@@ -38,10 +37,6 @@ async def send_whatsapp_message(
         data["media_type"] = media_type
     if filename:
         data["filename"] = filename
-
-    for k, v in extra.items():
-        if v is not None:
-            data[k] = v
 
     logging.info("[send_whatsapp_message] sending to %s payload keys=%s", url, list(data.keys()))
     try:

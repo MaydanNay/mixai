@@ -392,63 +392,34 @@ function getOrCreateClient(userId) {
 app.post('/wa/send', async (req, res) => {
      try {
           logger.info('[wa/send] payload keys=%j', Object.keys(req.body));
-          const {
-               userId,
-               number,
-               message,
-               image_url,
-               video_url,
-               audio_url,
-               document_url,
-               media_type,
-               filename
-          } = req.body;
-          if (!userId || !number || (!message && !image_url && !video_url && !audio_url && !document_url)) {
-               return res.status(400).json({ error: 'userId, number и message/any_media обязательны' });
-          }
 
+          const { userId, number, message, image_url, media_type, filename } = req.body;
+          if (!userId || !number || (!message && !image_url)) {
+               return res.status(400).json({ error: 'userId, number и message обязательны' });
+          }
+          
           const state = clients.get(userId);
+          logger.info('[wa/send] state for userId=%s exist=%s isReady=%s', userId, !!state, state ? state.isReady : false);
+
           if (!state || !state.client) {
                return res.status(404).json({ error: 'Клиент не инициализирован' });
           }
           if (!state.isReady) {
                return res.status(409).json({ error: 'WA client not ready' });
           }
-
           const chatId = number + '@c.us';
-          const mediaUrl = image_url || video_url || audio_url || document_url;
 
-          if (mediaUrl) {
+          if (image_url) {
                try {
                     const media = await MessageMedia.fromUrl(image_url);
-
-                    // Определяем имя файла: приоритет - переданный filename, иначе - basename из URL
-                    let filenameToUse = filename;
-                    if (!filenameToUse) {
-                         try {
-                              const urlPath = new URL(image_url).pathname;
-                              filenameToUse = decodeURIComponent(path.basename(urlPath)) || `file_${Date.now()}`;
-                         } catch (e) {
-                              filenameToUse = `file_${Date.now()}`;
-                         }
-                    }
-                    filenameToUse = filenameToUse.replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').trim();
-                    if (filenameToUse.length > 80) filenameToUse = filenameToUse.slice(0, 80);
-
-                    const namedMedia = new MessageMedia(media.mimetype, media.data, filenameToUse);
-
+                    
                     const opts = {};
-                    const mimetype = namedMedia && namedMedia.mimetype ? namedMedia.mimetype : '';
+                    const mimetype = media && media.mimetype ? media.mimetype : '';
                     if (media_type === 'document' || (!mimetype.startsWith('image') && !mimetype.startsWith('video'))) {
                          opts.sendMediaAsDocument = true;
                     }
-                    const caption = message ? message : undefined;
-                    const sendOptions = { ...opts };
-                    if (caption) sendOptions.caption = caption;
-
-                    await state.client.sendMessage(chatId, namedMedia, sendOptions);
-                    
-                    return res.json({ status: 'ok', number, message, media_url: mediaUrl, filename: filenameToUse });
+                    await state.client.sendMessage(chatId, media, { caption: message || '', ...opts });
+                    return res.json({ status: 'ok', number, message, image_url });
                } catch (err) {
                     logger.warn('send media failed', { error: err.message, stack: err.stack });
                     return res.status(500).json({ error: 'Ошибка при отправке медиа', detail: err.message });
