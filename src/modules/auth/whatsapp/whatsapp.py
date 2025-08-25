@@ -1,8 +1,6 @@
-import datetime
-import json
 import os
-import uuid
 import logging
+import requests
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 
@@ -11,7 +9,7 @@ from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.database.db_queries_history import insert_bot_customer_messages, insert_bot_customers
 
-WHA_HOST = os.getenv("mxr_whatsapp")
+WHA_HOST = os.getenv("whatsapp")
 WHA_PORT = os.getenv("WHA_PORT", "8070")
 BASE_URL = f"http://{WHA_HOST}:{WHA_PORT}/wa"
 
@@ -19,17 +17,21 @@ INTERNAL_WA_SECRET = os.getenv("INTERNAL_WA_SECRET")
 INTERNAL_WA_URL = os.getenv("INTERNAL_WA_URL", "http://whatsapp:8070/wa/internal/cleanup")
 
 
-import requests
-
 def send_whatsapp_message(user_id: str, phone_number_id: str, number: str, message: str, image_url = None):
     url = f"{BASE_URL}/send"
     data = {"userId": user_id, "number": number, "message": message}
     if image_url:
         data["image_url"] = image_url
     
-    resp = requests.post(url, json=data)
-    resp.raise_for_status()
-    return resp.json()
+    logging.info("[send_whatsapp_message] sending to %s payload keys=%s", url, list(data.keys()))
+    try:
+        resp = requests.post(url, json=data, timeout=6)
+        resp.raise_for_status()
+        logging.info("[send_whatsapp_message] ok %s -> %s", url, resp.status_code)
+        return resp.json()
+    except requests.exceptions.RequestException as e:
+        logging.exception("[send_whatsapp_message] failed to send to %s", url)
+        raise
 
 
 def whatsapp_init(auth_router: APIRouter, templates):

@@ -72,22 +72,9 @@
 {% block extra_js %}
     <script>
         async function logoutWhatsApp() {
-            const userId = "{{ user_id }}";
             window.location.href = '/business/whatsapp/logout';
-            // try {
-            //     const resp1 = await fetch(`/wa/logout/${userId}`, {
-            //         method: 'POST',
-            //         credentials: 'include'
-            //     });
-            //     console.log('WA logout status:', resp1.status);
-            //     window.location.href = '/business/whatsapp/logout';
-            // } catch (e) {
-            //     console.error('Error during WhatsApp logout:', e);
-            //     showNotification('Не удалось отвязать WhatsApp, см. консоль');
-            // }
         }
-    </script>
-    <script>
+        
         async function importChats() {
             const userId = "{{ user_id }}";
             try {

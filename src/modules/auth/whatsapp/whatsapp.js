@@ -451,39 +451,6 @@ app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
     }
 });
 
-
-// Эндпоинт для логаута - уничтожаем Client и удаляем сессию
-app.post('/wa/logout/:userId', async (req, res) => {
-     const { userId } = req.params;
-     const SESSION_DIR = path.join(DEFAULT_WA_BASE, `session-${userId}`);
-     const PROFILE_DIR = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
-
-     // Убиваем Puppeteer-клиент
-     const state = clients.get(userId);
-     if (state && state.client) {
-          try {
-               await state.client.destroy();
-          } catch(e) {
-               logger.warn('Ошибка при destroy()', { error: e.message, stack: e.stack });
-          }
-          clients.delete(userId);
-     }
-
-     // Удаляем папку сессии на диске
-     try { removeLocks(SESSION_DIR); removeLocks(PROFILE_DIR); } catch(e) { /* ignore */ }
-     for (const dir of [SESSION_DIR, PROFILE_DIR]) {
-          if (fs.existsSync(dir)) {
-               try {
-                    fs.rmSync(dir, { recursive: true, force: true });
-               } catch (e) {
-                    logger.warn(`Не смог удалить ${dir}: ${e.message}`);
-               }
-          }
-     }
-
-     return res.json({ status: 'ok' });
-});
-
 // Отдаём HTML с QR-кодом для конкретного пользователя
 app.get('/wa/qr-status/:userId', (req, res) => {
      const { userId } = req.params;
