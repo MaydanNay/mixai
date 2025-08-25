@@ -17,6 +17,10 @@ const PORT = 8070;
 const clients = new Map();
 const DEFAULT_WA_BASE = '/app/wa_session';
 
+const UPLOADS_DIR = path.join(__dirname, 'uploads');
+if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+app.use('/wa_uploads', express.static(UPLOADS_DIR));
+
 // Настройка логгера
 if (!fs.existsSync('logs')) fs.mkdirSync('logs');
 const logger = winston.createLogger({
@@ -318,10 +322,25 @@ function getOrCreateClient(userId) {
                     let mediaData = null;
                     if (msg.hasMedia) {
                          const media = await msg.downloadMedia();
+
+                         // Определяем расширение безопасно
+                         const ext = (media.mimetype && media.mimetype.split('/')[1]) ? media.mimetype.split('/')[1].split('+')[0] : 'bin';
+                         
+                         // Формируем имя файла - можно заменить на msg.filename если доступно
+                         const filename = `${Date.now()}-${msg.id.id}.${ext}`;
+
+                         // Конвертируем base64 в буфер и сохраняем
+                         const buffer = Buffer.from(media.data, 'base64');
+                         const savePath = path.join(UPLOADS_DIR, filename);
+                         fs.writeFileSync(savePath, buffer);
+
+                         // Публичный URL для доступа (подстрой под своё доменное имя)
+                         const publicBase = process.env.WA_PUBLIC_URL || `http://localhost:${PORT}`;
+                         const publicUrl = `${publicBase}/wa_uploads/${filename}`;
                          mediaData = {
                               mimetype: media.mimetype,
-                              filename: msg.id.id + '.' + media.mimetype.split('/')[1],
-                              data: media.data,
+                              filename,
+                              url: publicUrl
                          };
                     }
 

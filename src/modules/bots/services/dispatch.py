@@ -258,6 +258,8 @@ class Dispatch():
                     #     logging.error(f"Некорректный формат ответа: {assistant_message}")
                     #     raise ValueError("Ответ ассистента должен быть строкой")
                     media_url = assistant_message.get("image_response") or image_request
+                    
+                    response_text = assistant_message["text_response"]
 
                     is_test = getattr(self, "test_mode", False)
 
@@ -267,25 +269,24 @@ class Dispatch():
                     if img:
                         assistant_images = [img] if isinstance(img, str) else list(img)
 
+                    # Отправка в WebSocket
                     if self.channel in ("ws", "ws_test"):
                         try:
-                            # Отправляем ответ ассистента через WSCONN_AGENT
                             await self.manager.send_agent_message(
                                 access_token = self.access_token, 
                                 customer_id = self.agent_id,
-                                assistant_text = assistant_message["text_response"], 
+                                assistant_text = response_text, 
                                 assistant_image = assistant_images
                             )
 
                             if not is_test:
-                                # Сохраняем в БД
                                 await insert_bot_customers(
                                     business_id = self.business_id,
                                     business_name = self.business_name,
                                     agent_id = self.agent_id, 
                                     thread_id = thread_id, 
                                     customer_id = str(customer_id), 
-                                    assistant_response = assistant_message["text_response"] or attachments
+                                    assistant_response = response_text or attachments
                                 )
                                 await bot_db.insert_bot_customer_messages(
                                     business_id = self.business_id,
@@ -293,19 +294,20 @@ class Dispatch():
                                     agent_id = self.agent_id,
                                     thread_id = thread_id,
                                     customer_id = str(customer_id),
-                                    assistant_response = {"role": "assistant", "content": assistant_message["text_response"] or attachments},
+                                    assistant_response = {"role": "assistant", "content": response_text or attachments},
                                     business_response = None
                                 )
                             else:
                                 try:
                                     if hasattr(self.manager, "append_to_buffer"):
-                                        self.manager.append_to_buffer(self.agent_id, role="assistant", message={"text_response": assistant_message["text_response"], "attachments": assistant_images})
+                                        self.manager.append_to_buffer(self.agent_id, role="assistant", message={"text_response": response_text, "attachments": assistant_images})
                                 except Exception:
                                     logging.exception("Не удалось добавить assistant_message в тестовый буфер")
                             break
                         except Exception:
                             logging.exception("Dispatch: manager.send_agent_message failed for %s", customer_id)
 
+                    # Отправка в Instagram
                     if self.channel == "instagram":
                         images = []
                         if assistant_message.get("image_response"):
@@ -315,10 +317,12 @@ class Dispatch():
                         await send_message_user(
                             access_token = self.access_token, 
                             user_id = customer_id, 
-                            assistant_text = assistant_message["text_response"], 
+                            assistant_text = response_text, 
                             assistant_images = images
                             # assistant_message.get("image_response") or image_request
                         )
+
+                    # Отправка в WABA
                     elif self.channel == "whatsapp_business_account":
                         if media_url:
                             await send_waba_message(
@@ -326,34 +330,55 @@ class Dispatch():
                                 phone_number_id = self.phone_number_id,
                                 recipient = customer_id,
                                 image_url = media_url,
-                                caption = assistant_message["text_response"]
+                                caption = response_text
                             )
                         else:
                             await send_waba_message(
                                 access_token = self.access_token,
                                 phone_number_id = self.phone_number_id,
                                 recipient = customer_id,
-                                text = assistant_message["text_response"]
+                                text = response_text
                             )
+
+                    # Отправка в WhatsApp
                     elif self.channel == "whatsapp":
-                        if media_url:
+                        if response_text and not attachments:
                             await send_whatsapp_message(
-                                user_id = self.business_id,
+                                user_id = SyntaxError(self.business_id),
                                 phone_number_id = self.phone_number_id,
                                 number = customer_id,
-                                message = assistant_message["text_response"],
+                                message = response_text,
                                 image_url = media_url,
                             )
                         else:
-                            await send_whatsapp_message(
-                                user_id = self.business_id,
-                                phone_number_id = self.phone_number_id,
-                                number = customer_id,
-                                message = assistant_message["text_response"]
-                            )
-                    else:
-                        logging.error(f"Логика отправки для канала {self.channel} отсутствует")
-                            
+                            sent_caption = False
+                            for attachment in attachments:
+                                url = attachment.get("url")
+                                typ = attachment.get("type")
+                                filename = attachment.get("name")
+                                if not url:
+                                    logging.warning("attachment without url, skip")
+                                    valid_attachments = [a for a in attachments if isinstance(a, dict) and a.get("url")]
+                                    if not valid_attachments and not response_text:
+                                        await WSCONN_BUSINESS.send_personal_message({"error":"Нет валидных вложений/сообщения"}, self.business_id)
+                                        continue
+                                    
+                                caption = response_text if (response_text and not sent_caption) else None
+                                try:
+                                    await send_whatsapp_message(
+                                        user_id = str(self.business_id),
+                                        phone_number_id = self.phone_number_id,
+                                        number = customer_id,
+                                        message = caption,
+                                        image_url = url,
+                                        media_type = typ,
+                                        filename = filename
+                                    )
+                                    if caption:
+                                        sent_caption = True
+                                except Exception:
+                                    logging.exception(f"Failed sending attachment {url} to {customer_id}")
+                    
                     attachments = []
                     if media_url:
                         attachments.append(media_url)
@@ -364,7 +389,7 @@ class Dispatch():
                         "customer_id": str(customer_id),
                         "message": {
                             "role": "assistant",
-                            "text_response": assistant_message["text_response"],
+                            "text_response": response_text,
                             "attachments": attachments
                         }
                     }
@@ -400,7 +425,7 @@ class Dispatch():
                             ON CONFLICT (business_id, customer_id)
                             DO UPDATE 
                                 SET last_read_at = CURRENT_TIMESTAMP, 
-                                updated_at = CURRENT_TIMESTAMP
+                                    updated_at = CURRENT_TIMESTAMP
                         ''', params=(self.business_id, str(customer_id)))
                     except Exception:
                         logging.exception("[dispatch] failed to upsert last_read_at after assistant response")
