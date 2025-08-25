@@ -24,7 +24,7 @@ RUN npm config set registry https://registry.npmmirror.com/ \
 # Устанавливаем зависимости во время билда
 RUN if [ -f package-lock.json ]; then npm ci --production --no-audit --prefer-offline; else npm install --production --no-audit --prefer-offline; fi
 
-# Доп. системные пакеты (если нужно)
+# Доп. системные пакеты
 RUN apk add --no-cache ca-certificates openssl \
     && update-ca-certificates
 

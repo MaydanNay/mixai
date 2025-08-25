@@ -20,7 +20,7 @@ from src.database.db_queries_history import insert_bot_customer_messages, insert
 
 WHA_HOST = os.getenv("WHA_HOST", "whatsapp")
 WHA_PORT = os.getenv("WHA_PORT", "8070")
-BASE_URL = f"http://{WHA_HOST}:{WHA_PORT}/wa"
+WHA_BASE_URL = f"http://{WHA_HOST}:{WHA_PORT}/wa"
 
 class WAProfile(BaseModel):
     phone: str
@@ -76,7 +76,7 @@ def whatsapp_auth(auth_router: APIRouter, templates):
         """
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
-                resp = await client.get(f"{BASE_URL}/qr-status/{user_id}")
+                resp = await client.get(f"{WHA_BASE_URL}/qr-status/{user_id}")
         except httpx.RequestError as e:
             raise HTTPException(502, detail=f"Не удалось достучаться до WhatsApp‑сервера: {e}")
         
@@ -99,7 +99,7 @@ def whatsapp_auth(auth_router: APIRouter, templates):
         for _ in range(15):
             try:
                 async with httpx.AsyncClient(timeout=5.0) as client:
-                    resp = await client.get(f"{BASE_URL}/qr-status/{user_id}")
+                    resp = await client.get(f"{WHA_BASE_URL}/qr-status/{user_id}")
             except httpx.RequestError:
                 break
 
@@ -129,7 +129,7 @@ def whatsapp_auth(auth_router: APIRouter, templates):
         """
         try:
             async with httpx.AsyncClient(timeout=3.0, follow_redirects=False) as client:
-                resp = await client.get(f"{BASE_URL}/status/{user_id}")
+                resp = await client.get(f"{WHA_BASE_URL}/status/{user_id}")
         except httpx.RequestError as e:
                 logging.error("502 Bad Gateway on status", exc_info=e)
                 raise HTTPException(502, detail=str(e))
