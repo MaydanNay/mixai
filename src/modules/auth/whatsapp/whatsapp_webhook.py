@@ -1,4 +1,5 @@
 import os
+import time
 import uuid
 import json
 import logging
@@ -12,20 +13,6 @@ from src.modules.bots.handler import handler_bot
 from src.database.db_queries_history import db_history
 from src.modules.bots.handler.handler_services import handler_services
 from src.modules.bots.handler.handler_user_message import is_manual_response
-
-logger = logging.getLogger(__name__)
-
-async def _find_whatsapp_record(business_id: str) -> Optional[Dict[str, Any]]:
-    rows = await db_conn.execute_query("""
-        SELECT business_id, business_name, agent_id, agent_name, 
-            whatsapp_phone, whatsapp_name, whatsapp_access_token, whatsapp_avatar_local
-        FROM services.whatsapp
-        WHERE business_id = $1
-        LIMIT 1
-    """, params=(business_id,), fetch=True)
-    if not rows:
-        return None
-    return dict(rows[0])
 
 
 async def process_node_event(business_id: str, payload: Dict[str, Any]):
@@ -65,7 +52,28 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
         ts_seconds = _to_seconds(ts_raw)
 
         attachments_out = []
+        media_payload = payload.get("media") or payload.get("mediaData")
+        if media_payload:
+            mimetype = (media_payload.get("mimetype") or "").lower()
+            url = media_payload.get("url") or media_payload.get("publicUrl") or ""
+            filename = media_payload.get("filename") or (url.split("/")[-1] if url else f"file-{int(time.time())}")
 
+            if mimetype.startswith("image"):
+                t = "image"
+            elif mimetype.startswith("video"):
+                t = "video"
+            elif mimetype.startswith("audio"):
+                t = "audio"
+            else:
+                t = "file"
+
+            attachments_out.append({
+                "type": t,
+                "url": url,
+                "name": filename,
+                "mimetype": mimetype
+            })
+            
         # Извлекает данные бизнеса
         rows = await db_conn.execute_query("""
             SELECT business_id, business_name, agent_id, agent_name, 
@@ -75,7 +83,7 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
             LIMIT 1
         """, params=(business_id,), fetch=True)
         if not rows:
-            logger.error("[process_node_event] no services.whatsapp record for business_id=%s", business_id)
+            logging.error("[process_node_event] no services.whatsapp record for business_id=%s", business_id)
             return JSONResponse(status_code=404, content={"status": "error", "message": "No token found"})
         
         rec = rows[0]
@@ -134,7 +142,7 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
             phone_number_id = business_phone_id,
         )
         if not bot_handler:
-            logger.info("[process_node_event] No active agent for business=%s channel=whatsapp", business_id)
+            logging.info("[process_node_event] No active agent for business=%s channel=whatsapp", business_id)
             return
 
         # Если включён ручной режим - не отправляем агенту
@@ -153,9 +161,9 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
                     access_token = business_access_token
                 )
         except Exception as e:
-            logger.exception("[process_node_event] add_message failed for business=%s: %s", business_id, e)
+            logging.exception("[process_node_event] add_message failed for business=%s: %s", business_id, e)
     except Exception as e:
-        logger.exception("[process_node_event] unexpected error: %s", e)
+        logging.exception("[process_node_event] unexpected error: %s", e)
 
 
 def whatsapp_webhook(private_router: APIRouter):

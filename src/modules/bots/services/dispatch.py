@@ -342,9 +342,10 @@ class Dispatch():
 
                     # Отправка в WhatsApp
                     elif self.channel == "whatsapp":
-                        if response_text and not attachments:
+                        attachments = []
+                        if response_text:
                             await send_whatsapp_message(
-                                user_id = SyntaxError(self.business_id),
+                                user_id = str(self.business_id),
                                 phone_number_id = self.phone_number_id,
                                 number = customer_id,
                                 message = response_text,

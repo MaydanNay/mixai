@@ -38,7 +38,7 @@ const logger = winston.createLogger({
      ],
 });
 
-// helper: безопасный POST на бекенд
+// Безопасный POST на бекенд
 async function postToBackend(url, payload) {
      try {
           const resp = await fetch(url, {
@@ -337,6 +337,7 @@ function getOrCreateClient(userId) {
                          // Публичный URL для доступа (подстрой под своё доменное имя)
                          const publicBase = process.env.WA_PUBLIC_URL || `http://localhost:${PORT}`;
                          const publicUrl = `${publicBase}/wa_uploads/${filename}`;
+                         logger.info(`[${msg.from}] media saved -> ${publicUrl}`);
                          mediaData = {
                               mimetype: media.mimetype,
                               filename,

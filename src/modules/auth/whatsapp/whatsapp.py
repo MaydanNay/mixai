@@ -102,8 +102,8 @@ def whatsapp_init(auth_router: APIRouter, templates):
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
 
-        # сначала уведомим Node удалить сессию
         try:
+            # сначала уведомим Node удалить сессию
             headers = {"x-internal-token": INTERNAL_WA_SECRET} if INTERNAL_WA_SECRET else {}
             resp = requests.post(
                 INTERNAL_WA_URL, 
