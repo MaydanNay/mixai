@@ -52,7 +52,7 @@ async function postToBackend(url, payload) {
      }
 }
 
-const LOCK_FILES = ['SingletonLock','SingletonSocket','LOCK','lock'];
+const LOCK_FILES = ['SingletonLock', 'SingletonSocket', 'LOCK', 'lock'];
 function removeLocks(sessionPath) {
      if (!fs.existsSync(sessionPath)) return;
 
@@ -81,8 +81,6 @@ function getOrCreateClient(userId) {
           const profileDir = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
           fs.mkdirSync(sessionDir, { recursive: true });
           fs.mkdirSync(profileDir, { recursive: true });
-
-          // remove any leftover locks
           removeLocks(sessionDir);
           removeLocks(profileDir);
 
