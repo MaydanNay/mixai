@@ -411,14 +411,14 @@ app.post('/wa/send', async (req, res) => {
 
           if (image_url) {
                try {
-                    const media = await MessageMedia.fromUrl(image_url);
+                    const media = await MessageMedia.fromUrl(image_url, { filename });
                     
                     const opts = {};
                     const mimetype = media && media.mimetype ? media.mimetype : '';
                     if (media_type === 'document' || (!mimetype.startsWith('image') && !mimetype.startsWith('video'))) {
                          opts.sendMediaAsDocument = true;
                     }
-                    await state.client.sendMessage(chatId, media, { caption: message || '', ...opts });
+                    await state.client.sendMessage(chatId, media, { caption: message || '', filename, ...opts });
                     return res.json({ status: 'ok', number, message, image_url });
                } catch (err) {
                     logger.warn('send media failed', { error: err.message, stack: err.stack });

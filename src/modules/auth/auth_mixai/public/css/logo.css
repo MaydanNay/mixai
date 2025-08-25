@@ -11,34 +11,46 @@ body {
     min-height: 100vh;
     font-family: 'Montserrat', sans-serif;
     font-weight: 600;
-    overflow-x: hidden;
     scrollbar-width: thin; 
     scrollbar-color: #3B3B3B #101010; 
-
     background-color: #101010;
-    background-repeat: no-repeat;
-    background-size: cover;
-    background-attachment: fixed;
-    background-position: center;
+    /* background-repeat: no-repeat; */
+    /* background-size: cover; */
+    /* background-attachment: fixed; */
+    /* background-position: center; */
+    position: relative;
+    z-index: 0;
 }
 
-body {
-    background-size: cover; /* Заполняет весь экран */
-    background-position: center; /* Центрирует фон */
-    background-repeat: no-repeat; /* Отключает повторение */
-    min-height: 100vh; /* Минимальная высота 100% экрана */
-}
+/* вариант: переменная для фонового файла */
+:root { --bg-url: url("/common/images/background.webp"); }
+html.no-webp { --bg-url: url("/common/images/background.png"); }
 
-/* Если браузер поддерживает webp */
-body.webp {
+/* body.webp {
     background-image: url('/common/images/background.webp');
 }
-
-/* Если браузер не поддерживает webp */
 body.no-webp {
     background-image: url('/common/images/background.png');
-}
+} */
 
+/* Фон через фиксированный ::before для лучшей производительности */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-image: var(--bg-url);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    pointer-events: none;
+    background-image:
+        linear-gradient(#101010,#101010),
+        var(--bg-url);
+    background-blend-mode: normal;
+}
 
 /* Cкроллбар */
 ::-webkit-scrollbar {
@@ -52,7 +64,6 @@ body.no-webp {
 ::-webkit-scrollbar-thumb:hover {
     background: #717171; 
 }
-
 
 /* Логотип над мобильным контейнером */
 .logo-container {
@@ -80,8 +91,7 @@ body.no-webp {
     word-wrap: break-word; 
 }
 
-
-/* Мобильный контейнер (имитация "экрана" мобильного устройства) */
+/* Мобильный контейнер */
 .mobile-container {
     width: 100%;
     max-width: 420px;
@@ -106,42 +116,36 @@ body.no-webp {
     align-items: center;
 }
 
+/* Отключаем тяжелые эффекты на мобильных */
+@media (max-width: 768px) {
+    body::before {
+        will-change: auto;
+        transform: none;
+        background-attachment: scroll;
+    }
+}
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+/* prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+    @keyframes pulse { from { transform: none } to { transform: none } }
+}
 
 /* Медиазапрос для устройств с очень узким экраном */
 @media (max-width: 320px) {
     .mobile-container {
-        width: 95%;              /* чуть больше ширина для узких экранов */
-        padding: 20px 10px;       /* уменьшенные отступы */
+        width: 95%;
+        padding: 20px 10px;
     }
 }
 
 /* Медиазапрос для устройств с ограниченной высотой */
 @media (max-height: 600px) {
     .mobile-container {
-        min-height: auto;         /* убираем жесткую минимальную высоту */
-        height: auto;             /* высота под содержимое */
-        padding: 15px;            /* уменьшаем внутренние отступы для экономии места */
+        min-height: auto;
+        height: auto;
+        padding: 15px;
     }
 }
-
 
 @keyframes pulse {
     0% {
