@@ -314,6 +314,8 @@ function getOrCreateClient(userId) {
           });
 
           client.on('message', async msg => {
+               if (!msg.body && !msg.hasMedia) return;
+               
                logger.info(`[${msg.from}] Новое сообщение: ${msg.body}`);
                try {
                     let mediaData = null;
@@ -341,7 +343,6 @@ function getOrCreateClient(userId) {
                               url: publicUrl
                          };
                     }
-
                     const contact = await msg.getContact();
                     await postToBackend(`https://mxr.kz/wa/message/${userId}`, {
                          id: msg.id ? (msg.id._serialized || null) : null,
@@ -355,7 +356,7 @@ function getOrCreateClient(userId) {
                          isFromMe: !!msg.fromMe
                     });
                } catch (e) {
-                    logger.warn('message handler failed', { error: e.message, stack: e.stack });
+                    logger.error('message handler failed', { error: e.message, stack: e.stack, msg });
                }
           });
           
