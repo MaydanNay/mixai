@@ -87,9 +87,8 @@ function getOrCreateClient(userId) {
           const client = new Client({
                authStrategy: new LocalAuth({ clientId: userId, dataPath: DEFAULT_WA_BASE }),
                puppeteer: { 
-                    headless: true,
                     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
-                    userDataDir: profileDir,
+                    headless: true,
                     args: [
                          '--no-sandbox',
                          '--disable-setuid-sandbox',
