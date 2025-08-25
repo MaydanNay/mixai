@@ -413,12 +413,50 @@ app.post('/wa/send', async (req, res) => {
      }
 });
 
+
+// INTERNAL cleanup endpoint - вызывается бэкендом
+app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
+    const token = req.header('x-internal-token');
+    if (!process.env.INTERNAL_WA_SECRET || token !== process.env.INTERNAL_WA_SECRET) {
+        return res.status(401).json({ error: 'unauthorized' });
+    }
+
+    const { business_id, service } = req.body || {};
+    const userId = String(business_id || '');
+    if (!userId) return res.status(400).json({ error: 'business_id required' });
+
+    const SESSION_DIR = path.join(DEFAULT_WA_BASE, `session-${userId}`);
+    const PROFILE_DIR = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
+
+    try {
+        const state = clients.get(userId);
+        if (state && state.client) {
+            try { if (typeof state.client.logout === 'function') await state.client.logout(); } catch(e){ logger.warn('logout failed', e.message); }
+            try { await state.client.destroy(); } catch(e){ logger.warn('destroy failed', e.message); }
+            clients.delete(userId);
+        }
+
+        try { removeLocks(SESSION_DIR); removeLocks(PROFILE_DIR); } catch(e){ /* ignore */ }
+        for (const dir of [SESSION_DIR, PROFILE_DIR]) {
+            if (fs.existsSync(dir)) {
+                try { fs.rmSync(dir, { recursive: true, force: true }); logger.info(`Removed ${dir}`); }
+                catch(e){ logger.warn(`rm failed ${dir}`, e.message); }
+            }
+        }
+
+        return res.json({ status: 'ok' });
+    } catch (e) {
+        logger.error('internal cleanup error', e);
+        return res.status(500).json({ error: 'cleanup_failed' });
+    }
+});
+
+
 // Эндпоинт для логаута - уничтожаем Client и удаляем сессию
 app.post('/wa/logout/:userId', async (req, res) => {
      const { userId } = req.params;
      const SESSION_DIR = path.join(DEFAULT_WA_BASE, `session-${userId}`);
      const PROFILE_DIR = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
-
 
      // Убиваем Puppeteer-клиент
      const state = clients.get(userId);
@@ -432,6 +470,7 @@ app.post('/wa/logout/:userId', async (req, res) => {
      }
 
      // Удаляем папку сессии на диске
+     try { removeLocks(SESSION_DIR); removeLocks(PROFILE_DIR); } catch(e) { /* ignore */ }
      for (const dir of [SESSION_DIR, PROFILE_DIR]) {
           if (fs.existsSync(dir)) {
                try {

@@ -15,6 +15,10 @@ WHA_HOST = os.getenv("mxr_whatsapp")
 WHA_PORT = os.getenv("WHA_PORT", "8070")
 BASE_URL = f"http://{WHA_HOST}:{WHA_PORT}/wa"
 
+INTERNAL_WA_SECRET = "maydan2000223"
+INTERNAL_WA_URL = "http://localhost:8070/wa/internal/cleanup"
+
+
 import requests
 
 def send_whatsapp_message(user_id: str, phone_number_id: str, number: str, message: str, image_url = None):
@@ -63,12 +67,28 @@ def whatsapp_init(auth_router: APIRouter, templates):
         request: Request,
         response: Response,
         current_user: dict = Depends(get_current_entity),
-        whatsapp_id: str = Cookie(None),
     ):
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
+
+        # сначала уведомим Node удалить сессию
+        try:
+            headers = {"x-internal-token": INTERNAL_WA_SECRET} if INTERNAL_WA_SECRET else {}
+            resp = requests.post(
+                INTERNAL_WA_URL, 
+                json={
+                    "business_id": business_id, 
+                    "service": "whatsapp"
+                },
+                headers=headers, timeout=5)
+            if resp.status_code >= 400:
+                logging.warning("Node cleanup failed: %s %s", resp.status_code, resp.text)
+            else:
+                logging.info("Node cleanup ok for %s", business_id)
+        except Exception as e:
+            logging.exception("Node cleanup exception")
 
         # Удаляем запись из services.whatsapp
         await db_conn.execute_query("""
