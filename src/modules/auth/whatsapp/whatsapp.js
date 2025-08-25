@@ -393,9 +393,13 @@ function getOrCreateClient(userId) {
 // REST API для отправки сообщений
 app.post('/wa/send', async (req, res) => {
      try {
-          const { userId, number, message } = req.body;
-          if (!userId || !number || !message) {
+          const { userId, number, message, image_url, media_type, filename } = req.body;
+          if (!userId || !number || (!message && !image_url)) {
                return res.status(400).json({ error: 'userId, number и message обязательны' });
+          }
+          
+          if (!state.isReady) {
+               return res.status(409).json({ error: 'WA client not ready' });
           }
 
           const state = clients.get(userId);
@@ -404,9 +408,25 @@ app.post('/wa/send', async (req, res) => {
           }
 
           const chatId = number + '@c.us';
-          await state.client.sendMessage(chatId, message);
 
-          return res.json({ status: 'ok', number, message });
+          if (image_url) {
+               try {
+                    const media = await MessageMedia.fromUrl(image_url);
+                    const opts = {};
+                    const mimetype = media && media.mimetype ? media.mimetype : '';
+                    if (media_type === 'document' || (!mimetype.startsWith('image') && !mimetype.startsWith('video'))) {
+                         opts.sendMediaAsDocument = true;
+                    }
+                    await state.client.sendMessage(chatId, media, { caption: message || '', ...opts });
+                    return res.json({ status: 'ok', number, message, image_url });
+               } catch (err) {
+                    logger.warn('send media failed', { error: err.message, stack: err.stack });
+                    return res.status(500).json({ error: 'Ошибка при отправке медиа', detail: err.message });
+               }
+          } else {
+               await state.client.sendMessage(chatId, message);
+               return res.json({ status: 'ok', number, message });
+          }
      } catch (err) {
           logger.warn('send failed', { error: err.message, stack: err.stack });
           res.status(500).json({ error: 'Ошибка при отправке' });
@@ -416,39 +436,39 @@ app.post('/wa/send', async (req, res) => {
 
 // INTERNAL cleanup endpoint - вызывается бэкендом
 app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
-    const token = req.header('x-internal-token');
-    if (token !== "maydan2000223") {
-        return res.status(401).json({ error: 'unauthorized' });
-    }
+     const token = req.header('x-internal-token');
+     if (token !== "maydan2000223") {
+          return res.status(401).json({ error: 'unauthorized' });
+     }
 
-    const { business_id, service } = req.body || {};
-    const userId = String(business_id || '');
-    if (!userId) return res.status(400).json({ error: 'business_id required' });
+     const { business_id, service } = req.body || {};
+     const userId = String(business_id || '');
+     if (!userId) return res.status(400).json({ error: 'business_id required' });
 
-    const SESSION_DIR = path.join(DEFAULT_WA_BASE, `session-${userId}`);
-    const PROFILE_DIR = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
+     const SESSION_DIR = path.join(DEFAULT_WA_BASE, `session-${userId}`);
+     const PROFILE_DIR = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
 
-    try {
-        const state = clients.get(userId);
-        if (state && state.client) {
-            try { if (typeof state.client.logout === 'function') await state.client.logout(); } catch(e){ logger.warn('logout failed', e.message); }
-            try { await state.client.destroy(); } catch(e){ logger.warn('destroy failed', e.message); }
-            clients.delete(userId);
-        }
+     try {
+          const state = clients.get(userId);
+          if (state && state.client) {
+               try { if (typeof state.client.logout === 'function') await state.client.logout(); } catch(e){ logger.warn('logout failed', e.message); }
+               try { await state.client.destroy(); } catch(e){ logger.warn('destroy failed', e.message); }
+               clients.delete(userId);
+          }
 
-        try { removeLocks(SESSION_DIR); removeLocks(PROFILE_DIR); } catch(e){ /* ignore */ }
-        for (const dir of [SESSION_DIR, PROFILE_DIR]) {
-            if (fs.existsSync(dir)) {
-                try { fs.rmSync(dir, { recursive: true, force: true }); logger.info(`Removed ${dir}`); }
-                catch(e){ logger.warn(`rm failed ${dir}`, e.message); }
-            }
-        }
+          try { removeLocks(SESSION_DIR); removeLocks(PROFILE_DIR); } catch(e){ /* ignore */ }
+          for (const dir of [SESSION_DIR, PROFILE_DIR]) {
+               if (fs.existsSync(dir)) {
+                    try { fs.rmSync(dir, { recursive: true, force: true }); logger.info(`Removed ${dir}`); }
+                    catch(e){ logger.warn(`rm failed ${dir}`, e.message); }
+               }
+          }
 
-        return res.json({ status: 'ok' });
-    } catch (e) {
-        logger.error('internal cleanup error', e);
-        return res.status(500).json({ error: 'cleanup_failed' });
-    }
+          return res.json({ status: 'ok' });
+     } catch (e) {
+          logger.error('internal cleanup error', e);
+          return res.status(500).json({ error: 'cleanup_failed' });
+     }
 });
 
 // Отдаём HTML с QR-кодом для конкретного пользователя

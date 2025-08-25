@@ -1,3 +1,4 @@
+import asyncio
 import os
 import logging
 import requests
@@ -17,18 +18,35 @@ INTERNAL_WA_SECRET = os.getenv("INTERNAL_WA_SECRET")
 INTERNAL_WA_URL = os.getenv("INTERNAL_WA_URL", "http://whatsapp:8070/wa/internal/cleanup")
 
 
-def send_whatsapp_message(user_id: str, phone_number_id: str, number: str, message: str, image_url = None):
+async def send_whatsapp_message(
+    user_id: str, 
+    phone_number_id: str, 
+    number: str, 
+    message: str = None, 
+    image_url = None,
+    media_type: str = None,
+    filename: str = None
+):
     url = f"http://whatsapp:8070/wa/send"
-    data = {"userId": user_id, "number": number, "message": message}
+    data = {"userId": user_id, "number": number}
+    if message is not None:
+        data["message"] = message
     if image_url:
         data["image_url"] = image_url
-    
+    if media_type:
+        data["media_type"] = media_type
+    if filename:
+        data["filename"] = filename
+
     logging.info("[send_whatsapp_message] sending to %s payload keys=%s", url, list(data.keys()))
     try:
-        resp = requests.post(url, json=data, timeout=6)
+        resp = await asyncio.to_thread(requests.post, url, json=data, timeout=30)
         resp.raise_for_status()
         logging.info("[send_whatsapp_message] ok %s -> %s", url, resp.status_code)
-        return resp.json()
+        try:
+            return resp.json()
+        except Exception:
+            return {"status": "ok", "code": resp.status_code}
     except requests.exceptions.RequestException as e:
         logging.exception("[send_whatsapp_message] failed to send to %s", url)
         raise

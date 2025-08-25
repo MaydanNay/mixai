@@ -153,6 +153,7 @@ def ws_socket(ws_router: APIRouter):
                         except Exception as e:
                             await WSCONN_BUSINESS.send_personal_message({"error": str(e)}, business_id)
                             raise
+
                     elif service == "whatsapp_business_account":
                         if message_content and not attachments:
                             await send_waba_message(
@@ -200,12 +201,40 @@ def ws_socket(ws_router: APIRouter):
                                 logging.warning(f"Неподдерживаемый тип файла: {file_ext}")
 
                     elif service == "whatsapp":
-                        await send_whatsapp_message(
-                            user_id = str(business_id),
-                            phone_number_id = phone_number_id,
-                            number = customer_id,
-                            message = message_content
-                        )
+                        if message_content and not attachments:
+                            await send_whatsapp_message(
+                                user_id = str(business_id),
+                                phone_number_id = phone_number_id,
+                                number = customer_id,
+                                message = message_content
+                            )
+                        else:
+                            sent_caption = False
+                            for attachment in attachments:
+                                url = attachment.get("url")
+                                typ = attachment.get("type")
+                                if not url:
+                                    logging.warning("attachment without url, skip")
+                                    valid_attachments = [a for a in attachments if isinstance(a, dict) and a.get("url")]
+                                    if not valid_attachments and not message_content:
+                                        await WSCONN_BUSINESS.send_personal_message({"error":"Нет валидных вложений/сообщения"}, business_id)
+                                        continue
+                                filename = os.path.basename(url)
+                                caption = message_content if (message_content and not sent_caption) else None
+                                try:
+                                    await send_whatsapp_message(
+                                        user_id = str(business_id),
+                                        phone_number_id = phone_number_id,
+                                        number = customer_id,
+                                        message = caption,
+                                        image_url = url,
+                                        media_type = typ,
+                                        filename = filename
+                                    )
+                                    if caption:
+                                        sent_caption = True
+                                except Exception:
+                                    logging.exception(f"Failed sending attachment {url} to {customer_id}")
                 except Exception:
                     logging.exception("Ошибка отправки в внешний канал")
                 
