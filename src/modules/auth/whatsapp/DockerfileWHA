@@ -32,7 +32,9 @@ RUN apk add --no-cache ca-certificates openssl \
 COPY . .
 
 # Создаем папки
-RUN mkdir -p wa_session logs
+RUN mkdir -p /app/wa_session /app/logs \
+    && chown -R node:node /app
+USER node
 
 # Указываем Puppeteer путь до системного Chromium (если нужен)
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser

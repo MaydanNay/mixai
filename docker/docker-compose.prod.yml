@@ -47,11 +47,9 @@ services:
             - "8070:8070"
         shm_size: '1gb'
         restart: "no"
-        user: "1000:1000"
         environment:
             - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
         volumes:
-            # - ./wa_session:/app/wa_session
             - wa_session:/app/wa_session
             - ./logs/whatsapp:/app/logs
         networks:
@@ -85,7 +83,7 @@ services:
             - ./uploads_business:/app/.uploads/business
             - ./uploads_manager:/app/.uploads/manager
             - ./download:/app/.download
-            - ./wa_session:/data/wa_session
+            - ./wa_session:/app/wa_session
         networks:
             - default
 
