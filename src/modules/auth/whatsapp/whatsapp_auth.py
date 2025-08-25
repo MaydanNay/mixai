@@ -174,11 +174,7 @@ def whatsapp_auth(auth_router: APIRouter, templates):
         
 
     @auth_router.post("/wa/profile/{user_id}")
-    async def save_profile(
-        request: Request, 
-        user_id: str, 
-        data: WAProfile,
-    ):
+    async def save_profile(user_id: str, data: WAProfile):
         try:
             await db_conn.execute_query("""
                 INSERT INTO services.whatsapp (
