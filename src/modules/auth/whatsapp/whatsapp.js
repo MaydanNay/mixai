@@ -411,14 +411,38 @@ app.post('/wa/send', async (req, res) => {
 
           if (image_url) {
                try {
+                    // Скачиваем
                     const media = await MessageMedia.fromUrl(image_url);
+
+                    // Определяем имя файла: приоритет - переданный filename, иначе - basename из URL
+                    let filenameToUse = filename;
+                    if (!filenameToUse) {
+                         try {
+                              const urlPath = new URL(image_url).pathname;
+                              filenameToUse = decodeURIComponent(path.basename(urlPath)) || `file_${Date.now()}`;
+                         } catch (e) {
+                              filenameToUse = `file_${Date.now()}`;
+                         }
+                    }
+                    // sanitize filename: убрать пробелы/спецсимволы и ограничить длину
+                    filenameToUse = filenameToUse.replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').trim();
+                    if (filenameToUse.length > 80) filenameToUse = filenameToUse.slice(0, 80);
+
+                    // Создаём новый MessageMedia с именем файла (3-й аргумент)
+                    const namedMedia = new MessageMedia(media.mimetype, media.data, filenameToUse);
+
                     const opts = {};
-                    const mimetype = media && media.mimetype ? media.mimetype : '';
+                    const mimetype = namedMedia && namedMedia.mimetype ? namedMedia.mimetype : '';
                     if (media_type === 'document' || (!mimetype.startsWith('image') && !mimetype.startsWith('video'))) {
                          opts.sendMediaAsDocument = true;
                     }
-                    await state.client.sendMessage(chatId, media, { caption: message || '', ...opts });
-                    return res.json({ status: 'ok', number, message, image_url });
+
+                    // подпись: если есть текст — используем его, иначе — показываем имя файла
+                    const caption = message || filenameToUse;
+
+                    await state.client.sendMessage(chatId, namedMedia, { caption, ...opts });
+                    
+                    return res.json({ status: 'ok', number, message, image_url, filename: filenameToUse });
                } catch (err) {
                     logger.warn('send media failed', { error: err.message, stack: err.stack });
                     return res.status(500).json({ error: 'Ошибка при отправке медиа', detail: err.message });
