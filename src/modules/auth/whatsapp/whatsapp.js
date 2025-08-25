@@ -438,9 +438,11 @@ app.post('/wa/send', async (req, res) => {
                     }
 
                     // подпись: если есть текст — используем его, иначе — показываем имя файла
-                    const caption = message || filenameToUse;
+                    const caption = message ? message : undefined;
+                    const sendOptions = { ...opts };
+                    if (caption) sendOptions.caption = caption;
 
-                    await state.client.sendMessage(chatId, namedMedia, { caption, ...opts });
+                    await state.client.sendMessage(chatId, namedMedia, sendOptions);
                     
                     return res.json({ status: 'ok', number, message, image_url, filename: filenameToUse });
                } catch (err) {
