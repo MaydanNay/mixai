@@ -15,8 +15,8 @@ WHA_HOST = os.getenv("mxr_whatsapp")
 WHA_PORT = os.getenv("WHA_PORT", "8070")
 BASE_URL = f"http://{WHA_HOST}:{WHA_PORT}/wa"
 
-INTERNAL_WA_SECRET = "maydan2000223"
-INTERNAL_WA_URL = "http://localhost:8070/wa/internal/cleanup"
+INTERNAL_WA_SECRET = os.getenv("INTERNAL_WA_SECRET")
+INTERNAL_WA_URL = os.getenv("INTERNAL_WA_URL", "http://whatsapp:8070/wa/internal/cleanup")
 
 
 import requests

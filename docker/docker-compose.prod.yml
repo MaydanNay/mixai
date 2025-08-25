@@ -74,6 +74,8 @@ services:
             - ENV=product
             - WHA_HOST=whatsapp
             - WHA_PORT=8070
+            - INTERNAL_WA_URL=http://whatsapp:8070/wa/internal/cleanup
+            - INTERNAL_WA_SECRET=maydan2000223
         depends_on:
             - db
             - qdrant
