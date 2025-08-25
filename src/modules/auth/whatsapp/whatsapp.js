@@ -391,7 +391,7 @@ function getOrCreateClient(userId) {
 
 
 // REST API для отправки сообщений
-app.post('/send', async (req, res) => {
+app.post('/wa/send', async (req, res) => {
      try {
           const { userId, number, message } = req.body;
           if (!userId || !number || !message) {

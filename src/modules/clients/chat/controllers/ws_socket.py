@@ -136,8 +136,11 @@ def ws_socket(ws_router: APIRouter):
                     customer_name, service, encrypted_token, phone_number_id = rows[0]
                     access_token = ""
                     if encrypted_token:
-                        access_token = cipher.decrypt(encrypted_token.encode()).decode()
-                
+                        try:
+                            access_token = cipher.decrypt(encrypted_token.encode()).decode()
+                        except Exception:
+                            access_token = encrypted_token
+
                     if service == "instagram":
                         try:
                             business_image = [att["url"] for att in attachments if att.get("type") == "image"]
@@ -195,8 +198,10 @@ def ws_socket(ws_router: APIRouter):
                                 )
                             else:
                                 logging.warning(f"Неподдерживаемый тип файла: {file_ext}")
+
                     elif service == "whatsapp":
                         await send_whatsapp_message(
+                            user_id = business_id,
                             phone_number_id = phone_number_id,
                             number = customer_id,
                             message = message_content

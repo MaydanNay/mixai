@@ -17,10 +17,14 @@ BASE_URL = f"http://{WHA_HOST}:{WHA_PORT}/wa"
 
 import requests
 
-def send_whatsapp_message(phone_number_id: str, number: str, message: str, image_url = None):
-    url = "http://whatsapp:8070/send"  # если внутри docker compose
-    data = {"number": number, "message": message}
+def send_whatsapp_message(user_id: str, phone_number_id: str, number: str, message: str, image_url = None):
+    url = f"{BASE_URL}/send"
+    data = {"userId": user_id, "number": number, "message": message}
+    if image_url:
+        data["image_url"] = image_url
+    
     resp = requests.post(url, json=data)
+    resp.raise_for_status()
     return resp.json()
 
 
