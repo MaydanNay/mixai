@@ -17,7 +17,7 @@ const PORT = 8070;
 const clients = new Map();
 const DEFAULT_WA_BASE = '/app/wa_session';
 
-const UPLOADS_DIR = path.join(__dirname, 'uploads');
+const UPLOADS_DIR = process.env.WA_UPLOADS_DIR || '/app/.uploads/business';
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 app.use('/wa_uploads', express.static(UPLOADS_DIR));
 
@@ -75,7 +75,6 @@ function removeLocks(sessionPath) {
      };
      walk(sessionPath);
 }
-
 
 function getOrCreateClient(userId) {
      if (!clients.has(userId)) {
@@ -136,9 +135,7 @@ function getOrCreateClient(userId) {
 
                try { 
                     client.destroy(); 
-               } catch(e) { 
-                    /* ignore */ 
-               }
+               } catch(e) { /* ignore */ }
 
                clients.delete(userId);
                setTimeout(() => {
@@ -334,8 +331,8 @@ function getOrCreateClient(userId) {
                          const savePath = path.join(UPLOADS_DIR, filename);
                          fs.writeFileSync(savePath, buffer);
 
-                         // Публичный URL для доступа (подстрой под своё доменное имя)
-                         const publicBase = process.env.WA_PUBLIC_URL || `http://localhost:${PORT}`;
+                         // Публичный URL для доступа
+                         const publicBase = process.env.WA_PUBLIC_URL || 'https://mxr.kz';
                          const publicUrl = `${publicBase}/wa_uploads/${filename}`;
                          logger.info(`[${msg.from}] media saved -> ${publicUrl}`);
                          mediaData = {
@@ -369,44 +366,43 @@ function getOrCreateClient(userId) {
 }
 
 (async function restoreSessions(){
-    const BASE = DEFAULT_WA_BASE;
-    try {
-        if (!fs.existsSync(BASE)) return;
+     const BASE = DEFAULT_WA_BASE;
+     try {
+          if (!fs.existsSync(BASE)) return;
 
-        const dirs = fs.readdirSync(BASE, { withFileTypes: true })
-            .filter(d => d.isDirectory())
-            .map(d => d.name)
-            .filter(name => !name.startsWith('profile-'));
+          const dirs = fs.readdirSync(BASE, { withFileTypes: true })
+               .filter(d => d.isDirectory())
+               .map(d => d.name)
+               .filter(name => !name.startsWith('profile-'));
 
-        const uids = dirs.map(name =>
-            name.startsWith('session-') ? name.slice('session-'.length) : name
-        );
+          const uids = dirs.map(name =>
+               name.startsWith('session-') ? name.slice('session-'.length) : name
+          );
 
-        await Promise.all(
-            uids.map((uid, idx) =>
-                new Promise(resolve => {
-                    setTimeout(() => {
-                        try {
-                            const sessionDir = path.join(BASE, `session-${uid}`);
-                            const profileDir = path.join(BASE, `profile-${uid}`);
-                            removeLocks(sessionDir);
-                            removeLocks(profileDir);
-                            getOrCreateClient(uid);
-                            logger.info(`[startup] reinit wa session: ${uid}`);
-                        } catch (e) {
-                            logger.warn(`[startup] failed init ${uid}`, { error: e.message, stack: e.stack });
-                        }
-                        resolve();
-                    }, idx * 2000);
-                })
-            )
-        );
+          await Promise.all(
+               uids.map((uid, idx) =>
+                    new Promise(resolve => {
+                         setTimeout(() => {
+                              try {
+                                   const sessionDir = path.join(BASE, `session-${uid}`);
+                                   const profileDir = path.join(BASE, `profile-${uid}`);
+                                   removeLocks(sessionDir);
+                                   removeLocks(profileDir);
+                                   getOrCreateClient(uid);
+                                   logger.info(`[startup] reinit wa session: ${uid}`);
+                              } catch (e) {
+                                   logger.warn(`[startup] failed init ${uid}`, { error: e.message, stack: e.stack });
+                              }
+                              resolve();
+                         }, idx * 2000);
+                    })
+               )
+          );
 
-    } catch (e) {
-        logger.warn('[startup] restoreSessions failed', { error: e.message, stack: e.stack });
-    }
+     } catch (e) {
+          logger.warn('[startup] restoreSessions failed', { error: e.message, stack: e.stack });
+     }
 })();
-
 
 // REST API для отправки сообщений
 app.post('/wa/send', async (req, res) => {
@@ -419,14 +415,9 @@ app.post('/wa/send', async (req, res) => {
           }
           
           const state = clients.get(userId);
-          logger.info('[wa/send] state for userId=%s exist=%s isReady=%s', userId, !!state, state ? state.isReady : false);
-
-          if (!state || !state.client) {
-               return res.status(404).json({ error: 'Клиент не инициализирован' });
-          }
-          if (!state.isReady) {
-               return res.status(409).json({ error: 'WA client not ready' });
-          }
+          if (!state || !state.client) return res.status(404).json({ error: 'Клиент не инициализирован' });
+          if (!state.isReady) return res.status(409).json({ error: 'WA client not ready' });
+          
           const chatId = number + '@c.us';
 
           if (image_url) {
@@ -517,7 +508,6 @@ app.get("/wa/success/:userId", (req, res) => {
 app.post('/wa/init/:userId', async (req, res) => {
      const { userId } = req.params;
      try {
-          // инициализирует client и попытается восстановить сессию
           getOrCreateClient(userId); 
           return res.json({ status: 'ok' });
      } catch (e) {
