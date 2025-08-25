@@ -11,8 +11,6 @@ const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
 const app = express();
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
-
-// app.use(bodyParser.json({ limit: '50mb' }));
 app.use(cors({ origin: 'https://mxr.kz', credentials: true}));
 
 const PORT = 8070;
@@ -393,20 +391,22 @@ function getOrCreateClient(userId) {
 // REST API для отправки сообщений
 app.post('/wa/send', async (req, res) => {
      try {
+          logger.info('[wa/send] payload keys=%j', Object.keys(req.body));
+
           const { userId, number, message, image_url, media_type, filename } = req.body;
           if (!userId || !number || (!message && !image_url)) {
                return res.status(400).json({ error: 'userId, number и message обязательны' });
           }
           
-          if (!state.isReady) {
-               return res.status(409).json({ error: 'WA client not ready' });
-          }
-
           const state = clients.get(userId);
+          logger.info('[wa/send] state for userId=%s exist=%s isReady=%s', userId, !!state, state ? state.isReady : false);
+
           if (!state || !state.client) {
                return res.status(404).json({ error: 'Клиент не инициализирован' });
           }
-
+          if (!state.isReady) {
+               return res.status(409).json({ error: 'WA client not ready' });
+          }
           const chatId = number + '@c.us';
 
           if (image_url) {
@@ -429,7 +429,7 @@ app.post('/wa/send', async (req, res) => {
           }
      } catch (err) {
           logger.warn('send failed', { error: err.message, stack: err.stack });
-          res.status(500).json({ error: 'Ошибка при отправке' });
+          return res.status(500).json({ error: 'Ошибка при отправке', detail: err.message });
      }
 });
 

@@ -41,7 +41,16 @@ async def send_whatsapp_message(
     logging.info("[send_whatsapp_message] sending to %s payload keys=%s", url, list(data.keys()))
     try:
         resp = await asyncio.to_thread(requests.post, url, json=data, timeout=30)
-        resp.raise_for_status()
+        try:
+            resp.raise_for_status()
+        except Exception:
+            text = ""
+            try:
+                text = resp.text
+            except Exception:
+                text = "<no resp.text>"
+            logging.error("[send_whatsapp_message] node returned non-2xx %s body=%s", resp.status_code, text)
+            raise
         logging.info("[send_whatsapp_message] ok %s -> %s", url, resp.status_code)
         try:
             return resp.json()
