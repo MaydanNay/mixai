@@ -338,13 +338,15 @@ class Dispatch():
                     elif self.channel == "whatsapp":
                         if media_url:
                             await send_whatsapp_message(
+                                user_id = self.business_id,
                                 phone_number_id = self.phone_number_id,
                                 number = customer_id,
+                                message = assistant_message["text_response"],
                                 image_url = media_url,
-                                message = assistant_message["text_response"]
                             )
                         else:
                             await send_whatsapp_message(
+                                user_id = self.business_id,
                                 phone_number_id = self.phone_number_id,
                                 number = customer_id,
                                 message = assistant_message["text_response"]

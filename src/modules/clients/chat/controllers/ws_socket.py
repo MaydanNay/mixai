@@ -201,7 +201,7 @@ def ws_socket(ws_router: APIRouter):
 
                     elif service == "whatsapp":
                         await send_whatsapp_message(
-                            user_id = business_id,
+                            user_id = str(business_id),
                             phone_number_id = phone_number_id,
                             number = customer_id,
                             message = message_content
