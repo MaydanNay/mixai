@@ -315,45 +315,52 @@ function getOrCreateClient(userId) {
 
           client.on('message', async msg => {
                if (!msg.body && !msg.hasMedia) return;
-               
+
                logger.info(`[${msg.from}] Новое сообщение: ${msg.body}`);
                try {
-                    let mediaData = null;
+                    const contact = await msg.getContact().catch(() => null);
+                    let mediaPayload = null;
+
                     if (msg.hasMedia) {
-                         const media = await msg.downloadMedia();
+                         try {
+                              const media = await msg.downloadMedia();
+                              const ext = (media.mimetype && media.mimetype.split('/')[1]) ? media.mimetype.split('/')[1].split('+')[0] : 'bin';
+                              const idPart = (msg.id && (msg.id._serialized || msg.id.id)) ? (msg.id._serialized || msg.id.id) : Date.now();
+                              const filename = `${Date.now()}-${idPart}.${ext}`;
 
-                         // Определяем расширение безопасно
-                         const ext = (media.mimetype && media.mimetype.split('/')[1]) ? media.mimetype.split('/')[1].split('+')[0] : 'bin';
-                         
-                         // Формируем имя файла - можно заменить на msg.filename если доступно
-                         const filename = `${Date.now()}-${msg.id.id}.${ext}`;
-
-                         // Конвертируем base64 в буфер и сохраняем
-                         const buffer = Buffer.from(media.data, 'base64');
-                         const savePath = path.join(UPLOADS_DIR, filename);
-                         fs.writeFileSync(savePath, buffer);
-
-                         // Публичный URL для доступа
-                         const publicBase = process.env.WA_PUBLIC_URL || 'https://mxr.kz';
-                         const publicUrl = `${publicBase}/wa_uploads/${filename}`;
-                         logger.info(`[${msg.from}] media saved -> ${publicUrl}`);
-                         mediaData = {
-                              mimetype: media.mimetype,
-                              filename,
-                              url: publicUrl
-                         };
+                              mediaPayload = {
+                                   mimetype: media.mimetype,
+                                   filename,
+                                   data: media.data,
+                              };
+                         } catch (e) {
+                              logger.warn('media download failed', { error: e.message });
+                         }
                     }
-                    const contact = await msg.getContact();
+
+                    // Попытка сериализовать полезные поля raw (без функций)
+                    let raw = {};
+                    try {
+                         for (const k of Object.getOwnPropertyNames(msg)) {
+                              try { raw[k] = msg[k]; } catch(e){ raw[k] = String(msg[k]); }
+                         }
+                    } catch(e){
+                         raw = { note: 'raw copy failed' };
+                    }
+                    const contactPhone = contact ? contact.id.user : null;
                     await postToBackend(`https://mxr.kz/wa/message/${userId}`, {
                          id: msg.id ? (msg.id._serialized || null) : null,
                          from: msg.from,
-                         phone: contact ? contact.id.user : null,
+                         phone: contactPhone,
                          name: contact ? (contact.pushname || contact.shortName) : null,
-                         body: msg.body,
-                         media: mediaData,
+                         type: msg.type || null,
+                         body: msg.body || null,
+                         hasMedia: !!msg.hasMedia,
+                         media: mediaPayload,
                          timestamp: msg.timestamp,
                          isGroup: msg.from && String(msg.from).endsWith('@g.us'),
-                         isFromMe: !!msg.fromMe
+                         isFromMe: !!msg.fromMe,
+                         raw: raw || {}
                     });
                } catch (e) {
                     logger.error('message handler failed', { error: e.message, stack: e.stack, msg });

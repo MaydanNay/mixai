@@ -2,6 +2,7 @@ import os
 import time
 import uuid
 import json
+import base64
 import logging
 import asyncio
 from typing import Any, Dict, Optional
@@ -14,26 +15,28 @@ from src.database.db_queries_history import db_history
 from src.modules.bots.handler.handler_services import handler_services
 from src.modules.bots.handler.handler_user_message import is_manual_response
 
+def _to_seconds(ts):
+    try:
+        t = float(ts)
+    except Exception:
+        return None
+    if t > 1e11:
+        return t / 1000.0
+    return t
 
 async def process_node_event(business_id: str, payload: Dict[str, Any]):
     """payload expected from whatsapp.js:
     { id, from, phone, name, body, timestamp, isGroup, isFromMe }
     """
-    try:    
-        logging.info(f"Данные из WhatsApp: {json.dumps(payload, indent=4, ensure_ascii=False)}\n\n")
-        # | INFO - Данные из WhatsApp: {
-        # |     "id": "false_77470470059@c.us_3A751EF2C3C7335005B0",
-        # |     "from": "77470470059@c.us",
-        # |     "phone": "77470470059",
-        # |     "name": "Diana",
-        # |     "body": "право",
-        # |     "timestamp": 1755989123,
-        # |     "isGroup": false,
-        # |     "isFromMe": false
-        # | }
-
+    try:   
+        raw = payload.get('raw') or {}
+        logging.info(f"Данные из WhatsApp: {json.dumps(raw, indent=4, ensure_ascii=False)}\n\n")
+ 
+        sender = payload.get("from")
         msg_id = payload.get("id")
-        sender_raw = payload.get("from")
+        if sender == 'status@broadcast' or sender.endswith('@broadcast') or ('status' in str(msg_id).lower()):
+            return
+
         phone = payload.get("phone")
         name = payload.get("name") or ""
         text_body = payload.get("body") or ""
@@ -41,38 +44,33 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
         is_from_me = bool(payload.get("isFromMe"))
 
         ts_raw = payload.get("timestamp")
-        def _to_seconds(ts):
-            try:
-                t = float(ts)
-            except Exception:
-                return None
-            if t > 1e11:
-                return t / 1000.0
-            return t
         ts_seconds = _to_seconds(ts_raw)
 
         attachments_out = []
-        media_payload = payload.get("media") or payload.get("mediaData")
-        if media_payload:
-            mimetype = (media_payload.get("mimetype") or "").lower()
-            url = media_payload.get("url") or media_payload.get("publicUrl") or ""
-            filename = media_payload.get("filename") or (url.split("/")[-1] if url else f"file-{int(time.time())}")
+        media = payload.get("media") or {}
+        if media and media.get("data"):
+            b64 = media.get("data")
+            mimetype = (media.get("mimetype") or "")
+            filename = media.get("filename") or f"file-{int(time.time())}"
+            # декодируем
+            try:
+                binary = base64.b64decode(b64)
+                save_dir = os.environ.get("WA_UPLOADS_DIR","/app/.uploads/business")
+                os.makedirs(save_dir, exist_ok=True)
+                save_path = os.path.join(save_dir, filename)
+                with open(save_path, "wb") as f:
+                    f.write(binary)
+                public_base = os.environ.get("WA_PUBLIC_URL","https://mxr.kz")
+                public_url = f"{public_base}/wa_uploads/{filename}"
 
-            if mimetype.startswith("image"):
-                t = "image"
-            elif mimetype.startswith("video"):
-                t = "video"
-            elif mimetype.startswith("audio"):
-                t = "audio"
-            else:
-                t = "file"
-
-            attachments_out.append({
-                "type": t,
-                "url": url,
-                "name": filename,
-                "mimetype": mimetype
-            })
+                attachments_out.append({
+                    "type": "file",
+                    "url": public_url,
+                    "name": filename,
+                    "mimetype": mimetype
+                })
+            except Exception as e:
+                logging.exception("failed decode/save media: %s", e)
             
         # Извлекает данные бизнеса
         rows = await db_conn.execute_query("""
