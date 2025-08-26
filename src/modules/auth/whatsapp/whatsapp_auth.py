@@ -54,6 +54,7 @@ async def download_and_store_avatar(url: str, business_id: str) -> Optional[str]
             r = await client.get(url)
             if r.status_code != 200:
                 return None
+            
             ctype = r.headers.get("content-type", "image/jpeg")
             ext = ctype.split("/")[-1].split(";")[0] or "jpg"
             out_dir = "./uploads_business/wa_avatars"

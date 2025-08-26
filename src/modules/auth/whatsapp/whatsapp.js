@@ -55,26 +55,51 @@ async function postToBackend(url, payload) {
 }
 
 const LOCK_FILES = ['SingletonLock', 'SingletonSocket', 'LOCK', 'lock'];
-function removeLocks(sessionPath) {
+     function removeLocks(sessionPath) {
      if (!fs.existsSync(sessionPath)) return;
 
      const walk = dir => {
-     for (const file of fs.readdirSync(dir)) {
-          const full = path.join(dir, file);
-          if (fs.statSync(full).isDirectory()) {
-               walk(full);
-          } else if (/Singleton|LOCK|lock/i.test(file)) {
+          let entries;
+          try {
+               entries = fs.readdirSync(dir);
+          } catch (e) {
+               if (e && e.code === 'ENOENT') return;
+               logger.warn(`readdirSync failed for ${dir}`, { error: e && e.message });
+               return;
+          }
+          for (const file of entries) {
+               const full = path.join(dir, file);
+               let stats;
                try {
-                    fs.unlinkSync(full);
-                    logger.info(`Lock file удалён: ${full}`);
+                    stats = fs.statSync(full);
                } catch (err) {
-                    logger.warn(`Не смог удалить ${full}: ${err.message}`);
+                    if (err && err.code === 'ENOENT') continue;
+                    logger.warn(`statSync failed for ${full}`, { error: err && err.message });
+                    continue;
+               }
+
+               if (stats.isDirectory()) {
+                    walk(full);
+               } else if (/Singleton|LOCK|lock/i.test(file)) {
+                    try {
+                         fs.unlinkSync(full);
+                         logger.info(`Lock file удалён: ${full}`);
+                    } catch (err) {
+                         if (err && err.code !== 'ENOENT') {
+                         logger.warn(`Не смог удалить ${full}: ${err.message}`);
+                         }
+                    }
                }
           }
-     }
      };
-     walk(sessionPath);
+
+     try {
+          walk(sessionPath);
+     } catch (e) {
+          logger.warn(`removeLocks top-level error for ${sessionPath}`, { error: e && e.message });
+     }
 }
+
 
 function getOrCreateClient(userId) {
      if (!clients.has(userId)) {
@@ -453,7 +478,6 @@ app.post('/wa/send', async (req, res) => {
      }
 });
 
-
 // INTERNAL cleanup endpoint - вызывается бэкендом
 app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
      const token = req.header('x-internal-token');
@@ -494,12 +518,20 @@ app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
 // Отдаём HTML с QR-кодом для конкретного пользователя
 app.get('/wa/qr-status/:userId', (req, res) => {
      const { userId } = req.params;
-     const { lastQrDataUrl, isReady } = getOrCreateClient(userId);
+     try {
+          const state = getOrCreateClient(userId);
+          if (!state) return res.status(500).json({ error: 'failed_init' });
 
-     if (isReady) return res.json({ ready: true });
-     if (!lastQrDataUrl) return res.status(204).send();
-     res.json({ qr: lastQrDataUrl, ready: false });
+          const { lastQrDataUrl, isReady } = state;
+          if (isReady) return res.json({ ready: true });
+          if (!lastQrDataUrl) return res.status(204).send();
+          res.json({ qr: lastQrDataUrl, ready: false });
+     } catch (e) {
+          logger.error('qr-status error', { error: e && e.message, stack: e && e.stack });
+          return res.status(500).json({ error: 'internal_error' });
+     }
 });
+
 
 // Проверка готовности
 app.get('/wa/status/:userId', (req, res) => {
