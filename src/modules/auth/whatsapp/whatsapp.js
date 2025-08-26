@@ -169,6 +169,12 @@ function removeLocks(sessionDir) {
 }
 
 function getOrCreateClient(userId) {
+     let realId = String(userId || '');
+     while (realId.startsWith('session-') || realId.startsWith('profile-') || realId.startsWith('puppeteer-profile-')) {
+          realId = realId.replace(/^session-/, '').replace(/^profile-/, '').replace(/^puppeteer-profile-/, '');
+     }
+     userId = realId || String(userId);
+
      if (!clients.has(userId)) {
           const sessionDir = path.join(DEFAULT_WA_BASE, `session-${userId}`);
           const profileDir = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
@@ -475,11 +481,8 @@ function getOrCreateClient(userId) {
           const dirs = fs.readdirSync(DEFAULT_WA_BASE, { withFileTypes: true })
                .filter(d => d.isDirectory())
                .map(d => d.name)
-               .filter(name => !name.startsWith('profile-'));
-
-          const uids = dirs.map(name =>
-               name.startsWith('session-') ? name.slice('session-'.length) : name
-          );
+               .filter(name => name.startsWith('session-'));
+          const uids = dirs.map(name => name.slice('session-'.length));
 
           await Promise.all(
                uids.map((uid, idx) =>
