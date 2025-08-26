@@ -29,6 +29,9 @@ RUN if [ -f package-lock.json ]; then npm ci --production --no-audit --prefer-of
 # Копируем код
 COPY . .
 
+RUN mkdir -p /home/node/.cache/puppeteer /tmp \
+&& chown -R node:node /home/node/.cache /tmp
+
 # Создаем папку логов и ставим владельца
 RUN mkdir -p /app/logs \
 && chown -R node:node /app/logs
