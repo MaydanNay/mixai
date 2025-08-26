@@ -40,24 +40,8 @@ const logger = winston.createLogger({
      ],
 });
 
-// // Безопасный POST на бекенд
-// async function postToBackend(url, payload) {
-//      try {
-//           const resp = await fetch(url, {
-//                method: 'POST',
-//                headers: { 'Content-Type': 'application/json' },
-//                body: JSON.stringify(payload)
-//           });
-//           if (!resp.ok) {
-//                logger.warn(`Backend POST ${url} returned ${resp.status}`);
-//           }
-//      } catch (e) {
-//           logger.warn(`Backend POST failed ${url}`, { error: e.message });
-//      }
-// }
-
+// Безопасный POST на бекенд
 const BACKEND_BASE = process.env.BACKEND_BASE_URL || 'http://app:8080';
-
 async function postToBackend(pathOrUrl, payload) {
      const url = pathOrUrl.startsWith('http') ? pathOrUrl : `${BACKEND_BASE}${pathOrUrl}`;
      try {
@@ -82,7 +66,6 @@ async function postToBackend(pathOrUrl, payload) {
           throw e;
      }
 }
-
 
 const { exec } = require('child_process');
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
@@ -123,9 +106,6 @@ async function killChromiumProcesses(logger) {
 
      await sleep(250);
 }
-
-
-
 
 function removeLocks(sessionDir) {
      if (!fs.existsSync(sessionDir)) return;
@@ -230,11 +210,26 @@ function getOrCreateClient(userId) {
           client.on('authenticated', session => {
                state.lastQrDataUrl = null;
                state.isAuthenticated = true;
+               const tryPost = async (attempt=1) => {
+                    try {
+                         const resp = await postToBackend(`/wa/scan/${userId}`, { session, timestamp: Date.now() });
+                         if (!resp || !resp.ok) throw new Error(`bad_resp_${resp ? resp.status : 'noresp'}`);
+                         logger.info(`[${userId}] backend /wa/scan ok`);
+                    } catch (e) {
+                         logger.warn(`[${userId}] backend /wa/scan attempt ${attempt} failed: ${e.message}`);
+                         if (attempt < 5) setTimeout(()=>tryPost(attempt+1), 2000 * attempt);
+                    }
+               };
+               tryPost();
 
-               logger.info(`[${userId}] authenticated - forwarding session to backend`);
-               postToBackend(`/wa/scan/${userId}`, { session, timestamp: Date.now() })
-               .then(() => logger.info(`[${userId}] backend /wa/scan ok`))
-               .catch(e => logger.warn(`[${userId}] backend /wa/scan failed`, { error: e && e.message }));
+               state._readyTimer = setTimeout(async () => {
+                    if (!state.isReady) {
+                         logger.warn(`[${userId}] not ready after 60s, restarting client`);
+                         try { await client.destroy(); } catch(_) {}
+                         clients.delete(userId);
+                         setTimeout(()=>getOrCreateClient(userId), 2000);
+                    }
+               }, 60000);
           });
 
           client.on('auth_failure', msg => {
@@ -257,6 +252,7 @@ function getOrCreateClient(userId) {
           });
 
           client.on('ready', async () => {
+               if (state._readyTimer) { clearTimeout(state._readyTimer); state._readyTimer = null; }
                state.isReady = true;
                logger.info(`[${userId}] WhatsApp готов 🚀`);
 
@@ -539,9 +535,7 @@ app.post('/wa/send', async (req, res) => {
 // INTERNAL cleanup endpoint - вызывается бэкендом
 app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
      const token = req.header('x-internal-token');
-     if (token !== "maydan2000223") {
-          return res.status(401).json({ error: 'unauthorized' });
-     }
+     if (token !== INTERNAL_WA_SECRET) return res.status(401).json({ error: 'unauthorized' });
 
      const { business_id, service } = req.body || {};
      const userId = String(business_id || '');
