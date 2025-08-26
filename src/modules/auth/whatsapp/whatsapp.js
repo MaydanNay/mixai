@@ -59,24 +59,28 @@ const logger = winston.createLogger({
 const BACKEND_BASE = process.env.BACKEND_BASE_URL || 'http://app:8080';
 
 async function postToBackend(pathOrUrl, payload) {
-    const url = pathOrUrl.startsWith('http') ? pathOrUrl : `${BACKEND_BASE}${pathOrUrl}`;
-    try {
-        const resp = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-        if (!resp.ok) {
-            const text = await resp.text().catch(()=>'<no body>');
-            logger.warn(`Backend POST ${url} returned ${resp.status} ${text}`);
-        } else {
-            logger.info(`Backend POST ${url} ok (${resp.status})`);
-        }
-        return resp;
-    } catch (e) {
-        logger.warn(`Backend POST failed ${url}`, { error: e.message });
-        throw e;
-    }
+     const url = pathOrUrl.startsWith('http') ? pathOrUrl : `${BACKEND_BASE}${pathOrUrl}`;
+     try {
+          const resp = await fetch(url, {
+               method: 'POST',
+               headers: { 
+                    'Content-Type': 'application/json',
+                    'x-internal-token': INTERNAL_WA_SECRET
+               },
+               body: JSON.stringify(payload)
+          });
+
+          const text = await resp.text().catch(()=>'<no body>');
+          if (!resp.ok) {
+               logger.warn(`Backend POST ${url} returned ${resp.status} ${text}`);
+          } else {
+               logger.info(`Backend POST ${url} ok (${resp.status})`);
+          }
+          return resp;
+     } catch (e) {
+          logger.warn(`Backend POST failed ${url}`, { error: e.message });
+          throw e;
+     }
 }
 
 
@@ -191,11 +195,9 @@ function getOrCreateClient(userId) {
 
           const client = new Client({
                authStrategy: new LocalAuth({ clientId: userId, dataPath: DEFAULT_WA_BASE }),
-               // authStrategy: new NoAuth(),
                puppeteer: { 
                     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
                     headless: true,
-                    // userDataDir: puppeteerDir,
                     args: [
                          '--no-sandbox',
                          '--disable-setuid-sandbox',
@@ -210,7 +212,6 @@ function getOrCreateClient(userId) {
                     ]
                }
           });
-
           const state = { 
                client, 
                lastQrDataUrl: null, 
@@ -229,11 +230,11 @@ function getOrCreateClient(userId) {
           client.on('authenticated', session => {
                state.lastQrDataUrl = null;
                state.isAuthenticated = true;
-               postToBackend(`https://mxr.kz/wa/scan/${userId}`, { 
-                         session, 
-                         timestamp: Date.now() 
-                    }
-               );
+
+               logger.info(`[${userId}] authenticated - forwarding session to backend`);
+               postToBackend(`/wa/scan/${userId}`, { session, timestamp: Date.now() })
+               .then(() => logger.info(`[${userId}] backend /wa/scan ok`))
+               .catch(e => logger.warn(`[${userId}] backend /wa/scan failed`, { error: e && e.message }));
           });
 
           client.on('auth_failure', msg => {
@@ -246,8 +247,7 @@ function getOrCreateClient(userId) {
                try { await client.destroy(); } catch(e) { /* ignore */ }
                clients.delete(userId);
                setTimeout(() => {
-                    try { 
-                         getOrCreateClient(userId); 
+                    try { getOrCreateClient(userId); 
                     } catch(e) { logger.warn('reinit error', { error: e.message, stack: e.stack }); }
                }, 5000);
           });
@@ -264,7 +264,6 @@ function getOrCreateClient(userId) {
                const wid = client.info.wid._serialized;
                const phone = wid.split('@')[0];
                const name = client.info.pushname;
-               
                let isBusiness = false;
                let avatarUrl = null;
 
@@ -272,17 +271,17 @@ function getOrCreateClient(userId) {
                     const meContact = await client.getContactById(wid);
                     isBusiness = !!(meContact && meContact.isBusiness);
                     avatarUrl = await client.getProfilePicUrl(wid).catch(() => null);
-               } catch (e) {
-                    logger.warn('Не удалось получить профиль/аватар', { error: e.message, stack: e.stack });
-               }
-               postToBackend(`https://mxr.kz/wa/profile/${userId}`, {
+               } catch (e) { logger.warn('Не удалось получить профиль/аватар', { error: e.message, stack: e.stack }); }
+               postToBackend(`/wa/profile/${userId}`, {
                     phone, 
                     name, 
                     isBusiness, 
                     avatarUrl, 
                     rawInfo: client.info, 
                     timestamp: Date.now()
-               });
+               })
+               .then(() => logger.info(`[${userId}] backend /wa/profile ok`))
+               .catch(e => logger.warn(`[${userId}] backend /wa/profile failed`, { error: e && e.message }));
 
                // Список контактов
                try {
@@ -303,11 +302,8 @@ function getOrCreateClient(userId) {
                          seenPhones.add(normPhone);
 
                          let avatar = null;
-                         try {
-                              avatar = await client.getProfilePicUrl(c.id._serialized).catch(() => null);
-                         } catch(e) {
-                              avatar = null;
-                         }
+                         try { avatar = await client.getProfilePicUrl(c.id._serialized).catch(() => null);
+                         } catch(e) { avatar = null; }
 
                          simpleContacts.push({
                               id: c.id._serialized,
@@ -319,13 +315,10 @@ function getOrCreateClient(userId) {
                               raw: c
                          });
                     }
-                    postToBackend(`https://mxr.kz/wa/contacts/${userId}`, { 
-                         contacts: simpleContacts, 
-                         timestamp: Date.now() 
-                    });
-               } catch (e) {
-                   logger.warn('getContacts failed', { error: e.message, stack: e.stack });
-               }
+                    postToBackend(`/wa/contacts/${userId}`, { contacts: simpleContacts, timestamp: Date.now() })
+                    .then(() => logger.info(`[${userId}] backend /wa/contacts ok`))
+                    .catch(e => logger.warn(`[${userId}] backend /wa/contacts failed`, { error: e && e.message }));
+               } catch (e) { logger.warn('getContacts failed', { error: e.message, stack: e.stack }); }
                
                // Список диалогов
                try {
@@ -348,9 +341,7 @@ function getOrCreateClient(userId) {
                               try {
                                    const msgs = await ch.fetchMessages({ limit: 1 });
                                    if (msgs && msgs.length) lastMsg = msgs[msgs.length - 1];
-                              } catch (e) { 
-                                   /* ignore */ 
-                              }
+                              } catch (e) { /* ignore */ }
                          }
 
                          const last = lastMsg ? {
@@ -372,10 +363,9 @@ function getOrCreateClient(userId) {
                               unreadCount: ch.unreadCount || 0
                          });
                     }
-                    postToBackend(`https://mxr.kz/wa/chats/${userId}`, { 
-                         chats: chatList, 
-                         timestamp: Date.now() 
-                    });
+                    postToBackend(`/wa/chats/${userId}`, { chats: chatList, timestamp: Date.now() })
+                    .then(() => logger.info(`[${userId}] backend /wa/chats ok`))
+                    .catch(e => logger.warn(`[${userId}] backend /wa/chats failed`, { error: e && e.message }));
 
                     // История диалога: для активных/последних N чатов собираем историю
                     const HISTORY_LIMIT_PER_CHAT = 100;
@@ -402,20 +392,18 @@ function getOrCreateClient(userId) {
                                    });
                               }
                               if (out.length) {
-                                   postToBackend(`https://mxr.kz/wa/history/${userId}`, {
+                                   postToBackend(`/wa/history/${userId}`, {
                                         threadId: ch.threadId,
                                         customer_id: ch.phone || ch.threadId,
                                         messages: out,
                                         timestamp: Date.now()
-                                   });
+                                   })
+                                   .then(() => logger.info(`[${userId}] backend /wa/history ok`))
+                                   .catch(e => logger.warn(`[${userId}] backend /wa/history failed`, { error: e && e.message }));
                               }
-                         } catch (e) {
-                              logger.warn(`Failed fetch history for ${ch.threadId}`, e.message || e);
-                         }
+                         } catch (e) { logger.warn(`Failed fetch history for ${ch.threadId}`, e.message || e); }
                     }
-               } catch (e) {
-                   logger.warn('getChats failed', { error: e.message, stack: e.stack });
-               }
+               } catch (e) { logger.warn('getChats failed', { error: e.message, stack: e.stack }); }
           });
 
           client.on('message', async msg => {
@@ -437,9 +425,7 @@ function getOrCreateClient(userId) {
                                    filename,
                                    data: media.data,
                               };
-                         } catch (e) {
-                              logger.warn('media download failed', { error: e.message });
-                         }
+                         } catch (e) {logger.warn('media download failed', { error: e.message });}
                     }
 
                     // Попытка сериализовать полезные поля raw
@@ -451,7 +437,7 @@ function getOrCreateClient(userId) {
                     } catch(e){ raw = { note: 'raw copy failed' }; }
 
                     const contactPhone = contact ? contact.id.user : null;
-                    await postToBackend(`https://mxr.kz/wa/message/${userId}`, {
+                    await postToBackend(`/wa/message/${userId}`, {
                          id: msg.id ? (msg.id._serialized || null) : null,
                          from: msg.from,
                          phone: contactPhone,
@@ -464,10 +450,10 @@ function getOrCreateClient(userId) {
                          isGroup: msg.from && String(msg.from).endsWith('@g.us'),
                          isFromMe: !!msg.fromMe,
                          raw: raw || {}
-                    });
-               } catch (e) {
-                    logger.error('message handler failed', { error: e.message, stack: e.stack, msg });
-               }
+                    })
+                    .then(() => logger.info(`[${userId}] backend /wa/message ok`))
+                    .catch(e => logger.warn(`[${userId}] backend /wa/message failed`, { error: e && e.message }));
+               } catch (e) { logger.error('message handler failed', { error: e.message, stack: e.stack, msg }); }
           });
           client.initialize();
      }
@@ -640,13 +626,9 @@ app.get('/wa/qr-status/:userId', (req, res) => {
      try {
           const state = getOrCreateClient(userId);
           if (!state) return res.status(500).json({ error: 'failed_init' });
-
-          // const { lastQrDataUrl, isReady } = state;
           if (state.isReady) return res.json({ ready: true });
           if (state.isAuthenticated) return res.json({ authenticated: true, ready: false });
           if (state.lastQrDataUrl) return res.json({ qr: state.lastQrDataUrl, ready: false });
-          // if (!lastQrDataUrl) return res.status(204).send();
-          // res.json({ qr: lastQrDataUrl, ready: false });
           return res.status(204).send();
      } catch (e) {
           logger.error('qr-status error', { error: e && e.message, stack: e && e.stack });
