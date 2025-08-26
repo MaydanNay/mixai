@@ -141,7 +141,13 @@ def whatsapp_auth(auth_router: APIRouter, templates):
                 logging.error("502 Bad Gateway on status", exc_info=e)
                 raise HTTPException(502, detail=str(e))
         
-        return Response(content=resp.content, status_code=resp.status_code, media_type="application/json")
+        # Если upstream вернул JSON - парсим и возвращаем корректно
+        try:
+            payload = resp.json()
+            return JSONResponse(status_code=resp.status_code, content=payload)
+        except Exception:
+            # fallback - вернуть сырой текст с корректным media_type
+            return Response(content=resp.text, status_code=resp.status_code, media_type=resp.headers.get("content-type","text/plain"))
 
 
     @auth_router.get("/wa/success/{user_id}")

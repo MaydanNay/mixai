@@ -82,15 +82,15 @@ function execAsync(cmd, opts = {}) {
 async function killChromiumProcesses(logger) {
      try {
           let res = await execAsync(`pgrep -u ${NODE_UID} -f chromium | xargs -r kill -9 || true`);
-          if (!res.err) { logger && logger.info('pkill -u 1000 -f chromium executed'); }
-     } catch (e) { logger && logger.warn('pkill attempt failed', e && e.message); }
-
-     // Пауза чтобы процессы успели закрыться
+          if (!res.err) { logger && logger.info(`pkill -u ${NODE_UID} -f chromium executed`); }
+     } catch (e) { 
+          logger && logger.warn('pkill attempt failed', e && e.message); 
+     }
      await sleep(250);
 
      // 2) попробуем pgrep + xargs kill (если available)
      try {
-          let res = await execAsync("pgrep -u 1000 -f chromium | xargs -r kill -9 || true");
+          let res = await execAsync(`pgrep -u ${NODE_UID} -f chromium | xargs -r kill -9 || true`);
           if (res && res.stdout) logger && logger.info('pgrep|xargs result: ' + res.stdout.trim());
      } catch (e) {
           logger && logger.warn('pgrep/xargs attempt failed', e && e.message);
@@ -103,7 +103,6 @@ async function killChromiumProcesses(logger) {
      } catch (e) {
           logger && logger.warn('ps|awk attempt failed', e && e.message);
      }
-
      await sleep(250);
 }
 
@@ -195,12 +194,15 @@ function getOrCreateClient(userId) {
           const state = { 
                client, 
                lastQrDataUrl: null, 
-               isReady: false, 
+               uiReady: false,
                isAuthenticated: false,
-               sessionDir, profileDir, puppeteerDir 
+               sessionDir, profileDir, puppeteerDir,
+               _backgroundStarted: false,
+               _backgroundDone: false,
+               destroyed: false
           };
           clients.set(userId, state);
-
+          
           // Когда приходит QR
           client.on('qr', qr => {
                qrcode.toDataURL(qr).then(url => state.lastQrDataUrl = url);
@@ -208,28 +210,167 @@ function getOrCreateClient(userId) {
 
           // После сканирования
           client.on('authenticated', session => {
+               // быстрый UX — убираем QR и помечаем как аутентифицированный и готовый для фронтенда
                state.lastQrDataUrl = null;
                state.isAuthenticated = true;
-               const tryPost = async (attempt=1) => {
-                    try {
-                         const resp = await postToBackend(`/wa/scan/${userId}`, { session, timestamp: Date.now() });
-                         if (!resp || !resp.ok) throw new Error(`bad_resp_${resp ? resp.status : 'noresp'}`);
-                         logger.info(`[${userId}] backend /wa/scan ok`);
-                    } catch (e) {
-                         logger.warn(`[${userId}] backend /wa/scan attempt ${attempt} failed: ${e.message}`);
-                         if (attempt < 5) setTimeout(()=>tryPost(attempt+1), 2000 * attempt);
-                    }
-               };
-               tryPost();
+               if (state._readyTimer) { clearTimeout(state._readyTimer); state._readyTimer = null; }
 
-               state._readyTimer = setTimeout(async () => {
-                    if (!state.isReady) {
-                         logger.warn(`[${userId}] not ready after 60s, restarting client`);
-                         try { await client.destroy(); } catch(_) {}
-                         clients.delete(userId);
-                         setTimeout(()=>getOrCreateClient(userId), 2000);
+               // Помечаем готовым для фронтенда — он увидит ready и редиректит пользователя.
+               state.uiReady = true;
+               logger.info(`[${userId}] authenticated -> quick ready (frontend may redirect)`);
+
+               // Фоновая задача: сохраняем сессию и загружаем профиль/контакты/чаты/историю
+               (async function backgroundLoad() {
+                    if (state._backgroundStarted || state.destroyed) return;
+                    state._backgroundStarted = true;
+
+                    // 1) Сохраняем session (retry с проверкой resp.ok)
+                    const tryPost = async (path, payload, attempts = 5) => {
+                         for (let i = 1; i <= attempts && !state.destroyed; i++) {
+                         try {
+                              const resp = await postToBackend(path, payload);
+                              if (resp && resp.ok) return resp;
+                              logger.warn(`[${userId}] post ${path} bad status ${resp ? resp.status : 'noresp'} (attempt ${i})`);
+                         } catch (e) {
+                              logger.warn(`[${userId}] post ${path} error (attempt ${i}): ${e.message}`);
+                         }
+                         await sleep(1500 * i);
+                         }
+                         throw new Error(`post_failed ${path}`);
+                    };
+
+                    try {
+                         await tryPost(`/wa/scan/${userId}`, { session, timestamp: Date.now() })
+                              .catch(e => { logger.warn(`[${userId}] /wa/scan final failure: ${e.message}`); });
+                         if (state.destroyed) return;
+
+                         // 2) profile
+                         try {
+                              const wid = client.info?.wid?._serialized;
+                              const phone = wid ? wid.split('@')[0] : null;
+                              const name = client.info?.pushname || null;
+                              let isBusiness = false;
+                              let avatarUrl = null;
+
+                              try {
+                                   const me = wid ? await client.getContactById(wid).catch(()=>null) : null;
+                                   isBusiness = !!(me && me.isBusiness);
+                                   avatarUrl = await client.getProfilePicUrl(wid).catch(()=>null);
+                              } catch(_) {}
+                              
+                              await tryPost(`/wa/profile/${userId}`, { phone, name, isBusiness, avatarUrl, rawInfo: client.info, timestamp: Date.now() })
+                                   .catch(e => logger.warn(`[${userId}] /wa/profile failed: ${e.message}`));
+                         } catch (e) { logger.warn(`[${userId}] profile load failed: ${e.message}`); }
+
+                         if (state.destroyed) return;
+
+                         // 3) contacts
+                         try {
+                              const contacts = await client.getContacts();
+                              const simpleContacts = [];
+                              const seenPhones = new Set();
+                              for (const c of contacts || []) {
+                                   if (!c || !c.id) continue;
+                                   if (String(c.id._serialized).endsWith('@g.us')) continue;
+                                   const phone = c.id.user;
+                                   if (!phone) continue;
+                                   const norm = String(phone).replace(/\D/g,'');
+                                   if (seenPhones.has(norm)) continue;
+                                   seenPhones.add(norm);
+                                   let avatar = null;
+                                   try { avatar = await client.getProfilePicUrl(c.id._serialized).catch(()=>null); } catch(_) { avatar = null; }
+                                   simpleContacts.push({
+                                   id: c.id._serialized,
+                                   phone: norm,
+                                   raw_phone: phone,
+                                   name: c.pushname || c.shortName || null,
+                                   isBusiness: !!c.isBusiness,
+                                   avatarUrl: avatar,
+                                   raw: c
+                                   });
+                              }
+
+                              if (simpleContacts.length) {
+                                   await tryPost(`/wa/contacts/${userId}`, { contacts: simpleContacts, timestamp: Date.now() })
+                                   .catch(e => logger.warn(`[${userId}] /wa/contacts final failure: ${e.message}`));
+                              }
+                         } catch (e) { logger.warn(`[${userId}] contacts load failed: ${e.message}`); }
+
+                         if (state.destroyed) return;
+
+                         // 4) chats + light history (background, best-effort)
+                         try {
+                              const chats = await client.getChats();
+                              const chatList = [];
+                              const seen = new Set();
+
+                              for (const ch of chats || []) {
+                                   if (!ch || !ch.id) continue;
+                                   const threadId = ch.id._serialized;
+                                   const isGroup = !!ch.isGroup;
+                                   const phoneKey = isGroup ? threadId : (ch.contact?.id?.user || threadId.split('@')[0]);
+                                   if (seen.has(phoneKey)) continue;
+                                   seen.add(phoneKey);
+                                   chatList.push({
+                                        threadId,
+                                        isGroup,
+                                        name: ch.name || (ch.contact && (ch.contact.pushname || ch.contact.shortName)) || ch.formattedTitle || null,
+                                        phone: (!isGroup && ch.contact && ch.contact.id && ch.contact.id.user) ? ch.contact.id.user : null,
+                                        lastMessage: ch.lastMessage ? { body: ch.lastMessage.body, timestamp: ch.lastMessage.timestamp } : null,
+                                        unreadCount: ch.unreadCount || 0
+                                   });
+                              }
+                              
+                              if (chatList.length) {
+                                   await tryPost(`/wa/chats/${userId}`, { chats: chatList, timestamp: Date.now() })
+                                        .catch(e => logger.warn(`[${userId}] /wa/chats failed: ${e.message}`));
+                              }
+
+                              // краткая история для первых N чатов (async, best-effort)
+                              const HISTORY_LIMIT_PER_CHAT = 50;
+                              for (const ch of chatList.slice(0, 20)) {
+                                   if (state.destroyed) break;
+                                   try {
+                                        const chatObj = await client.getChatById(ch.threadId);
+                                        if (!chatObj) continue;
+                                        const msgs = await chatObj.fetchMessages({ limit: HISTORY_LIMIT_PER_CHAT });
+                                        const out = [];
+                                        const seenMsgIds = new Set();
+                                        for (const m of msgs || []) {
+                                             const mid = m.id ? (m.id._serialized || null) : null;
+                                             if (mid && seenMsgIds.has(mid)) continue;
+                                             if (mid) seenMsgIds.add(mid);
+                                             out.push({
+                                                  id: mid,
+                                                  from: m.from || null,
+                                                  author: m.author || null,
+                                                  body: m.body || null,
+                                                  timestamp: m.timestamp || null,
+                                                  isFromMe: !!m.fromMe,
+                                                  hasMedia: !!m.hasMedia
+                                             });
+                                        }
+
+                                        if (out.length) {
+                                             await tryPost(`/wa/history/${userId}`, {
+                                                  threadId: ch.threadId,
+                                                  customer_id: ch.phone || ch.threadId,
+                                                  messages: out,
+                                                  timestamp: Date.now()
+                                             }).catch(e => logger.warn(`[${userId}] /wa/history for ${ch.threadId} failed: ${e.message}`));
+                                        }
+                                   } catch (e) { 
+                                        logger.warn(`[${userId}] fetch history failed for ${ch.threadId}: ${e.message}`); 
+                                   }
+                              }
+                         } catch (e) { 
+                              logger.warn(`[${userId}] chats/history load failed: ${e.message}`); 
+                         }
+                         state._backgroundDone = true;
+                    } catch (e) { 
+                         logger.warn(`[${userId}] backgroundLoad top-level error: ${e.message}`); 
                     }
-               }, 60000);
+               })();
           });
 
           client.on('auth_failure', msg => {
@@ -238,7 +379,8 @@ function getOrCreateClient(userId) {
 
           client.on('disconnected', async reason => {
                logger.warn(`[${userId}] disconnected: ${reason}`);
-               state.isReady = false;
+               state.destroyed = true;
+               state.uiReady = false;
                try { await client.destroy(); } catch(e) { /* ignore */ }
                clients.delete(userId);
                setTimeout(() => {
@@ -252,12 +394,19 @@ function getOrCreateClient(userId) {
           });
 
           client.on('ready', async () => {
+               if (state._backgroundDone) {
+                    logger.info(`[${userId}] ready: heavy work already done by backgroundDone`);
+                    return;
+               }
+
                if (state._readyTimer) { clearTimeout(state._readyTimer); state._readyTimer = null; }
-               state.isReady = true;
+               state.uiReady = true;
                logger.info(`[${userId}] WhatsApp готов 🚀`);
 
                // Номер и имя текущего аккаунта
-               const wid = client.info.wid._serialized;
+               const wid = client.info?.wid?._serialized || null;
+               if (!wid) { logger.warn("Client is ready but no WhatsApp ID (wid) was received"); return; }
+
                const phone = wid.split('@')[0];
                const name = client.info.pushname;
                let isBusiness = false;
@@ -267,7 +416,9 @@ function getOrCreateClient(userId) {
                     const meContact = await client.getContactById(wid);
                     isBusiness = !!(meContact && meContact.isBusiness);
                     avatarUrl = await client.getProfilePicUrl(wid).catch(() => null);
-               } catch (e) { logger.warn('Не удалось получить профиль/аватар', { error: e.message, stack: e.stack }); }
+               } catch (e) { 
+                    logger.warn('Не удалось получить профиль/аватар', { error: e.message, stack: e.stack }); 
+               }
                postToBackend(`/wa/profile/${userId}`, {
                     phone, 
                     name, 
@@ -278,128 +429,6 @@ function getOrCreateClient(userId) {
                })
                .then(() => logger.info(`[${userId}] backend /wa/profile ok`))
                .catch(e => logger.warn(`[${userId}] backend /wa/profile failed`, { error: e && e.message }));
-
-               // Список контактов
-               try {
-                    const contacts = await client.getContacts();
-                    const simpleContacts = [];
-                    const seenPhones = new Set();
-                    for (const c of contacts) {
-                         if (!c || !c.id) continue;
-                         
-                         // Пропускаем групповые контакты в списке контактов
-                         if (String(c.id._serialized).endsWith('@g.us')) continue;
-
-                         const phone = c.id.user;
-                         if (!phone) continue;
-                         const normPhone = String(phone).replace(/\D/g, '');
-
-                         if (seenPhones.has(normPhone)) continue;
-                         seenPhones.add(normPhone);
-
-                         let avatar = null;
-                         try { avatar = await client.getProfilePicUrl(c.id._serialized).catch(() => null);
-                         } catch(e) { avatar = null; }
-
-                         simpleContacts.push({
-                              id: c.id._serialized,
-                              phone: normPhone,
-                              raw_phone: phone,
-                              name: c.pushname || c.shortName || null,
-                              isBusiness: !!c.isBusiness,
-                              avatarUrl: avatar,
-                              raw: c
-                         });
-                    }
-                    postToBackend(`/wa/contacts/${userId}`, { contacts: simpleContacts, timestamp: Date.now() })
-                    .then(() => logger.info(`[${userId}] backend /wa/contacts ok`))
-                    .catch(e => logger.warn(`[${userId}] backend /wa/contacts failed`, { error: e && e.message }));
-               } catch (e) { logger.warn('getContacts failed', { error: e.message, stack: e.stack }); }
-               
-               // Список диалогов
-               try {
-                    const chats = await client.getChats();
-                    const chatList = [];
-                    const seen = new Set();
-                    for (const ch of chats) {
-                         if (!ch || !ch.id) continue;
-                         const threadId = ch.id._serialized;
-                         const isGroup = !!ch.isGroup;
-
-                         // ключ дедупа: для групп - threadId, для личных - номер
-                         const phoneKey = isGroup ? threadId : (ch.contact?.id?.user || threadId.split('@')[0]);
-                         if (seen.has(phoneKey)) continue;
-                         seen.add(phoneKey);
-
-                         // Получим последнее сообщение (если нет - попытаемся загрузить 1)
-                         let lastMsg = ch.lastMessage;
-                         if (!lastMsg) {
-                              try {
-                                   const msgs = await ch.fetchMessages({ limit: 1 });
-                                   if (msgs && msgs.length) lastMsg = msgs[msgs.length - 1];
-                              } catch (e) { /* ignore */ }
-                         }
-
-                         const last = lastMsg ? {
-                              id: lastMsg.id ? (lastMsg.id._serialized || null) : null,
-                              from: lastMsg.from || null,
-                              author: lastMsg.author || null,
-                              body: lastMsg.body || null,
-                              timestamp: lastMsg.timestamp || null,
-                              isFromMe: !!lastMsg.fromMe,
-                              hasMedia: !!lastMsg.hasMedia
-                         } : null;
-
-                         chatList.push({
-                              threadId,
-                              isGroup,
-                              name: ch.name || (ch.contact && (ch.contact.pushname || ch.contact.shortName)) || ch.formattedTitle || null,
-                              phone: (!isGroup && ch.contact && ch.contact.id && ch.contact.id.user) ? ch.contact.id.user : null,
-                              lastMessage: last,
-                              unreadCount: ch.unreadCount || 0
-                         });
-                    }
-                    postToBackend(`/wa/chats/${userId}`, { chats: chatList, timestamp: Date.now() })
-                    .then(() => logger.info(`[${userId}] backend /wa/chats ok`))
-                    .catch(e => logger.warn(`[${userId}] backend /wa/chats failed`, { error: e && e.message }));
-
-                    // История диалога: для активных/последних N чатов собираем историю
-                    const HISTORY_LIMIT_PER_CHAT = 100;
-                    for (const ch of chatList.slice(0, 50)) {
-                         try {
-                              const chatObj = await client.getChatById(ch.threadId);
-                              if (!chatObj) continue;
-                              const msgs = await chatObj.fetchMessages({ limit: HISTORY_LIMIT_PER_CHAT });
-                              const out = [];
-                              const seenMsgIds = new Set();
-                              for (const m of msgs) {
-                                   const mid = m.id ? (m.id._serialized || null) : null;
-                                   if (mid && seenMsgIds.has(mid)) continue;
-                                   if (mid) seenMsgIds.add(mid);
-                                   out.push({
-                                        id: mid,
-                                        from: m.from || null,
-                                        author: m.author || null,
-                                        body: m.body || null,
-                                        timestamp: m.timestamp || null,
-                                        isFromMe: !!m.fromMe,
-                                        hasMedia: !!m.hasMedia,
-                                        // attachments: может быть обработано позже на бекенде
-                                   });
-                              }
-                              if (out.length) {
-                                   postToBackend(`/wa/history/${userId}`, {
-                                        threadId: ch.threadId,
-                                        customer_id: ch.phone || ch.threadId,
-                                        messages: out,
-                                        timestamp: Date.now()
-                                   })
-                                   .then(() => logger.info(`[${userId}] backend /wa/history ok`))
-                                   .catch(e => logger.warn(`[${userId}] backend /wa/history failed`, { error: e && e.message }));
-                              }
-                         } catch (e) { logger.warn(`Failed fetch history for ${ch.threadId}`, e.message || e); }
-                    }
-               } catch (e) { logger.warn('getChats failed', { error: e.message, stack: e.stack }); }
           });
 
           client.on('message', async msg => {
@@ -502,7 +531,7 @@ app.post('/wa/send', async (req, res) => {
           
           const state = clients.get(userId);
           if (!state || !state.client) return res.status(404).json({ error: 'Клиент не инициализирован' });
-          if (!state.isReady) return res.status(409).json({ error: 'WA client not ready' });
+          if (!state._backgroundDone) return res.status(409).json({ error: 'WA client not fully ready' });
           
           const chatId = number + '@c.us';
 
@@ -557,6 +586,7 @@ app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
                } catch(e){ logger.warn(`[cleanup] logout failed for ${userId}`, e && e.message); }
 
                try { 
+                    if (state) state.destroyed = true;
                     await state.client.destroy();
                     logger.info(`[cleanup] client.destroy() called for ${userId}`);
                } catch(e){ logger.warn(`[cleanup] destroy failed for ${userId}`, e && e.message); }
@@ -620,8 +650,8 @@ app.get('/wa/qr-status/:userId', (req, res) => {
      try {
           const state = getOrCreateClient(userId);
           if (!state) return res.status(500).json({ error: 'failed_init' });
-          if (state.isReady) return res.json({ ready: true });
-          if (state.isAuthenticated) return res.json({ authenticated: true, ready: false });
+          if (state.uiReady) return res.json({ uiReady: true, ready: !!state._backgroundDone, authenticated: !!state.isAuthenticated });
+          if (state.isAuthenticated) return res.json({ authenticated: true, ready: !!state._backgroundDone });
           if (state.lastQrDataUrl) return res.json({ qr: state.lastQrDataUrl, ready: false });
           return res.status(204).send();
      } catch (e) {
@@ -632,8 +662,12 @@ app.get('/wa/qr-status/:userId', (req, res) => {
 
 // Проверка готовности
 app.get('/wa/status/:userId', (req, res) => {
-     const { isReady } = getOrCreateClient(req.params.userId);
-     res.json({ ready: isReady });
+     const state = getOrCreateClient(req.params.userId);
+     res.json({ 
+          uiReady: !!state.uiReady,
+          ready: !!state._backgroundDone, 
+          authenticated: !!state.isAuthenticated 
+     });
 });
 
 // Успех
@@ -654,9 +688,224 @@ app.post('/wa/init/:userId', async (req, res) => {
 });
 
 // Запускаем веб‑сервер
-app.listen(PORT, '0.0.0.0', () => {
-     logger.info('WhatsApp запустился успешно');
-     // try { 
-     //      logger.info('wa_session content: ' + fs.readdirSync('/app/wa_session').join(',')); 
-     // } catch(e) {}
+// app.listen(PORT, '0.0.0.0', () => {
+//      logger.info('WhatsApp запустился успешно');
+//      // try { 
+//      //      logger.info('wa_session content: ' + fs.readdirSync('/app/wa_session').join(',')); 
+//      // } catch(e) {}
+// });
+
+// --- graceful shutdown ---
+const SHUTDOWN_TIMEOUT = 10_000; // ms
+
+async function safeDestroyClient(state, userId) {
+  if (!state) return;
+  try {
+    state.destroyed = true;
+    if (state.client && typeof state.client.logout === 'function') {
+      try { await state.client.logout(); } catch (_) {}
+    }
+    if (state.client && typeof state.client.destroy === 'function') {
+      await state.client.destroy();
+    }
+    logger.info(`[shutdown] destroyed client ${userId}`);
+  } catch (err) {
+    logger.warn(`[shutdown] destroy failed for ${userId}`, { error: err && err.message });
+  }
+}
+
+async function destroyAllClients() {
+  const tasks = [];
+  for (const [userId, state] of clients.entries()) {
+    tasks.push(safeDestroyClient(state, userId));
+  }
+  // не ждём вечно
+  await Promise.race([ Promise.all(tasks), new Promise(r => setTimeout(r, 4000)) ]);
+  clients.clear();
+}
+
+// сохраните ссылку на сервер при старте
+const server = app.listen(PORT, '0.0.0.0', () => {
+  logger.info('WhatsApp запустился успешно');
 });
+
+// обработка сигналов
+let shuttingDown = false;
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info(`[shutdown] signal=${signal} - shutting down`);
+
+  // Закрываем HTTP сервер (не принимает новые соединения)
+  try {
+    await new Promise((resolve) => server.close(() => resolve()));
+    logger.info('[shutdown] HTTP server closed');
+  } catch (e) {
+    logger.warn('[shutdown] server.close failed', { error: e && e.message });
+  }
+
+  // Уничтожаем клиентов (await с таймаутом)
+  await destroyAllClients();
+
+  // Попытка убить оставшиеся chromium (быстрый вызов)
+  try { await killChromiumProcesses(logger); } catch (e) { /* ignore */ }
+
+  // Завершаем процесс
+  setTimeout(() => {
+    logger.info('[shutdown] exiting now');
+    process.exit(0);
+  }, 100);
+  // на случай, если exit не вызвалась
+  setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT + 2000);
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGQUIT', () => shutdown('SIGQUIT'));
+
+// опционально логировать необработанные ошибки и тоже пытаться корректно завершиться
+process.on('unhandledRejection', (reason) => {
+  logger.error('unhandledRejection', { reason });
+});
+process.on('uncaughtException', (err) => {
+  logger.error('uncaughtException', { error: err && err.stack || err });
+  // пробуем аккуратно завершить
+  shutdown('uncaughtException');
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+               // // Список контактов
+               // try {
+               //      const contacts = await client.getContacts();
+               //      const simpleContacts = [];
+               //      const seenPhones = new Set();
+               //      for (const c of contacts) {
+               //           if (!c || !c.id) continue;
+                         
+               //           // Пропускаем групповые контакты в списке контактов
+               //           if (String(c.id._serialized).endsWith('@g.us')) continue;
+
+               //           const phone = c.id.user;
+               //           if (!phone) continue;
+               //           const normPhone = String(phone).replace(/\D/g, '');
+
+               //           if (seenPhones.has(normPhone)) continue;
+               //           seenPhones.add(normPhone);
+
+               //           let avatar = null;
+               //           try { avatar = await client.getProfilePicUrl(c.id._serialized).catch(() => null);
+               //           } catch(e) { avatar = null; }
+
+               //           simpleContacts.push({
+               //                id: c.id._serialized,
+               //                phone: normPhone,
+               //                raw_phone: phone,
+               //                name: c.pushname || c.shortName || null,
+               //                isBusiness: !!c.isBusiness,
+               //                avatarUrl: avatar,
+               //                raw: c
+               //           });
+               //      }
+               //      postToBackend(`/wa/contacts/${userId}`, { contacts: simpleContacts, timestamp: Date.now() })
+               //      .then(() => logger.info(`[${userId}] backend /wa/contacts ok`))
+               //      .catch(e => logger.warn(`[${userId}] backend /wa/contacts failed`, { error: e && e.message }));
+               // } catch (e) { logger.warn('getContacts failed', { error: e.message, stack: e.stack }); }
+               
+               // // Список диалогов
+               // try {
+               //      const chats = await client.getChats();
+               //      const chatList = [];
+               //      const seen = new Set();
+               //      for (const ch of chats) {
+               //           if (!ch || !ch.id) continue;
+               //           const threadId = ch.id._serialized;
+               //           const isGroup = !!ch.isGroup;
+
+               //           // ключ дедупа: для групп - threadId, для личных - номер
+               //           const phoneKey = isGroup ? threadId : (ch.contact?.id?.user || threadId.split('@')[0]);
+               //           if (seen.has(phoneKey)) continue;
+               //           seen.add(phoneKey);
+
+               //           // Получим последнее сообщение (если нет - попытаемся загрузить 1)
+               //           let lastMsg = ch.lastMessage;
+               //           if (!lastMsg) {
+               //                try {
+               //                     const msgs = await ch.fetchMessages({ limit: 1 });
+               //                     if (msgs && msgs.length) lastMsg = msgs[msgs.length - 1];
+               //                } catch (e) { /* ignore */ }
+               //           }
+
+               //           const last = lastMsg ? {
+               //                id: lastMsg.id ? (lastMsg.id._serialized || null) : null,
+               //                from: lastMsg.from || null,
+               //                author: lastMsg.author || null,
+               //                body: lastMsg.body || null,
+               //                timestamp: lastMsg.timestamp || null,
+               //                isFromMe: !!lastMsg.fromMe,
+               //                hasMedia: !!lastMsg.hasMedia
+               //           } : null;
+
+               //           chatList.push({
+               //                threadId,
+               //                isGroup,
+               //                name: ch.name || (ch.contact && (ch.contact.pushname || ch.contact.shortName)) || ch.formattedTitle || null,
+               //                phone: (!isGroup && ch.contact && ch.contact.id && ch.contact.id.user) ? ch.contact.id.user : null,
+               //                lastMessage: last,
+               //                unreadCount: ch.unreadCount || 0
+               //           });
+               //      }
+               //      postToBackend(`/wa/chats/${userId}`, { chats: chatList, timestamp: Date.now() })
+               //      .then(() => logger.info(`[${userId}] backend /wa/chats ok`))
+               //      .catch(e => logger.warn(`[${userId}] backend /wa/chats failed`, { error: e && e.message }));
+
+               //      // История диалога: для активных/последних N чатов собираем историю
+               //      const HISTORY_LIMIT_PER_CHAT = 100;
+               //      for (const ch of chatList.slice(0, 50)) {
+               //           try {
+               //                const chatObj = await client.getChatById(ch.threadId);
+               //                if (!chatObj) continue;
+               //                const msgs = await chatObj.fetchMessages({ limit: HISTORY_LIMIT_PER_CHAT });
+               //                const out = [];
+               //                const seenMsgIds = new Set();
+               //                for (const m of msgs) {
+               //                     const mid = m.id ? (m.id._serialized || null) : null;
+               //                     if (mid && seenMsgIds.has(mid)) continue;
+               //                     if (mid) seenMsgIds.add(mid);
+               //                     out.push({
+               //                          id: mid,
+               //                          from: m.from || null,
+               //                          author: m.author || null,
+               //                          body: m.body || null,
+               //                          timestamp: m.timestamp || null,
+               //                          isFromMe: !!m.fromMe,
+               //                          hasMedia: !!m.hasMedia,
+               //                          // attachments: может быть обработано позже на бекенде
+               //                     });
+               //                }
+               //                if (out.length) {
+               //                     postToBackend(`/wa/history/${userId}`, {
+               //                          threadId: ch.threadId,
+               //                          customer_id: ch.phone || ch.threadId,
+               //                          messages: out,
+               //                          timestamp: Date.now()
+               //                     })
+               //                     .then(() => logger.info(`[${userId}] backend /wa/history ok`))
+               //                     .catch(e => logger.warn(`[${userId}] backend /wa/history failed`, { error: e && e.message }));
+               //                }
+               //           } catch (e) { logger.warn(`Failed fetch history for ${ch.threadId}`, e.message || e); }
+               //      }
+               // } catch (e) { logger.warn('getChats failed', { error: e.message, stack: e.stack }); }
