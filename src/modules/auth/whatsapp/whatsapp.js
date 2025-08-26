@@ -181,7 +181,13 @@ function getOrCreateClient(userId) {
                }
           });
 
-          const state = { client, lastQrDataUrl: null, isReady: false, sessionDir, profileDir, puppeteerDir };
+          const state = { 
+               client, 
+               lastQrDataUrl: null, 
+               isReady: false, 
+               isAuthenticated: false,
+               sessionDir, profileDir, puppeteerDir 
+          };
           clients.set(userId, state);
 
           // Когда приходит QR
@@ -192,6 +198,7 @@ function getOrCreateClient(userId) {
           // После сканирования
           client.on('authenticated', session => {
                state.lastQrDataUrl = null;
+               state.isAuthenticated = true;
                postToBackend(`https://mxr.kz/wa/scan/${userId}`, { 
                          session, 
                          timestamp: Date.now() 
@@ -206,18 +213,12 @@ function getOrCreateClient(userId) {
           client.on('disconnected', async reason => {
                logger.warn(`[${userId}] disconnected: ${reason}`);
                state.isReady = false;
-
-               try { 
-                    await client.destroy(); 
-               } catch(e) { /* ignore */ }
-
+               try { await client.destroy(); } catch(e) { /* ignore */ }
                clients.delete(userId);
                setTimeout(() => {
                     try { 
                          getOrCreateClient(userId); 
-                    } catch(e) { 
-                         logger.warn('reinit error', { error: e.message, stack: e.stack });
-                    }
+                    } catch(e) { logger.warn('reinit error', { error: e.message, stack: e.stack }); }
                }, 5000);
           });
 
@@ -613,10 +614,13 @@ app.get('/wa/qr-status/:userId', (req, res) => {
           const state = getOrCreateClient(userId);
           if (!state) return res.status(500).json({ error: 'failed_init' });
 
-          const { lastQrDataUrl, isReady } = state;
-          if (isReady) return res.json({ ready: true });
-          if (!lastQrDataUrl) return res.status(204).send();
-          res.json({ qr: lastQrDataUrl, ready: false });
+          // const { lastQrDataUrl, isReady } = state;
+          if (state.isReady) return res.json({ ready: true });
+          if (state.isAuthenticated) return res.json({ authenticated: true, ready: false });
+          if (state.lastQrDataUrl) return res.json({ qr: state.lastQrDataUrl, ready: false });
+          // if (!lastQrDataUrl) return res.status(204).send();
+          // res.json({ qr: lastQrDataUrl, ready: false });
+          return res.status(204).send();
      } catch (e) {
           logger.error('qr-status error', { error: e && e.message, stack: e && e.stack });
           return res.status(500).json({ error: 'internal_error' });
