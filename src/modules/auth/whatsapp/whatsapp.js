@@ -160,12 +160,12 @@ function getOrCreateClient(userId) {
           removeLocks(puppeteerDir);
 
           const client = new Client({
-               // authStrategy: new LocalAuth({ clientId: userId, dataPath: DEFAULT_WA_BASE }),
-               authStrategy: new NoAuth(),
+               authStrategy: new LocalAuth({ clientId: userId, dataPath: DEFAULT_WA_BASE }),
+               // authStrategy: new NoAuth(),
                puppeteer: { 
                     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
                     headless: true,
-                    userDataDir: puppeteerDir,
+                    // userDataDir: puppeteerDir,
                     args: [
                          '--no-sandbox',
                          '--disable-setuid-sandbox',
