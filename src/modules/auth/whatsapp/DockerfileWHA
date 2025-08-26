@@ -8,36 +8,36 @@ RUN apk add --no-cache \
     harfbuzz \
     ca-certificates \
     ttf-freefont \
-    && update-ca-certificates
+    openssl \
+    procps \
+&& update-ca-certificates
 
 WORKDIR /app
 
-# Копируем package*.json заранее (для кэширования слоёв)
+# Копируем package*.json
 COPY package.json package-lock.json* ./
 
-# Настраиваем npm (зеркало и таймауты)
+# Настраиваем npm config
 RUN npm config set registry https://registry.npmmirror.com/ \
     && npm config set fetch-retries 5 \
     && npm config set fetch-retry-mintimeout 20000 \
-    && npm config set fetch-retry-maxtimeout 120000
+&& npm config set fetch-retry-maxtimeout 120000
 
 # Устанавливаем зависимости во время билда
 RUN if [ -f package-lock.json ]; then npm ci --production --no-audit --prefer-offline; else npm install --production --no-audit --prefer-offline; fi
 
-# Доп. системные пакеты
-RUN apk add --no-cache ca-certificates openssl \
-    && update-ca-certificates
-
-# Копируем весь код (после установки зависимостей, чтобы кэш слоёв работал)
+# Копируем код
 COPY . .
 
-# Создаем папки
-RUN mkdir -p /app/wa_session /app/logs \
-    && chown -R node:node /app
+# Создаем папку логов и ставим владельца
+RUN mkdir -p /app/logs \
+&& chown -R node:node /app/logs
+
 USER node
 
-# Указываем Puppeteer путь до системного Chromium (если нужен)
+# Указываем Puppeteer путь до системного Chromium
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
+ENV NODE_ENV=production
 
 EXPOSE 8070
 CMD ["node", "whatsapp.js"]

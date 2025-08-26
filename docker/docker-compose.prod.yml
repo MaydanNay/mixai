@@ -50,7 +50,7 @@ services:
         environment:
             - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
         volumes:
-            - wa_session:/app/wa_session
+            - /srv/mxr/wa_session:/app/wa_session
             - ./logs/whatsapp:/app/logs
             - ./uploads_business:/app/.uploads/business
         networks:
@@ -86,7 +86,7 @@ services:
             - ./uploads_business:/app/.uploads/business
             - ./uploads_manager:/app/.uploads/manager
             - ./download:/app/.download
-            - ./wa_session:/app/wa_session
+            - /srv/mxr/wa_session:/app/wa_session
         networks:
             - default
 
@@ -96,4 +96,3 @@ networks:
 
 volumes:
     prod_pgdata:
-    wa_session:

@@ -1,5 +1,4 @@
 const express = require('express');
-const bodyParser = require('body-parser');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
@@ -7,6 +6,9 @@ const qrcode = require('qrcode');
 const winston = require('winston');
 const fetch = require('node-fetch');
 const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
+
+const NODE_UID = (typeof process.getuid === 'function') ? process.getuid() : 1000;
+const INTERNAL_WA_SECRET = process.env.INTERNAL_WA_SECRET || "maydan2000223";
 
 const app = express();
 app.use(express.json({ limit: '50mb' }));
@@ -54,9 +56,51 @@ async function postToBackend(url, payload) {
      }
 }
 
-const LOCK_FILES = ['SingletonLock', 'SingletonSocket', 'LOCK', 'lock'];
-     function removeLocks(sessionPath) {
-     if (!fs.existsSync(sessionPath)) return;
+const { exec } = require('child_process');
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function execAsync(cmd, opts = {}) {
+     return new Promise(resolve => {
+          exec(cmd, opts, (err, stdout, stderr) => {
+               resolve({ err, stdout: stdout ? String(stdout) : '', stderr: stderr ? String(stderr) : '' });
+          });
+     });
+}
+
+// Попытка аккуратно завершить процессы Chromium
+async function killChromiumProcesses(logger) {
+     try {
+          let res = await execAsync(`pgrep -u ${NODE_UID} -f chromium | xargs -r kill -9 || true`);
+          if (!res.err) { logger && logger.info('pkill -u 1000 -f chromium executed'); }
+     } catch (e) { logger && logger.warn('pkill attempt failed', e && e.message); }
+
+     // Пауза чтобы процессы успели закрыться
+     await sleep(250);
+
+     // 2) попробуем pgrep + xargs kill (если available)
+     try {
+          let res = await execAsync("pgrep -u 1000 -f chromium | xargs -r kill -9 || true");
+          if (res && res.stdout) logger && logger.info('pgrep|xargs result: ' + res.stdout.trim());
+     } catch (e) {
+          logger && logger.warn('pgrep/xargs attempt failed', e && e.message);
+     }
+
+     // 3) как fallback: попытка `ps` + awk (если доступно)
+     try {
+          let res = await execAsync("ps aux | grep -i '[c]hrom' | awk '{print $2}' | xargs -r kill -9 || true");
+          if (res && res.stdout) logger && logger.info('ps|awk result: ' + res.stdout.trim());
+     } catch (e) {
+          logger && logger.warn('ps|awk attempt failed', e && e.message);
+     }
+
+     await sleep(250);
+}
+
+
+
+
+function removeLocks(sessionDir) {
+     if (!fs.existsSync(sessionDir)) return;
 
      const walk = dir => {
           let entries;
@@ -94,9 +138,9 @@ const LOCK_FILES = ['SingletonLock', 'SingletonSocket', 'LOCK', 'lock'];
      };
 
      try {
-          walk(sessionPath);
+          walk(sessionDir);
      } catch (e) {
-          logger.warn(`removeLocks top-level error for ${sessionPath}`, { error: e && e.message });
+          logger.warn(`removeLocks top-level error for ${sessionDir}`, { error: e && e.message });
      }
 }
 
@@ -105,16 +149,23 @@ function getOrCreateClient(userId) {
      if (!clients.has(userId)) {
           const sessionDir = path.join(DEFAULT_WA_BASE, `session-${userId}`);
           const profileDir = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
-          fs.mkdirSync(sessionDir, { recursive: true });
-          fs.mkdirSync(profileDir, { recursive: true });
+          const puppeteerDir = path.join(DEFAULT_WA_BASE, `puppeteer-profile-${userId}`);
+
+          // Создаём каталоги
+          try { fs.mkdirSync(sessionDir, { recursive: true }); } catch(e) { logger.warn('mkdir sessionDir failed', e.message); }
+          try { fs.mkdirSync(profileDir, { recursive: true }); } catch(e) { logger.warn('mkdir profileDir failed', e.message); }
+          try { fs.mkdirSync(puppeteerDir, { recursive: true }); } catch(e) { logger.warn('mkdir puppeteerDir failed', e.message); }
+
           removeLocks(sessionDir);
           removeLocks(profileDir);
+          removeLocks(puppeteerDir);
 
           const client = new Client({
                authStrategy: new LocalAuth({ clientId: userId, dataPath: DEFAULT_WA_BASE }),
                puppeteer: { 
                     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
                     headless: true,
+                    userDataDir: puppeteerDir,
                     args: [
                          '--no-sandbox',
                          '--disable-setuid-sandbox',
@@ -125,14 +176,12 @@ function getOrCreateClient(userId) {
                          '--disable-background-networking',
                          '--disable-sync',
                          '--disable-gpu',
-                         '--disable-software-rasterizer',
-                         '--single-process',
-                         '--no-zygote',
+                         '--disable-software-rasterizer'
                     ]
                }
           });
 
-          const state = { client, lastQrDataUrl: null, isReady: false };
+          const state = { client, lastQrDataUrl: null, isReady: false, sessionDir, profileDir, puppeteerDir };
           clients.set(userId, state);
 
           // Когда приходит QR
@@ -154,12 +203,12 @@ function getOrCreateClient(userId) {
                logger.warn(`[${userId}] auth_failure: ${msg}`);
           });
 
-          client.on('disconnected', reason => {
+          client.on('disconnected', async reason => {
                logger.warn(`[${userId}] disconnected: ${reason}`);
                state.isReady = false;
 
                try { 
-                    client.destroy(); 
+                    await client.destroy(); 
                } catch(e) { /* ignore */ }
 
                clients.delete(userId);
@@ -340,8 +389,8 @@ function getOrCreateClient(userId) {
 
           client.on('message', async msg => {
                if (!msg.body && !msg.hasMedia) return;
-
                logger.info(`[${msg.from}] Новое сообщение: ${msg.body}`);
+
                try {
                     const contact = await msg.getContact().catch(() => null);
                     let mediaPayload = null;
@@ -352,7 +401,6 @@ function getOrCreateClient(userId) {
                               const ext = (media.mimetype && media.mimetype.split('/')[1]) ? media.mimetype.split('/')[1].split('+')[0] : 'bin';
                               const idPart = (msg.id && (msg.id._serialized || msg.id.id)) ? (msg.id._serialized || msg.id.id) : Date.now();
                               const filename = `${Date.now()}-${idPart}.${ext}`;
-
                               mediaPayload = {
                                    mimetype: media.mimetype,
                                    filename,
@@ -363,15 +411,14 @@ function getOrCreateClient(userId) {
                          }
                     }
 
-                    // Попытка сериализовать полезные поля raw (без функций)
+                    // Попытка сериализовать полезные поля raw
                     let raw = {};
                     try {
                          for (const k of Object.getOwnPropertyNames(msg)) {
                               try { raw[k] = msg[k]; } catch(e){ raw[k] = String(msg[k]); }
                          }
-                    } catch(e){
-                         raw = { note: 'raw copy failed' };
-                    }
+                    } catch(e){ raw = { note: 'raw copy failed' }; }
+
                     const contactPhone = contact ? contact.id.user : null;
                     await postToBackend(`https://mxr.kz/wa/message/${userId}`, {
                          id: msg.id ? (msg.id._serialized || null) : null,
@@ -391,19 +438,16 @@ function getOrCreateClient(userId) {
                     logger.error('message handler failed', { error: e.message, stack: e.stack, msg });
                }
           });
-          
-          // Инициализируем client
           client.initialize();
      }
      return clients.get(userId);
 }
 
 (async function restoreSessions(){
-     const BASE = DEFAULT_WA_BASE;
      try {
-          if (!fs.existsSync(BASE)) return;
+          if (!fs.existsSync(DEFAULT_WA_BASE)) return;
 
-          const dirs = fs.readdirSync(BASE, { withFileTypes: true })
+          const dirs = fs.readdirSync(DEFAULT_WA_BASE, { withFileTypes: true })
                .filter(d => d.isDirectory())
                .map(d => d.name)
                .filter(name => !name.startsWith('profile-'));
@@ -417,8 +461,8 @@ function getOrCreateClient(userId) {
                     new Promise(resolve => {
                          setTimeout(() => {
                               try {
-                                   const sessionDir = path.join(BASE, `session-${uid}`);
-                                   const profileDir = path.join(BASE, `profile-${uid}`);
+                                   const sessionDir = path.join(DEFAULT_WA_BASE, `session-${uid}`);
+                                   const profileDir = path.join(DEFAULT_WA_BASE, `profile-${uid}`);
                                    removeLocks(sessionDir);
                                    removeLocks(profileDir);
                                    getOrCreateClient(uid);
@@ -431,7 +475,6 @@ function getOrCreateClient(userId) {
                     })
                )
           );
-
      } catch (e) {
           logger.warn('[startup] restoreSessions failed', { error: e.message, stack: e.stack });
      }
@@ -455,13 +498,14 @@ app.post('/wa/send', async (req, res) => {
 
           if (image_url) {
                try {
-                    const media = await MessageMedia.fromUrl(image_url, { filename });
-                    
                     const opts = {};
+                    const media = await MessageMedia.fromUrl(image_url, { filename });
                     const mimetype = media && media.mimetype ? media.mimetype : '';
+                    
                     if (media_type === 'document' || (!mimetype.startsWith('image') && !mimetype.startsWith('video'))) {
                          opts.sendMediaAsDocument = true;
                     }
+
                     await state.client.sendMessage(chatId, media, { caption: message || '', filename, ...opts });
                     return res.json({ status: 'ok', number, message, image_url });
                } catch (err) {
@@ -489,28 +533,75 @@ app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
      const userId = String(business_id || '');
      if (!userId) return res.status(400).json({ error: 'business_id required' });
 
-     const SESSION_DIR = path.join(DEFAULT_WA_BASE, `session-${userId}`);
-     const PROFILE_DIR = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
+     const sessionDir = path.join(DEFAULT_WA_BASE, `session-${userId}`);
+     const profileDir = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
+     const puppeteerDir = path.join(DEFAULT_WA_BASE, `puppeteer-profile-${userId}`);
+     const DEFAULT_LOCK = path.join(sessionDir, 'Default', 'SingletonLock');
 
      try {
           const state = clients.get(userId);
           if (state && state.client) {
-               try { if (typeof state.client.logout === 'function') await state.client.logout(); } catch(e){ logger.warn('logout failed', e.message); }
-               try { await state.client.destroy(); } catch(e){ logger.warn('destroy failed', e.message); }
+               try { 
+                    if (typeof state.client.logout === 'function') {
+                         await state.client.logout(); 
+                         logger.info(`[cleanup] logout() called for ${userId}`);
+                    }
+               } catch(e){ logger.warn(`[cleanup] logout failed for ${userId}`, e && e.message); }
+
+               try { 
+                    await state.client.destroy();
+                    logger.info(`[cleanup] client.destroy() called for ${userId}`);
+               } catch(e){ logger.warn(`[cleanup] destroy failed for ${userId}`, e && e.message); }
+
+               // Удаляем клиента из памяти
                clients.delete(userId);
           }
 
-          try { removeLocks(SESSION_DIR); removeLocks(PROFILE_DIR); } catch(e){ /* ignore */ }
-          for (const dir of [SESSION_DIR, PROFILE_DIR]) {
+          // Удаляем lock-файлы рекурсивно
+          try { removeLocks(sessionDir); removeLocks(profileDir); removeLocks(puppeteerDir); } catch(_) {}
+          
+          // Подождём немного, чтобы процессы успели корректно завершиться
+          await sleep(500);
+
+          // проверим - остались ли lock-файлы или файлы в папках; если да - попробуем убить процессы chromium
+          let needExtraKill = false;
+          try {
+          if (fs.existsSync(sessionDir)) {
+               const files = fs.readdirSync(sessionDir);
+               if (files && files.length) {
+                    needExtraKill = true;
+               }
+          }
+          } catch (e) { needExtraKill = true; }
+
+          if (needExtraKill) {
+               logger.info('[cleanup] Attempting to kill leftover Chromium processes for user ' + userId);
+               try {
+                    await killChromiumProcesses(logger);
+               } catch (e) { logger.warn('[cleanup] killChromiumProcesses failed', e && e.message); }
+               
+               // подождём ещё немного и попробуем удалить lock-и/каталоги ещё раз
+               await sleep(400);
+               try { removeLocks(sessionDir); removeLocks(profileDir); removeLocks(puppeteerDir); } catch(_) {}
+          }
+
+          // Безопасно удаляем каталоги
+          for (const dir of [sessionDir, profileDir, puppeteerDir]) {
                if (fs.existsSync(dir)) {
-                    try { fs.rmSync(dir, { recursive: true, force: true }); logger.info(`Removed ${dir}`); }
-                    catch(e){ logger.warn(`rm failed ${dir}`, e.message); }
+                    try {
+                         fs.rmSync(dir, { recursive: true, force: true });
+                         logger.info(`Removed ${dir}`);
+                    } catch (e) {
+                         logger.warn(`rm failed ${dir}`, e.message);
+                    }
                }
           }
 
+          if (fs.existsSync(DEFAULT_LOCK)) try { fs.unlinkSync(DEFAULT_LOCK); } catch(e) {}
+
           return res.json({ status: 'ok' });
      } catch (e) {
-          logger.error('internal cleanup error', e);
+          logger.warn('cleanup internal extra failed', { error: e && e.message });
           return res.status(500).json({ error: 'cleanup_failed' });
      }
 });
@@ -531,7 +622,6 @@ app.get('/wa/qr-status/:userId', (req, res) => {
           return res.status(500).json({ error: 'internal_error' });
      }
 });
-
 
 // Проверка готовности
 app.get('/wa/status/:userId', (req, res) => {
