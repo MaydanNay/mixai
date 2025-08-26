@@ -40,21 +40,45 @@ const logger = winston.createLogger({
      ],
 });
 
-// Безопасный POST на бекенд
-async function postToBackend(url, payload) {
-     try {
-          const resp = await fetch(url, {
-               method: 'POST',
-               headers: { 'Content-Type': 'application/json' },
-               body: JSON.stringify(payload)
-          });
-          if (!resp.ok) {
-               logger.warn(`Backend POST ${url} returned ${resp.status}`);
-          }
-     } catch (e) {
-          logger.warn(`Backend POST failed ${url}`, { error: e.message });
-     }
+// // Безопасный POST на бекенд
+// async function postToBackend(url, payload) {
+//      try {
+//           const resp = await fetch(url, {
+//                method: 'POST',
+//                headers: { 'Content-Type': 'application/json' },
+//                body: JSON.stringify(payload)
+//           });
+//           if (!resp.ok) {
+//                logger.warn(`Backend POST ${url} returned ${resp.status}`);
+//           }
+//      } catch (e) {
+//           logger.warn(`Backend POST failed ${url}`, { error: e.message });
+//      }
+// }
+
+const BACKEND_BASE = process.env.BACKEND_BASE_URL || 'http://app:8080';
+
+async function postToBackend(pathOrUrl, payload) {
+    const url = pathOrUrl.startsWith('http') ? pathOrUrl : `${BACKEND_BASE}${pathOrUrl}`;
+    try {
+        const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        if (!resp.ok) {
+            const text = await resp.text().catch(()=>'<no body>');
+            logger.warn(`Backend POST ${url} returned ${resp.status} ${text}`);
+        } else {
+            logger.info(`Backend POST ${url} ok (${resp.status})`);
+        }
+        return resp;
+    } catch (e) {
+        logger.warn(`Backend POST failed ${url}`, { error: e.message });
+        throw e;
+    }
 }
+
 
 const { exec } = require('child_process');
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }

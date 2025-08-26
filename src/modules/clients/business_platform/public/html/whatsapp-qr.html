@@ -79,22 +79,33 @@
             try {
                 const resp = await fetchNoCache(`/wa/qr-status/${userId}`);
                 if (resp.status === 200) {
-                    const { ready, qr } = await resp.json();
+                    const { ready, qr, authenticated } = await resp.json();
+
                     if (ready) {
                         LoadingOverlay.hide(qrContainer);
                         return window.location = `/wa/success/${userId}`;
                     }
+
+                    // Если пришёл QR — показываем его и переходим к pollReady() (проверка isReady)
                     if (qr) {
                         qrImg.src = qr;
                         LoadingOverlay.hide(qrContainer);
                         return pollReady();
                     }
+
+                    // После сканирования (authenticated=true) QR исчезает, но client ещё инициализируется.
+                    // В этом случае тоже переходим к pollReady(), чтобы ждать client.ready.
+                    if (authenticated) {
+                        LoadingOverlay.hide(qrContainer);
+                        return pollReady();
+                    }
                 }
-            } catch(e) {
-                console.error(e);
+            } catch (e) {
+                console.error('pollQr error', e);
             }
             setTimeout(pollQr, 1000);
         }
+
         document.addEventListener('DOMContentLoaded', () => {
             LoadingOverlay.show(qrContainer);
             pollQr();

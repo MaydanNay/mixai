@@ -49,6 +49,7 @@ services:
         restart: unless-stopped
         environment:
             - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
+            - BACKEND_BASE_URL=http://app:8080
         volumes:
             - /srv/mxr/wa_session:/app/wa_session
             - ./logs/whatsapp:/app/logs
