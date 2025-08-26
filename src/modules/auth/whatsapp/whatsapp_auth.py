@@ -1,4 +1,3 @@
-import hashlib
 import os
 import json
 import time
@@ -6,6 +5,7 @@ import uuid
 import httpx
 import asyncio
 import logging
+import hashlib
 import pydantic
 from typing import Optional, Dict
 from fastapi import BackgroundTasks
@@ -64,7 +64,7 @@ async def download_and_store_avatar(url: str, business_id: str) -> Optional[str]
                 f.write(r.content)
             return path
     except Exception as e:
-        logging.warning("avatar download failed", exc_info=e)
+        logging.warning("avatar download failed")
         return None
 
 
@@ -96,11 +96,13 @@ def whatsapp_auth(auth_router: APIRouter, templates):
         """Ждём, пока Node.js сгенерирует QR,
         затем сразу рендерим страницу с готовым qr_data_url.
         """
+        qr_data_url = ""
         for _ in range(15):
             try:
                 async with httpx.AsyncClient(timeout=5.0) as client:
                     resp = await client.get(f"{WHA_BASE_URL}/qr-status/{user_id}")
             except httpx.RequestError:
+                qr_data_url = ""
                 break
 
             if resp.status_code == 200:
@@ -113,7 +115,11 @@ def whatsapp_auth(auth_router: APIRouter, templates):
                     qr_data_url = None
                 if payload.get("ready"):
                     return RedirectResponse(f"/wa/success/{user_id}", status_code=302)
-            elif resp.status_code != 204:
+            elif resp.status_code == 204:
+                qr_data_url = ""
+            else:
+                logging.warning("wa/qr-status returned %s %s", resp.status_code, resp.text)
+                qr_data_url = ""
                 break
             await asyncio.sleep(1)
 

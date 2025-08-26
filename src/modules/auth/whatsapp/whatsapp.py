@@ -91,6 +91,7 @@ def whatsapp_init(auth_router: APIRouter, templates):
             "whatsapp_phone": phone, "whatsapp_name": name, "whatsapp_access_token": token,
         })
     
+    
     @auth_router.get("/business/whatsapp/logout")
     async def whatsapp_logout(
         request: Request,
