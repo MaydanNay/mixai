@@ -81,8 +81,7 @@ def media_upload(mixs_router: APIRouter, templates):
                     await out_f.write(chunk)
 
         # Формируем URL для ответа
-        url_images = os.getenv('URL_IMAGES', 'https://mxr.kz')
-        url = f"{url_images}/uploads/{folder}/{new_filename}"
+        url = f"https://mxr.kz/uploads/{folder}/{new_filename}"
 
         return {"url": url, "name": orig_name}
 

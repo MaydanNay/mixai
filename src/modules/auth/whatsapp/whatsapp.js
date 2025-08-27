@@ -578,19 +578,17 @@ function getOrCreateClient(userId) {
                          raw_preview = { note: 'raw preview failed' };
                     }
 
-                    // Если msg.body — это просто имя файла, НЕ отправляем его как текст сообщения.
-                    // Ставит payloadBody в null если он выглядит как имя файла и есть media.
+                    // Исключаем отправку название файла как сообщение
                     let payloadBody = msg.body || null;
-                    // if (msg.hasMedia && payloadBody && typeof payloadBody === 'string') {
-                    //      const b = payloadBody.trim();
-                    //      const looksLikeFilename = /\.[a-zA-Z0-9]{1,6}$/.test(b) && b.length < 200;
-                    //      if (looksLikeFilename) {
-                    //           if (originalFilename && (b === originalFilename || b === `"${originalFilename}"` || b === `'${originalFilename}'`)) {
-                    //                payloadBody = null;
-                    //           }
-                    //      }
-                    // }
-
+                    if (msg.hasMedia && payloadBody && typeof payloadBody === 'string') {
+                         const b = payloadBody.trim();
+                         const looksLikeFilename = /\.[a-zA-Z0-9]{1,6}$/.test(b) && b.length < 200;
+                         if (looksLikeFilename) {
+                              if (originalFilename && (b === originalFilename || b === `"${originalFilename}"` || b === `'${originalFilename}'`)) {
+                                   payloadBody = null;
+                              }
+                         }
+                    }
 
                     // Формируем payload
                     const payload = {
