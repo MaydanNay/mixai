@@ -47,27 +47,27 @@
     width: 80%;
     font-family: 'Montserrat', sans-serif;
     font-size: 16px; 
-    font-weight: 700; /* Делаем шрифт жирным */
-    text-align: center; /* Центрируем текст */
-    pointer-events: none; /* Отключаем возможность редактирования */
+    font-weight: 700;
+    text-align: center;
+    pointer-events: none;
     padding: 15px 0px 0px;
 }
 
 #page-description,
 #page-description-public {
-    color: #C0C0C0; /* Цвет текста как на скрине */
-    background: none; /* Убираем фон */
-    border: none; /* Убираем границу */
+    color: #C0C0C0;
+    background: none;
+    border: none; 
     width: 80%;
     font-family: 'Montserrat', sans-serif;
     font-size: 14px;
-    font-weight: 400; /* Обычный вес шрифта для описания */
-    text-align: center; /* Центрируем текст */
-    min-height: 20px; /* Уменьшаем минимальную высоту */
-    max-height: none; /* Убираем ограничение по максимальной высоте */
-    overflow: hidden; /* Убираем прокрутку */
+    font-weight: 400;
+    text-align: center;
+    min-height: 20px;
+    max-height: none;
+    overflow: hidden;
     resize: none;
-    pointer-events: none; /* Отключаем возможность редактирования */
+    pointer-events: none; 
     scrollbar-width: none;
     padding: 5px 0px 0px;
 }

@@ -61,17 +61,26 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
                 except Exception:
                     b64 = media.get("data")
 
-            # Только для небольших файлов — сохраняем через base64 pipeline
+            # Только для небольших файлов - сохраняем через base64 pipeline
             try:
                 if b64:
                     res = await save_base64_image(business_id, b64, filename, "user_image")
                     if res and res.get("public_url"):
+                        orig_name = None
+                        try:
+                            orig_name = (media.get("original_filename") or media.get("orig_name") or media.get("filename"))
+                        except Exception:
+                            orig_name = None
+
+                        display_name = orig_name or res.get("file_name")
                         attachments_out.append({
                             "type": "image" if mimetype.startswith("image") else "file",
                             "url": res["public_url"],
-                            "name": res["file_name"],
+                            "name": display_name,
+                            "stored_name": res.get("file_name"),
                             "mimetype": mimetype
                         })
+
             except Exception:
                 logging.exception("save_base64_image failed")
 
@@ -79,10 +88,12 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
                 try:
                     public_url = await url_image(business_id, media.get("url"), None, None, access_token=None)
                     if public_url:
+                        orig_name = media.get("original_filename") or media.get("orig_name") or media.get("filename")
+                        display_name = orig_name or filename
                         attachments_out.append({
                             "type": "image" if mimetype.startswith("image") else "file",
                             "url": public_url,
-                            "name": filename,
+                            "name": display_name,
                             "mimetype": mimetype
                         })
                 except Exception:
@@ -94,7 +105,11 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
                 attachments_input.append({
                     "mime_type": att.get("mimetype") or "",
                     "url": att.get("url"),
-                    "payload": {"filename": att.get("name"), "mimetype": att.get("mimetype")}
+                    "payload": {
+                        "original_filename": att.get("name"),
+                        "stored_name": att.get("stored_name") or att.get("name"),
+                        "mimetype": att.get("mimetype")
+                    }
                 })
 
         # Извлекает данные бизнеса
@@ -183,18 +198,6 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
         # Если включён ручной режим - не отправляем агенту
         try:
             if not await is_manual_response(agent_id, phone):
-                # await bot_handler.add_message(
-                #     user_id = phone,
-                #     thread_id = thread_id,
-                #     user_text_message = text_body,
-                #     user_audio_transcription = None,
-                #     user_url_image = None,
-                #     user_url_share = None,
-                #     user_url_story = None,
-                #     user_url_files = None,
-                #     user_message_id = None,
-                #     access_token = business_access_token
-                # )
                 await bot_handler.add_message(
                     user_id = phone,
                     thread_id = thread_id,

@@ -516,32 +516,45 @@ function getOrCreateClient(userId) {
                               if (media && media.data) {
                                    const ext = (media.mimetype && media.mimetype.split('/')[1]) ? media.mimetype.split('/')[1].split('+')[0] : 'bin';
                                    const idPart = (msg.id && (msg.id._serialized || msg.id.id)) ? (msg.id._serialized || msg.id.id) : Date.now();
-                                   const filename = `${Date.now()}-${idPart}.${ext}`;
+                                   const generatedFilename = `${Date.now()}-${idPart}.${ext}`;
 
+                                   // Оригинальное название файла
+                                   let originalFilename = null;
+                                   if (msg.body && typeof msg.body === 'string') {
+                                        const b = msg.body.trim();
+                                        if (/\.[a-zA-Z0-9]{1,6}$/.test(b) && b.length < 200) {
+                                             originalFilename = b.replace(/^["']|["']$/g, '');
+                                        }
+                                   }
+
+                                   
+                                   // Размер файла
                                    const bytes = Buffer.byteLength(media.data, 'base64');
                                    const UPLOAD_THRESHOLD = 2 * 1024 * 1024;
-
                                    if (bytes > UPLOAD_THRESHOLD) {
                                         try {
-                                             const uploaded = await uploadMediaToBackend(userId, filename, media.data);
+                                             const uploaded = await uploadMediaToBackend(userId, generatedFilename, media.data);
                                              mediaPayload = {
                                                   mimetype: media.mimetype,
-                                                  filename,
-                                                  url: uploaded.url
+                                                  filename: generatedFilename,
+                                                  url: uploaded.url,
+                                                  original_filename: uploaded.name || originalFilename || media.filename || generatedFilename
                                              };
                                         } catch (err) {
                                              logger.warn(`[${userId}] uploadMediaToBackend failed: ${err.message}`);
                                              mediaPayload = {
                                                   mimetype: media.mimetype,
-                                                  filename,
-                                                  data: media.data
+                                                  filename: generatedFilename,
+                                                  data: media.data,
+                                                  original_filename: originalFilename || media.filename || generatedFilename
                                              };
                                         }
                                    } else {
                                         mediaPayload = {
                                              mimetype: media.mimetype,
-                                             filename,
-                                             data: media.data
+                                             filename: generatedFilename,
+                                             data: media.data,
+                                             original_filename: originalFilename || media.filename || generatedFilename
                                         };
                                    }
                               }
@@ -565,20 +578,35 @@ function getOrCreateClient(userId) {
                          raw_preview = { note: 'raw preview failed' };
                     }
 
-                    payload = {
+                    // Если msg.body — это просто имя файла, НЕ отправляем его как текст сообщения.
+                    // Ставит payloadBody в null если он выглядит как имя файла и есть media.
+                    let payloadBody = msg.body || null;
+                    // if (msg.hasMedia && payloadBody && typeof payloadBody === 'string') {
+                    //      const b = payloadBody.trim();
+                    //      const looksLikeFilename = /\.[a-zA-Z0-9]{1,6}$/.test(b) && b.length < 200;
+                    //      if (looksLikeFilename) {
+                    //           if (originalFilename && (b === originalFilename || b === `"${originalFilename}"` || b === `'${originalFilename}'`)) {
+                    //                payloadBody = null;
+                    //           }
+                    //      }
+                    // }
+
+
+                    // Формируем payload
+                    const payload = {
                          id: msg.id ? (msg.id._serialized || null) : null,
                          from: msg.from,
                          phone: contact ? contact.id.user : null,
                          name: contact ? (contact.pushname || contact.shortName) : null,
                          type: msg.type || null,
-                         body: msg.body || null,
+                         body: payloadBody,
                          hasMedia: !!msg.hasMedia,
                          media: mediaPayload,
                          timestamp: msg.timestamp,
                          isGroup: msg.from && String(msg.from).endsWith('@g.us'),
                          isFromMe: !!msg.fromMe,
                          raw: raw_preview
-                    }
+                    };
                     await tryPostWithRetry(userId, `/wa/message/${userId}`, payload)
                          .then(() => {
                               state._profilePosted = true;
