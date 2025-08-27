@@ -172,8 +172,6 @@ async function backgroundLoad(state, client, userId) {
      }
 }
 
-
-
 // Настройка логгера
 if (!fs.existsSync('logs')) fs.mkdirSync('logs');
 const logger = winston.createLogger({
@@ -190,6 +188,21 @@ const logger = winston.createLogger({
           new winston.transports.File({ filename: 'logs/whatsapp.log' })
      ],
 });
+const attachPageListeners = async (client, userId) => {
+     for (let i=0;i<10;i++){
+          const page = client.pupPage;
+          if (page) {
+               page.on('console', msg => logger.warn(`[PAGE CONSOLE] ${msg.type()}: ${msg.text()}`));
+               page.on('pageerror', err => logger.error(`[PAGE ERROR] ${err && err.stack || err}`));
+               page.on('response', resp => { if (!resp.ok()) logger.warn(`[PAGE RESP] ${resp.status()} ${resp.url()}`); });
+               logger.info(`[${userId}] Attached page listeners`);
+               return;
+          }
+          await sleep(1000);
+     }
+     logger.info(`[${userId}] attach page listeners: page not available after timeout`);
+};
+
 
 // Безопасный POST на бекенд
 const BACKEND_BASE = process.env.BACKEND_BASE_URL || 'http://app:8080';
@@ -338,7 +351,8 @@ function getOrCreateClient(userId) {
                          '--disable-background-networking',
                          '--disable-sync',
                          '--disable-gpu',
-                         '--disable-software-rasterizer'
+                         '--disable-software-rasterizer',
+                         '--remote-debugging-port=9222',
                     ]
                }
           });
@@ -364,8 +378,8 @@ function getOrCreateClient(userId) {
           // После сканирования
           client.on('authenticated', (session) => {
                state.lastQrDataUrl = null;
-               state.isAuthenticated = true;
                state.uiReady = true;
+               state.isAuthenticated = true;
                logger.info(`[${userId}] authenticated -> quick ready`);
 
                tryPostWithRetry(userId, `/wa/scan/${userId}`, { session: session ?? null, timestamp: Date.now() })
@@ -490,6 +504,7 @@ function getOrCreateClient(userId) {
                } catch (e) { logger.error('message handler failed', { error: e.message, stack: e.stack, msg }); }
           });
           client.initialize();
+          setTimeout(()=> attachPageListeners(client, userId), 1000);
      }
      return clients.get(userId);
 }

@@ -45,11 +45,13 @@ services:
         container_name: mxr_whatsapp
         ports:
             - "8070:8070"
+            - "127.0.0.1:9222:9222"
         shm_size: '1gb'
         restart: unless-stopped
         environment:
             - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
             - BACKEND_BASE_URL=http://app:8080
+            - DEBUG=whatsapp-web.js:*
         volumes:
             - /srv/mxr/wa_session:/app/wa_session
             - ./logs/whatsapp:/app/logs
