@@ -105,14 +105,22 @@ export function renderChats() {
 
         const right = document.createElement('div');
         right.className = 'chat-right';
-
         const timeDiv = document.createElement('div');
         timeDiv.className = 'chat-time';
         timeDiv.textContent = lastTime;
         right.appendChild(timeDiv);
-            if (unreadBadge) {
-                right.insertAdjacentHTML('beforeend', unreadBadge);
-            }
+
+        // Количество непрочитанных
+        const unreadCount = (typeof chat.unread_count === 'number')
+            ? chat.unread_count
+            : (chat.unread ? 1 : 0);
+        if (unreadCount && unreadCount > 0) {
+            const badge = document.createElement('div');
+            badge.className = 'unread-badge';
+            badge.textContent = String(unreadCount);
+            right.appendChild(badge);
+            el.classList.add('unread');
+        }
 
         el.appendChild(avatarWrap);
         el.appendChild(details);

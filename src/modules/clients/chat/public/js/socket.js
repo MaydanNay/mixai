@@ -33,32 +33,57 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
     const socialIconSrc = iconMap[service] || '';
     const avatarWrapper = document.createElement("div");
     avatarWrapper.className = "avatar-wrapper-chat";
-    avatarWrapper.innerHTML = `
-        <img src="${customer_avatar}" class="chat-avatar">
-        <img class="social-icon" src="${socialIconSrc}" alt="Social Icon" style="display: ${socialIconSrc ? 'block' : 'none'}">
-    `;
+    const img = document.createElement('img');
+    img.className = 'chat-avatar';
+    img.src = customer_avatar || '/chat/images/defaultavatar.png';
+    avatarWrapper.appendChild(img);
+    const icon = document.createElement('img');
+    icon.className = 'social-icon';
+    icon.src = socialIconSrc;
+    icon.alt = 'Social Icon';
+    icon.style.display = socialIconSrc ? 'block' : 'none';
+    avatarWrapper.appendChild(icon);
 
     // Создаём chat-details
     const chatDetails = document.createElement("div");
     chatDetails.className = "chat-details";
-    chatDetails.innerHTML = `
-        <p class="chat-name">${customer_name}</p>
-        <p class="chat-message" id="chat-last-message">${last_message}</p>
-    `;
+    const nameP = document.createElement('p');
+    nameP.className = 'chat-name';
+    nameP.textContent = customer_name || 'Неизвестный клиент';
 
-    // Создаём chat-time как div
-    const timeDiv = document.createElement("div");
-    timeDiv.className = "chat-time";
-    timeDiv.textContent = new Date(last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const msgP = document.createElement('p');
+    msgP.className = 'chat-message';
+    msgP.textContent = last_message || '';
+    chatDetails.appendChild(nameP);
+    chatDetails.appendChild(msgP);
+
+    // Создаём chat-time внутри chat-right
+    const right = document.createElement('div');
+    right.className = 'chat-right';
+    const timeEl = document.createElement("div");
+    timeEl.className = "chat-time";
+    timeEl.textContent = last_time ? new Date(last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    right.appendChild(timeEl);
+
+    // unread может быть boolean или число
+    let unreadCount = 0;
+    if (typeof unread === 'number') unreadCount = unread;
+    else if (unread) unreadCount = 1;
+
+    if (unreadCount > 0) {
+        const badge = document.createElement('div');
+        badge.className = 'unread-badge';
+        badge.textContent = String(unreadCount);
+        right.appendChild(badge);
+        item.classList.add('unread');
+    }
 
     // Добавляем все части в item
     item.appendChild(avatarWrapper);
     item.appendChild(chatDetails);
-    item.appendChild(timeDiv);
+    item.appendChild(right);
     item.onclick = () => navigateToChat(customer_id, customer_name, customer_avatar, service);
     
-    if (unread) item.classList.add("unread");
-
     list.prepend(item);
 }
 
@@ -83,7 +108,11 @@ function attachSocketHandlers() {
                     const cid = String(msg.customer_id || msg.contact_id || '');
                     if (cid) {
                         const item = document.querySelector(`.chat-item[data-customer-id="${cid}"]`);
-                        if (item) item.classList.remove('unread');
+                        if (item) {
+                            item.classList.remove('unread');
+                            const b = item.querySelector('.unread-badge');
+                            if (b) b.remove();
+                        }
                     }
                     const chatDialogEl = document.getElementById('chat-dialog');
                     if (chatDialogEl && String(chatDialogEl.dataset.currentCustomerId) === String(cid)) {
@@ -192,21 +221,69 @@ function attachSocketHandlers() {
                     }
                     if (list && chatItem.parentNode === list) list.prepend(chatItem);
 
-                    // Управление статусом "непрочитано"
-                    if (msg.type === "new_message") {
-                        if (customerId !== String(activeChatId)) {
-                            chatItem.classList.add("unread");
+                    // // Управление статусом "непрочитано"
+                    // if (msg.type === "new_message") {
+                    //     if (customerId !== String(activeChatId)) {
+                    //         chatItem.classList.add("unread");
+                    //     } else {
+                    //         chatItem.classList.remove("unread");
+                    //     }
+                    // } else if (msg.type === "sent_message" || msg.type === "ai_response") {
+                    //     chatItem.classList.remove("unread");
+                    //     try { 
+                    //         fetchChats(); 
+                    //     } catch (e) { 
+                    //         console.warn("fetchChats failed", e); 
+                    //     }
+                    // }
+                    // обновление бейджа (если сервер прислал число) или инкремент локально для new_message
+                    try {
+                        const badgeEl = chatItem.querySelector('.unread-badge');
+                        if (typeof msg.unread_count === 'number') {
+                            if (msg.unread_count > 0) {
+                                if (badgeEl) badgeEl.textContent = String(msg.unread_count);
+                                else {
+                                    const newBadge = document.createElement('div');
+                                    newBadge.className = 'unread-badge';
+                                    newBadge.textContent = String(msg.unread_count);
+                                    const rightBlock = chatItem.querySelector('.chat-right') || (() => { const r = document.createElement('div'); r.className='chat-right'; chatItem.appendChild(r); return r; })();
+                                    rightBlock.appendChild(newBadge);
+                                }
+                                chatItem.classList.add('unread');
+                            } else { // 0
+                                if (badgeEl) badgeEl.remove();
+                                chatItem.classList.remove('unread');
+                            }
                         } else {
-                            chatItem.classList.remove("unread");
+                            // Если сервер не прислал count: при new_message инкрементируем
+                            if (msg.type === "new_message") {
+                                if (customerId !== String(activeChatId)) {
+                                    if (badgeEl) {
+                                        const val = Number(badgeEl.textContent || 0) + 1;
+                                        badgeEl.textContent = String(val);
+                                    } else {
+                                        const newBadge = document.createElement('div');
+                                        newBadge.className = 'unread-badge';
+                                        newBadge.textContent = '1';
+                                        const rightBlock = chatItem.querySelector('.chat-right') || (() => { const r = document.createElement('div'); r.className='chat-right'; chatItem.appendChild(r); return r; })();
+                                        rightBlock.appendChild(newBadge);
+                                    }
+                                    chatItem.classList.add('unread');
+                                } else {
+                                    // сообщение пришло в открытый чат — убираем бейдж
+                                    if (badgeEl) badgeEl.remove();
+                                    chatItem.classList.remove('unread');
+                                }
+                            } else if (msg.type === "sent_message" || msg.type === "ai_response") {
+                                // при отправке/ответе — считаем чат прочитанным
+                                if (badgeEl) badgeEl.remove();
+                                chatItem.classList.remove('unread');
+                            }
                         }
-                    } else if (msg.type === "sent_message" || msg.type === "ai_response") {
-                        chatItem.classList.remove("unread");
-                        try { 
-                            fetchChats(); 
-                        } catch (e) { 
-                            console.warn("fetchChats failed", e); 
-                        }
+                    } catch (e) {
+                        console.warn('[socket] update badge failed', e);
                     }
+
                 }
 
                 // Добавляем сообщение в текущий чат
