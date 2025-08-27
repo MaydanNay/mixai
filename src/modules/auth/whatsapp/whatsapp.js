@@ -47,30 +47,28 @@ async function backgroundLoad(state, client, userId) {
           if (!state._profilePosted) {
                const wid = client?.info?.wid?._serialized;
                if (!wid) {
-                    logger.warn(`[${userId}] no wid on backgroundLoad (skip profile/contacts/chats)`);
-                    return;
-               }
-               const phone = wid.split('@')[0] || null;
-               const name = client?.info?.pushname || null;
-
-               let isBusiness = false, avatarUrl = null;
-               try {
-                    const me = await client.getContactById(wid).catch(()=>null);
-                    isBusiness = !!(me && me.isBusiness);
-                    avatarUrl = await client.getProfilePicUrl(wid).catch(()=>null);
-               } catch (_) {}
-
-               if (phone) {
-                    await tryPostWithRetry(userId, `/wa/profile/${userId}`, {
-                         phone, name, isBusiness, avatarUrl, rawInfo: client.info, timestamp: Date.now()
-                    }).then(() => {
-                         state._profilePosted = true;
-                    }).catch(e => logger.warn(`[${userId}] /wa/profile failed: ${e.message}`));
+                    logger.warn(`[${userId}] backgroundLoad: no wid (skipping profile step, continuing with contacts/chats)`);
                } else {
-                    logger.warn(`[${userId}] skip /wa/profile: phone is null`);
+                    // существующий код по извлечению phone/name и посту профиля
+                    const phone = wid.split('@')[0] || null;
+                    const name = client?.info?.pushname || null;
+
+                    let isBusiness = false, avatarUrl = null;
+                    try {
+                         const me = await client.getContactById(wid).catch(()=>null);
+                         isBusiness = !!(me && me.isBusiness);
+                         avatarUrl = await client.getProfilePicUrl(wid).catch(()=>null);
+                    } catch (_) {}
+
+                    if (phone) {
+                         await tryPostWithRetry(userId, `/wa/profile/${userId}`, {
+                              phone, name, isBusiness, avatarUrl, rawInfo: client.info, timestamp: Date.now()
+                         }).then(() => { state._profilePosted = true;
+                         }).catch(e => logger.warn(`[${userId}] /wa/profile failed: ${e.message}`));
+                    } else {
+                         logger.warn(`[${userId}] backgroundLoad: skip /wa/profile: phone is null`);
+                    }
                }
-          } else {
-               logger.info(`[${userId}] backgroundLoad: profile already posted, skipping profile step`);
           }
 
           if (state.destroyed) return;
@@ -350,6 +348,7 @@ function getOrCreateClient(userId) {
                sessionDir, profileDir, puppeteerDir,
                _backgroundStarted: false,
                _backgroundDone: false,
+               _profilePosted: false, 
                destroyed: false
           };
           clients.set(userId, state);
@@ -369,49 +368,6 @@ function getOrCreateClient(userId) {
                tryPostWithRetry(userId, `/wa/scan/${userId}`, { session: session ?? null, timestamp: Date.now() })
                     .then(() => logger.info(`[${userId}] /wa/scan posted`))
                     .catch(e => logger.warn(`[${userId}] /wa/scan failed: ${e.message}`));
-
-               (async () => {
-                    try {
-                         const MAX_MS = 5000;
-                         const INTERVAL_MS = 300;
-                         let waited = 0;
-                         let wid = client?.info?.wid?._serialized || null;
-
-                         while (!wid && waited < MAX_MS && !state.destroyed) {
-                              await sleep(INTERVAL_MS);
-                              waited += INTERVAL_MS;
-                              wid = client?.info?.wid?._serialized || null;
-                         }
-
-                         if (!wid) {
-                              logger.warn(`[${userId}] quick profile: no wid available yet`);
-                              return;
-                         }
-                         const phone = String(wid).split('@')[0] || null;
-                         const name = client?.info?.pushname || null;
-
-                         let isBusiness = false, avatarUrl = null;
-                         try {
-                              const me = await client.getContactById(wid).catch(()=>null);
-                              isBusiness = !!(me && me.isBusiness);
-                              avatarUrl = await client.getProfilePicUrl(wid).catch(()=>null);
-                         } catch (e) {
-                              logger.warn(`[${userId}] getContact/getProfilePic failed: ${e && e.message}`);
-                         }
-                         
-                         const payload = { phone, name, isBusiness, avatarUrl, rawInfo: client.info, timestamp: Date.now() };
-                         logger.info(`[${userId}] quick profile payload preview`, { phone, name, hasAvatar: !!avatarUrl });
-
-                         await tryPostWithRetry(userId, `/wa/profile/${userId}`, payload)
-                              .then(() => {
-                                   logger.info(`[${userId}] quick /wa/profile posted`);
-                                   try { state._profilePosted = true; } catch(e) {}
-                              })
-                              .catch(e => logger.warn(`[${userId}] quick /wa/profile failed after retries: ${e.message}`));
-                    } catch (e) {
-                         logger.warn(`[${userId}] quick profile post top-level error: ${e && e.message}`);
-                    }
-               })();
           });
 
 
@@ -439,9 +395,43 @@ function getOrCreateClient(userId) {
                if (state.destroyed || state._backgroundStarted) return;
                state._backgroundStarted = true;
                state.uiReady = true;
-               state.ready = true;
 
                logger.info(`[${userId}] ready -> start background load`);
+
+               // Попытка отправить профиль прямо на ready (надежнее, чем authenticated)
+               (async () => {
+                    try {
+                         const wid = client?.info?.wid?._serialized || null;
+                         if (!wid) {
+                         logger.warn(`[${userId}] ready: no wid available to post profile`);
+                         } else if (!state._profilePosted) {
+                         const phone = String(wid).split('@')[0] || null;
+                         const name = client?.info?.pushname || null;
+                         let isBusiness = false, avatarUrl = null;
+                         try {
+                              const me = await client.getContactById(wid).catch(()=>null);
+                              isBusiness = !!(me && me.isBusiness);
+                              avatarUrl = await client.getProfilePicUrl(wid).catch(()=>null);
+                         } catch (e) {
+                              logger.warn(`[${userId}] ready: getContact/getProfilePic failed: ${e && e.message}`);
+                         }
+
+                         const payload = { phone, name, isBusiness, avatarUrl, rawInfo: client.info, timestamp: Date.now() };
+                         logger.info(`[${userId}] ready quick profile preview`, { phone, name, hasAvatar: !!avatarUrl });
+
+                         await tryPostWithRetry(userId, `/wa/profile/${userId}`, payload)
+                              .then(() => {
+                              state._profilePosted = true;
+                              logger.info(`[${userId}] ready -> /wa/profile posted`);
+                              })
+                              .catch(e => logger.warn(`[${userId}] ready -> /wa/profile failed: ${e.message}`));
+                         } else {
+                         logger.info(`[${userId}] ready: profile already posted, skipping`);
+                         }
+                    } catch (e) {
+                         logger.warn(`[${userId}] ready quick profile top-level error: ${e && e.message}`);
+                    }
+               })();
                backgroundLoad(state, client, userId);
           });
 
