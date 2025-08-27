@@ -110,11 +110,15 @@ def media_upload(mixs_router: APIRouter, templates):
         if folder == "images":
             media_type = "image/jpeg"
 
+        disposition = 'attachment'
+        if media_type == 'application/pdf':
+            disposition = 'inline'
+
         return FileResponse(
             path, 
             media_type=media_type, 
             headers={
-                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Content-Disposition": f'{disposition}; filename="{filename}"',
                 "Access-Control-Allow-Origin": "*"
             }
         )

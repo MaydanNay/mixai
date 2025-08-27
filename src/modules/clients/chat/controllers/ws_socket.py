@@ -110,6 +110,7 @@ def ws_socket(ws_router: APIRouter):
                     "attachments": attachments
                 }
                 business_response = sanitize_payload_field(business_response_obj)
+
                 try:
                     # Сохраняем ответ бизнеса
                     await insert_bot_customers(business_id, business_name, customer_id, json.dumps(business_response))
@@ -139,6 +140,10 @@ def ws_socket(ws_router: APIRouter):
                             access_token = cipher.decrypt(encrypted_token.encode()).decode()
                         except Exception:
                             access_token = encrypted_token
+
+
+
+
 
                     if service == "instagram":
                         try:

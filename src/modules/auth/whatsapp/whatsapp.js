@@ -46,7 +46,6 @@ async function uploadMediaToBackend(userId, filename, b64data) {
      return resp.json(); // { url, name }
 }
 
-
 async function tryPostWithRetry(userId, path, payload, attempts = 5) {
      for (let i = 1; i <= attempts; i++) {
           try {
@@ -674,23 +673,45 @@ app.post('/wa/send', async (req, res) => {
           if (!norm) return res.status(400).json({ error: 'Неверный номер' });
           const chatId = `${norm}@c.us`;
 
+          // if (image_url) {
+          //      try {
+          //           const media = await MessageMedia.fromUrl(image_url, { filename })
+          //                .catch(e => { throw e; });
+          //           const mimetype = media && media.mimetype ? media.mimetype : '';
+          //           const opts = {};
+
+          //           if (media_type === 'document' || (!mimetype.startsWith('image') && !mimetype.startsWith('video'))) {
+          //                opts.sendMediaAsDocument = true;
+          //           }
+
+          //           // Отправляем сообщение
+          //           await state.client.sendMessage(chatId, media, { caption: message || '', filename, ...opts });
+
+          //           return res.json({ status: 'ok', number, message, image_url });
+          //      } catch (err) {
+          //           logger.warn('send media failed', { error: err.message, stack: err.stack });
+          //           return res.status(500).json({ error: 'Ошибка при отправке медиа', detail: err.message });
+          //      }
           if (image_url) {
                try {
-                    const media = await MessageMedia.fromUrl(image_url, { filename })
-                         .catch(e => { throw e; });
-                    const mimetype = media && media.mimetype ? media.mimetype : '';
-                    const opts = {};
+                    // ручное скачивание ресурса, чтобы избежать зависимостей от wwebjs fetching
+                    const resp = await fetch(image_url);
+                    if (!resp.ok) throw new Error(`fetch failed ${resp.status}`);
+                    const arrayBuf = await resp.arrayBuffer();
+                    const buffer = Buffer.from(arrayBuf);
+                    const mimetype = (resp.headers.get('content-type') || '');
+                    const b64 = buffer.toString('base64');
 
+                    const media = new MessageMedia(mimetype || 'application/octet-stream', b64, filename);
+                    const opts = {};
                     if (media_type === 'document' || (!mimetype.startsWith('image') && !mimetype.startsWith('video'))) {
                          opts.sendMediaAsDocument = true;
                     }
 
-                    // Отправляем сообщение
                     await state.client.sendMessage(chatId, media, { caption: message || '', filename, ...opts });
-
                     return res.json({ status: 'ok', number, message, image_url });
                } catch (err) {
-                    logger.warn('send media failed', { error: err.message, stack: err.stack });
+                    logger.warn('send media failed', { error: err.message, stack: err.stack, url: image_url });
                     return res.status(500).json({ error: 'Ошибка при отправке медиа', detail: err.message });
                }
           } else {
