@@ -52,6 +52,7 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
         if media:
             mimetype = media.get("mimetype") or ""
             filename = media.get("filename") or f"file-{int(time.time())}"
+            orig_name = media.get("original_filename") or media.get("orig_name") or media.get("filename")
 
             # если media.data содержит data-uri префикс - чистим
             b64 = media.get("data")
