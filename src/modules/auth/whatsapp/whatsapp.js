@@ -354,6 +354,10 @@ function getOrCreateClient(userId) {
                          '--disable-software-rasterizer',
                          '--remote-debugging-port=9222',
                     ]
+               },
+               webCache: {
+                    type: 'local',
+                    options: { path: '/srv/mxr/wa_session/.wwebjs_cache' }
                }
           });
 
