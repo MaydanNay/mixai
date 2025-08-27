@@ -1,4 +1,4 @@
-import { backgroundLoad } from 'src/modules/auth/whatsapp/backgroundLoad.js';
+// import { backgroundLoad } from 'src/modules/auth/whatsapp/backgroundLoad.js';
 
 const express = require('express');
 const cors = require('cors');
