@@ -25,6 +25,27 @@ const UPLOADS_DIR = process.env.WA_UPLOADS_DIR || '/app/.uploads/business';
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 app.use('/wa_uploads', express.static(UPLOADS_DIR));
 
+const FormData = require('form-data');
+async function uploadMediaToBackend(userId, filename, b64data) {
+     const buf = Buffer.from(b64data, 'base64');
+     const form = new FormData();
+     form.append('file', buf, { filename });
+
+     const url = `${BACKEND_BASE}/api/upload_attachment`;
+     const headers = Object.assign({}, form.getHeaders(), { 'x-internal-token': INTERNAL_WA_SECRET });
+
+     const resp = await fetch(url, { 
+          method: 'POST', 
+          headers, 
+          body: form 
+     });
+     if (!resp.ok) {
+          const text = await resp.text().catch(()=>'<no body>');
+          throw new Error('upload failed ' + resp.status + ' ' + text);
+     }
+     return resp.json(); // { url, name }
+}
+
 
 async function tryPostWithRetry(userId, path, payload, attempts = 5) {
      for (let i = 1; i <= attempts; i++) {
@@ -492,15 +513,41 @@ function getOrCreateClient(userId) {
                     if (msg.hasMedia) {
                          try {
                               const media = await msg.downloadMedia();
-                              const ext = (media.mimetype && media.mimetype.split('/')[1]) ? media.mimetype.split('/')[1].split('+')[0] : 'bin';
-                              const idPart = (msg.id && (msg.id._serialized || msg.id.id)) ? (msg.id._serialized || msg.id.id) : Date.now();
-                              const filename = `${Date.now()}-${idPart}.${ext}`;
-                              mediaPayload = {
-                                   mimetype: media.mimetype,
-                                   filename,
-                                   data: media.data,
-                              };
-                         } catch (e) {logger.warn('media download failed', { error: e.message });}
+                              if (media && media.data) {
+                                   const ext = (media.mimetype && media.mimetype.split('/')[1]) ? media.mimetype.split('/')[1].split('+')[0] : 'bin';
+                                   const idPart = (msg.id && (msg.id._serialized || msg.id.id)) ? (msg.id._serialized || msg.id.id) : Date.now();
+                                   const filename = `${Date.now()}-${idPart}.${ext}`;
+
+                                   const bytes = Buffer.byteLength(media.data, 'base64');
+                                   const UPLOAD_THRESHOLD = 2 * 1024 * 1024;
+
+                                   if (bytes > UPLOAD_THRESHOLD) {
+                                        try {
+                                             const uploaded = await uploadMediaToBackend(userId, filename, media.data);
+                                             mediaPayload = {
+                                                  mimetype: media.mimetype,
+                                                  filename,
+                                                  url: uploaded.url
+                                             };
+                                        } catch (err) {
+                                             logger.warn(`[${userId}] uploadMediaToBackend failed: ${err.message}`);
+                                             mediaPayload = {
+                                                  mimetype: media.mimetype,
+                                                  filename,
+                                                  data: media.data
+                                             };
+                                        }
+                                   } else {
+                                        mediaPayload = {
+                                             mimetype: media.mimetype,
+                                             filename,
+                                             data: media.data
+                                        };
+                                   }
+                              }
+                         } catch (e) {
+                              logger.warn('media download failed', { error: e.message });
+                         }
                     }
 
                     // компактный безопасный preview raw

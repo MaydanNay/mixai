@@ -16,18 +16,24 @@ async def handler_services(user_id, user_attachment, user_reply_to, access_token
     logging.info(f"user_attachment {user_attachment}")
     try:
         for attachment in user_attachment or []:
-            mime = attachment.get("mime_type") or attachment.get("type")
+            # mime = attachment.get("mime_type") or attachment.get("type")
+            mime = (attachment.get("mime_type") or attachment.get("type") or "").lower()
             url = attachment.get("url") or attachment.get("payload", {}).get("url")
 
-            if mime in ("audio/ogg", "audio/mpeg", "audio"):
-                audio_url, transcription = await transcribe_audio_url(
-                    user_id, url, "audio", "whatsapp" if mime == "audio/ogg" else "instagram", access_token
-                )
+            # if mime in ("audio/ogg", "audio/mpeg", "audio"):
+            if mime.startswith("audio"):
+            #     audio_url, transcription = await transcribe_audio_url(
+            #         user_id, url, "audio", "whatsapp" if mime == "audio/ogg" else "instagram", access_token
+            #     )
+                provider = "whatsapp" if "ogg" in mime or "opus" in mime else "instagram"
+                audio_url, transcription = await transcribe_audio_url(user_id, url, "audio", provider, access_token)
+
                 user_audio_urls.append(audio_url)
                 user_audio_transcriptions = transcription
                 logging.info(f"[{user_id}] Транскрибация аудио: {transcription}")
 
-            elif mime in ("image/jpeg", "image/png", "image"):
+            # elif mime in ("image/jpeg", "image/png", "image"):
+            elif mime.startswith("image"):
                 try:
                     real = await get_image_url_with_retry(user_id, url, None, None, access_token)
                     if real:
@@ -36,6 +42,9 @@ async def handler_services(user_id, user_attachment, user_reply_to, access_token
                 except RetryError:
                     logging.error(f"[{user_id}] превысили retry для {url}")
 
+            elif mime.startswith("video"):
+                logging.info(f"[{user_id}] Получено видео: {url}")
+    
             elif mime == "share":
                 user_share = url
                 try:
@@ -43,9 +52,6 @@ async def handler_services(user_id, user_attachment, user_reply_to, access_token
                     logging.info(f"[{user_id}] Получен шэр: {share_urls}")
                 except RetryError:
                     logging.error(f"[{user_id}] превысили retry для {user_share}")
-
-            elif mime == "video":
-                logging.info(f"[{user_id}] Получено видео: {url}")
 
         # Разбираем ответ на историю
         if user_reply_to and user_reply_to.get("story"):

@@ -10,8 +10,8 @@ from fastapi.responses import PlainTextResponse, JSONResponse
 from fastapi import APIRouter, Query, Request, BackgroundTasks, Header, HTTPException
 
 from src.database.db_connection import db_conn
-from src.database.db_queries_history import db_history
 from src.modules.bots.handler import handler_bot
+from src.database.db_queries_history import db_history
 from src.modules.auth.utils.verify_signature import verify_signature
 from src.modules.bots.handler.handler_services import handler_services
 from src.modules.bots.handler.handler_user_message import is_manual_response
@@ -112,7 +112,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         async with httpx.AsyncClient() as client:
                             response = await client.get(
                                 url = f"{GRAPH_API_URL}/{media_id}",
-                                headers = {"Authorization": f"Bearer {waba_token}"}
+                                headers = { "Authorization": f"Bearer {waba_token}" }
                             )
                             try:
                                 media_data = response.json() or {}

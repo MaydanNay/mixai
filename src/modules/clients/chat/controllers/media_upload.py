@@ -4,6 +4,7 @@ import logging
 import mimetypes
 from PIL import Image
 from io import BytesIO
+import aiofiles
 from fastapi import APIRouter
 from fastapi.responses import FileResponse
 from fastapi import HTTPException, UploadFile, File
@@ -36,24 +37,25 @@ def media_upload(mixs_router: APIRouter, templates):
         upload_dir = os.path.join(BASE_UPLOAD, folder)
         os.makedirs(upload_dir, exist_ok=True)
 
-        # Проверка размера файла
+        # Ограничение максимального размера (100MB)
         max_size = 100 * 1024 * 1024
-        content = await file.read()
-        if len(content) > max_size:
-            raise HTTPException(status_code=400, detail="Файл слишком большой, максимум 100 МБ")
 
         # Название файла
         orig_name = file.filename
 
         # Генерируем уникальное имя файла
-        unique_id = uuid.uuid4().hex
         base_name = sanitize_filename(os.path.splitext(orig_name)[0])
         ext = os.path.splitext(orig_name)[1].lower() or ""
+        unique_id = uuid.uuid4().hex
         new_filename = f"{unique_id}_{base_name}{ext or ''}"
         file_path = os.path.join(upload_dir, new_filename)
 
         # Сохраняем, конвертируя изображения в JPEG
         if key == "image" and ext not in (".svg", ".svgz"):
+            content = await file.read()
+            if len(content) > max_size:
+                raise HTTPException(status_code=400, detail="Файл слишком большой, максимум 100 МБ")
+
             try:
                 image = Image.open(BytesIO(content)).convert("RGB")
                 new_filename = f"{unique_id}_{base_name}.jpg"
@@ -61,14 +63,26 @@ def media_upload(mixs_router: APIRouter, templates):
                 image.save(file_path, "JPEG")
             except Exception as e:
                 logging.error(f"Ошибка обработки изображения: {e}")
-                with open(file_path, "wb") as f:
-                    f.write(content)
+                async with aiofiles.open(file_path, 'wb') as f:
+                    await f.write(content)
         else:
-            with open(file_path, "wb") as f:
-                f.write(content)
+            # Потоковая запись для остальных типов (чтобы не держать весь файл в памяти)
+            size = 0
+            async with aiofiles.open(file_path, 'wb') as out_f:
+                while True:
+                    chunk = await file.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    if size > max_size:
+                        await out_f.close()
+                        os.remove(file_path)
+                        raise HTTPException(status_code=400, detail="Файл слишком большой, максимум 100 МБ")
+                    await out_f.write(chunk)
 
         # Формируем URL для ответа
-        url = f"https://mxr.kz/uploads/{folder}/{new_filename}"
+        url_images = os.getenv('URL_IMAGES', 'https://mxr.kz')
+        url = f"{url_images}/uploads/{folder}/{new_filename}"
 
         return {"url": url, "name": orig_name}
 

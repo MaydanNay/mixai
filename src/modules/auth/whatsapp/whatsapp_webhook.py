@@ -14,6 +14,7 @@ from src.modules.bots.handler import handler_bot
 from src.database.db_queries_history import db_history
 from src.modules.bots.handler.handler_services import handler_services
 from src.modules.bots.handler.handler_user_message import is_manual_response
+from src.modules.bots.utils.process_user_image import save_base64_image, url_image
 
 def _to_seconds(ts):
     try:
@@ -48,30 +49,54 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
 
         attachments_out = []
         media = payload.get("media") or {}
-        if media and media.get("data"):
-            b64 = media.get("data")
-            mimetype = (media.get("mimetype") or "")
+        if media:
+            mimetype = media.get("mimetype") or ""
             filename = media.get("filename") or f"file-{int(time.time())}"
-            # декодируем
-            try:
-                binary = base64.b64decode(b64)
-                save_dir = os.environ.get("WA_UPLOADS_DIR","/app/.uploads/business")
-                os.makedirs(save_dir, exist_ok=True)
-                save_path = os.path.join(save_dir, filename)
-                with open(save_path, "wb") as f:
-                    f.write(binary)
-                public_base = os.environ.get("WA_PUBLIC_URL","https://mxr.kz")
-                public_url = f"{public_base}/wa_uploads/{filename}"
 
-                attachments_out.append({
-                    "type": "file",
-                    "url": public_url,
-                    "name": filename,
-                    "mimetype": mimetype
+            # если media.data содержит data-uri префикс - чистим
+            b64 = media.get("data")
+            if b64 and isinstance(b64, str) and b64.startswith("data:"):
+                try:
+                    b64 = b64.split(',', 1)[1]
+                except Exception:
+                    b64 = media.get("data")
+
+            # Только для небольших файлов — сохраняем через base64 pipeline
+            try:
+                if b64:
+                    res = await save_base64_image(business_id, b64, filename, "user_image")
+                    if res and res.get("public_url"):
+                        attachments_out.append({
+                            "type": "image" if mimetype.startswith("image") else "file",
+                            "url": res["public_url"],
+                            "name": res["file_name"],
+                            "mimetype": mimetype
+                        })
+            except Exception:
+                logging.exception("save_base64_image failed")
+
+            if media.get("url"):
+                try:
+                    public_url = await url_image(business_id, media.get("url"), None, None, access_token=None)
+                    if public_url:
+                        attachments_out.append({
+                            "type": "image" if mimetype.startswith("image") else "file",
+                            "url": public_url,
+                            "name": filename,
+                            "mimetype": mimetype
+                        })
+                except Exception:
+                    logging.exception("url_image failed")
+
+        attachments_input = []
+        if attachments_out:
+            for att in attachments_out:
+                attachments_input.append({
+                    "mime_type": att.get("mimetype") or "",
+                    "url": att.get("url"),
+                    "payload": {"filename": att.get("name"), "mimetype": att.get("mimetype")}
                 })
-            except Exception as e:
-                logging.exception("failed decode/save media: %s", e)
-            
+
         # Извлекает данные бизнеса
         rows = await db_conn.execute_query("""
             SELECT business_id, business_name, agent_id, agent_name, 
@@ -82,7 +107,7 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
         """, params=(business_id,), fetch=True)
         if not rows:
             logging.error("[process_node_event] no services.whatsapp record for business_id=%s", business_id)
-            return JSONResponse(status_code=404, content={"status": "error", "message": "No token found"})
+            return
         
         rec = rows[0]
         business_id = rec.get("business_id")
@@ -91,7 +116,19 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
         agent_name = rec.get("agent_name")
         business_phone_id = rec.get("whatsapp_phone")
         business_access_token = rec.get("whatsapp_access_token")
-        business_access_token = "b8e604c3b4dfa41d4485c3ba16420694257bdc3bb05cb1d292eaf8bfd8c2cb30"
+        # business_access_token = "b8e604c3b4dfa41d4485c3ba16420694257bdc3bb05cb1d292eaf8bfd8c2cb30"
+        
+        svc = {}
+        try:
+            svc = await handler_services(
+                user_id = business_id, 
+                user_attachment = attachments_input, 
+                user_reply_to = payload.get("raw",{}).get("reply_to") or payload.get("reply_to"), 
+                access_token = business_access_token
+            )
+        except Exception as e:
+            logging.error(f"Handler error: {e}", exc_info=True)
+            return
         
         customer_message = {
             "role": "customer",
@@ -146,16 +183,28 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
         # Если включён ручной режим - не отправляем агенту
         try:
             if not await is_manual_response(agent_id, phone):
+                # await bot_handler.add_message(
+                #     user_id = phone,
+                #     thread_id = thread_id,
+                #     user_text_message = text_body,
+                #     user_audio_transcription = None,
+                #     user_url_image = None,
+                #     user_url_share = None,
+                #     user_url_story = None,
+                #     user_url_files = None,
+                #     user_message_id = None,
+                #     access_token = business_access_token
+                # )
                 await bot_handler.add_message(
                     user_id = phone,
                     thread_id = thread_id,
                     user_text_message = text_body,
-                    user_audio_transcription = None,
-                    user_url_image = None,
-                    user_url_share = None,
-                    user_url_story = None,
-                    user_url_files = None,
-                    user_message_id = None,
+                    user_audio_transcription = svc.get("audio_transcription"),
+                    user_url_image = svc.get("image_url"),
+                    user_url_share = svc.get("share_url"),
+                    user_url_story = svc.get("story_url"),
+                    user_url_files = svc.get("document_url") or svc.get("file_url"),
+                    user_message_id = svc.get("reply_id"),
                     access_token = business_access_token
                 )
         except Exception as e:
@@ -167,6 +216,10 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
 def whatsapp_webhook(private_router: APIRouter):
     @private_router.post("/wa/message/{user_id}")
     async def message(user_id: str, request: Request, background_tasks: BackgroundTasks):
+        token = request.headers.get('x-internal-token')
+        if token is None or token != os.getenv("INTERNAL_WA_SECRET"):
+            raise HTTPException(status_code=401, detail="unauthorized")
+
         try:
             payload = await request.json()
         except Exception:

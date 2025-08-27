@@ -1,5 +1,7 @@
 import os
 import uuid
+import time
+import base64
 import logging
 import asyncio
 import aiohttp
@@ -142,3 +144,62 @@ async def delayed_delete(file_path, delay=DELETION_DELAY):
             logging.info(f"Файл {file_path} успешно удалён с задержкой.")
     except Exception as e:
         logging.error(f"Ошибка при удалении файла {file_path}: {e}")
+
+
+
+async def save_base64_image(
+    user_id: str, 
+    b64: str, 
+    filename: str | None = None, 
+    image_type: str = "user_image"
+):
+    if not b64:
+        return None
+    
+    # Очистка возможного data URI
+    if isinstance(b64, str) and b64.startswith('data:'):
+        try:
+            b64 = b64.split(',', 1)[1]
+        except Exception:
+            logging.warning("save_base64_image: malformed data URI")
+            return None
+        
+    try:
+        content = base64.b64decode(b64)
+    except Exception as e:
+        logging.error(f"base64 decode failed: {e}")
+        return None
+
+    try:
+        image = Image.open(BytesIO(content))
+    except Exception:
+        # не image -> сохраним как файл бинарный
+        filename = filename or f"{user_id}_{uuid.uuid4().hex}"
+        UPLOAD_FOLDER = os.path.join(os.getcwd(), '.download', 'images', 'user_images')
+        os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+        out_name = f"{int(time.time())}-{uuid.uuid4().hex}-{filename}"
+        out_path = os.path.join(UPLOAD_FOLDER, out_name)
+        async with aiofiles.open(out_path, 'wb') as f:
+            await f.write(content)
+        public_url = f"{os.getenv('URL_IMAGES','https://mxr.kz')}/user_images/{out_name}"
+        asyncio.create_task(delayed_delete(out_path))
+        return {"file_name": out_name, "public_url": public_url}
+
+    # image path: reuse existing pipeline (resize+compress)
+    loop = asyncio.get_running_loop()
+    resized = await loop.run_in_executor(None, resize_image, image)
+    compressed_io = await loop.run_in_executor(None, compress_image, resized)
+    if not compressed_io:
+        return None
+
+    fname = filename or f"{user_id}_{uuid.uuid4().hex}.jpg"
+    out_name = f"{int(time.time())}-{uuid.uuid4().hex}-{fname}"
+    UPLOAD_FOLDER = os.path.join(os.getcwd(), '.download', 'images', 'user_images')
+    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+    out_path = os.path.join(UPLOAD_FOLDER, out_name)
+    async with aiofiles.open(out_path, 'wb') as f:
+        await f.write(compressed_io.getvalue())
+
+    public_url = f"{os.getenv('URL_IMAGES','https://mxr.kz')}/user_images/{out_name}"
+    asyncio.create_task(delayed_delete(out_path))
+    return {"file_name": out_name, "public_url": public_url}
