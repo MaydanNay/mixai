@@ -61,26 +61,19 @@ export function renderChats() {
     // Рендерим отфильтрованный массив
     filtered.forEach(chat => {
         const lastMsg = chat.last_message || "Нет сообщений";
-        const lastTime = chat.last_time ? new Date(chat.last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "";
+        const lastTime = chat.last_time 
+            ? new Date(chat.last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "";
         
         const el = document.createElement("div");
         el.className = `chat-item${chat.unread ? " unread" : ""}`;
         el.dataset.customerId = chat.customer_id;
         el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, chat.customer_avatar, chat.service);
         
-        // const socialIconSrc = iconMap[chat.service] || '';
-        // el.innerHTML = `
-        //     <div class="avatar-wrapper-chat">
-        //         <img src="${chat.customer_avatar}" alt="Avatar" class="chat-avatar">
-        //         <img class="social-icon" src="${socialIconSrc}" alt="Social Icon" style="display: ${socialIconSrc ? 'block' : 'none'}">
-        //     </div>
-        //     <div class="chat-details">
-        //         <p class="chat-name">${chat.customer_name}</p>
-        //         <p class="chat-message">${lastMsg}</p>
-        //     </div>
-        //     <div class="chat-time">${lastTime}</div>
-        // `;
+        const unreadBadge = chat.unread_count && chat.unread_count > 0 
+            ? `<div class="unread-badge">${chat.unread_count}</div>` 
+            : "";
 
+        
         // Создаём DOM элементы безопасно (не через innerHTML с вставкой внешних данных)
         const avatarWrap = document.createElement('div');
         avatarWrap.className = 'avatar-wrapper-chat';
@@ -106,13 +99,20 @@ export function renderChats() {
         const msgP = document.createElement('p');
         msgP.className = 'chat-message';
         msgP.textContent = lastMsg;
-
+        
         details.appendChild(nameP);
         details.appendChild(msgP);
 
         const right = document.createElement('div');
-        right.className = 'chat-time';
-        right.textContent = lastTime;
+        right.className = 'chat-right';
+
+        const timeDiv = document.createElement('div');
+        timeDiv.className = 'chat-time';
+        timeDiv.textContent = lastTime;
+        right.appendChild(timeDiv);
+            if (unreadBadge) {
+                right.insertAdjacentHTML('beforeend', unreadBadge);
+            }
 
         el.appendChild(avatarWrap);
         el.appendChild(details);
