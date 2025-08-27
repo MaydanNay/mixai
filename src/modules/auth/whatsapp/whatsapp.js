@@ -372,18 +372,25 @@ function getOrCreateClient(userId) {
 
                (async () => {
                     try {
-                         await sleep(300);
-                         const wid = client?.info?.wid?._serialized;
+                         const MAX_MS = 5000;
+                         const INTERVAL_MS = 300;
+                         let waited = 0;
+                         let wid = client?.info?.wid?._serialized || null;
+
+                         while (!wid && waited < MAX_MS && !state.destroyed) {
+                              await sleep(INTERVAL_MS);
+                              waited += INTERVAL_MS;
+                              wid = client?.info?.wid?._serialized || null;
+                         }
+
                          if (!wid) {
                               logger.warn(`[${userId}] quick profile: no wid available yet`);
                               return;
                          }
-                         const phone = wid.split('@')[0] || null;
+                         const phone = String(wid).split('@')[0] || null;
                          const name = client?.info?.pushname || null;
 
-                         let isBusiness = false;
-                         let avatarUrl = null;
-
+                         let isBusiness = false, avatarUrl = null;
                          try {
                               const me = await client.getContactById(wid).catch(()=>null);
                               isBusiness = !!(me && me.isBusiness);
@@ -391,6 +398,7 @@ function getOrCreateClient(userId) {
                          } catch (e) {
                               logger.warn(`[${userId}] getContact/getProfilePic failed: ${e && e.message}`);
                          }
+                         
                          const payload = { phone, name, isBusiness, avatarUrl, rawInfo: client.info, timestamp: Date.now() };
                          logger.info(`[${userId}] quick profile payload preview`, { phone, name, hasAvatar: !!avatarUrl });
 
