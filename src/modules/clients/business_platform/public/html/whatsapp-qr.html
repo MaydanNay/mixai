@@ -76,15 +76,26 @@
 
         async function pollReady() {
             try {
-                const resp = await fetch(`/wa/status/${userId}`);
+                const resp = await fetchNoCache(`/wa/status/${userId}`);
                 if (resp.ok) {
-                    const { ready } = await resp.json();
+                    const { ready, authenticated } = await resp.json();
+                    console.log('pollReady', { ready, authenticated });
                     if (ready) {
-                        LoadingOverlay.hide(qrContainer);
-                        return window.location = `/wa/success/${userId}`;
+                        try { LoadingOverlay.hide(qrContainer); } catch(e) { console.warn(e); }
+                        window.location.href = `/wa/success/${userId}`;
+                        return;
                     }
+                    // fallback: если backend вернул authenticated=true, можно сразу редиректить
+                    if (authenticated) {
+                        console.log('authenticated -> redirecting to success');
+                        try { LoadingOverlay.hide(qrContainer); } catch(e) {}
+                        window.location.href = `/wa/success/${userId}`;
+                        return;
+                    }
+                } else {
+                    console.warn('/wa/status returned', resp.status);
                 }
-            } catch (e) { console.error(e) }
+            } catch (e) { console.error('pollReady error', e); }
             setTimeout(pollReady, 1000);
         }
 
