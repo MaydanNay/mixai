@@ -66,9 +66,7 @@ async def save_base64_file(
         return None
 
     # публичный URL — подстрой под ту схему, которую ты используешь
-    url_images = os.getenv('URL_IMAGES', 'https://mxr.kz')
-    # здесь предполагаем маршрут /uploads/{subfolder}/{filename}
-    public_url = f"{url_images}/uploads/{subfolder}/{out_name}"
+    public_url = f"https://mxr.kz/uploads/{subfolder}/{out_name}"
 
     # отложенное удаление
     # asyncio.create_task(delayed_delete(out_path))
