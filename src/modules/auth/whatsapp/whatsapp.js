@@ -340,6 +340,7 @@ function getOrCreateClient(userId) {
                     ]
                }
           });
+
           const state = { 
                client, 
                lastQrDataUrl: null, 
@@ -370,7 +371,6 @@ function getOrCreateClient(userId) {
                     .catch(e => logger.warn(`[${userId}] /wa/scan failed: ${e.message}`));
           });
 
-
           client.on('auth_failure', msg => {
                logger.warn(`[${userId}] auth_failure: ${msg}`);
           });
@@ -392,6 +392,8 @@ function getOrCreateClient(userId) {
           });
 
           client.on('ready', async () => {
+               logger.info(`[${userId}] ready -> start`);
+
                if (state.destroyed || state._backgroundStarted) return;
                state._backgroundStarted = true;
                state.uiReady = true;
@@ -784,6 +786,10 @@ process.on('uncaughtException', (err) => {
 //      //      logger.info('wa_session content: ' + fs.readdirSync('/app/wa_session').join(',')); 
 //      // } catch(e) {}
 // });
+
+
+
+
           // client.on('ready', async () => {
           //      if (state.destroyed || state._backgroundStarted) return;
           //      state._backgroundStarted = true;
