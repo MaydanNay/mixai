@@ -515,18 +515,44 @@ function getOrCreateClient(userId) {
                          try {
                               const media = await msg.downloadMedia();
                               if (media && media.data) {
-                                   const ext = (media.mimetype && media.mimetype.split('/')[1]) ? media.mimetype.split('/')[1].split('+')[0] : 'bin';
+                                   // Определяем расширение / оригинальное имя аккуратно
+                                   let ext = null;
+                                   let originalFilename = null;
+
+                                   // prefer media.filename (если puppeteer/whatsapp вернуло)
+                                   if (media && media.filename) {
+                                   originalFilename = media.filename;
+                                   ext = path.extname(media.filename).replace(/^\./, '');
+                                   }
+
+                                   // fallback — если пользователь прислал имя в body ("file.docx")
+                                   if (!ext && msg.body && typeof msg.body === 'string') {
+                                   const b = msg.body.trim();
+                                   if (/\.[a-zA-Z0-9]{1,6}$/.test(b) && b.length < 200) {
+                                        originalFilename = b.replace(/^["']|["']$/g, '');
+                                        ext = (path.extname(originalFilename) || '').replace(/^\./, '') || null;
+                                   }
+                                   }
+
+                                   // final fallback — из mimetype
+                                   if (!ext && media && media.mimetype) {
+                                   ext = (media.mimetype.split('/')[1] || '').split('+')[0] || 'bin';
+                                   }
                                    const idPart = (msg.id && (msg.id._serialized || msg.id.id)) ? (msg.id._serialized || msg.id.id) : Date.now();
-                                   const generatedFilename = `${Date.now()}-${idPart}.${ext}`;
+                                   const generatedFilename = `${Date.now()}-${idPart}${ext ? '.'+ext : '.bin'}`;
+
+                                   // const ext = (media.mimetype && media.mimetype.split('/')[1]) ? media.mimetype.split('/')[1].split('+')[0] : 'bin';
+                                   // const idPart = (msg.id && (msg.id._serialized || msg.id.id)) ? (msg.id._serialized || msg.id.id) : Date.now();
+                                   // const generatedFilename = `${Date.now()}-${idPart}.${ext}`;
 
                                    // Оригинальное название файла
-                                   let originalFilename = null;
-                                   if (msg.body && typeof msg.body === 'string') {
-                                        const b = msg.body.trim();
-                                        if (/\.[a-zA-Z0-9]{1,6}$/.test(b) && b.length < 200) {
-                                             originalFilename = b.replace(/^["']|["']$/g, '');
-                                        }
-                                   }
+                                   // let originalFilename = null;
+                                   // if (msg.body && typeof msg.body === 'string') {
+                                   //      const b = msg.body.trim();
+                                   //      if (/\.[a-zA-Z0-9]{1,6}$/.test(b) && b.length < 200) {
+                                   //           originalFilename = b.replace(/^["']|["']$/g, '');
+                                   //      }
+                                   // }
                                    
                                    // Размер файла
                                    const bytes = Buffer.byteLength(media.data, 'base64');
@@ -541,7 +567,7 @@ function getOrCreateClient(userId) {
                                                   original_filename: uploaded.name || originalFilename || media.filename || generatedFilename
                                              };
                                         } catch (err) {
-                                             logger.warn(`[${userId}] uploadMediaToBackend failed: ${err.message}`);
+                                             logger.warn(`[${userId}] uploadMediaToBackend failed`, { error: err.message, mimetype: media.mimetype, bytes });
                                              mediaPayload = {
                                                   mimetype: media.mimetype,
                                                   filename: generatedFilename,
@@ -611,7 +637,16 @@ function getOrCreateClient(userId) {
                               logger.info(`[${userId}] message -> /wa/message posted`);
                          })
                          .catch(e => logger.warn(`[${userId}] message -> /wa/message failed: ${e.message}`));
-               } catch (e) { logger.error('message handler failed', { error: e.message, stack: e.stack, msg }); }
+               } catch (e) { 
+                    const msgPreview = {
+                         id: msg?.id?._serialized || null,
+                         from: msg?.from || null,
+                         type: msg?.type || null,
+                         hasMedia: !!msg?.hasMedia,
+                         bodySnippet: typeof msg?.body === 'string' ? (msg.body.length > 200 ? msg.body.slice(0,200) + '…' : msg.body) : null
+                    };
+                    logger.error('message handler failed', { error: e && e.message, stack: e && e.stack, msgPreview });
+               }
           });
           client.initialize();
           setTimeout(()=> attachPageListeners(client, userId), 1000);
