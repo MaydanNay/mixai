@@ -203,11 +203,31 @@ const attachPageListeners = async (client, userId) => {
      logger.info(`[${userId}] attach page listeners: page not available after timeout`);
 };
 
+function safeStringify(obj) {
+     const seen = new WeakSet();
+     return JSON.stringify(obj, function(key, value) {
+          if (value && typeof value === 'object') {
+               if (seen.has(value)) return '[Circular]';
+               seen.add(value);
+          }
+          if (typeof value === 'function') return value.toString();
+          return value;
+     });
+}
 
 // Безопасный POST на бекенд
 const BACKEND_BASE = process.env.BACKEND_BASE_URL || 'http://app:8080';
 async function postToBackend(pathOrUrl, payload) {
      const url = pathOrUrl.startsWith('http') ? pathOrUrl : `${BACKEND_BASE}${pathOrUrl}`;
+     const bodyStr = (() => {
+          try { 
+               return safeStringify(payload); 
+          } catch (e) {
+               logger.error('[postToBackend] stringify failed', { error: e && e.stack || e.message });
+               try { delete payload.raw; return safeStringify(payload); } catch (e2) { throw e2; }
+          }
+     })();
+
      try {
           const resp = await fetch(url, {
                method: 'POST',
@@ -215,7 +235,7 @@ async function postToBackend(pathOrUrl, payload) {
                     'Content-Type': 'application/json',
                     'x-internal-token': INTERNAL_WA_SECRET
                },
-               body: JSON.stringify(payload)
+               body: bodyStr
           });
 
           const text = await resp.text().catch(()=>'<no body>');
@@ -224,6 +244,7 @@ async function postToBackend(pathOrUrl, payload) {
           } else {
                logger.info(`Backend POST ${url} ok (${resp.status})`);
           }
+
           return resp;
      } catch (e) {
           logger.warn(`Backend POST failed ${url}`, { error: e.message });
@@ -482,19 +503,25 @@ function getOrCreateClient(userId) {
                          } catch (e) {logger.warn('media download failed', { error: e.message });}
                     }
 
-                    // Попытка сериализовать полезные поля raw
-                    let raw = {};
+                    // компактный безопасный preview raw
+                    let raw_preview = {};
                     try {
-                         for (const k of Object.getOwnPropertyNames(msg)) {
-                              try { raw[k] = msg[k]; } catch(e){ raw[k] = String(msg[k]); }
-                         }
-                    } catch(e){ raw = { note: 'raw copy failed' }; }
+                         raw_preview = {
+                              id: msg.id ? (msg.id._serialized || null) : null,
+                              from: msg.from || null,
+                              author: msg.author || null,
+                              type: msg.type || null,
+                              hasMedia: !!msg.hasMedia,
+                              fromMe: !!msg.fromMe
+                         };
+                    } catch (e) {
+                         raw_preview = { note: 'raw preview failed' };
+                    }
 
-                    const contactPhone = contact ? contact.id.user : null;
-                    await postToBackend(`/wa/message/${userId}`, {
+                    payload = {
                          id: msg.id ? (msg.id._serialized || null) : null,
                          from: msg.from,
-                         phone: contactPhone,
+                         phone: contact ? contact.id.user : null,
                          name: contact ? (contact.pushname || contact.shortName) : null,
                          type: msg.type || null,
                          body: msg.body || null,
@@ -503,10 +530,14 @@ function getOrCreateClient(userId) {
                          timestamp: msg.timestamp,
                          isGroup: msg.from && String(msg.from).endsWith('@g.us'),
                          isFromMe: !!msg.fromMe,
-                         raw: raw || {}
-                    })
-                    .then(() => logger.info(`[${userId}] backend /wa/message ok`))
-                    .catch(e => logger.warn(`[${userId}] backend /wa/message failed`, { error: e && e.message }));
+                         raw: raw_preview
+                    }
+                    await tryPostWithRetry(userId, `/wa/message/${userId}`, payload)
+                         .then(() => {
+                              state._profilePosted = true;
+                              logger.info(`[${userId}] message -> /wa/message posted`);
+                         })
+                         .catch(e => logger.warn(`[${userId}] message -> /wa/message failed: ${e.message}`));
                } catch (e) { logger.error('message handler failed', { error: e.message, stack: e.stack, msg }); }
           });
           client.initialize();
@@ -549,7 +580,7 @@ function getOrCreateClient(userId) {
      }
 })();
 
-// REST API для отправки сообщений
+// Отправка сообщений
 app.post('/wa/send', async (req, res) => {
      try {
           logger.info('[wa/send] payload keys=%j', Object.keys(req.body));
@@ -559,7 +590,7 @@ app.post('/wa/send', async (req, res) => {
                return res.status(400).json({ error: 'userId, number и message обязательны' });
           }
           
-          const state = clients.get(userId);
+          const state = getOrCreateClient(String(userId));
           if (!state || !state.client) return res.status(404).json({ error: 'Клиент не инициализирован' });
      
           // Если клиент аутентифицирован - разрешаем отправлять даже если background ещё работает
@@ -576,7 +607,7 @@ app.post('/wa/send', async (req, res) => {
                          .catch(e => { throw e; });
                     const mimetype = media && media.mimetype ? media.mimetype : '';
                     const opts = {};
-                    
+
                     if (media_type === 'document' || (!mimetype.startsWith('image') && !mimetype.startsWith('video'))) {
                          opts.sendMediaAsDocument = true;
                     }
@@ -604,7 +635,7 @@ app.post('/wa/send', async (req, res) => {
      }
 });
 
-// INTERNAL cleanup endpoint - вызывается бэкендом
+// Логаут
 app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
      const token = req.header('x-internal-token');
      if (token !== INTERNAL_WA_SECRET) return res.status(401).json({ error: 'unauthorized' });
@@ -731,8 +762,7 @@ app.post('/wa/init/:userId', async (req, res) => {
 });
 
 // Запускаем веб‑сервер
-// --- graceful shutdown ---
-const SHUTDOWN_TIMEOUT = 10_000; // ms
+const SHUTDOWN_TIMEOUT = 10_000;
 
 async function safeDestroyClient(state, userId) {
   if (!state) return;
