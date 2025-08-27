@@ -352,7 +352,10 @@ function getOrCreateClient(userId) {
                          '--disable-extensions',
                          '--disable-background-networking',
                          '--disable-sync',
+                         "--disable-accelerated-2d-canvas",
                          '--disable-gpu',
+                         "--disable-features=site-per-process",
+                         "--disable-features=IsolateOrigins",
                          '--disable-software-rasterizer',
                          '--remote-debugging-port=9222',
                     ]
