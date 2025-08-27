@@ -71,7 +71,7 @@
                     }
                 }
             } catch (e) { console.error('pollQr error', e); }
-            setTimeout(pollQr, 1000);
+            setTimeout(pollQr, 5000);
         }
 
         async function pollReady() {
@@ -96,7 +96,7 @@
                     console.warn('/wa/status returned', resp.status);
                 }
             } catch (e) { console.error('pollReady error', e); }
-            setTimeout(pollReady, 1000);
+            setTimeout(pollReady, 5000);
         }
 
         document.addEventListener('DOMContentLoaded', () => {

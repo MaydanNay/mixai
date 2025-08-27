@@ -146,7 +146,6 @@ def whatsapp_auth(auth_router: APIRouter, templates):
             payload = resp.json()
             return JSONResponse(status_code=resp.status_code, content=payload)
         except Exception:
-            # fallback - вернуть сырой текст с корректным media_type
             return Response(content=resp.text, status_code=resp.status_code, media_type=resp.headers.get("content-type","text/plain"))
 
 
