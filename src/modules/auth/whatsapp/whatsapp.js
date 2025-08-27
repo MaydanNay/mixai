@@ -387,8 +387,6 @@ function getOrCreateClient(userId) {
                state.lastQrDataUrl = null;
                state.uiReady = true;
                state.isAuthenticated = true;
-               logger.info(`[${userId}] authenticated -> quick ready`);
-
                tryPostWithRetry(userId, `/wa/scan/${userId}`, { session: session ?? null, timestamp: Date.now() })
                     .then(() => logger.info(`[${userId}] /wa/scan posted`))
                     .catch(e => logger.warn(`[${userId}] /wa/scan failed: ${e.message}`));
@@ -405,8 +403,11 @@ function getOrCreateClient(userId) {
                try { await client.destroy(); } catch(e) { /* ignore */ }
                clients.delete(userId);
                setTimeout(() => {
-                    try { getOrCreateClient(userId); 
-                    } catch(e) { logger.warn('reinit error', { error: e.message, stack: e.stack }); }
+                    try { 
+                         getOrCreateClient(userId); 
+                    } catch(e) { 
+                         logger.warn('reinit error', { error: e.message, stack: e.stack }); 
+                    }
                }, 5000);
           });
 
@@ -415,8 +416,6 @@ function getOrCreateClient(userId) {
           });
 
           client.on('ready', async () => {
-               logger.info(`[${userId}] ready -> start`);
-
                if (state.destroyed || state._backgroundStarted) return;
                state._backgroundStarted = true;
                state.uiReady = true;
@@ -562,29 +561,42 @@ app.post('/wa/send', async (req, res) => {
           
           const state = clients.get(userId);
           if (!state || !state.client) return res.status(404).json({ error: 'Клиент не инициализирован' });
-          if (!state._backgroundDone) return res.status(409).json({ error: 'WA client not fully ready' });
-          
-          const chatId = number + '@c.us';
+     
+          // Если клиент аутентифицирован - разрешаем отправлять даже если background ещё работает
+          if (!state.isAuthenticated && !state.uiReady) return res.status(409).json({ error: 'WA client not ready' });
+
+          // Нормализуем номер: оставляем только цифры
+          const norm = String(number).replace(/\D/g, '');
+          if (!norm) return res.status(400).json({ error: 'Неверный номер' });
+          const chatId = `${norm}@c.us`;
 
           if (image_url) {
                try {
-                    const opts = {};
-                    const media = await MessageMedia.fromUrl(image_url, { filename });
+                    const media = await MessageMedia.fromUrl(image_url, { filename })
+                         .catch(e => { throw e; });
                     const mimetype = media && media.mimetype ? media.mimetype : '';
+                    const opts = {};
                     
                     if (media_type === 'document' || (!mimetype.startsWith('image') && !mimetype.startsWith('video'))) {
                          opts.sendMediaAsDocument = true;
                     }
 
+                    // Отправляем сообщение
                     await state.client.sendMessage(chatId, media, { caption: message || '', filename, ...opts });
+
                     return res.json({ status: 'ok', number, message, image_url });
                } catch (err) {
                     logger.warn('send media failed', { error: err.message, stack: err.stack });
                     return res.status(500).json({ error: 'Ошибка при отправке медиа', detail: err.message });
                }
           } else {
-               await state.client.sendMessage(chatId, message);
-               return res.json({ status: 'ok', number, message });
+               try {
+                    await state.client.sendMessage(chatId, message);
+                    return res.json({ status: 'ok', number, message });
+               } catch (err) {
+                    logger.error('[wa/send] send text error', { error: err && err.stack || err.message });
+                    return res.status(500).json({ error: 'Ошибка при отправке текста', detail: String(err.message) });
+               }
           }
      } catch (err) {
           logger.warn('send failed', { error: err.message, stack: err.stack });
