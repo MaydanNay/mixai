@@ -63,24 +63,51 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
 
             # Только для небольших файлов - сохраняем через base64 pipeline
             try:
+                # if b64:
+                #     res = await save_base64_image(business_id, b64, filename, "user_image")
+                #     if res and res.get("public_url"):
+                #         orig_name = None
+                #         try:
+                #             orig_name = (media.get("original_filename") or media.get("orig_name") or media.get("filename"))
+                #         except Exception:
+                #             orig_name = None
+
+                #         display_name = orig_name or res.get("file_name")
+                #         attachments_out.append({
+                #             "type": "image" if mimetype.startswith("image") else "file",
+                #             "url": res["public_url"],
+                #             "name": display_name,
+                #             "stored_name": res.get("file_name"),
+                #             "mimetype": mimetype
+                #         })
                 if b64:
-                    res = await save_base64_image(business_id, b64, filename, "user_image")
-                    if res and res.get("public_url"):
-                        orig_name = None
-                        try:
-                            orig_name = (media.get("original_filename") or media.get("orig_name") or media.get("filename"))
-                        except Exception:
-                            orig_name = None
-
-                        display_name = orig_name or res.get("file_name")
-                        attachments_out.append({
-                            "type": "image" if mimetype.startswith("image") else "file",
-                            "url": res["public_url"],
-                            "name": display_name,
-                            "stored_name": res.get("file_name"),
-                            "mimetype": mimetype
-                        })
-
+                    try:
+                        if mimetype.startswith("image/"):
+                            # старая логика для изображений
+                            res = await save_base64_image(business_id, b64, filename, "user_image")
+                            if res and res.get("public_url"):
+                                display_name = orig_name or res.get("file_name")
+                                attachments_out.append({
+                                    "type": "image",
+                                    "url": res["public_url"],
+                                    "name": display_name,
+                                    "stored_name": res.get("file_name"),
+                                    "mimetype": mimetype
+                                })
+                        else:
+                            # обрабатываем произвольный файл: сохраняем base64 как бинарник и формируем public_url
+                            from src.modules.clients.chat.controllers.media_upload import save_base64_file
+                            res = await save_base64_file(business_id, b64, filename, mimetype, subfolder="user_files")
+                            if res and res.get("public_url"):
+                                display_name = orig_name or filename
+                                attachments_out.append({
+                                    "type": "file",
+                                    "url": res["public_url"],
+                                    "name": display_name,
+                                    "mimetype": mimetype
+                                })
+                    except Exception:
+                        logging.exception("save_base64 failed for non-image")
             except Exception:
                 logging.exception("save_base64_image failed")
 

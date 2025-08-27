@@ -7,6 +7,7 @@ const path = require('path');
 const qrcode = require('qrcode');
 const winston = require('winston');
 const fetch = require('node-fetch');
+const FormData = require('form-data');
 const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
 
 const NODE_UID = (typeof process.getuid === 'function') ? process.getuid() : 1000;
@@ -25,7 +26,8 @@ const UPLOADS_DIR = process.env.WA_UPLOADS_DIR || '/app/.uploads/business';
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 app.use('/wa_uploads', express.static(UPLOADS_DIR));
 
-const FormData = require('form-data');
+const BACKEND_BASE = process.env.BACKEND_BASE_URL || 'http://app:8080';
+
 async function uploadMediaToBackend(userId, filename, b64data) {
      const buf = Buffer.from(b64data, 'base64');
      const form = new FormData();
@@ -43,7 +45,7 @@ async function uploadMediaToBackend(userId, filename, b64data) {
           const text = await resp.text().catch(()=>'<no body>');
           throw new Error('upload failed ' + resp.status + ' ' + text);
      }
-     return resp.json(); // { url, name }
+     return resp.json(); 
 }
 
 async function tryPostWithRetry(userId, path, payload, attempts = 5) {
@@ -236,7 +238,6 @@ function safeStringify(obj) {
 }
 
 // Безопасный POST на бекенд
-const BACKEND_BASE = process.env.BACKEND_BASE_URL || 'http://app:8080';
 async function postToBackend(pathOrUrl, payload) {
      const url = pathOrUrl.startsWith('http') ? pathOrUrl : `${BACKEND_BASE}${pathOrUrl}`;
      const bodyStr = (() => {
@@ -525,7 +526,6 @@ function getOrCreateClient(userId) {
                                              originalFilename = b.replace(/^["']|["']$/g, '');
                                         }
                                    }
-
                                    
                                    // Размер файла
                                    const bytes = Buffer.byteLength(media.data, 'base64');
@@ -924,9 +924,9 @@ process.on('SIGQUIT', () => shutdown('SIGQUIT'));
 
 // опционально логировать необработанные ошибки и тоже пытаться корректно завершиться
 process.on('unhandledRejection', (reason) => {
-  logger.error('unhandledRejection', { reason });
+     logger.error('unhandledRejection', { reason });
 });
 process.on('uncaughtException', (err) => {
-  logger.error('uncaughtException', { error: err && err.stack || err });
-  shutdown('uncaughtException');
+     logger.error('uncaughtException', { error: err && err.stack || err });
+     shutdown('uncaughtException');
 });

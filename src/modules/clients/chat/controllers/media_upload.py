@@ -1,23 +1,79 @@
 import os
+import time
 import uuid
+import base64
 import logging
+import aiofiles
 import mimetypes
 from PIL import Image
 from io import BytesIO
-import aiofiles
 from fastapi import APIRouter
 from fastapi.responses import FileResponse
 from fastapi import HTTPException, UploadFile, File
 
-from src.database.db_connection import db_conn
-from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
-from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.clients.chat.utils.chat_utils import SUBDIRS, EXT_TO_MIME, sanitize_filename, normalize_attachments
 
 # Создаём все возможные папки раз и навсегда
 BASE_UPLOAD = ".uploads/business/chats"
 for d in SUBDIRS.values():
     os.makedirs(os.path.join(BASE_UPLOAD, d), exist_ok=True)
+
+
+DELETION_DELAY = 12 * 60 * 60
+
+async def save_base64_file(
+    user_id: str,
+    b64: str,
+    filename: str | None = None,
+    mimetype: str | None = None,
+    subfolder: str = "files"
+):
+    """Сохраняет base64-строку как файл и возвращает {"file_name": ..., "public_url": ...}
+    Не пытается распознавать содержимое — просто пишет бинары.
+    """
+    if not b64:
+        return None
+
+    # очистка data: URI
+    if isinstance(b64, str) and b64.startswith('data:'):
+        try:
+            b64 = b64.split(',', 1)[1]
+        except Exception:
+            logging.warning("save_base64_file: malformed data URI")
+            return None
+
+    try:
+        content = base64.b64decode(b64)
+    except Exception as e:
+        logging.error(f"save_base64_file: base64 decode failed: {e}")
+        return None
+
+    # формируем имя и папку
+    filename = filename or f"{user_id}_{uuid.uuid4().hex}"
+    # сохранение в .uploads/business/chats (или другой папке по твоему проекту)
+    UPLOAD_ROOT = os.path.join(os.getcwd(), '.uploads', 'business', 'chats')
+    target_folder = os.path.join(UPLOAD_ROOT, subfolder)
+    os.makedirs(target_folder, exist_ok=True)
+
+    out_name = f"{int(time.time())}-{uuid.uuid4().hex}-{filename}"
+    out_path = os.path.join(target_folder, out_name)
+
+    try:
+        async with aiofiles.open(out_path, 'wb') as f:
+            await f.write(content)
+    except Exception as e:
+        logging.exception(f"save_base64_file: write failed: {e}")
+        return None
+
+    # публичный URL — подстрой под ту схему, которую ты используешь
+    url_images = os.getenv('URL_IMAGES', 'https://mxr.kz')
+    # здесь предполагаем маршрут /uploads/{subfolder}/{filename}
+    public_url = f"{url_images}/uploads/{subfolder}/{out_name}"
+
+    # отложенное удаление
+    # asyncio.create_task(delayed_delete(out_path))
+
+    return {"file_name": out_name, "public_url": public_url, "mimetype": mimetype}
 
 
 def media_upload(mixs_router: APIRouter, templates):
