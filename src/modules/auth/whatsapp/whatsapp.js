@@ -320,8 +320,9 @@ function getOrCreateClient(userId) {
      while (realId.startsWith('session-') || realId.startsWith('profile-') || realId.startsWith('puppeteer-profile-')) {
           realId = realId.replace(/^session-/, '').replace(/^profile-/, '').replace(/^puppeteer-profile-/, '');
      }
-     userId = realId || String(userId);
 
+     userId = realId || String(userId);
+     
      if (!clients.has(userId)) {
           const sessionDir = path.join(DEFAULT_WA_BASE, `session-${userId}`);
           const profileDir = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
@@ -355,9 +356,9 @@ function getOrCreateClient(userId) {
                          '--remote-debugging-port=9222',
                     ]
                },
-               webCache: {
+               webVersionCache: {
                     type: 'local',
-                    options: { path: '/srv/mxr/wa_session/.wwebjs_cache' }
+                    options: { path: '/app/wa_session/.wwebjs_cache' }
                }
           });
 
