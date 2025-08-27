@@ -379,7 +379,8 @@ function getOrCreateClient(userId) {
           removeLocks(profileDir);
           removeLocks(puppeteerDir);
 
-          const cachePath = `${DEFAULT_WA_BASE}/.wwebjs_cache`;
+          // const cachePath = `${DEFAULT_WA_BASE}/.wwebjs_cache`;
+          const cachePath = path.join(sessionDir, '.wwebjs_cache');
           const client = new Client({
                authStrategy: new LocalAuth({ clientId: userId, dataPath: DEFAULT_WA_BASE }),
                puppeteer: { 
@@ -396,8 +397,8 @@ function getOrCreateClient(userId) {
                          '--disable-sync',
                          "--disable-accelerated-2d-canvas",
                          '--disable-gpu',
-                         "--disable-features=site-per-process",
-                         "--disable-features=IsolateOrigins",
+                         // "--disable-features=site-per-process",
+                         // "--disable-features=IsolateOrigins",
                          '--disable-software-rasterizer',
                          '--remote-debugging-port=9222',
                     ]
