@@ -322,7 +322,7 @@ function getOrCreateClient(userId) {
      }
 
      userId = realId || String(userId);
-     
+
      if (!clients.has(userId)) {
           const sessionDir = path.join(DEFAULT_WA_BASE, `session-${userId}`);
           const profileDir = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
@@ -337,6 +337,7 @@ function getOrCreateClient(userId) {
           removeLocks(profileDir);
           removeLocks(puppeteerDir);
 
+          const cachePath = `${DEFAULT_WA_BASE}/.wwebjs_cache`;
           const client = new Client({
                authStrategy: new LocalAuth({ clientId: userId, dataPath: DEFAULT_WA_BASE }),
                puppeteer: { 
@@ -356,10 +357,8 @@ function getOrCreateClient(userId) {
                          '--remote-debugging-port=9222',
                     ]
                },
-               webVersionCache: {
-                    type: 'local',
-                    options: { path: '/app/wa_session/.wwebjs_cache' }
-               }
+               webVersionCache: { type: 'local', options: { path: cachePath } },
+               webCache: { type: 'local', options: { path: cachePath } }
           });
 
           const state = { 
@@ -777,7 +776,6 @@ async function shutdown(signal) {
     logger.info('[shutdown] exiting now');
     process.exit(0);
   }, 100);
-  // на случай, если exit не вызвалась
   setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT + 2000);
 }
 
@@ -791,68 +789,5 @@ process.on('unhandledRejection', (reason) => {
 });
 process.on('uncaughtException', (err) => {
   logger.error('uncaughtException', { error: err && err.stack || err });
-  // пробуем аккуратно завершить
   shutdown('uncaughtException');
 });
-
-
-
-
-
-
-
-
-
-// app.listen(PORT, '0.0.0.0', () => {
-//      logger.info('WhatsApp запустился успешно');
-//      // try { 
-//      //      logger.info('wa_session content: ' + fs.readdirSync('/app/wa_session').join(',')); 
-//      // } catch(e) {}
-// });
-
-
-
-
-          // client.on('ready', async () => {
-          //      if (state.destroyed || state._backgroundStarted) return;
-          //      state._backgroundStarted = true;
-          //      logger.info(`[${userId}] ready -> start background load`);
-          //      state.uiReady = true;
-          //      backgroundLoad(state, client, userId); 
-
-          //      if (state._backgroundDone) {
-          //           logger.info(`[${userId}] ready: heavy work already done by backgroundDone`);
-          //           return;
-          //      }
-
-          //      if (state._readyTimer) { clearTimeout(state._readyTimer); state._readyTimer = null; }
-          //      state.uiReady = true;
-          //      logger.info(`[${userId}] WhatsApp готов 🚀`);
-
-          //      // Номер и имя текущего аккаунта
-          //      const wid = client.info?.wid?._serialized || null;
-          //      if (!wid) { logger.warn("Client is ready but no WhatsApp ID (wid) was received"); return; }
-
-          //      const phone = wid.split('@')[0];
-          //      const name = client.info.pushname;
-          //      let isBusiness = false;
-          //      let avatarUrl = null;
-
-          //      try {
-          //           const meContact = await client.getContactById(wid);
-          //           isBusiness = !!(meContact && meContact.isBusiness);
-          //           avatarUrl = await client.getProfilePicUrl(wid).catch(() => null);
-          //      } catch (e) { 
-          //           logger.warn('Не удалось получить профиль/аватар', { error: e.message, stack: e.stack }); 
-          //      }
-          //      postToBackend(`/wa/profile/${userId}`, {
-          //           phone, 
-          //           name, 
-          //           isBusiness, 
-          //           avatarUrl, 
-          //           rawInfo: client.info, 
-          //           timestamp: Date.now()
-          //      })
-          //      .then(() => logger.info(`[${userId}] backend /wa/profile ok`))
-          //      .catch(e => logger.warn(`[${userId}] backend /wa/profile failed`, { error: e && e.message }));
-          // });

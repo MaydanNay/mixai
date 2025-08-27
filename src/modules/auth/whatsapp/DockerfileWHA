@@ -29,12 +29,17 @@ RUN if [ -f package-lock.json ]; then npm ci --production --no-audit --prefer-of
 # Копируем код
 COPY . .
 
+# Создаем папки кэша и сессий и ставим владельца
 RUN mkdir -p /home/node/.cache/puppeteer /tmp \
-&& chown -R node:node /home/node/.cache /tmp
+    && chown -R node:node /home/node/.cache /tmp
+
+# Создаём папку для wwebjs cache и wa_session и ставим владельца
+RUN mkdir -p /app/wa_session /app/.wwebjs_cache /app/wa_session/.wwebjs_cache \
+    && chown -R node:node /app/wa_session /app/.wwebjs_cache /app/logs
 
 # Создаем папку логов и ставим владельца
 RUN mkdir -p /app/logs \
-&& chown -R node:node /app/logs
+    && chown -R node:node /app/logs
 
 USER node
 
