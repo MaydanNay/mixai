@@ -112,7 +112,9 @@ def whatsapp_init(auth_router: APIRouter, templates):
                     "business_id": business_id, 
                     "service": "whatsapp"
                 },
-                headers=headers, timeout=5)
+                headers=headers, 
+                timeout=5
+            )
             if resp.status_code >= 400:
                 logging.warning("Node cleanup failed: %s %s", resp.status_code, resp.text)
             else:

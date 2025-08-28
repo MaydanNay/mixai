@@ -55,7 +55,6 @@ services:
             - DEBUG=whatsapp-web.js:*
         volumes:
             - /srv/mxr/wa_session:/app/wa_session
-            - /srv/mxr/wwebjs_cache:/app/.wwebjs_cache
             - ./logs/whatsapp:/app/logs
             - ./uploads_business:/app/.uploads/business
         networks:
@@ -91,7 +90,6 @@ services:
             - ./uploads_business:/app/.uploads/business
             - ./uploads_manager:/app/.uploads/manager
             - ./download:/app/.download
-            - /srv/mxr/wa_session:/app/wa_session
         networks:
             - default
 

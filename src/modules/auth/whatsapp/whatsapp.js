@@ -21,7 +21,6 @@ app.use(cors({ origin: 'https://mxr.kz', credentials: true}));
 const PORT = 8070;
 const clients = new Map();
 const DEFAULT_WA_BASE = '/app/wa_session';
-
 const UPLOADS_DIR = process.env.WA_UPLOADS_DIR || '/app/.uploads/business';
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 app.use('/wa_uploads', express.static(UPLOADS_DIR));
@@ -808,13 +807,15 @@ app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
           // проверим - остались ли lock-файлы или файлы в папках; если да - попробуем убить процессы chromium
           let needExtraKill = false;
           try {
-          if (fs.existsSync(sessionDir)) {
-               const files = fs.readdirSync(sessionDir);
-               if (files && files.length) {
-                    needExtraKill = true;
+               if (fs.existsSync(sessionDir)) {
+                    const files = fs.readdirSync(sessionDir);
+                    if (files && files.length) {
+                         needExtraKill = true;
+                    }
                }
+          } catch (e) { 
+               needExtraKill = true; 
           }
-          } catch (e) { needExtraKill = true; }
 
           if (needExtraKill) {
                logger.info('[cleanup] Attempting to kill leftover Chromium processes for user ' + userId);
@@ -828,15 +829,26 @@ app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
           }
 
           // Безопасно удаляем каталоги
-          for (const dir of [sessionDir, profileDir, puppeteerDir]) {
-               if (fs.existsSync(dir)) {
-                    try {
-                         fs.rmSync(dir, { recursive: true, force: true });
-                         logger.info(`Removed ${dir}`);
-                    } catch (e) {
-                         logger.warn(`rm failed ${dir}`, e.message);
-                    }
-               }
+          // for (const dir of [sessionDir, profileDir, puppeteerDir]) {
+          //      if (fs.existsSync(dir)) {
+          //           try {
+          //                fs.rmSync(dir, { recursive: true, force: true });
+          //                logger.info(`Removed ${dir}`);
+          //           } catch (e) {
+          //                logger.warn(`rm failed ${dir}`, e.message);
+          //           }
+          //      }
+          // }
+
+          // Щадящая зачистка: удаляем только lock-файлы и оставляем LocalAuth/профиль.
+          // Это сохраняет сессию для автоматического восстановления при рестарте.
+          try {
+               removeLocks(sessionDir);
+               removeLocks(profileDir);
+               removeLocks(puppeteerDir);
+               logger.info(`[cleanup] removed lock files for ${userId} (preserved session data)`);
+          } catch (e) {
+               logger.warn(`[cleanup] removeLocks failed`, { error: e && e.message });
           }
 
           if (fs.existsSync(DEFAULT_LOCK)) try { fs.unlinkSync(DEFAULT_LOCK); } catch(e) {}
