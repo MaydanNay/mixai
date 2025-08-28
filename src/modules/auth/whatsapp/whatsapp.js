@@ -881,27 +881,27 @@ app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
           }
 
           // Безопасно удаляем каталоги
-          // for (const dir of [sessionDir, profileDir, puppeteerDir]) {
-          //      if (fs.existsSync(dir)) {
-          //           try {
-          //                fs.rmSync(dir, { recursive: true, force: true });
-          //                logger.info(`Removed ${dir}`);
-          //           } catch (e) {
-          //                logger.warn(`rm failed ${dir}`, e.message);
-          //           }
-          //      }
-          // }
+          for (const dir of [sessionDir, profileDir, puppeteerDir]) {
+               if (fs.existsSync(dir)) {
+                    try {
+                         fs.rmSync(dir, { recursive: true, force: true });
+                         logger.info(`Removed ${dir}`);
+                    } catch (e) {
+                         logger.warn(`rm failed ${dir}`, e.message);
+                    }
+               }
+          }
 
           // Щадящая зачистка: удаляем только lock-файлы и оставляем LocalAuth/профиль.
           // Это сохраняет сессию для автоматического восстановления при рестарте.
-          try {
-               removeLocks(sessionDir);
-               removeLocks(profileDir);
-               removeLocks(puppeteerDir);
-               logger.info(`[cleanup] removed lock files for ${userId} (preserved session data)`);
-          } catch (e) {
-               logger.warn(`[cleanup] removeLocks failed`, { error: e && e.message });
-          }
+          // try {
+          //      removeLocks(sessionDir);
+          //      removeLocks(profileDir);
+          //      removeLocks(puppeteerDir);
+          //      logger.info(`[cleanup] removed lock files for ${userId} (preserved session data)`);
+          // } catch (e) {
+          //      logger.warn(`[cleanup] removeLocks failed`, { error: e && e.message });
+          // }
 
           if (fs.existsSync(DEFAULT_LOCK)) try { fs.unlinkSync(DEFAULT_LOCK); } catch(e) {}
 
