@@ -91,6 +91,7 @@ services:
             - ./uploads_business:/app/.uploads/business
         depends_on:
             - app
+            - whatsapp-init
         networks:
             - default
         sysctls:
@@ -100,7 +101,13 @@ services:
             - 8.8.8.8
             - 1.1.1.1
         stop_grace_period: 10s
-        
+
+    whatsapp-init:
+        image: alpine:3
+        volumes:
+            - /srv/mxr/wa_session:/app/wa_session
+        command: sh -c "mkdir -p /app/wa_session/backups && chown -R 1000:1000 /app/wa_session/backups"
+
 networks:
     default:
         name: docker_default
