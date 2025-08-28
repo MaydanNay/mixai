@@ -38,37 +38,6 @@ services:
         depends_on:
             - qdrant
 
-    whatsapp:
-        build: 
-            context: ../src/modules/auth/whatsapp
-            dockerfile: DockerfileWHA
-        container_name: whatsapp
-        ports:
-            - "8070:8070"
-        shm_size: '1gb'
-        restart: unless-stopped
-        user: "1000:1000"
-        environment:
-            - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
-            - INTERNAL_WA_SECRET=maydan2000223
-            - BACKEND_BASE_URL=http://app:8080
-            - DEBUG=whatsapp-web.js:*
-        volumes:
-            - /srv/mxr/wa_session:/app/wa_session
-            - ./logs/whatsapp:/app/logs
-            - ./uploads_business:/app/.uploads/business
-        depends_on:
-            - app
-        networks:
-            - default
-        sysctls:
-            net.ipv6.conf.all.disable_ipv6: 1
-            net.ipv6.conf.default.disable_ipv6: 1
-        dns:
-            - 8.8.8.8
-            - 1.1.1.1
-        stop_grace_period: 10s
-
     app:
         build:
             context: ..
@@ -101,6 +70,37 @@ services:
         networks:
             - default
 
+    whatsapp:
+        build: 
+            context: ../src/modules/auth/whatsapp
+            dockerfile: DockerfileWHA
+        container_name: whatsapp
+        ports:
+            - "8070:8070"
+        shm_size: '1gb'
+        restart: unless-stopped
+        user: "1000:1000"
+        environment:
+            - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
+            - INTERNAL_WA_SECRET=maydan2000223
+            - BACKEND_BASE_URL=http://app:8080
+            - DEBUG=whatsapp-web.js:*
+        volumes:
+            - /srv/mxr/wa_session:/app/wa_session
+            - ./logs/whatsapp:/app/logs
+            - ./uploads_business:/app/.uploads/business
+        depends_on:
+            - app
+        networks:
+            - default
+        sysctls:
+            net.ipv6.conf.all.disable_ipv6: 1
+            net.ipv6.conf.default.disable_ipv6: 1
+        dns:
+            - 8.8.8.8
+            - 1.1.1.1
+        stop_grace_period: 10s
+        
 networks:
     default:
         name: docker_default
