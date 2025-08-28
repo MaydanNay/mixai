@@ -1,7 +1,7 @@
 services:
     db:
         image: postgres:16
-        container_name: mxr_postgres
+        container_name: db
         ports:
             - "5433:5432"
         environment:
@@ -18,7 +18,7 @@ services:
 
     qdrant:
         image: qdrant/qdrant:latest
-        container_name: mxr_qdrant
+        container_name: qdrant
         ports:
             - "6333:6333"
         volumes:
@@ -42,11 +42,12 @@ services:
         build: 
             context: ../src/modules/auth/whatsapp
             dockerfile: DockerfileWHA
-        container_name: mxr_whatsapp
+        container_name: whatsapp
         ports:
             - "8070:8070"
         shm_size: '1gb'
         restart: unless-stopped
+        user: "1000:1000"
         environment:
             - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
             - INTERNAL_WA_SECRET=maydan2000223
@@ -56,6 +57,8 @@ services:
             - /srv/mxr/wa_session:/app/wa_session
             - ./logs/whatsapp:/app/logs
             - ./uploads_business:/app/.uploads/business
+        depends_on:
+            - app
         networks:
             - default
         sysctls:
@@ -69,7 +72,7 @@ services:
         build:
             context: ..
             dockerfile: docker/Dockerfile
-        container_name: mxr_app
+        container_name: app
         ports: 
             - "8000:8080"
         env_file:
@@ -80,15 +83,20 @@ services:
             - WHA_PORT=8070
             - INTERNAL_WA_URL=http://whatsapp:8070/wa/internal/cleanup
             - INTERNAL_WA_SECRET=maydan2000223
-        depends_on:
-            - db
-            - qdrant
-            - init-qdrant
-            - whatsapp
         volumes:
             - ./uploads_business:/app/.uploads/business
             - ./uploads_manager:/app/.uploads/manager
             - ./download:/app/.download
+        depends_on:
+            - db
+            - qdrant
+            - init-qdrant
+        healthcheck:
+            test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+            interval: 10s
+            timeout: 5s
+            retries: 3
+            start_period: 10s
         networks:
             - default
 

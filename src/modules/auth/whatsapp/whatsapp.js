@@ -3,6 +3,7 @@
 const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
+const net = require('net');
 const path = require('path');
 const qrcode = require('qrcode');
 const winston = require('winston');
@@ -26,6 +27,85 @@ if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 app.use('/wa_uploads', express.static(UPLOADS_DIR));
 
 const BACKEND_BASE = process.env.BACKEND_BASE_URL || 'http://app:8080';
+
+// Ждём пока backend (app) станет доступен
+async function waitForBackend(timeoutMs = 30000, interval = 1000) {
+     const start = Date.now();
+     const url = new URL(BACKEND_BASE);
+
+     while (Date.now() - start < timeoutMs) {
+          // 1) HTTP check
+          try {
+               // попробуй явный health path, если есть — лучше использовать его
+               const resp = await fetch(`${BACKEND_BASE}/health`);
+               if (resp && resp.ok) {
+                    logger.info(`[waitForBackend] HTTP health ok for ${BACKEND_BASE}`);
+                    return true;
+               }
+          } catch (e) {_}
+
+          // 2) TCP fallback — быстрее и надёжнее для раннего старта
+          try {
+               const ok = await new Promise(resolve => {
+                    const s = new net.Socket();
+                    let finished = false;
+
+                    s.setTimeout(1000);
+                    s.once('error', () => { if (!finished) { finished = true; s.destroy(); resolve(false); } });
+                    s.once('timeout', () => { if (!finished) { finished = true; s.destroy(); resolve(false); } });
+
+                    s.connect(url.port || 80, url.hostname, () => {
+                         if (!finished) { finished = true; s.end(); resolve(true); }
+                    });
+               });
+
+               if (ok) {
+                    logger.info(`[waitForBackend] TCP connect ok ${url.hostname}:${url.port || 80}`);
+                    return true;
+               }
+          } catch (e) {_}
+
+          await sleep(interval);
+     }
+     logger.warn(`[waitForBackend] timed out after ${timeoutMs}ms waiting for ${BACKEND_BASE}`);
+     return false;
+}
+
+// Безопасный POST на бекенд
+async function postToBackend(pathOrUrl, payload) {
+     const url = pathOrUrl.startsWith('http') ? pathOrUrl : `${BACKEND_BASE}${pathOrUrl}`;
+     const bodyStr = (() => {
+          try { 
+               return safeStringify(payload); 
+          } catch (e) {
+               logger.error('[postToBackend] stringify failed', { error: e && e.stack || e.message });
+               try { delete payload.raw; return safeStringify(payload); } catch (e2) { throw e2; }
+          }
+     })();
+
+     try {
+          const resp = await fetch(url, {
+               method: 'POST',
+               headers: { 
+                    'Content-Type': 'application/json',
+                    'x-internal-token': INTERNAL_WA_SECRET
+               },
+               body: bodyStr
+          });
+
+          const text = await resp.text().catch(()=>'<no body>');
+          if (!resp.ok) {
+               logger.warn(`Backend POST ${url} returned ${resp.status} ${text}`);
+          } else {
+               logger.info(`Backend POST ${url} ok (${resp.status})`);
+          }
+
+          return resp;
+     } catch (e) {
+          logger.warn(`Backend POST failed ${url}`, { error: e.message });
+          throw e;
+     }
+}
 
 async function uploadMediaToBackend(userId, filename, b64data) {
      const buf = Buffer.from(b64data, 'base64');
@@ -236,42 +316,6 @@ function safeStringify(obj) {
      });
 }
 
-// Безопасный POST на бекенд
-async function postToBackend(pathOrUrl, payload) {
-     const url = pathOrUrl.startsWith('http') ? pathOrUrl : `${BACKEND_BASE}${pathOrUrl}`;
-     const bodyStr = (() => {
-          try { 
-               return safeStringify(payload); 
-          } catch (e) {
-               logger.error('[postToBackend] stringify failed', { error: e && e.stack || e.message });
-               try { delete payload.raw; return safeStringify(payload); } catch (e2) { throw e2; }
-          }
-     })();
-
-     try {
-          const resp = await fetch(url, {
-               method: 'POST',
-               headers: { 
-                    'Content-Type': 'application/json',
-                    'x-internal-token': INTERNAL_WA_SECRET
-               },
-               body: bodyStr
-          });
-
-          const text = await resp.text().catch(()=>'<no body>');
-          if (!resp.ok) {
-               logger.warn(`Backend POST ${url} returned ${resp.status} ${text}`);
-          } else {
-               logger.info(`Backend POST ${url} ok (${resp.status})`);
-          }
-
-          return resp;
-     } catch (e) {
-          logger.warn(`Backend POST failed ${url}`, { error: e.message });
-          throw e;
-     }
-}
-
 const { exec } = require('child_process');
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
@@ -417,6 +461,7 @@ function getOrCreateClient(userId) {
                _profilePosted: false, 
                destroyed: false
           };
+
           clients.set(userId, state);
           
           // Когда приходит QR
@@ -425,10 +470,17 @@ function getOrCreateClient(userId) {
           });
 
           // После сканирования
-          client.on('authenticated', (session) => {
+          client.on('authenticated', async (session) => {
                state.lastQrDataUrl = null;
                state.uiReady = true;
                state.isAuthenticated = true;
+
+               // Подождать backend до 30s
+               try {
+                    const ok = await waitForBackend(30000, 1000);
+                    if (!ok) logger.warn(`[${userId}] backend not reachable within 30s — tryPostWithRetry will handle eventual retries`);
+               } catch(_) {}
+
                tryPostWithRetry(userId, `/wa/scan/${userId}`, { session: session ?? null, timestamp: Date.now() })
                     .then(() => logger.info(`[${userId}] /wa/scan posted`))
                     .catch(e => logger.warn(`[${userId}] /wa/scan failed: ${e.message}`));
@@ -442,7 +494,7 @@ function getOrCreateClient(userId) {
                logger.warn(`[${userId}] disconnected: ${reason}`);
                state.destroyed = true;
                state.uiReady = false;
-               try { await client.destroy(); } catch(e) { /* ignore */ }
+               try { await client.destroy(); } catch(e) {_}
                clients.delete(userId);
                setTimeout(() => {
                     try { 
@@ -464,7 +516,7 @@ function getOrCreateClient(userId) {
 
                logger.info(`[${userId}] ready -> start background load`);
 
-               // Попытка отправить профиль прямо на ready (надежнее, чем authenticated)
+               // Попытка отправить профиль
                (async () => {
                     try {
                          const wid = client?.info?.wid?._serialized || null;
@@ -485,6 +537,12 @@ function getOrCreateClient(userId) {
 
                               const payload = { phone, name, isBusiness, avatarUrl, rawInfo: client.info, timestamp: Date.now() };
                               logger.info(`[${userId}] ready quick profile preview`, { phone, name, hasAvatar: !!avatarUrl });
+
+                              // подождать backend до 30s
+                              try {
+                                   const ok = await waitForBackend(30000, 1000);
+                                   if (!ok) logger.warn(`[${userId}] backend not reachable within 30s — tryPostWithRetry will handle eventual retries`);
+                              } catch(_) {}
 
                               await tryPostWithRetry(userId, `/wa/profile/${userId}`, payload)
                                    .then(() => {
@@ -678,7 +736,7 @@ function getOrCreateClient(userId) {
                                    logger.warn(`[startup] failed init ${uid}`, { error: e.message, stack: e.stack });
                               }
                               resolve();
-                         }, idx * 2000);
+                         }, idx * 5000);
                     })
                )
           );

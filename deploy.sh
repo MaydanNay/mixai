@@ -25,7 +25,7 @@ docker compose -f "$COMPOSE_FILE" up -d --build --force-recreate --remove-orphan
 
 echo
     echo "=== 5. Ожидание готовности PostgreSQL ==="
-until docker exec mxr_postgres pg_isready -U maydan > /dev/null 2>&1; do
+until docker exec db pg_isready -U maydan > /dev/null 2>&1; do
     echo "Ожидаем PostgreSQL..."
     sleep 2
 
