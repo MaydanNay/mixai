@@ -30,9 +30,10 @@ const BACKEND_BASE = process.env.BACKEND_BASE_URL || 'http://app:8080';
 
 // Ждём пока backend (app) станет доступен
 async function waitForBackend(timeoutMs = 30000, interval = 1000) {
-     const start = Date.now();
-     const url = new URL(BACKEND_BASE);
+     let url;
+     try { url = new URL(BACKEND_BASE); } catch(e) { url = new URL(`http://${BACKEND_BASE}`); }
 
+     const start = Date.now();
      while (Date.now() - start < timeoutMs) {
           try {
                const resp = await fetch(`${BACKEND_BASE}/health`);
