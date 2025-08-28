@@ -34,9 +34,7 @@ async function waitForBackend(timeoutMs = 30000, interval = 1000) {
      const url = new URL(BACKEND_BASE);
 
      while (Date.now() - start < timeoutMs) {
-          // 1) HTTP check
           try {
-               // попробуй явный health path, если есть — лучше использовать его
                const resp = await fetch(`${BACKEND_BASE}/health`);
                if (resp && resp.ok) {
                     logger.info(`[waitForBackend] HTTP health ok for ${BACKEND_BASE}`);
@@ -44,7 +42,6 @@ async function waitForBackend(timeoutMs = 30000, interval = 1000) {
                }
           } catch (e) {_}
 
-          // 2) TCP fallback — быстрее и надёжнее для раннего старта
           try {
                const ok = await new Promise(resolve => {
                     const s = new net.Socket();
@@ -53,7 +50,6 @@ async function waitForBackend(timeoutMs = 30000, interval = 1000) {
                     s.setTimeout(1000);
                     s.once('error', () => { if (!finished) { finished = true; s.destroy(); resolve(false); } });
                     s.once('timeout', () => { if (!finished) { finished = true; s.destroy(); resolve(false); } });
-
                     s.connect(url.port || 80, url.hostname, () => {
                          if (!finished) { finished = true; s.end(); resolve(true); }
                     });
@@ -64,7 +60,6 @@ async function waitForBackend(timeoutMs = 30000, interval = 1000) {
                     return true;
                }
           } catch (e) {_}
-
           await sleep(interval);
      }
      logger.warn(`[waitForBackend] timed out after ${timeoutMs}ms waiting for ${BACKEND_BASE}`);
