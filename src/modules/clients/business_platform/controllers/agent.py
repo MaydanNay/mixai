@@ -313,6 +313,58 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         return templates.TemplateResponse("agent/agent.html", {"request": request, "agent": agent_row})
     
+    
+    @business_router.post("/business/agent/{agent_id}/channels", response_class=JSONResponse)
+    async def update_agent_channels(agent_id: str, request: Request, current_user: dict = Depends(get_current_entity)):
+        """AJAX: сохранить список каналов для агента (agent_channels JSONB)"""
+        if not current_user or not current_user.get("business_id"):
+            return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+
+        business_id = str(current_user.get("business_id"))
+        agent_id = str(agent_id)
+
+        # Попробуем принять JSON тело, иначе form
+        try:
+            payload = await request.json()
+            channels_raw = payload.get("channels", [])
+        except Exception:
+            form = await request.form()
+            try:
+                channels_raw = form.getlist("agent_channel")
+            except Exception:
+                ch = form.get("agent_channel")
+                if not ch:
+                    channels_raw = []
+                elif isinstance(ch, (list, tuple)):
+                    channels_raw = list(ch)
+                else:
+                    channels_raw = [ch]
+
+        # Нормализация и валидация
+        ALLOWED_CHANNELS = {"waba", "whatsapp", "whatsapp_business_account", "instagram", "telegram"}
+        channels = []
+        seen = set()
+        for c in (channels_raw or []):
+            if not c: 
+                continue
+            cc = str(c).strip().lower()
+            if cc in ALLOWED_CHANNELS and cc not in seen:
+                channels.append(cc)
+                seen.add(cc)
+
+        try:
+            # Сохраняем в БД
+            await db_conn.execute_query("""
+                UPDATE bots.agent_configs
+                    SET agent_channels = $3::jsonb, 
+                        updated_at = $4
+                WHERE business_id = $1 AND agent_id = $2
+            """, params=(business_id, agent_id, json.dumps(channels), datetime.datetime.now(datetime.timezone.utc)), fetch=False)
+        except Exception as e:
+            logging.error(f"Не удалось сохранить agent_channels для business_id={business_id}, agent_id={agent_id}: {e}", exc_info=True)
+            return JSONResponse({"ok": False, "error": "db_error"}, status_code=500)
+
+        return JSONResponse({"ok": True, "agent_channels": channels})
 
     @business_router.get("/business/agent/{agent_id}/edit", response_class=HTMLResponse)
     async def get_agent_edit(request: Request, agent_id: UUID, current_user: dict = Depends(get_current_entity)):
@@ -435,60 +487,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             agent_row = {"agent_id": agent_id, "agent_name": agent_name, "agent_style": agent_style, "agent_role": agent_role_label, "agent_role_key": agent_role_key}
 
         return JSONResponse({"ok": True, "agent": agent_row})
-
-
-    @business_router.post("/business/agent/{agent_id}/channels", response_class=JSONResponse)
-    async def update_agent_channels(agent_id: str, request: Request, current_user: dict = Depends(get_current_entity)):
-        """AJAX: сохранить список каналов для агента (agent_channels JSONB)"""
-        if not current_user or not current_user.get("business_id"):
-            return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
-
-        business_id = str(current_user.get("business_id"))
-        agent_id = str(agent_id)
-
-        # Попробуем принять JSON тело, иначе form
-        try:
-            payload = await request.json()
-            channels_raw = payload.get("channels", [])
-        except Exception:
-            form = await request.form()
-            try:
-                channels_raw = form.getlist("agent_channel")
-            except Exception:
-                ch = form.get("agent_channel")
-                if not ch:
-                    channels_raw = []
-                elif isinstance(ch, (list, tuple)):
-                    channels_raw = list(ch)
-                else:
-                    channels_raw = [ch]
-
-        # Нормализация и валидация
-        ALLOWED_CHANNELS = {"waba", "whatsapp", "whatsapp_business_account", "instagram", "telegram"}
-        channels = []
-        seen = set()
-        for c in (channels_raw or []):
-            if not c: 
-                continue
-            cc = str(c).strip().lower()
-            if cc in ALLOWED_CHANNELS and cc not in seen:
-                channels.append(cc)
-                seen.add(cc)
-
-        try:
-            # Сохраняем в БД
-            await db_conn.execute_query("""
-                UPDATE bots.agent_configs
-                    SET agent_channels = $3::jsonb, 
-                        updated_at = $4
-                WHERE business_id = $1 AND agent_id = $2
-            """, params=(business_id, agent_id, json.dumps(channels), datetime.datetime.now(datetime.timezone.utc)), fetch=False)
-        except Exception as e:
-            logging.error(f"Не удалось сохранить agent_channels для business_id={business_id}, agent_id={agent_id}: {e}", exc_info=True)
-            return JSONResponse({"ok": False, "error": "db_error"}, status_code=500)
-
-        return JSONResponse({"ok": True, "agent_channels": channels})
-
 
 
     @business_router.post("/business/agent/{agent_id}/delete")

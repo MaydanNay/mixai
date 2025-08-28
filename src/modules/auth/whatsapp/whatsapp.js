@@ -809,9 +809,7 @@ app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
           try {
                if (fs.existsSync(sessionDir)) {
                     const files = fs.readdirSync(sessionDir);
-                    if (files && files.length) {
-                         needExtraKill = true;
-                    }
+                    if (files && files.length) needExtraKill = true;
                }
           } catch (e) { 
                needExtraKill = true; 

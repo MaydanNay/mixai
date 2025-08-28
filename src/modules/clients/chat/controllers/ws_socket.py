@@ -123,7 +123,6 @@ def ws_socket(ws_router: APIRouter):
                     logging.exception("Ошибка записи business_response в БД")
 
                 try:
-                    # Отправляем внешним каналам (Instagram / WhatsApp)
                     rows = await db_conn.execute_query('''
                         SELECT customer_name, service, access_token, phone_id
                         FROM bots.bot_customers
@@ -141,10 +140,7 @@ def ws_socket(ws_router: APIRouter):
                         except Exception:
                             access_token = encrypted_token
 
-
-
-
-
+                    # Отправляем внешним каналам (Instagram / WABA / WhatsApp)
                     if service == "instagram":
                         try:
                             business_image = [att["url"] for att in attachments if att.get("type") == "image"]
@@ -240,6 +236,7 @@ def ws_socket(ws_router: APIRouter):
                                         sent_caption = True
                                 except Exception:
                                     logging.exception(f"Failed sending attachment {url} to {customer_id}")
+                
                 except Exception:
                     logging.exception("Ошибка отправки в внешний канал")
                 
