@@ -45,7 +45,6 @@ services:
         container_name: mxr_whatsapp
         ports:
             - "8070:8070"
-            - "127.0.0.1:9222:9222"
         shm_size: '1gb'
         restart: unless-stopped
         environment:

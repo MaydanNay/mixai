@@ -399,7 +399,7 @@ function getOrCreateClient(userId) {
                          // "--disable-features=site-per-process",
                          // "--disable-features=IsolateOrigins",
                          '--disable-software-rasterizer',
-                         '--remote-debugging-port=9222',
+                         // '--remote-debugging-port=9222',
                     ]
                },
                webVersionCache: { type: 'local', options: { path: cachePath } },
