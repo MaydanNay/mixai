@@ -64,23 +64,6 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
 
             # Только для небольших файлов - сохраняем через base64 pipeline
             try:
-                # if b64:
-                #     res = await save_base64_image(business_id, b64, filename, "user_image")
-                #     if res and res.get("public_url"):
-                #         orig_name = None
-                #         try:
-                #             orig_name = (media.get("original_filename") or media.get("orig_name") or media.get("filename"))
-                #         except Exception:
-                #             orig_name = None
-
-                #         display_name = orig_name or res.get("file_name")
-                #         attachments_out.append({
-                #             "type": "image" if mimetype.startswith("image") else "file",
-                #             "url": res["public_url"],
-                #             "name": display_name,
-                #             "stored_name": res.get("file_name"),
-                #             "mimetype": mimetype
-                #         })
                 if b64:
                     try:
                         if mimetype.startswith("image/"):

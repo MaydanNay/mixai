@@ -454,10 +454,25 @@ function getOrCreateClient(userId) {
                                         ext = (media.mimetype.split('/')[1] || '').split('+')[0] || 'bin';
                                    }
 
-                                   const idPartRaw = (msg.id && (msg.id._serialized || msg.id.id)) ? (msg.id._serialized || msg.id.id) : Date.now();
-                                   const idPart = String(idPartRaw).replace(/[^a-zA-Z0-9-_]/g, '_');
-                                   const generatedFilename = `${Date.now()}-${idPart}${ext ? '.'+ext : '.bin'}`;
+                                   // 🎤 определяем расширение для аудио
+                                   if (media.mimetype && media.mimetype.startsWith('audio/')) {
+                                        if (msg.type === 'ptt') {
+                                             ext = 'ogg';
+                                        } else {
+                                             ext = media.mimetype.split('/')[1] || 'mp3';
+                                        }
+                                   } else if (media.mimetype) {
+                                        ext = (media.mimetype.split('/')[1] || '').split('+')[0] || 'bin';
+                                   }
 
+                                   // const idPartRaw = (msg.id && (msg.id._serialized || msg.id.id)) ? (msg.id._serialized || msg.id.id) : Date.now();
+                                   // const idPart = String(idPartRaw).replace(/[^a-zA-Z0-9-_]/g, '_');
+                                   // const generatedFilename = `${Date.now()}-${idPart}${ext ? '.'+ext : '.bin'}`;
+
+                                   const idPart = (msg.id && (msg.id._serialized || msg.id.id))
+                                        ? String(msg.id._serialized || msg.id.id).replace(/[^a-zA-Z0-9-_]/g, '_') : Date.now();
+                                   const generatedFilename = `${Date.now()}-${idPart}.${ext || 'bin'}`;
+                    
                                    // Размер файла
                                    const bytes = Buffer.byteLength(media.data, 'base64');
                                    const UPLOAD_THRESHOLD = 2 * 1024 * 1024;
@@ -536,12 +551,12 @@ function getOrCreateClient(userId) {
                          isFromMe: !!msg.fromMe,
                          raw: raw_preview
                     };
+
                     await tryPostWithRetry(userId, `/wa/message/${userId}`, payload)
                          .then(() => {
                               state._profilePosted = true;
                               logger.info(`[${userId}] message -> /wa/message posted`);
-                         })
-                         .catch(e => logger.warn(`[${userId}] message -> /wa/message failed: ${e.message}`));
+                         }).catch(e => logger.warn(`[${userId}] message -> /wa/message failed: ${e.message}`));
                } catch (e) { 
                     const msgPreview = {
                          id: msg?.id?._serialized || null,
