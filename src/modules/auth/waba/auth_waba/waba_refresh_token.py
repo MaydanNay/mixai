@@ -84,6 +84,7 @@ async def save_whatsapp_token(
         logging.error(f"Ошибка сохранения токена для waba_id {waba_id}: {e}")
         raise
 
+
 # Извлекаем waba_id, waba_phone_number_id и waba_business_id в БД
 async def get_whatsapp_business(waba_id: str):
     try:
@@ -118,6 +119,7 @@ async def refresh_whatsapp_token(short_access_token: str):
 
     data = resp.json()
     return data
+
 
 # Периодическое обновление токена
 async def refresh_whatsapp_tokens_periodically(whatsapp_id: str, agent_id: str):
