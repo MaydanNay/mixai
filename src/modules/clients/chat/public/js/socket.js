@@ -250,7 +250,7 @@ function attachSocketHandlers() {
                                     rightBlock.appendChild(newBadge);
                                 }
                                 chatItem.classList.add('unread');
-                            } else { // 0
+                            } else {
                                 if (badgeEl) badgeEl.remove();
                                 chatItem.classList.remove('unread');
                             }
@@ -270,12 +270,10 @@ function attachSocketHandlers() {
                                     }
                                     chatItem.classList.add('unread');
                                 } else {
-                                    // сообщение пришло в открытый чат — убираем бейдж
                                     if (badgeEl) badgeEl.remove();
                                     chatItem.classList.remove('unread');
                                 }
                             } else if (msg.type === "sent_message" || msg.type === "ai_response") {
-                                // при отправке/ответе — считаем чат прочитанным
                                 if (badgeEl) badgeEl.remove();
                                 chatItem.classList.remove('unread');
                             }

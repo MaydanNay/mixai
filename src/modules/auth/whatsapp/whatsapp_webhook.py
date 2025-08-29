@@ -145,31 +145,28 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
         agent_name = rec.get("agent_name")
         business_phone_id = rec.get("whatsapp_phone")
         business_access_token = rec.get("whatsapp_access_token")
-        # business_access_token = "b8e604c3b4dfa41d4485c3ba16420694257bdc3bb05cb1d292eaf8bfd8c2cb30"
         
-        outgoing = is_from_me
         try:
             bp = rec.get("whatsapp_phone")
             if bp:
                 bp_at = f"{bp}@c.us"
-                # если сообщение пришло от аккаунта бизнеса и есть поле to — это исходящее
                 if payload.get("from") == bp_at and payload.get("to") and payload.get("to") != payload.get("from"):
-                    outgoing = True
+                    is_from_me = True
         except Exception:
-            logging.exception("[process_node_event] outgoing detection failed")
+            logging.exception("[process_node_event] is_from_me detection failed")
 
-        # Если сообщение отправлено самим подключённым аккаунтом (outgoing)
-        if outgoing:
+        # Если сообщение отправлено самим подключённым аккаунтом (is_from_me)
+        if is_from_me:
             try:
                 recipient_raw = payload.get("to") or phone or (str(payload.get("from") or "").split("@")[0] if payload.get("from") else None)
                 recipient = None
                 if recipient_raw:
                     recipient = ''.join(ch for ch in str(recipient_raw) if ch.isdigit())
 
-                logging.info(f"[process_node_event] outgoing detected from={payload.get('from')} to={payload.get('to')} isFromMe={is_from_me} recipient_raw={recipient_raw} recipient={recipient}")
+                logging.info(f"[process_node_event] is_from_me detected from={payload.get('from')} to={payload.get('to')} isFromMe={is_from_me} recipient_raw={recipient_raw} recipient={recipient}")
 
                 if not recipient:
-                    logging.warning("[process_node_event] outgoing message but no recipient found")
+                    logging.warning("[process_node_event] is_from_me message but no recipient found")
                 else:
                     try:
                         business_msg = {
@@ -187,13 +184,13 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
                     except Exception:
                         logging.exception("[process_node_event] failed to insert outgoing business message")
 
-                    # Уведомляем UI агента по websocket, чтобы в чате отобразилось исходящее сообщение
+                    # Уведомляем UI websocket, чтобы в чате отобразилось исходящее сообщение
                     try:
                         ws_msg = {
                             "type": "sent_message",
                             "customer_id": str(recipient),
                             "message": {
-                                "text_response": text_body or "",
+                                "text_response": f"Вы: {text_body or ""}",
                                 "attachments": attachments_out
                             }
                         }

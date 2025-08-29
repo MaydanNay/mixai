@@ -236,7 +236,6 @@ def ws_socket(ws_router: APIRouter):
                                         sent_caption = True
                                 except Exception:
                                     logging.exception(f"Failed sending attachment {url} to {customer_id}")
-                
                 except Exception:
                     logging.exception("Ошибка отправки в внешний канал")
                 
