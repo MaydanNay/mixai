@@ -570,6 +570,67 @@ function getOrCreateClient(userId) {
                     logger.error('message handler failed', { error: e && e.message, stack: e && e.stack, msgPreview });
                }
           });
+
+          // ловим сообщения, созданные (включая собственные исходящие)
+          client.on('message_create', async msg => {
+               try {
+               // нас интересуют только сообщения, отправленные самим подключённым аккаунтом
+               if (!msg.fromMe) return;
+
+               logger.info(`[${userId}] Outgoing message created: ${msg.body || '<no body>'}`);
+
+               // попробуем получить контакт (может вернуть контакт получателя)
+               const contact = await msg.getContact().catch(() => null);
+               const phone = contact ? contact.id?.user : null;
+
+               // формируем payload в том же формате, что и для incoming
+               const payload = {
+                    id: msg.id ? (msg.id._serialized || null) : null,
+                    from: msg.from || null,
+                    to: msg.to || null,
+                    phone: phone,
+                    name: contact ? (contact.pushname || contact.shortName) : null,
+                    author: msg.author || null,
+                    type: msg.type || null,
+                    body: msg.body || null,
+                    hasMedia: !!msg.hasMedia,
+                    media: null,
+                    timestamp: msg.timestamp || Math.floor(Date.now() / 1000),
+                    isGroup: msg.from && String(msg.from).endsWith('@g.us'),
+                    isFromMe: true,
+                    raw: {
+                    fromMe: true
+                    }
+               };
+
+               // Если есть медиа — обработать аналогично вашему message handler (скачать/upload)
+               if (msg.hasMedia) {
+                    try {
+                    const media = await msg.downloadMedia();
+                    if (media && media.data) {
+                         const generatedFilename = `${Date.now()}-${(msg.id && (msg.id._serialized || msg.id.id)) || 'm'}.bin`;
+                         // для простоты положим base64 в payload — в проде лучше загружать через uploadMediaToBackend
+                         payload.media = {
+                         mimetype: media.mimetype,
+                         data: media.data,
+                         filename: generatedFilename,
+                         original_filename: media.filename || generatedFilename
+                         };
+                    }
+                    } catch (e) {
+                    logger.warn(`[${userId}] failed to download outgoing media`, { error: e && e.message });
+                    }
+               }
+
+               // отправляем на backend (как для входящих)
+               await tryPostWithRetry(userId, `/wa/message/${userId}`, payload)
+                    .then(() => logger.info(`[${userId}] outgoing -> /wa/message posted`))
+                    .catch(e => logger.warn(`[${userId}] outgoing -> /wa/message failed: ${e.message}`));
+               } catch (e) {
+               logger.error('[message_create handler failed]', { error: e && e.stack || e });
+               }
+          });
+
           client.initialize();
           setTimeout(()=> attachPageListeners(client, userId), 1000);
      }
