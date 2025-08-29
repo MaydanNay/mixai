@@ -17,27 +17,30 @@ RUN apk add --no-cache \
 WORKDIR /app
 
 # Копируем package*.json
-COPY package.json package-lock.json* ./
+# COPY package.json package-lock.json* ./
+COPY package*.json ./
 
 # Настраиваем npm config
 RUN npm config set registry https://registry.npmmirror.com/ \
     && npm config set fetch-retries 5 \
     && npm config set fetch-retry-mintimeout 20000 \
-&& npm config set fetch-retry-maxtimeout 120000
+    && npm config set fetch-retry-maxtimeout 120000 \
+&& if [ -f package-lock.json ]; then npm ci --production --no-audit --prefer-offline; else npm install --production --no-audit --prefer-offline; fi
 
 # Устанавливаем зависимости во время билда
-RUN if [ -f package-lock.json ]; then npm ci --production --no-audit --prefer-offline; else npm install --production --no-audit --prefer-offline; fi
+# RUN if [ -f package-lock.json ]; then npm ci --production --no-audit --prefer-offline; else npm install --production --no-audit --prefer-offline; fi
 
 # Копируем код
 COPY . .
+RUN chmod +x ./entrypoint.sh
 
 # Создаем папки кэша и сессий и ставим владельца
-RUN mkdir -p /home/node/.cache/puppeteer /tmp \
- && chown -R node:node /home/node/.cache /tmp
+RUN mkdir -p /home/node/.cache/puppeteer \
+    && chown -R node:node /home/node/.cache/puppeteer
 
 # Создаём папки сессий/кэша и логи и сразу ставим владельца
 RUN mkdir -p /app/wa_session /app/wa_session/.wwebjs_cache /app/.wwebjs_cache /app/logs \
- && chown -R node:node /app/wa_session /app/wa_session/.wwebjs_cache /app/.wwebjs_cache /app/logs
+    && chown -R node:node /app/wa_session /app/wa_session/.wwebjs_cache /app/.wwebjs_cache /app/logs
 
 USER node
 
@@ -46,4 +49,4 @@ ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
 ENV NODE_ENV=production
 
 EXPOSE 8070
-CMD ["node", "whatsapp.js"]
+CMD ["./entrypoint.sh"]

@@ -1,4 +1,6 @@
 // import { backgroundLoad } from 'src/modules/auth/whatsapp/backgroundLoad.js';
+// const { backgroundLoad } = require('./backgroundLoad');
+
 
 const express = require('express');
 const cors = require('cors');
@@ -957,7 +959,7 @@ async function destroyAllClients() {
 
 // сохраните ссылку на сервер при старте
 const server = app.listen(PORT, '0.0.0.0', () => {
-  logger.info('WhatsApp запустился успешно');
+     logger.info('WhatsApp запустился успешно');
 });
 
 // обработка сигналов

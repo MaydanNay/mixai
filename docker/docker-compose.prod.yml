@@ -84,6 +84,7 @@ services:
             - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
             - INTERNAL_WA_SECRET=maydan2000223
             - BACKEND_BASE_URL=http://app:8080
+            - WAIT_TIMEOUT=120
             - DEBUG=whatsapp-web.js:*
         volumes:
             - /srv/mxr/wa_session:/app/wa_session
