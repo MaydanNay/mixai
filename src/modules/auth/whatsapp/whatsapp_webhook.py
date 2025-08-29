@@ -9,10 +9,10 @@ from typing import Any, Dict, Optional
 from fastapi.responses import JSONResponse
 from fastapi import APIRouter, Request, BackgroundTasks, HTTPException
 
-from src.modules.clients.chat.utils.chat_utils import SUBDIRS
 from src.database.db_connection import db_conn
 from src.modules.bots.handler import handler_bot
 from src.database.db_queries_history import db_history
+from src.modules.clients.chat.utils.chat_utils import SUBDIRS
 from src.modules.bots.handler.handler_services import handler_services
 from src.modules.bots.handler.handler_user_message import is_manual_response
 from src.modules.bots.utils.process_user_image import save_base64_image, url_image
@@ -126,46 +126,6 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
                     }
                 })
 
-        # Если сообщение отправлено самим подключённым аккаунтом (outgoing)
-        if is_from_me:
-            # определяем получателя: сначала пробуем поле 'to', затем 'phone', иначе вытаскиваем из 'from'
-            recipient = payload.get("to") or phone or (str(payload.get("from") or "").split("@")[0] if payload.get("from") else None)
-            if not recipient:
-                logging.warning("[process_node_event] outgoing message but no recipient found")
-            else:
-                # Запишем как сообщение бизнеса в таблицу (чтобы UI увидел его)
-                try:
-                    business_msg = {
-                        "role": "business",
-                        "content": text_body or "",
-                        "attachments": attachments_out
-                    }
-                    # сохраняем в историю бизнес-сообщений
-                    await db_conn.execute_query('''
-                        INSERT INTO bots.bot_customer_messages (
-                            business_id, business_name, customer_id, business_response
-                        ) VALUES ($1, $2, $3, $4::jsonb)
-                    ''', params=(business_id, business_name or rec.get("whatsapp_name") or "", recipient, json.dumps(business_msg)))
-                except Exception:
-                    logging.exception("[process_node_event] failed to insert outgoing business message")
-
-                # Уведомляем UI агента по websocket, чтобы в чате отобразилось исходящее сообщение
-                try:
-                    ws_msg = {
-                        "type": "sent_message",
-                        "customer_id": str(recipient),
-                        "message": {
-                            "text_response": text_body or "",
-                            "attachments": attachments_out
-                        }
-                    }
-                    await WSCONN_BUSINESS.send_personal_message(ws_msg, business_id)
-                except Exception:
-                    logging.exception("[process_node_event] failed to notify ws about outgoing message")
-
-            return
-
-
         # Извлекает данные бизнеса
         rows = await db_conn.execute_query("""
             SELECT business_id, business_name, agent_id, agent_name, 
@@ -187,6 +147,65 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
         business_access_token = rec.get("whatsapp_access_token")
         # business_access_token = "b8e604c3b4dfa41d4485c3ba16420694257bdc3bb05cb1d292eaf8bfd8c2cb30"
         
+        outgoing = is_from_me
+        try:
+            bp = rec.get("whatsapp_phone")
+            if bp:
+                bp_at = f"{bp}@c.us"
+                # если сообщение пришло от аккаунта бизнеса и есть поле to — это исходящее
+                if payload.get("from") == bp_at and payload.get("to") and payload.get("to") != payload.get("from"):
+                    outgoing = True
+        except Exception:
+            logging.exception("[process_node_event] outgoing detection failed")
+
+        # Если сообщение отправлено самим подключённым аккаунтом (outgoing)
+        if outgoing:
+            try:
+                recipient_raw = payload.get("to") or phone or (str(payload.get("from") or "").split("@")[0] if payload.get("from") else None)
+                recipient = None
+                if recipient_raw:
+                    recipient = ''.join(ch for ch in str(recipient_raw) if ch.isdigit())
+
+                logging.info(f"[process_node_event] outgoing detected from={payload.get('from')} to={payload.get('to')} isFromMe={is_from_me} recipient_raw={recipient_raw} recipient={recipient}")
+
+                if not recipient:
+                    logging.warning("[process_node_event] outgoing message but no recipient found")
+                else:
+                    try:
+                        business_msg = {
+                            "role": "business",
+                            "content": text_body or "",
+                            "attachments": attachments_out
+                        }
+                        
+                        # сохраняем в историю
+                        await db_conn.execute_query('''
+                            INSERT INTO bots.bot_customer_messages (
+                                business_id, business_name, customer_id, business_response
+                            ) VALUES ($1, $2, $3, $4::jsonb)
+                        ''', params=(business_id, business_name or rec.get("whatsapp_name") or "", recipient, json.dumps(business_msg)))
+                    except Exception:
+                        logging.exception("[process_node_event] failed to insert outgoing business message")
+
+                    # Уведомляем UI агента по websocket, чтобы в чате отобразилось исходящее сообщение
+                    try:
+                        ws_msg = {
+                            "type": "sent_message",
+                            "customer_id": str(recipient),
+                            "message": {
+                                "text_response": text_body or "",
+                                "attachments": attachments_out
+                            }
+                        }
+                        await WSCONN_BUSINESS.send_personal_message(ws_msg, business_id)
+                        logging.info(f"[process_node_event] ws notify sent for business={business_id} customer={recipient}")
+                    except Exception:
+                        logging.exception("[process_node_event] failed to notify ws about outgoing message")
+            except Exception:
+                logging.exception("[process_node_event] outgoing handling top-level error")
+            
+            return
+
         svc = {}
         try:
             svc = await handler_services(
