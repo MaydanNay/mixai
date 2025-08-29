@@ -1,12 +1,18 @@
+import asyncio
+import io
 import json
+import re
 import uuid
 import logging
+import pandas
 from typing import Any, List, Dict, Optional
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, HttpUrl, ValidationError
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
+from modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
+from src.modules.auth.whatsapp.whatsapp import send_whatsapp_message
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
@@ -221,3 +227,55 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         """, params=(business_id, agent_id, json.dumps(selected_tools), json.dumps(selected_subagents),), fetch=False)
 
         return templates.TemplateResponse("agent/agent-skills.html", {"request": request})
+
+
+    @business_router.get("/business/agent/skills/new", response_class=HTMLResponse)
+    async def get_agent_skills(request: Request, current_user: dict = Depends(get_current_entity)):
+        """Управление навыками агента"""
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
+        # Проверяем, есть ли agent_id и business_id
+        agent_id = current_user.get("agent_id")
+        business_id = current_user.get("business_id")
+        if not agent_id or not business_id:
+            request.session["error"] = "У вас нету AI-агента, создайте его"
+            return RedirectResponse(url="/business/agent/create", status_code=303)
+        
+        selected_tools = []
+        selected_subagents = []
+        await db_conn.execute_query("""
+            INSERT INTO bots.agent_configs (
+                business_id, agent_id, agent_tools, agent_subagents)
+            VALUES ($1, $2, $3, $4)
+            ON CONFLICT ON CONSTRAINT agent_configs_business_agent_key
+            DO UPDATE SET
+                agent_tools = EXCLUDED.agent_tools,
+                agent_subagents = EXCLUDED.agent_subagents;
+        """, params=(business_id, agent_id, json.dumps(selected_tools), json.dumps(selected_subagents),), fetch=False)
+
+        return templates.TemplateResponse("agent/agent-new-skills.html", {"request": request})
+    
+
+    @business_router.get("/business/agent/mailing", response_class=HTMLResponse)
+    async def get_waba_mailing(request: Request, current_user: dict = Depends(get_current_entity)):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+
+        business_id = current_user.get("business_id")
+
+        rows = await db_conn.execute_query("""
+            SELECT waba_access_token
+            FROM services.whatsapp
+            WHERE waba_id = $1
+        """, (business_id,))
+        if not rows:
+            return HTMLResponse(content="WABA не найден", status_code=404)
+
+        name_templates = []
+
+        return templates.TemplateResponse(
+            "agent-mailing.html", {"request": request, "name_templates": name_templates}
+        )

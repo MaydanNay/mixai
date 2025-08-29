@@ -190,7 +190,7 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
                             "type": "sent_message",
                             "customer_id": str(recipient),
                             "message": {
-                                "text_response": f"Вы: {text_body or ""}",
+                                "text_response": text_body or "",
                                 "attachments": attachments_out
                             }
                         }

@@ -382,8 +382,6 @@ function getOrCreateClient(userId) {
                state._backgroundStarted = true;
                state.uiReady = true;
 
-               logger.info(`[${userId}] ready -> start background load`);
-
                // Попытка отправить профиль
                (async () => {
                     try {
@@ -406,8 +404,8 @@ function getOrCreateClient(userId) {
                               const payload = { phone, name, isBusiness, avatarUrl, rawInfo: client.info, timestamp: Date.now() };
                               logger.info(`[${userId}] ready quick profile preview`, { phone, name, hasAvatar: !!avatarUrl });
 
-                              // Ждем backend до 30s
                               try {
+                                   // Ждем backend до 30s
                                    const ok = await waitForBackend(30000, 1000);
                                    if (!ok) logger.warn(`[${userId}] backend not reachable within 30s — tryPostWithRetry will handle eventual retries`);
                               } catch(_) {}
