@@ -562,51 +562,33 @@ function getOrCreateClient(userId) {
 
                try {
                     const contact = await msg.getContact().catch(() => null);
+                    let ext = null;
                     let mediaPayload = null;
+                    let originalFilename = null;
 
                     if (msg.hasMedia) {
                          try {
                               const media = await msg.downloadMedia();
                               if (media && media.data) {
-                                   // Определяем расширение / оригинальное имя аккуратно
-                                   let ext = null;
-                                   let originalFilename = null;
-
-                                   // prefer media.filename (если puppeteer/whatsapp вернуло)
                                    if (media && media.filename) {
-                                   originalFilename = media.filename;
-                                   ext = path.extname(media.filename).replace(/^\./, '');
+                                        originalFilename = media.filename;
+                                        ext = path.extname(media.filename).replace(/^\./, '');
                                    }
-
-                                   // fallback — если пользователь прислал имя в body ("file.docx")
                                    if (!ext && msg.body && typeof msg.body === 'string') {
-                                   const b = msg.body.trim();
-                                   if (/\.[a-zA-Z0-9]{1,6}$/.test(b) && b.length < 200) {
-                                        originalFilename = b.replace(/^["']|["']$/g, '');
-                                        ext = (path.extname(originalFilename) || '').replace(/^\./, '') || null;
+                                        const b = msg.body.trim();
+                                        if (/\.[a-zA-Z0-9]{1,6}$/.test(b) && b.length < 200) {
+                                             originalFilename = b.replace(/^["']|["']$/g, '');
+                                             ext = (path.extname(originalFilename) || '').replace(/^\./, '') || null;
+                                        }
                                    }
+                                   if (!ext && media && media.mimetype) {
+                                        ext = (media.mimetype.split('/')[1] || '').split('+')[0] || 'bin';
                                    }
 
-                                   // final fallback — из mimetype
-                                   if (!ext && media && media.mimetype) {
-                                   ext = (media.mimetype.split('/')[1] || '').split('+')[0] || 'bin';
-                                   }
-                                   const idPart = (msg.id && (msg.id._serialized || msg.id.id)) ? (msg.id._serialized || msg.id.id) : Date.now();
+                                   const idPartRaw = (msg.id && (msg.id._serialized || msg.id.id)) ? (msg.id._serialized || msg.id.id) : Date.now();
+                                   const idPart = String(idPartRaw).replace(/[^a-zA-Z0-9-_]/g, '_');
                                    const generatedFilename = `${Date.now()}-${idPart}${ext ? '.'+ext : '.bin'}`;
 
-                                   // const ext = (media.mimetype && media.mimetype.split('/')[1]) ? media.mimetype.split('/')[1].split('+')[0] : 'bin';
-                                   // const idPart = (msg.id && (msg.id._serialized || msg.id.id)) ? (msg.id._serialized || msg.id.id) : Date.now();
-                                   // const generatedFilename = `${Date.now()}-${idPart}.${ext}`;
-
-                                   // Оригинальное название файла
-                                   // let originalFilename = null;
-                                   // if (msg.body && typeof msg.body === 'string') {
-                                   //      const b = msg.body.trim();
-                                   //      if (/\.[a-zA-Z0-9]{1,6}$/.test(b) && b.length < 200) {
-                                   //           originalFilename = b.replace(/^["']|["']$/g, '');
-                                   //      }
-                                   // }
-                                   
                                    // Размер файла
                                    const bytes = Buffer.byteLength(media.data, 'base64');
                                    const UPLOAD_THRESHOLD = 2 * 1024 * 1024;
@@ -663,7 +645,8 @@ function getOrCreateClient(userId) {
                          const b = payloadBody.trim();
                          const looksLikeFilename = /\.[a-zA-Z0-9]{1,6}$/.test(b) && b.length < 200;
                          if (looksLikeFilename) {
-                              if (originalFilename && (b === originalFilename || b === `"${originalFilename}"` || b === `'${originalFilename}'`)) {
+                              // if (originalFilename && (b === originalFilename || b === `"${originalFilename}"` || b === `'${originalFilename}'`)) {
+                              if (looksLikeFilename && originalFilename && (b === originalFilename || b === `"${originalFilename}"` || b === `'${originalFilename}'`)) {
                                    payloadBody = null;
                               }
                          }
@@ -858,7 +841,7 @@ app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
           // Подождём немного, чтобы процессы успели корректно завершиться
           await sleep(500);
 
-          // проверим - остались ли lock-файлы или файлы в папках; если да - попробуем убить процессы chromium
+          // Если остались lock-файлы / файлы в папках - попробуем убить процессы chromium
           let needExtraKill = false;
           try {
                if (fs.existsSync(sessionDir)) {
@@ -891,18 +874,6 @@ app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
                     }
                }
           }
-
-          // Щадящая зачистка: удаляем только lock-файлы и оставляем LocalAuth/профиль.
-          // Это сохраняет сессию для автоматического восстановления при рестарте.
-          // try {
-          //      removeLocks(sessionDir);
-          //      removeLocks(profileDir);
-          //      removeLocks(puppeteerDir);
-          //      logger.info(`[cleanup] removed lock files for ${userId} (preserved session data)`);
-          // } catch (e) {
-          //      logger.warn(`[cleanup] removeLocks failed`, { error: e && e.message });
-          // }
-
           if (fs.existsSync(DEFAULT_LOCK)) try { fs.unlinkSync(DEFAULT_LOCK); } catch(e) {}
 
           return res.json({ status: 'ok' });
@@ -992,37 +963,34 @@ const server = app.listen(PORT, '0.0.0.0', () => {
 // обработка сигналов
 let shuttingDown = false;
 async function shutdown(signal) {
-  if (shuttingDown) return;
-  shuttingDown = true;
-  logger.info(`[shutdown] signal=${signal} - shutting down`);
+     if (shuttingDown) return;
+     shuttingDown = true;
+     logger.info(`[shutdown] signal=${signal} - shutting down`);
 
-  // Закрываем HTTP сервер (не принимает новые соединения)
-  try {
-    await new Promise((resolve) => server.close(() => resolve()));
-    logger.info('[shutdown] HTTP server closed');
-  } catch (e) {
-    logger.warn('[shutdown] server.close failed', { error: e && e.message });
-  }
+     // Закрываем HTTP сервер
+     try {
+          await new Promise((resolve) => server.close(() => resolve()));
+          logger.info('[shutdown] HTTP server closed');
+     } catch (e) {
+          logger.warn('[shutdown] server.close failed', { error: e && e.message });
+     }
 
-  // Уничтожаем клиентов (await с таймаутом)
-  await destroyAllClients();
+     // Уничтожаем клиентов
+     await destroyAllClients();
 
-  // Попытка убить оставшиеся chromium (быстрый вызов)
-  try { await killChromiumProcesses(logger); } catch (e) { /* ignore */ }
+     // Попытка убить оставшиеся chromium
+     try { await killChromiumProcesses(logger); } catch (e) {_}
 
-  // Завершаем процесс
-  setTimeout(() => {
-    logger.info('[shutdown] exiting now');
-    process.exit(0);
-  }, 100);
-  setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT + 2000);
+     // Завершаем процесс
+     setTimeout(() => {
+          logger.info('[shutdown] exiting now');
+          process.exit(0);
+     }, 100);
+     setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT + 2000);
 }
-
 process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGQUIT', () => shutdown('SIGQUIT'));
-
-// опционально логировать необработанные ошибки и тоже пытаться корректно завершиться
 process.on('unhandledRejection', (reason) => {
      logger.error('unhandledRejection', { reason });
 });
