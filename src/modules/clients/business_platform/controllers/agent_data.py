@@ -11,7 +11,7 @@ from pydantic import BaseModel, HttpUrl, ValidationError
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-from modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
+from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
 from src.modules.auth.whatsapp.whatsapp import send_whatsapp_message
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
