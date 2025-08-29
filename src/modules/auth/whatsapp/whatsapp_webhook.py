@@ -9,6 +9,7 @@ from typing import Any, Dict, Optional
 from fastapi.responses import JSONResponse
 from fastapi import APIRouter, Request, BackgroundTasks, HTTPException
 
+from src.modules.clients.chat.utils.chat_utils import SUBDIRS
 from src.database.db_connection import db_conn
 from src.modules.bots.handler import handler_bot
 from src.database.db_queries_history import db_history
@@ -81,7 +82,8 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
                         else:
                             # обрабатываем произвольный файл: сохраняем base64 как бинарник и формируем public_url
                             from src.modules.clients.chat.controllers.media_upload import save_base64_file
-                            res = await save_base64_file(business_id, b64, filename, mimetype, subfolder="user_files")
+                            subfolder = SUBDIRS.get('file') or SUBDIRS.get('files') or 'files' 
+                            res = await save_base64_file(business_id, b64, filename, mimetype, subfolder=subfolder)
                             if res and res.get("public_url"):
                                 display_name = orig_name or filename
                                 attachments_out.append({
