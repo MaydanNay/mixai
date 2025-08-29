@@ -100,13 +100,15 @@ def auth_instagram(private_router: APIRouter):
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url=f"/business/login", status_code=303)
-    
         logger.info(f"[auth_instagram] business_id: {business_id}")
+
         state = secrets.token_urlsafe(16)
         state_store[state] = {"business_id": business_id, "created": time.time()}
         scope = (
-            "instagram_business_basic,instagram_business_manage_messages,"
-            "instagram_business_manage_comments,instagram_business_content_publish,"
+            "instagram_business_basic,"
+            "instagram_business_manage_messages,"
+            "instagram_business_manage_comments,"
+            "instagram_business_content_publish,"
             "instagram_business_manage_insights"
         )
             
@@ -116,7 +118,7 @@ def auth_instagram(private_router: APIRouter):
             f"&redirect_uri={INSTAGRAM_REDIRECT_URI}"
             f"&scope={scope}"
             f"&response_type=code"
-            # f"&enable_fb_login=0"
+            f"&enable_fb_login=0"
             f"&force_authentication=1"
             f"&state={state}"
         )
