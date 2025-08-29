@@ -514,6 +514,7 @@ function getOrCreateClient(userId) {
                          raw_preview = {
                               id: msg.id ? (msg.id._serialized || null) : null,
                               from: msg.from || null,
+                              to: msg.to || null,
                               author: msg.author || null,
                               type: msg.type || null,
                               hasMedia: !!msg.hasMedia,
@@ -529,7 +530,6 @@ function getOrCreateClient(userId) {
                          const b = payloadBody.trim();
                          const looksLikeFilename = /\.[a-zA-Z0-9]{1,6}$/.test(b) && b.length < 200;
                          if (looksLikeFilename) {
-                              // if (originalFilename && (b === originalFilename || b === `"${originalFilename}"` || b === `'${originalFilename}'`)) {
                               if (looksLikeFilename && originalFilename && (b === originalFilename || b === `"${originalFilename}"` || b === `'${originalFilename}'`)) {
                                    payloadBody = null;
                               }
@@ -540,8 +540,10 @@ function getOrCreateClient(userId) {
                     const payload = {
                          id: msg.id ? (msg.id._serialized || null) : null,
                          from: msg.from,
+                         to: msg.to || null, 
                          phone: contact ? contact.id.user : null,
                          name: contact ? (contact.pushname || contact.shortName) : null,
+                         author: msg.author || null,
                          type: msg.type || null,
                          body: payloadBody,
                          hasMedia: !!msg.hasMedia,
