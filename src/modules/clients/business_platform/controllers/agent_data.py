@@ -247,8 +247,6 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         if not rows:
             return HTMLResponse(content="whatsapp_phone не найден", status_code=404)
 
-        name_templates = []
-
         return templates.TemplateResponse(
-            "agent-mailing.html", {"request": request, "name_templates": name_templates}
+            "agent-mailing.html", {"request": request}
         )
