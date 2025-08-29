@@ -240,12 +240,12 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         business_id = current_user.get("business_id")
 
         rows = await db_conn.execute_query("""
-            SELECT waba_access_token
+            SELECT whatsapp_phone
             FROM services.whatsapp
-            WHERE waba_id = $1
+            WHERE business_id = $1
         """, (business_id,))
         if not rows:
-            return HTMLResponse(content="WABA не найден", status_code=404)
+            return HTMLResponse(content="whatsapp_phone не найден", status_code=404)
 
         name_templates = []
 
