@@ -30,10 +30,11 @@ async def waba_phone(waba_id):
         user_phone = None
     return user_phone
 
+
 async def waba_phone_register(waba_phone_number_id: str, pin: str="362436"):
     """Асинхронно регистрирует бизнес‑номер WhatsApp в Cloud API"""
     url = f"https://graph.facebook.com/v22.0/{waba_phone_number_id}/register"
-    payload = {"messaging_product": "whatsapp", "pin": pin}
+    payload = {"messaging_product": "whatsapp", "pin": "362436"}
     headers = {
         "Authorization": f"Bearer {WHATSAPP_ACCESS_TOKEN}",
         "Content-Type": "application/json"

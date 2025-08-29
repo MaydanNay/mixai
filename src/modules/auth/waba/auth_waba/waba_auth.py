@@ -96,14 +96,15 @@ def auth_whatsapp(private_router: APIRouter):
         subscription_waba = await make_api_call(
             url = f"https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps", 
             method = 'POST', 
-            headers = {'Authorization': f'Bearer {waba_access_token}'}
+            headers = { 'Authorization': f'Bearer {waba_access_token}' }
         )
         logging.info(f"\nПолучен подписка приложения на события WABA: {subscription_waba}\n")
 
         # Получение приложений, подписанных на аккаунт WhatsApp Business
         subscription_waba_list = await make_api_call(
             url = f"https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps",
-            params = {"access_token": WHATSAPP_ACCESS_TOKEN})
+            params = { "access_token": WHATSAPP_ACCESS_TOKEN }
+        )
         logging.info(f"\nПолучены все приложения события WABA на которые подписан пользователь: {subscription_waba_list}\n")
 
         waba_phone_number = await waba_phone(waba_id)
