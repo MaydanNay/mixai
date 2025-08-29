@@ -48,7 +48,7 @@ async def save_instagram_token(
                     instagram_expires_at = EXCLUDED.instagram_expires_at,
                     updated_at = CURRENT_TIMESTAMP
             RETURNING auth_instagram_id;
-        """, (str(business_id), str(business_name), str(agent_id), agent_name, str(auth_instagram_id), encrypted_access_token, expires_at))
+        """, (business_id, business_name, agent_id, agent_name, str(auth_instagram_id), encrypted_access_token, expires_at))
         logging.info(f"Токен успешно сохранён для пользователя {auth_instagram_id} (ID записи: {result}).")
         return result
     except Exception as e:
@@ -149,7 +149,8 @@ async def refresh_tokens_periodically(business_id, business_name, auth_instagram
                 refreshed = await refresh_long_lived_token(token)
                 if refreshed and "access_token" in refreshed:
                     await save_instagram_token(
-                        business_id, business_name, agent_id, agent_name, auth_id, refreshed["access_token"], refreshed.get("expires_in", 0)
+                        business_id, business_name, agent_id, agent_name, 
+                        auth_id, refreshed["access_token"], refreshed.get("expires_in", 0)
                     )
                     logging.info("Токен обновлён для %s", auth_id)
     except Exception as e:

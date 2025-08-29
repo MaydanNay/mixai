@@ -118,8 +118,8 @@ def auth_instagram(private_router: APIRouter):
             f"&redirect_uri={INSTAGRAM_REDIRECT_URI}"
             f"&scope={scope}"
             f"&response_type=code"
-            f"&enable_fb_login=0"
-            f"&force_authentication=1"
+            # f"&enable_fb_login=0"
+            # f"&force_authentication=1"
             f"&state={state}"
         )
         return RedirectResponse(auth_url)
