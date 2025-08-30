@@ -47,6 +47,7 @@ async def get_business_product(owner_id):
 
     return products_list_str
 
+
 async def agent_instruction(business_id, agent_id, cfg):
     """Генерирует полную текстовую инструкцию, включая:
         - базовый блок
@@ -207,11 +208,11 @@ async def agent_instruction(business_id, agent_id, cfg):
 
 
 
-def agent_instructions(business_router: APIRouter, templates: Jinja2Templates):
-    @business_router.get("/business/agent/instructions", response_class=HTMLResponse)
+def agent_instructions(agent_router: APIRouter, templates: Jinja2Templates):
+    @agent_router.get("/business/agent/instructions", response_class=HTMLResponse)
     async def get_agent_instructions(request: Request, current_user: dict = Depends(get_current_entity)):
         """Инструкция AI-агента"""
-        if not current_user:
+        if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         

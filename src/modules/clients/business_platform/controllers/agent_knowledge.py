@@ -116,8 +116,8 @@ def serialize_record(rec):
     return d
 
 
-def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
-    @business_router.get("/business/agent/knowledge", response_class=HTMLResponse)
+def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
+    @agent_router.get("/business/agent/knowledge", response_class=HTMLResponse)
     async def get_agent_knowledge(request: Request, current_user: dict = Depends(get_current_entity)):
         """Знания AI-агента - отдаём шаблон + agent_id для JS"""
         if not current_user or not current_user.get("business_id"):
@@ -128,10 +128,16 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
         return templates.TemplateResponse("agent/agent-knowledge.html", {"request": request, "agent_id": agent_id})
 
 
-    @business_router.get("/business/agent/{agent_id}/knowledge/list", response_class=JSONResponse)
-    async def knowledge_list(agent_id: str | UUID, request: Request, current_user: dict = Depends(get_current_entity)):
+    @agent_router.get("/business/agent/{agent_id}/knowledge/list", response_class=JSONResponse)
+    async def knowledge_list(
+        request: Request, 
+        agent_id: str | UUID, 
+        current_user: dict = Depends(get_current_entity)
+    ):
         if not current_user or not current_user.get("business_id"):
-            return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         business_id = str(current_user.get("business_id"))
 
         agent_id = str(agent_id)
@@ -156,14 +162,15 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
         return JSONResponse({"ok": True, "sources": serialized})
 
 
-    @business_router.post("/business/agent/{agent_id}/knowledge/add", response_class=JSONResponse)
+    @agent_router.post("/business/agent/{agent_id}/knowledge/add", response_class=JSONResponse)
     async def knowledge_add(
-        agent_id: UUID, 
         request: Request, 
+        agent_id: UUID, 
         current_user: dict = Depends(get_current_entity)
     ):
         if not current_user or not current_user.get("business_id"):
-            return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
 
         agent_id = str(agent_id)
         business_id = str(current_user.get("business_id"))
@@ -217,15 +224,18 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
         return JSONResponse({"ok": True, "source_id": source_id})
 
 
-    @business_router.post("/business/agent/{agent_id}/knowledge/upload", response_class=JSONResponse)
+    @agent_router.post("/business/agent/{agent_id}/knowledge/upload", response_class=JSONResponse)
     async def knowledge_upload(
+        request: Request,
         agent_id: UUID, 
         file: UploadFile = File(...), 
         background_tasks: BackgroundTasks = None, 
         current_user: dict = Depends(get_current_entity)
     ):
         if not current_user or not current_user.get("business_id"):
-            return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         business_id = str(current_user.get("business_id"))
 
         agent_id = str(agent_id)
@@ -287,13 +297,19 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
 
 
 
-    @business_router.post("/business/agent/{agent_id}/knowledge/reindex", response_class=JSONResponse)
-    async def knowledge_reindex(agent_id: UUID, request: Request, current_user: dict = Depends(get_current_entity)):
+    @agent_router.post("/business/agent/{agent_id}/knowledge/reindex", response_class=JSONResponse)
+    async def knowledge_reindex(
+        request: Request, 
+        agent_id: UUID, 
+        current_user: dict = Depends(get_current_entity)
+    ):
         """Запуск переиндексации: body { source_id: <id> } или { all: true }.
         В этой реализации мы просто ставим status='pending', progress=0 - worker должен подобрать задания.
         """
         if not current_user or not current_user.get("business_id"):
-            return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         business_id = str(current_user.get("business_id"))
         
         agent_id = str(agent_id)
@@ -335,12 +351,18 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
         return JSONResponse({"ok": True})
 
 
-    @business_router.post("/business/agent/{agent_id}/knowledge/remove", response_class=JSONResponse)
-    async def knowledge_remove(agent_id: UUID, request: Request, current_user: dict = Depends(get_current_entity)):
+    @agent_router.post("/business/agent/{agent_id}/knowledge/remove", response_class=JSONResponse)
+    async def knowledge_remove(
+        request: Request, 
+        agent_id: UUID, 
+        current_user: dict = Depends(get_current_entity)
+    ):
         """Удаляет источник: body { source_id: <id> }
         """
         if not current_user or not current_user.get("business_id"):
-            return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         business_id = str(current_user.get("business_id"))
 
         agent_id = str(agent_id)
@@ -367,12 +389,18 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
         return JSONResponse({"ok": True})
 
 
-    @business_router.get("/business/agent/{agent_id}/knowledge/export", response_class=JSONResponse)
-    async def knowledge_export(agent_id: UUID, request: Request, current_user: dict = Depends(get_current_entity)):
+    @agent_router.get("/business/agent/{agent_id}/knowledge/export", response_class=JSONResponse)
+    async def knowledge_export(
+        request: Request, 
+        agent_id: UUID, 
+        current_user: dict = Depends(get_current_entity)
+    ):
         """Экспорт всех источников в JSON (скачивание).
         """
         if not current_user or not current_user.get("business_id"):
-            return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         business_id = str(current_user.get("business_id"))
         
         agent_id = str(agent_id)
@@ -400,7 +428,7 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
 
 
 
-    @business_router.get("/business/agent/{agent_id}/knowledge/view", response_class=JSONResponse)
+    @agent_router.get("/business/agent/{agent_id}/knowledge/view", response_class=JSONResponse)
     async def knowledge_view(
         request: Request,
         agent_id: UUID,
@@ -408,7 +436,9 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
         current_user: dict = Depends(get_current_entity)
     ):
         if not current_user or not current_user.get("business_id"):
-            return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         if not source_id:
             return JSONResponse({"ok": False, "error": "missing_source_id"}, status_code=400)
 
@@ -507,7 +537,7 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
 
 
     # @business_router.get("/business/agent/{agent_id}/knowledge/file/{source_id}")
-    @business_router.api_route("/business/agent/{agent_id}/knowledge/file/{source_id}",
+    @agent_router.api_route("/business/agent/{agent_id}/knowledge/file/{source_id}",
         methods=["GET", "HEAD"])
     async def knowledge_file(
         request: Request, 
@@ -516,7 +546,9 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
         current_user: dict = Depends(get_current_entity)
     ):
         if not current_user or not current_user.get("business_id"):
-            raise HTTPException(status_code=401)
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         business_id = str(current_user.get("business_id"))
 
         agent_id = str(agent_id)
@@ -586,15 +618,17 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
 
 
 
-    @business_router.get("/business/agent/{agent_id}/knowledge/preview")
+    @agent_router.get("/business/agent/{agent_id}/knowledge/preview")
     async def preview_url(
+        request: Request,
         agent_id: UUID,
         url: str = Query(...),
         current_user: dict = Depends(get_current_entity)
     ):
-        # Проверки доступа
         if not current_user or not current_user.get("business_id"):
-            return PlainTextResponse("unauthorized", status_code=401)
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         if str(agent_id) != str(current_user.get("agent_id")):
             return PlainTextResponse("forbidden", status_code=403)
 
@@ -645,15 +679,17 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
         return HTMLResponse(sanitized)
 
 
-    @business_router.get("/business/agent/{agent_id}/knowledge/file_preview")
+    @agent_router.get("/business/agent/{agent_id}/knowledge/file_preview")
     async def knowledge_file_preview(
+        request: Request,
         agent_id: UUID,
         source_id: str = Query(...),
         current_user: dict = Depends(get_current_entity)
     ):
-        # проверка авторизации/доступа
         if not current_user or not current_user.get("business_id"):
-            return PlainTextResponse("unauthorized", status_code=401)
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         if str(agent_id) != str(current_user.get("agent_id")):
             return PlainTextResponse("forbidden", status_code=403)
 

@@ -12,6 +12,7 @@ from src.routers.manager_router import manager_router
 from src.routers.mixlink_router import mixlink_router
 from src.routers.calendar_router import calendar_router
 from src.routers.business_router import business_router
+from src.routers.agent_router import agent_router
 
 async def init_routes(app: FastAPI):
     """Инициализация роутеров"""
@@ -52,8 +53,9 @@ async def init_routes(app: FastAPI):
     app.include_router(manager_router)
     app.mount("/manager", StaticFiles(directory="src/modules/clients/manager_platform/public"), name="manager")
     
-    # Инициализация bussiness
+    # Инициализация bussiness и agent
     app.include_router(business_router)
+    app.include_router(agent_router)
     app.mount("/business", StaticFiles(directory="src/modules/clients/business_platform/public"), name="business")
 
     # Инициализация mixlink

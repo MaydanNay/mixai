@@ -28,20 +28,24 @@ services:
         image: mix_dev_app:latest 
         build:
             context: ..
-            dockerfile: docker/Dockerfile
+            dockerfile: docker/DockerfileDEV
         ports: 
             - "8080:8080"
         env_file:
             - ../src/config/.env.docker
         environment:
             - ENV=docker
-            - SSL_CERTFILE=/app/ssl/fullchain.pem
-            - SSL_KEYFILE=/app/ssl/localhost-key.pem
+        command: bash -lc "./wait-for-pg.sh db 5432 30 -- uvicorn src.app:app --host 0.0.0.0 --port 8080 --reload --reload-dir /app/src"
         volumes:
-            - ../fullchain.pem:/app/ssl/fullchain.pem:ro
-            - ../localhost-key.pem:/app/ssl/localhost-key.pem:ro
+            - ../src/:/app/src:rw
+            - ../.venv-cache:/root/.cache/pip
         depends_on:
             - db
             - qdrant
+        restart: unless-stopped
+        healthcheck:
+            test: ["CMD-SHELL","curl -f http://localhost:8080/health || exit 1"]
+            interval: 10s
+            retries: 5
 volumes:
     postgres_data:

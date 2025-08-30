@@ -1,21 +1,13 @@
-import asyncio
-import io
 import json
-import re
-import uuid
 import logging
-import pandas
 from typing import Any, List, Dict, Optional
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, HttpUrl, ValidationError
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
-from src.modules.auth.whatsapp.whatsapp import send_whatsapp_message
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
-from src.modules.clients.business_platform.controllers.agent_knowledge import serialize_record
 
 
 class ScheduleItem(BaseModel):
@@ -24,11 +16,12 @@ class ScheduleItem(BaseModel):
     time_start: str
     time_end: str
 
-def agent_data(business_router: APIRouter, templates: Jinja2Templates):
-    @business_router.get("/business/agent/scripts", response_class=HTMLResponse)
+
+def agent_data(agent_router: APIRouter, templates: Jinja2Templates):
+    @agent_router.get("/business/agent/scripts", response_class=HTMLResponse)
     async def get_agent_scripts(request: Request, current_user: dict = Depends(get_current_entity)):
         """Воронка и скрипты продаж"""
-        if not current_user:
+        if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
@@ -55,10 +48,10 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             "request": request, "scripts": scripts
         })
 
-    @business_router.post("/business/agent/scripts")
+    @agent_router.post("/business/agent/scripts")
     async def post_agent_scripts(request: Request, current_user: dict = Depends(get_current_entity)):
         """Сохранение скриптов продаж из JS"""
-        if not current_user:
+        if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
@@ -84,12 +77,13 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             return JSONResponse(status_code=500, content={"detail": "Ошибка сервера"})
 
 
-    @business_router.get("/business/agent/edit", response_class=HTMLResponse)
+    @agent_router.get("/business/agent/edit", response_class=HTMLResponse)
     async def get_agent_edit(request: Request, current_user: dict = Depends(get_current_entity)):
         """Редактирование настроек агента"""
-        if current_user is None:
+        if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-            return RedirectResponse(url="business/login", status_code=303)
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         business_id = current_user.get("business_id")
         
         # Проверяем, есть ли agent_business_data, если нету - создаем новый
@@ -123,7 +117,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         })
 
 
-    @business_router.post("/business/agent/edit")
+    @agent_router.post("/business/agent/edit")
     async def post_agent_edit(
         request: Request,
         business_name: str = Form(...),
@@ -137,7 +131,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         link_urls: List[str] = Form(default=[], alias="link_urls[]"),
         current_user: dict = Depends(get_current_entity)
     ):
-        if not current_user:
+        if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
@@ -198,55 +192,3 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         """, params=(business_id, agent_id, agent_business_data), fetch=False)
 
         return RedirectResponse(url="/business/agent/knowledge", status_code=303)
-
-
-
-
-    @business_router.get("/business/agent/skills/new", response_class=HTMLResponse)
-    async def get_agent_skills(request: Request, current_user: dict = Depends(get_current_entity)):
-        """Управление навыками агента"""
-        if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-            return RedirectResponse(url="/business/login", status_code=303)
-        
-        # Проверяем, есть ли agent_id и business_id
-        agent_id = current_user.get("agent_id")
-        business_id = current_user.get("business_id")
-        if not agent_id or not business_id:
-            request.session["error"] = "У вас нету AI-агента, создайте его"
-            return RedirectResponse(url="/business/agent/create", status_code=303)
-        
-        selected_tools = []
-        selected_subagents = []
-        await db_conn.execute_query("""
-            INSERT INTO bots.agent_configs (
-                business_id, agent_id, agent_tools, agent_subagents)
-            VALUES ($1, $2, $3, $4)
-            ON CONFLICT ON CONSTRAINT agent_configs_business_agent_key
-            DO UPDATE SET
-                agent_tools = EXCLUDED.agent_tools,
-                agent_subagents = EXCLUDED.agent_subagents;
-        """, params=(business_id, agent_id, json.dumps(selected_tools), json.dumps(selected_subagents),), fetch=False)
-
-        return templates.TemplateResponse("agent/agent-new-skills.html", {"request": request})
-    
-
-    @business_router.get("/business/agent/mailing", response_class=HTMLResponse)
-    async def get_waba_mailing(request: Request, current_user: dict = Depends(get_current_entity)):
-        if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-            return RedirectResponse(url="/business/login", status_code=303)
-
-        business_id = current_user.get("business_id")
-
-        rows = await db_conn.execute_query("""
-            SELECT whatsapp_phone
-            FROM services.whatsapp
-            WHERE business_id = $1
-        """, (business_id,))
-        if not rows:
-            return HTMLResponse(content="whatsapp_phone не найден", status_code=404)
-
-        return templates.TemplateResponse(
-            "agent/agent-mailing.html", {"request": request}
-        )
