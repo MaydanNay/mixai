@@ -87,7 +87,8 @@ def whatsapp_auth(auth_router: APIRouter, templates):
             return payload 
 
         if resp.status_code == 204:
-            return JSONResponse(status_code=204, content=None)
+            # return JSONResponse(status_code=204, content=None)
+            return Response(status_code=204)
         
         raise HTTPException(resp.status_code, detail="Ошибка от WhatsApp-сервера")
 
