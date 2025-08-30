@@ -314,8 +314,11 @@ function getOrCreateClient(userId) {
                          // '--remote-debugging-port=9222',
                     ]
                },
-               webVersionCache: { type: 'local', options: { path: cachePath } },
-               webCache: { type: 'local', options: { path: cachePath } }
+               // webVersionCache: { type: 'local', options: { path: cachePath } },
+               // webCache: { type: 'local', options: { path: cachePath } }
+               webVersionCache: { type: 'memory' },
+               webCache: { type: 'memory' }
+
           });
 
           const state = { 
