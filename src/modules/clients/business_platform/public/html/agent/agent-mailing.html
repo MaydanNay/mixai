@@ -38,20 +38,6 @@
                 <p class="input-hint">Или загрузите файл ниже с номерами (Excel .xlsx/.xls) в колонке <strong>phone</strong>.</p>
             </div>
 
-            <div class="form-group">
-                <label for="message_template">Шаблон сообщения</label>
-                <textarea id="message_template" name="message_template" rows="6" placeholder="Пример: Привет, {first_name}! У нас акция на {last_product} — скидка 20%. Напиши, если интересно."></textarea>
-                <p class="input-hint">Поддерживаемые плейсхолдеры: <code>{first_name}</code>, <code>{last_product}</code>, <code>{phone}</code>, <code>{business_name}</code>. Если поле не найдено — подставится пустая строка.</p>
-            </div>
-
-            <div class="form-group">
-                <label>Режим отправки</label>
-                <div>
-                    <label><input type="radio" name="send_mode" value="manual" checked> Генерация + ручная проверка (preview)</label>
-                    <label style="margin-left:16px;"><input type="radio" name="send_mode" value="auto"> Генерация и авто-отправка</label>
-                </div>
-            </div>
-
             <!-- Зона загрузки файла -->
             <div class="upload-area" id="upload-area" onclick="document.getElementById('document-upload').click();">
                 <input type="file" id="document-upload" name="phone_file" accept=".xlsx, .xls, .csv" hidden>
@@ -74,6 +60,20 @@
                     <button type="button" class="delete-file-btn" id="delete-file-btn">
                         <img src="/common/images/delete.svg" alt="Удалить" />
                     </button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="message_template">Шаблон сообщения</label>
+                <textarea id="message_template" name="message_template" rows="6" placeholder="Пример: Привет, {first_name}! У нас акция на {last_product} — скидка 20%. Напиши, если интересно."></textarea>
+                <p class="input-hint">Поддерживаемые плейсхолдеры: <code>{first_name}</code>, <code>{last_product}</code>, <code>{phone}</code>, <code>{business_name}</code>. Если поле не найдено — подставится пустая строка.</p>
+            </div>
+
+            <div class="form-group">
+                <label>Режим отправки</label>
+                <div>
+                    <label><input type="radio" name="send_mode" value="manual" checked> Генерация + ручная проверка (preview)</label>
+                    <label style="margin-left:16px;"><input type="radio" name="send_mode" value="auto"> Генерация и авто-отправка</label>
                 </div>
             </div>
 
