@@ -10,69 +10,67 @@
     <link rel="stylesheet" href="/business/css/tariff-description.css">
     <link rel="stylesheet" href="/business/css/agent.css">
     <style>
-body.modal-open { overflow: hidden; }
+    body.modal-open { overflow: hidden; }
 
-/* Backdrop — центрируем модалку по горизонтали и вертикали */
-#agent-edit-modal.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  display: none;             /* показываем через JS: 'flex' */
-  align-items: center;       /* вертикальный центр */
-  justify-content: center;   /* горизонтальный центр */
-  padding: 16px;
-  background: rgba(3,6,10,0.70);
-  z-index: 1200;
-  -webkit-font-smoothing:antialiased;
+    /* Backdrop — центрируем модалку по горизонтали и вертикали */
+    #agent-edit-modal.modal-backdrop {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(3,6,10,0.70);
+        z-index: 1200;
+        -webkit-font-smoothing:antialiased;
+    }
 
-}
+    /* Modal box — фиксированная мобильная ширина даже на ПК */
+    #agent-edit-modal .modal {
+        width: 100%;
+        max-width: 400px;
+        margin: 0 auto;
+        box-sizing: border-box;
+        border-radius: 14px;
+        padding: 16px;
+        background: linear-gradient(180deg,#0b0b0b 0%, #070708 100%);
+        border: 1px solid rgba(255,255,255,0.03);
+        color: #f8fafc;
+        box-shadow: 0 12px 36px rgba(2,6,23,0.6);
+        font-family: 'Montserrat', system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+        animation: modal-pop .14s cubic-bezier(.2,.9,.2,1);
+    }
 
-/* Modal box — фиксированная мобильная ширина даже на ПК */
-#agent-edit-modal .modal {
-  width: 100%;
-  max-width: 400px;
-  margin: 0 auto;
-  box-sizing: border-box;
-  border-radius: 14px;
-  padding: 16px;
-background: linear-gradient(180deg,#0b0b0b 0%, #070708 100%);
-  border: 1px solid rgba(255,255,255,0.03);
-  color: #f8fafc;
-  box-shadow: 0 12px 36px rgba(2,6,23,0.6);
-  font-family: 'Montserrat', system-ui, -apple-system, "Segoe UI", Roboto, Arial;
-  animation: modal-pop .14s cubic-bezier(.2,.9,.2,1);
-}
+    /* Close button */
+    #agent-edit-modal .close-x {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        color: #cfcfcf;
+        background: transparent;
+        transition: background .12s, transform .12s;
+        font-weight: 700;
+        border: 1px solid transparent;
+    }
+    #agent-edit-modal .close-x:hover {
+        background: rgba(255,255,255,0.03);
+        transform: scale(1.04);
+    }
 
-
-/* Close button */
-#agent-edit-modal .close-x {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: #cfcfcf;
-  background: transparent;
-  transition: background .12s, transform .12s;
-  font-weight: 700;
-  border: 1px solid transparent;
-}
-#agent-edit-modal .close-x:hover {
-  background: rgba(255,255,255,0.03);
-  transform: scale(1.04);
-}
-
-/* Title */
-#agent-edit-modal h3 {
-  margin: 0 40px 6px 0;
-  font-size: 17px;
-  font-weight: 800;
-  color: #fff;
-}
+    /* Title */
+    #agent-edit-modal h3 {
+        margin: 0 40px 6px 0;
+        font-size: 17px;
+        font-weight: 800;
+        color: #fff;
+    }
 
 /* Form and labels */
 #agent-edit-form { width: 100%; }
@@ -490,7 +488,6 @@ background: linear-gradient(180deg,#0b0b0b 0%, #070708 100%);
             {% endif %}
         </div>
     </div>
-
 
     <!-- Full chat modal (show conversation from one user or all) -->
     <!-- <div id="full-chat-modal" class="modal-backdrop" style="display: none;">
