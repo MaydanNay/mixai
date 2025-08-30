@@ -63,6 +63,14 @@
                 </div>
             </div>
 
+            <!-- Блок предпросмотра -->
+            <div id="preview-area" style="display:none; margin-top:18px;">
+                <h3>Превью сообщений (первые 10)</h3>
+                <div id="preview-list"></div>
+            </div>
+            <button type="button" id="preview-btn" class="secondary-btn">Предпросмотр (5)</button>
+
+
             <div class="form-group">
                 <label for="message_template">Шаблон сообщения</label>
                 <textarea id="message_template" name="message_template" rows="6" placeholder="Пример: Привет, {first_name}! У нас акция на {last_product} — скидка 20%. Напиши, если интересно."></textarea>
@@ -72,8 +80,14 @@
             <div class="form-group">
                 <label>Режим отправки</label>
                 <div>
-                    <label><input type="radio" name="send_mode" value="manual" checked> Генерация + ручная проверка (preview)</label>
-                    <label style="margin-left:16px;"><input type="radio" name="send_mode" value="auto"> Генерация и авто-отправка</label>
+                    <label>
+                        <input type="radio" name="send_mode" value="manual" checked>
+                        Генерация + ручная проверка (preview)
+                    </label>
+                    <label style="margin-left:16px;">
+                        <input type="radio" name="send_mode" value="auto">
+                        Генерация и авто-отправка
+                    </label>
                 </div>
             </div>
 
@@ -84,24 +98,14 @@
                     <button type="button" class="channel-btn selected" data-channel="whatsapp" title="WhatsApp" style="background:none;border:0;cursor:pointer;">
                         <img src="/mixlink/basic/images/whatsapp-color-icon.svg" alt="whatsapp" style="width:36px;height:36px">
                     </button>
-                    <!-- можно добавить другие каналы аналогично, например: -->
-                    <!-- <button type="button" class="channel-btn" data-channel="sms"><img src="/mixlink/basic/images/sms-icon.svg" ...></button> -->
                 </div>
                 <input type="hidden" id="channel" name="channel" value="whatsapp">
-                <p class="input-hint">Выберите канал отправки. Если выбран WhatsApp — будет использована внутренняя функция отправки.</p>
             </div>
 
-            <div style="margin-top:14px;">
-                <button type="button" id="preview-btn" class="secondary-btn">Предпросмотр (5)</button>
+            <div style="margin-top: 14px;">
                 <button type="submit" class="primary-btn">Отправить рассылку</button>
             </div>
         </form>
-
-        <!-- Блок предпросмотра -->
-        <div id="preview-area" style="display:none; margin-top:18px;">
-            <h3>Превью сообщений (первые 10)</h3>
-            <div id="preview-list"></div>
-        </div>
     </div>
 {% endblock %}
 

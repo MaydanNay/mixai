@@ -273,16 +273,14 @@ def agent_skills(agent_router: APIRouter, templates: Jinja2Templates):
         phone_file: UploadFile = File(None),
         current_user: dict = Depends(get_current_entity)
     ):
-        """
-        Универсальный endpoint: принимает textarea и/или файл, использует parse_file для документов,
+        """Универсальный endpoint: принимает textarea и/или файл, использует parse_file для документов,
         парсит xlsx/csv отдельно, возвращает preview или запускает фоновую отправку.
         """
         if not current_user or not current_user.get("business_id"):
             return JSONResponse({"error":"Необходима авторизация как бизнес"}, status_code=403)
         business_id = current_user.get("business_id")
         business_name = current_user.get("business_name") or ""
-        # phone_number_id (если есть) — можно хранить в current_user или запрашивать из БД
-        phone_number_id = current_user.get("whatsapp_phone_id") or ""
+        phone_number_id = ""
 
         # Собираем номера из textarea
         phones_raw = []
@@ -299,7 +297,7 @@ def agent_skills(agent_router: APIRouter, templates: Jinja2Templates):
             except Exception as e:
                 logging.exception("Ошибка разбора загруженного файла: %s", e)
 
-        # Нормализация номеров (простая)
+        # Нормализация номеров
         def normalize(raw):
             if not raw:
                 return None
@@ -319,7 +317,6 @@ def agent_skills(agent_router: APIRouter, templates: Jinja2Templates):
             if n:
                 phones.append(n)
         phones = list(dict.fromkeys(phones))
-
         if not phones:
             return JSONResponse({"error":"Нет валидных номеров"}, status_code=400)
 
@@ -335,7 +332,6 @@ def agent_skills(agent_router: APIRouter, templates: Jinja2Templates):
                     business_name=business_name or ""
                 )
             except Exception:
-                # fallback simple replace
                 msg = (message_template or "")
                 msg = msg.replace("{first_name}", contact.get("first_name") or "")
                 msg = msg.replace("{last_product}", contact.get("last_product") or "")
@@ -358,7 +354,6 @@ def agent_skills(agent_router: APIRouter, templates: Jinja2Templates):
                 async def schedule_whatsapp_send_async(batch, business_id_local, phone_number_id_local):
                     for m in batch:
                         try:
-                            # send_whatsapp_message — асинхронная функция из whatsapp.py
                             await send_whatsapp_message(str(business_id_local), phone_number_id_local, m["phone"], message=m["message"])
                         except Exception as e:
                             logging.exception("Ошибка при отправке сообщения на %s: %s", m.get("phone"), e)
