@@ -10,6 +10,10 @@
     <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
     <link rel="stylesheet" href="/business/css/documents.css">
     <link rel="stylesheet" href="/business/css/form/input-dropdown.css">
+    <style>
+        /* лёгкий стиль выделения */
+        .channel-btn.selected { outline: 2px solid #2ac769; border-radius: 6px; padding: 4px; }
+    </style>
 {% endblock %}
 
 {% block content %}
@@ -27,43 +31,155 @@
 
     <!-- Секция для отправки массовой рассылки -->
     <div class="message-sending">
-        <form action="/send_whatsapp_message" method="post" enctype="multipart/form-data">
+        <form id="mailing-form" action="/send_whatsapp_message" method="post" enctype="multipart/form-data">
             <div class="form-group">
                 <label for="recipients">Получатели</label>
-                <textarea name="recipients" lelative-timezone="UTC" placeholder="Номера получателей (через запятую)"></textarea>
-                <p class="input-hint">Или загрузите файл ниже с номерами.</p>
+                <textarea id="recipients" name="recipients" placeholder="Номера получателей (через запятую)"></textarea>
+                <p class="input-hint">Или загрузите файл ниже с номерами (Excel .xlsx/.xls) в колонке <strong>phone</strong>.</p>
+            </div>
+
+            <div class="form-group">
+                <label for="message_template">Шаблон сообщения</label>
+                <textarea id="message_template" name="message_template" rows="6" placeholder="Пример: Привет, {first_name}! У нас акция на {last_product} — скидка 20%. Напиши, если интересно."></textarea>
+                <p class="input-hint">Поддерживаемые плейсхолдеры: <code>{first_name}</code>, <code>{last_product}</code>, <code>{phone}</code>, <code>{business_name}</code>. Если поле не найдено — подставится пустая строка.</p>
+            </div>
+
+            <div class="form-group">
+                <label>Режим отправки</label>
+                <div>
+                    <label><input type="radio" name="send_mode" value="manual" checked> Генерация + ручная проверка (preview)</label>
+                    <label style="margin-left:16px;"><input type="radio" name="send_mode" value="auto"> Генерация и авто-отправка</label>
+                </div>
             </div>
 
             <!-- Зона загрузки файла -->
             <div class="upload-area" id="upload-area" onclick="document.getElementById('document-upload').click();">
-                <input type="file" id="document-upload" name="phone_file" accept=".xlsx, .xls" hidden>
+                <input type="file" id="document-upload" name="phone_file" accept=".xlsx, .xls, .csv" hidden>
                 <div class="upload-placeholder">
                     <img src="/common/images/upload.svg" alt="upload-icon" />
-                    <p>Нажмите или перетащите<br>файл в формате .xlsx или .xls с колонкой 'phone', содержащей номера телефонов.</p>
+                    <p>Нажмите или перетащите<br>файл в формате .xlsx/.xls/.csv с колонкой 'phone' или первым столбцом — номера телефонов.</p>
                 </div>
             </div>
 
             <!-- Отображение загруженного файла -->
-            <div id="document-list" style="display: none;">
+            <div id="document-list" style="display: none; margin-top:12px;">
                 <div class="document-item">
                     <div class="file-icon">
                         <img src="/common/images/doc.svg" alt="xls" />
                     </div>
                     <div class="file-info">
-                        <span class="file-name"></span>
-                        <span class="file-type">Excel-файл</span>
+                        <span class="file-name" id="file-name"></span>
+                        <span class="file-type">Excel/CSV</span>
                     </div>
-                    <button type="button" class="delete-file-btn" data-filename="">
+                    <button type="button" class="delete-file-btn" id="delete-file-btn">
                         <img src="/common/images/delete.svg" alt="Удалить" />
                     </button>
                 </div>
             </div>
 
-            <button type="submit" class="primary-btn">Отправить рассылку</button>
+            <!-- CHANNEL SELECTOR -->
+            <div class="form-group">
+                <label>Куда отправлять</label>
+                <div id="channel-list" style="display:flex; gap:12px; align-items:center; margin-top:8px;">
+                    <button type="button" class="channel-btn selected" data-channel="whatsapp" title="WhatsApp" style="background:none;border:0;cursor:pointer;">
+                        <img src="/mixlink/basic/images/whatsapp-color-icon.svg" alt="whatsapp" style="width:36px;height:36px">
+                    </button>
+                    <!-- можно добавить другие каналы аналогично, например: -->
+                    <!-- <button type="button" class="channel-btn" data-channel="sms"><img src="/mixlink/basic/images/sms-icon.svg" ...></button> -->
+                </div>
+                <input type="hidden" id="channel" name="channel" value="whatsapp">
+                <p class="input-hint">Выберите канал отправки. Если выбран WhatsApp — будет использована внутренняя функция отправки.</p>
+            </div>
+
+            <div style="margin-top:14px;">
+                <button type="button" id="preview-btn" class="secondary-btn">Предпросмотр (5)</button>
+                <button type="submit" class="primary-btn">Отправить рассылку</button>
+            </div>
         </form>
+
+        <!-- Блок предпросмотра -->
+        <div id="preview-area" style="display:none; margin-top:18px;">
+            <h3>Превью сообщений (первые 10)</h3>
+            <div id="preview-list"></div>
+        </div>
     </div>
 {% endblock %}
 
 {% block extra_js %}
-    <script src="/business/js/waba.js"></script>
+    <script>
+        // channel selector
+        document.querySelectorAll('#channel-list .channel-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#channel-list .channel-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                document.getElementById('channel').value = btn.dataset.channel;
+            });
+        });
+    </script>
+
+    <script>
+    // UI: показать имя файла
+    const uploadInput = document.getElementById('document-upload');
+    const docList = document.getElementById('document-list');
+    const fileNameSpan = document.getElementById('file-name');
+    const deleteBtn = document.getElementById('delete-file-btn');
+
+    uploadInput && uploadInput.addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (f) {
+            fileNameSpan.textContent = f.name;
+            docList.style.display = 'block';
+        } else {
+            docList.style.display = 'none';
+        }
+    });
+
+    deleteBtn && deleteBtn.addEventListener('click', () => {
+        uploadInput.value = '';
+        docList.style.display = 'none';
+    });
+
+    // preview - отправляет AJAX-запрос на тот же эндпоинт с параметром preview=1
+    document.getElementById('preview-btn').addEventListener('click', async (ev) => {
+        ev.preventDefault();
+        const form = document.getElementById('mailing-form');
+        const fd = new FormData(form);
+        fd.append('preview', '1');
+
+        const resp = await fetch('/send_whatsapp_message', {
+            method: 'POST',
+            body: fd
+        });
+
+        if (resp.status === 200) {
+            const data = await resp.json();
+            if (data.preview && data.preview.length) {
+                const previewArea = document.getElementById('preview-area');
+                const list = document.getElementById('preview-list');
+                list.innerHTML = '';
+                data.preview.slice(0,10).forEach(item => {
+                    const div = document.createElement('div');
+                    div.style = 'padding:8px;border-bottom:1px solid #eee;';
+                    div.innerHTML = `<strong>${item.phone}</strong><div style="margin-top:6px;white-space:pre-wrap">${escapeHtml(item.message)}</div>`;
+                    list.appendChild(div);
+                });
+                previewArea.style.display = 'block';
+            } else {
+                alert('Нет валидных номеров для предпросмотра.');
+            }
+        } else {
+            const text = await resp.text();
+            alert('Ошибка при получении превью: ' + text);
+        }
+    });
+
+    function escapeHtml(unsafe) {
+        return unsafe
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+    </script>
 {% endblock %}
