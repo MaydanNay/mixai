@@ -27,7 +27,11 @@ const PORT = 8070;
 const clients = new Map();
 const UPLOADS_DIR = process.env.WA_UPLOADS_DIR || '/app/.uploads/business';
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+const recentOutgoing = new Map();
+const OUTGOING_TTL = 8000;
+
 app.use('/wa_uploads', express.static(UPLOADS_DIR));
+
 
 const BACKEND_BASE = process.env.BACKEND_BASE_URL || 'http://app:8080';
 
@@ -36,164 +40,179 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 // Заменить текущий класс HttpStore этим кодом:
 class HttpStore {
-  constructor({ baseUrl, timeout = 10000, internalToken = null, maxAttempts = 3, backoffBaseMs = 500 }) {
-    this.baseUrl = (baseUrl || '').replace(/\/+$/, '');
-    this.timeout = timeout;
-    this.internalToken = internalToken || process.env.INTERNAL_WA_SECRET || null;
-    this.maxAttempts = Number.isFinite(maxAttempts) ? maxAttempts : 3;
-    this.backoffBaseMs = Number.isFinite(backoffBaseMs) ? backoffBaseMs : 500;
-  }
+     constructor({ baseUrl, timeout = 10000, internalToken = null, maxAttempts = 3, backoffBaseMs = 500 }) {
+          this.baseUrl = (baseUrl || '').replace(/\/+$/, '');
+          this.timeout = timeout;
+          this.internalToken = internalToken || process.env.INTERNAL_WA_SECRET || null;
+          this.maxAttempts = Number.isFinite(maxAttempts) ? maxAttempts : 3;
+          this.backoffBaseMs = Number.isFinite(backoffBaseMs) ? backoffBaseMs : 500;
+          this.clientId = clientId || null; 
+     }
 
-  _url(pathSuffix) {
-    return `${this.baseUrl}${pathSuffix}`;
-  }
+     _url(pathSuffix) {
+          return `${this.baseUrl}${pathSuffix}`;
+     }
 
-  // локальный sleep (внутри класса)
-  async _sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+     // локальный sleep (внутри класса)
+     async _sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-  // экспоненциальный бэкофф с джиттером
-  _getBackoff(attempt) {
-    const base = this.backoffBaseMs * Math.pow(2, Math.max(0, attempt - 1));
-    const jitter = Math.floor(Math.random() * Math.min(200, base));
-    return base + jitter;
-  }
+     // экспоненциальный бэкофф с джиттером
+     _getBackoff(attempt) {
+          const base = this.backoffBaseMs * Math.pow(2, Math.max(0, attempt - 1));
+          const jitter = Math.floor(Math.random() * Math.min(200, base));
+          return base + jitter;
+     }
 
-  // fetch с таймаутом через AbortController
-  async _fetchWithTimeout(url, opts = {}) {
-    const controller = new AbortController();
-    const to = setTimeout(() => controller.abort(), this.timeout);
-    try {
-      const resp = await fetch(url, { ...opts, signal: controller.signal });
-      clearTimeout(to);
-      return resp;
-    } catch (err) {
-      clearTimeout(to);
-      throw err;
-    }
-  }
-
-  async sessionExists({ session }) {
-    try {
-      const url = this._url(`/sessions/${encodeURIComponent(session)}`);
-      const resp = await this._fetchWithTimeout(url, { method: 'HEAD' });
-      return resp.ok;
-    } catch (e) {
-      logger && logger.warn(`[HttpStore] sessionExists error for ${session}: ${e && e.message}`);
-      return false;
-    }
-  }
-
-  async save({ session, data }) {
-    for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
-      try {
-        // fallback: если RemoteAuth передал JSON session object
-        if (data) {
-          const url = this._url(`/sessions/${encodeURIComponent(session)}`);
-          const headers = { 'Content-Type': 'application/json' };
-          if (this.internalToken) headers['x-internal-token'] = this.internalToken;
-          const body = JSON.stringify({ session: data });
-          const resp = await this._fetchWithTimeout(url, { method: 'POST', headers, body });
-          if (!resp.ok) {
-            const text = await resp.text().catch(() => '<no body>');
-            throw new Error(`save(json) failed ${resp.status} ${text}`);
+     // fetch с таймаутом через AbortController
+     async _fetchWithTimeout(url, opts = {}) {
+          const controller = new AbortController();
+          const to = setTimeout(() => controller.abort(), this.timeout);
+          try {
+               const resp = await fetch(url, { ...opts, signal: controller.signal });
+               clearTimeout(to);
+               return resp;
+          } catch (err) {
+               clearTimeout(to);
+               throw err;
           }
-          try { return await resp.json(); } catch (_) { return null; }
-        }
+     }
 
-        // предпочитаем upload zip
-        const zipPath = `${session}.zip`;
-        if (!fs.existsSync(zipPath)) {
-          throw new Error(`local zip not found: ${zipPath}`);
-        }
+     async sessionExists({ session }) {
+          try {
+               const url = this._url(`/sessions/${encodeURIComponent(session)}`);
+               const resp = await this._fetchWithTimeout(url, { method: 'HEAD' });
+               return resp.ok;
+          } catch (e) {
+               logger && logger.warn(`[HttpStore] sessionExists error for ${session}: ${e && e.message}`);
+               return false;
+          }
+     }
 
-        const form = new FormData();
-        form.append('file', fs.createReadStream(zipPath), { filename: path.basename(zipPath) });
-        const headers = Object.assign({}, form.getHeaders());
-        if (this.internalToken) headers['x-internal-token'] = this.internalToken;
+     async save({ session, data }) {
+     for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
+          try {
+               if (data) {
+                    const url = this._url(`/sessions/${encodeURIComponent(session)}`);
+                    const headers = { 'Content-Type': 'application/json' };
+                    if (this.internalToken) headers['x-internal-token'] = this.internalToken;
+                    if (this.clientId) headers['x-business-id'] = this.clientId;
+                    const body = JSON.stringify({ session: data });
+                    
+                    const resp = await this._fetchWithTimeout(url, { 
+                         method: 'POST', 
+                         headers, 
+                         body 
+                    });
+                    if (!resp.ok) {
+                         const text = await resp.text().catch(() => '<no body>');
+                         throw new Error(`save(json) failed ${resp.status} ${text}`);
+                    }
+                    try { return await resp.json(); } catch (_) { return null; }
+               }
 
-        const url = this._url(`/sessions/${encodeURIComponent(session)}`);
-        const resp = await this._fetchWithTimeout(url, { method: 'POST', headers, body: form });
+               const zipPath = `${session}.zip`;
+               if (!fs.existsSync(zipPath)) {
+                    throw new Error(`local zip not found: ${zipPath}`);
+               }
 
-        if (!resp.ok) {
-          const text = await resp.text().catch(() => '<no body>');
-          throw new Error(`save(upload) failed ${resp.status} ${text}`);
-        }
-        try { return await resp.json(); } catch (_) { return null; }
-      } catch (err) {
-        logger && logger.warn(`[HttpStore] save attempt ${attempt} for ${session} failed: ${err && err.message}`);
-        if (attempt === this.maxAttempts) {
-          logger && logger.error(`[HttpStore] save final failure for ${session}`, { error: err && (err.stack || err) });
-          throw err;
-        }
-        const backoff = this._getBackoff(attempt);
-        await this._sleep(backoff);
-      }
-    }
-  }
+               const url = this._url(`/sessions/${encodeURIComponent(session)}`);
+               const form = new FormData();
+               form.append('file', fs.createReadStream(zipPath), { filename: path.basename(zipPath) });
+               const headers = Object.assign({}, form.getHeaders());
+               if (this.internalToken) headers['x-internal-token'] = this.internalToken;
+               if (this.clientId) headers['x-business-id'] = this.clientId;
 
-  async extract({ session, path: outPath }) {
-    const downloadPath = outPath || `${session}.zip`;
-    const tmpPath = `${downloadPath}.tmp`;
+               const resp = await this._fetchWithTimeout(url, { 
+                    method: 'POST', 
+                    headers, 
+                    body: form 
+               });
+               if (!resp.ok) {
+                    const text = await resp.text().catch(() => '<no body>');
+                    throw new Error(`save(upload) failed ${resp.status} ${text}`);
+               }
+               try { return await resp.json(); } catch (_) { return null; }
+          } catch (err) {
+               logger && logger.warn(`[HttpStore] save attempt ${attempt} for ${session} failed: ${err && err.message}`);
+               if (attempt === this.maxAttempts) {
+                    logger && logger.error(`[HttpStore] save final failure for ${session}`, { error: err && (err.stack || err) });
+                    throw err;
+               }
+               const backoff = this._getBackoff(attempt);
+               await this._sleep(backoff);
+          }
+     }
+     }
 
-    for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
-      try {
-        const url = this._url(`/sessions/${encodeURIComponent(session)}?download=1`);
-        const headers = {};
-        if (this.internalToken) headers['x-internal-token'] = this.internalToken;
+     async extract({ session, path: outPath }) {
+          const downloadPath = outPath || `${session}.zip`;
+          const tmpPath = `${downloadPath}.tmp`;
 
-        const resp = await this._fetchWithTimeout(url, { method: 'GET', headers });
-        if (!resp.ok) {
-          const text = await resp.text().catch(() => '<no body>');
-          throw new Error(`extract failed ${resp.status} ${text}`);
-        }
+          for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
+               try {
+                    const url = this._url(`/sessions/${encodeURIComponent(session)}?download=1`);
+                    const headers = {};
+                    if (this.internalToken) headers['x-internal-token'] = this.internalToken;
 
-        // stream to temp file then atomically rename
-        await streamPipeline(resp.body, fs.createWriteStream(tmpPath));
-        const stat = await fs.promises.stat(tmpPath);
-        if (!stat || stat.size === 0) {
-          await fs.promises.unlink(tmpPath).catch(()=>{});
-          throw new Error('extract downloaded empty file');
-        }
+                    const resp = await this._fetchWithTimeout(url, { 
+                         method: 'GET', 
+                         headers 
+                    });
+                    if (!resp.ok) {
+                         const text = await resp.text().catch(() => '<no body>');
+                         throw new Error(`extract failed ${resp.status} ${text}`);
+                    }
 
-        await fs.promises.rename(tmpPath, downloadPath);
-        logger && logger.info(`[HttpStore] extract succeeded for ${session} -> ${downloadPath}`);
-        return true;
-      } catch (err) {
-        logger && logger.warn(`[HttpStore] extract attempt ${attempt} for ${session} failed: ${err && err.message}`);
-        try { await fs.promises.unlink(tmpPath).catch(()=>{}); } catch(_) {}
-        if (attempt === this.maxAttempts) {
-          logger && logger.error(`[HttpStore] extract final failure for ${session}`, { error: err && (err.stack || err) });
-          throw err;
-        }
-        const backoff = this._getBackoff(attempt);
-        await this._sleep(backoff);
-      }
-    }
-  }
+                    await streamPipeline(resp.body, fs.createWriteStream(tmpPath));
+                    const stat = await fs.promises.stat(tmpPath);
+                    if (!stat || stat.size === 0) {
+                         await fs.promises.unlink(tmpPath).catch(()=>{});
+                         throw new Error('extract downloaded empty file');
+                    }
 
-  async delete({ session }) {
-    for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
-      try {
-        const headers = {};
-        if (this.internalToken) headers['x-internal-token'] = this.internalToken;
-        const url = this._url(`/sessions/${encodeURIComponent(session)}`);
-        const resp = await this._fetchWithTimeout(url, { method: 'DELETE', headers });
-        if (!resp.ok) {
-          const text = await resp.text().catch(() => '<no body>');
-          throw new Error(`delete failed ${resp.status} ${text}`);
-        }
-        try { return await resp.json(); } catch (_) { return null; }
-      } catch (err) {
-        logger && logger.warn(`[HttpStore] delete attempt ${attempt} for ${session} failed: ${err && err.message}`);
-        if (attempt === this.maxAttempts) {
-          logger && logger.error(`[HttpStore] delete final failure for ${session}`, { error: err && (err.stack || err) });
-          throw err;
-        }
-        const backoff = this._getBackoff(attempt);
-        await this._sleep(backoff);
-      }
-    }
-  }
+                    await fs.promises.rename(tmpPath, downloadPath);
+                    logger && logger.info(`[HttpStore] extract succeeded for ${session} -> ${downloadPath}`);
+                    return true;
+               } catch (err) {
+                    logger && logger.warn(`[HttpStore] extract attempt ${attempt} for ${session} failed: ${err && err.message}`);
+                    try { await fs.promises.unlink(tmpPath).catch(()=>{}); } catch(_) {}
+                    if (attempt === this.maxAttempts) {
+                         logger && logger.error(`[HttpStore] extract final failure for ${session}`, { error: err && (err.stack || err) });
+                         throw err;
+                    }
+                    const backoff = this._getBackoff(attempt);
+                    await this._sleep(backoff);
+               }
+          }
+     }
+
+     async delete({ session }) {
+          for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
+               try {
+                    const url = this._url(`/sessions/${encodeURIComponent(session)}`);
+                    const headers = {};
+                    if (this.internalToken) headers['x-internal-token'] = this.internalToken;
+                    
+                    const resp = await this._fetchWithTimeout(url, { 
+                         method: 'DELETE', 
+                         headers 
+                    });
+                    if (!resp.ok) {
+                         const text = await resp.text().catch(() => '<no body>');
+                         throw new Error(`delete failed ${resp.status} ${text}`);
+                    }
+                    try { return await resp.json(); } catch (_) { return null; }
+               } catch (err) {
+                    logger && logger.warn(`[HttpStore] delete attempt ${attempt} for ${session} failed: ${err && err.message}`);
+                    if (attempt === this.maxAttempts) {
+                         logger && logger.error(`[HttpStore] delete final failure for ${session}`, { error: err && (err.stack || err) });
+                         throw err;
+                    }
+                    const backoff = this._getBackoff(attempt);
+                    await this._sleep(backoff);
+               }
+          }
+     }
 }
 
 
@@ -363,7 +382,8 @@ async function getOrCreateClient(userId) {
                timeout: 15000,
                internalToken: process.env.INTERNAL_WA_SECRET || INTERNAL_WA_SECRET,
                maxAttempts: 3,
-               backoffBaseMs: 800
+               backoffBaseMs: 800,
+               clientId: String(userId)
           });
 
           // КЭШ
@@ -581,16 +601,27 @@ app.post('/wa/send', async (req, res) => {
                return res.status(400).json({ error: 'userId, number и message обязательны' });
           }
           
-          const state = await getOrCreateClient(String(userId));
-          if (!state || !state.client) return res.status(404).json({ error: 'Клиент не инициализирован' });
-     
-          // Если клиент аутентифицирован - разрешаем отправлять даже если background ещё работает
-          if (!state.isAuthenticated && !state.uiReady) return res.status(409).json({ error: 'WA client not ready' });
-
-          // Нормализуем номер: оставляем только цифры
+          // нормализуем number и chatId
           const norm = String(number).replace(/\D/g, '');
           if (!norm) return res.status(400).json({ error: 'Неверный номер' });
           const chatId = `${norm}@c.us`;
+
+          // сформировать ключ дедупа: приоритет — клиентский idempotencyKey, иначе user|chat|body
+          const key = idempotencyKey ? `idemp:${String(userId)}:${String(idempotencyKey)}` 
+               : `auto:${String(userId)}:${chatId}:${String(message || image_url).slice(0,200)}`;
+          const now = Date.now();
+          const prev = recentOutgoing.get(key);
+          if (prev && (now - prev) < OUTGOING_TTL) {
+               logger && logger.warn(`[wa/send] duplicate suppressed for key=${key}`);
+               return res.json({ status: 'ok', duplicate: true }); 
+          }
+          // помечаем отправку
+          recentOutgoing.set(key, now);
+          setTimeout(() => recentOutgoing.delete(key), OUTGOING_TTL);
+                    
+          const state = await getOrCreateClient(String(userId));
+          if (!state || !state.client) return res.status(404).json({ error: 'Клиент не инициализирован' });
+          if (!state.isAuthenticated && !state.uiReady) return res.status(409).json({ error: 'WA client not ready' });
 
           if (image_url) {
                try {

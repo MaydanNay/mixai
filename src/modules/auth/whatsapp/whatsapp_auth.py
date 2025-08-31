@@ -95,17 +95,36 @@ def whatsapp_auth(auth_router: APIRouter, templates):
     ):
         _check_internal_token(request)
 
+        # получаем business_id из заголовка (приходит от whatsapp.js)
+        header_business_id = request.headers.get("x-business-id")
+        parsed_business_id = None
+        if session_id and session_id.startswith("RemoteAuth-"):
+            parsed_business_id = session_id.replace("RemoteAuth-", "", 1)
+
+        # если header и parsed есть, сравним
+        business_id = None
+        if header_business_id:
+            business_id = header_business_id
+            if parsed_business_id and parsed_business_id != header_business_id:
+                raise HTTPException(status_code=400, detail="business_id mismatch between header and session_id")
+        else:
+            business_id = parsed_business_id
+
+        if not business_id:
+            raise HTTPException(status_code=400, detail="missing business_id (pass x-business-id header or use session_id RemoteAuth-<id>)")
+
         content_type = request.headers.get("content-type", "")
         if file is not None:
             data = await file.read()
-            # store binary zip into session_zip (bytea)
             await db_conn.execute_query("""
                 INSERT INTO services.whatsapp (
-                    session_name, session_zip, session_zip_ts, updated_at
+                    business_id, session_name, session_zip, session_zip_ts, updated_at
                 ) VALUES ($1, $2::bytea, NOW(), NOW())
                 ON CONFLICT (session_name)
-                DO UPDATE SET session_zip = EXCLUDED.session_zip, session_zip_ts = NOW(), updated_at = NOW();
-            """, params=(session_id, data), fetch=False)
+                DO UPDATE 
+                    SET session_zip = EXCLUDED.session_zip, 
+                        session_zip_ts = NOW(), updated_at = NOW();
+            """, params=(business_id, session_id, data), fetch=False)
             return {"status": "ok", "stored": "zip"}
         else:
             try:
@@ -117,13 +136,13 @@ def whatsapp_auth(auth_router: APIRouter, templates):
                 raise HTTPException(400, detail="missing session")
             await db_conn.execute_query("""
                 INSERT INTO services.whatsapp (
-                    session_name, session_data, session_ts, updated_at
+                    business_id, session_name, session_data, session_ts, updated_at
                 ) VALUES ($1, $2::jsonb, NOW(), NOW())
                 ON CONFLICT (session_name)
                 DO UPDATE 
                     SET session_data = EXCLUDED.session_data, 
                         session_ts = NOW(), updated_at = NOW();
-            """, params=(session_id, json.dumps(session_obj)), fetch=False)
+            """, params=(business_id, session_id, json.dumps(session_obj)), fetch=False)
             return {"status": "ok", "stored": "json"}
 
 
@@ -145,6 +164,7 @@ def whatsapp_auth(auth_router: APIRouter, templates):
             return {"session": r["session_data"], "session_ts": r.get("session_zip_ts") or None}
 
         return {"session_exists": True, "session_ts": r.get("session_zip_ts")}
+
 
     @auth_router.delete("/wa_sessions/sessions/{session_id}")
     async def delete_session(request: Request, session_id: str):
