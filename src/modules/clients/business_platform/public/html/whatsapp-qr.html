@@ -58,55 +58,131 @@
         const userId = "{{ user_id }}";
         const qrImg = document.getElementById('qr');
         const qrContainer = document.getElementById('qr-container');
+        let stopPolling = false;
+
+        function stopAllPolls() { stopPolling = true; }
+
 
         // Обёртка для fetch без кэша
         function fetchNoCache(url) {
             return fetch(url, { cache: 'no-store' });
         }
 
-        async function pollQr() {
-            try {
-                const resp = await fetchNoCache(`/wa/qr-status/${userId}`);
-                if (resp.ok) {
-                    const { qr, authenticated } = await resp.json();
-                    if (qr) {
-                        qrImg.src = qr;
-                        LoadingOverlay.hide(qrContainer);
-                    }
+        // async function pollQr() {
+        //     try {
+        //         const resp = await fetchNoCache(`/wa/qr-status/${userId}`);
+        //         if (resp.ok) {
+        //             const { qr, authenticated } = await resp.json();
+        //             if (qr) {
+        //                 qrImg.src = qr;
+        //                 LoadingOverlay.hide(qrContainer);
+        //             }
 
-                    if (authenticated) {
-                        qrImg.style.display = 'none';
-                        LoadingOverlay.show(qrContainer);
-                    }
-                }
-            } catch (e) { console.error('pollQr error', e); }
-            setTimeout(pollQr, 5000);
-        }
+        //             if (authenticated) {
+        //                 qrImg.style.display = 'none';
+        //                 LoadingOverlay.show(qrContainer);
+        //             }
+        //         }
+        //     } catch (e) { console.error('pollQr error', e); }
+        //     setTimeout(pollQr, 5000);
+        // }
 
-        async function pollReady() {
-            try {
-                const resp = await fetchNoCache(`/wa/status/${userId}`);
-                if (resp.ok) {
-                    const { ready, authenticated } = await resp.json();
-                    console.log('pollReady', { ready, authenticated });
-                    if (ready) {
-                        try { LoadingOverlay.hide(qrContainer); } catch(e) { console.warn(e); }
-                        window.location.href = `/wa/success/${userId}`;
-                        return;
-                    }
-                    // fallback: если backend вернул authenticated=true, можно сразу редиректить
-                    if (authenticated) {
-                        console.log('authenticated -> redirecting to success');
-                        try { LoadingOverlay.hide(qrContainer); } catch(e) {}
-                        window.location.href = `/wa/success/${userId}`;
-                        return;
-                    }
-                } else {
-                    console.warn('/wa/status returned', resp.status);
-                }
-            } catch (e) { console.error('pollReady error', e); }
-            setTimeout(pollReady, 5000);
+        // async function pollReady() {
+        //     try {
+        //         const resp = await fetchNoCache(`/wa/status/${userId}`);
+        //         if (resp.ok) {
+        //             const { ready, authenticated } = await resp.json();
+        //             console.log('pollReady', { ready, authenticated });
+        //             if (ready) {
+        //                 try { LoadingOverlay.hide(qrContainer); } catch(e) { console.warn(e); }
+        //                 window.location.href = `/wa/success/${userId}`;
+        //                 return;
+        //             }
+        //             // fallback: если backend вернул authenticated=true, можно сразу редиректить
+        //             if (authenticated) {
+        //                 console.log('authenticated -> redirecting to success');
+        //                 try { LoadingOverlay.hide(qrContainer); } catch(e) {}
+        //                 window.location.href = `/wa/success/${userId}`;
+        //                 return;
+        //             }
+        //         } else {
+        //             console.warn('/wa/status returned', resp.status);
+        //         }
+        //     } catch (e) { console.error('pollReady error', e); }
+        //     setTimeout(pollReady, 5000);
+        // }
+
+  async function safeParseJsonResponse(resp) {
+    // Если 204 — нет тела
+    if (resp.status === 204) return null;
+    // Пробуем прочитать текст сначала
+    const text = await resp.text().catch(() => '');
+    if (!text) return null;
+    // Если явно не JSON, не ломаемся
+    const ct = resp.headers.get('content-type') || '';
+    if (!ct.includes('application/json') && !text.trim().startsWith('{') && !text.trim().startsWith('[')) {
+      console.warn('Expected JSON but got:', ct, text);
+      return null;
+    }
+    try {
+      return JSON.parse(text);
+    } catch (err) {
+      console.warn('Invalid JSON from', resp.url || '(unknown)', err, 'body:', text);
+      return null;
+    }
+  }
+
+  async function pollQr() {
+    try {
+      const resp = await fetchNoCache(`/wa/qr-status/${userId}`);
+      // если 404/500 и т.д. — логируем и ждём
+      if (!resp.ok && resp.status !== 204) {
+        console.warn('/wa/qr-status returned', resp.status);
+      }
+      const payload = await safeParseJsonResponse(resp);
+      if (!payload) {
+        // нет данных — оставляем overlay и повторяем
+      } else {
+        const { qr, authenticated, ready } = payload;
+        if (qr) {
+          qrImg.src = qr;
+          try { LoadingOverlay.hide(qrContainer); } catch(_) {}
         }
+        if (authenticated || ready) {
+          qrImg.style.display = 'none';
+          try { LoadingOverlay.show(qrContainer); } catch(_) {}
+        }
+      }
+    } catch (e) {
+      console.error('pollQr error', e);
+    } finally {
+        if (!stopPolling) setTimeout(pollQr, 5000);
+    }
+  }
+
+  async function pollReady() {
+    try {
+      const resp = await fetchNoCache(`/wa/status/${userId}`);
+      if (!resp.ok && resp.status !== 204) {
+        console.warn('/wa/status returned', resp.status);
+      }
+      const payload = await safeParseJsonResponse(resp);
+      const ready = payload?.ready || false;
+      const authenticated = payload?.authenticated || false;
+      console.log('pollReady', { ready, authenticated, status: resp.status });
+      if (ready || authenticated) {
+        try { LoadingOverlay.hide(qrContainer); } catch(_) {}
+         stopAllPolls(); 
+        window.location.href = `/wa/success/${userId}`;
+        return;
+      }
+    } catch (e) {
+      console.error('pollReady error', e);
+    } finally {
+        if (!stopPolling) setTimeout(pollReady, 5000);
+    }
+  }
+
 
         document.addEventListener('DOMContentLoaded', () => {
             LoadingOverlay.show(qrContainer);

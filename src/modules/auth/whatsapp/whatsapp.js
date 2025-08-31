@@ -457,7 +457,7 @@ app.post('/wa/send', async (req, res) => {
                return res.status(400).json({ error: 'userId, number и message обязательны' });
           }
           
-          const state = getOrCreateClient(String(userId));
+          const state = await getOrCreateClient(String(userId));
           if (!state || !state.client) return res.status(404).json({ error: 'Клиент не инициализирован' });
      
           // Если клиент аутентифицирован - разрешаем отправлять даже если background ещё работает
@@ -588,15 +588,16 @@ app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
 });
 
 // Отдаём HTML с QR-кодом для конкретного пользователя
-app.get('/wa/qr-status/:userId', (req, res) => {
+app.get('/wa/qr-status/:userId', async (req, res) => {
      const { userId } = req.params;
      try {
-          const state = getOrCreateClient(userId);
+          const state = await getOrCreateClient(userId);
           if (!state) return res.status(500).json({ error: 'failed_init' });
           if (state.uiReady) return res.json({ uiReady: true, ready: !!state._backgroundDone, authenticated: !!state.isAuthenticated });
           if (state.isAuthenticated) return res.json({ authenticated: true, ready: !!state._backgroundDone });
           if (state.lastQrDataUrl) return res.json({ qr: state.lastQrDataUrl, ready: false });
-          return res.status(204).send();
+          // return res.status(204).send();
+          return res.status(200).json({ ready: false });
      } catch (e) {
           logger.error('qr-status error', { error: e && e.message, stack: e && e.stack });
           return res.status(500).json({ error: 'internal_error' });
@@ -604,8 +605,8 @@ app.get('/wa/qr-status/:userId', (req, res) => {
 });
 
 // Проверка готовности
-app.get('/wa/status/:userId', (req, res) => {
-     const state = getOrCreateClient(req.params.userId);
+app.get('/wa/status/:userId', async (req, res) => {
+     const state = await getOrCreateClient(req.params.userId);
      res.json({ 
           uiReady: !!state.uiReady,
           ready: !!state._backgroundDone, 
@@ -622,7 +623,7 @@ app.get("/wa/success/:userId", (req, res) => {
 app.post('/wa/init/:userId', async (req, res) => {
      const { userId } = req.params;
      try {
-          getOrCreateClient(userId); 
+          await getOrCreateClient(userId); 
           return res.json({ status: 'ok' });
      } catch (e) {
           logger.warn('init failed', { error: e.message, stack: e.stack });
