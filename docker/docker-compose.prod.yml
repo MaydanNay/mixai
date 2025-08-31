@@ -109,7 +109,8 @@ services:
         container_name: whatsapp-init
         volumes:
             - /srv/mxr/wa_session:/app/wa_session
-        command: sh -c "mkdir -p /app/wa_session/backups && chown -R 1000:1000 /app/wa_session/backups"
+            - ./wweb_cache:/data/wweb_cache
+        command: sh -c "mkdir -p /app/wa_session/backups /data/wweb_cache && chown -R 1000:1000 /app/wa_session/backups /data/wweb_cache"
 
 networks:
     default:
