@@ -40,7 +40,9 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 // Заменить текущий класс HttpStore этим кодом:
 class HttpStore {
-     constructor({ baseUrl, timeout = 10000, internalToken = null, maxAttempts = 3, backoffBaseMs = 500 }) {
+     constructor({ baseUrl, timeout = 10000, internalToken = null, maxAttempts = 3, backoffBaseMs = 500, clientId }) {
+          if (!clientId) throw new Error("HttpStore requires clientId");
+
           this.baseUrl = (baseUrl || '').replace(/\/+$/, '');
           this.timeout = timeout;
           this.internalToken = internalToken || process.env.INTERNAL_WA_SECRET || null;
