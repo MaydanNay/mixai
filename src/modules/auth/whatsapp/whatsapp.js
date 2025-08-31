@@ -29,45 +29,6 @@ app.use('/wa_uploads', express.static(UPLOADS_DIR));
 
 const BACKEND_BASE = process.env.BACKEND_BASE_URL || 'http://app:8080';
 
-// // Ждём пока backend (app) станет доступен
-// async function waitForBackend(timeoutMs = 30000, interval = 1000) {
-//      let url;
-//      try { url = new URL(BACKEND_BASE); } catch(e) { url = new URL(`http://${BACKEND_BASE}`); }
-
-//      const start = Date.now();
-//      while (Date.now() - start < timeoutMs) {
-//           try {
-//                const resp = await fetch(`${BACKEND_BASE}/health`);
-//                if (resp && resp.ok) {
-//                     logger.info(`[waitForBackend] HTTP health ok for ${BACKEND_BASE}`);
-//                     return true;
-//                }
-//           } catch (e) {_}
-
-//           try {
-//                const ok = await new Promise(resolve => {
-//                     const s = new net.Socket();
-//                     let finished = false;
-
-//                     s.setTimeout(1000);
-//                     s.once('error', () => { if (!finished) { finished = true; s.destroy(); resolve(false); } });
-//                     s.once('timeout', () => { if (!finished) { finished = true; s.destroy(); resolve(false); } });
-//                     s.connect(url.port || 80, url.hostname, () => {
-//                          if (!finished) { finished = true; s.end(); resolve(true); }
-//                     });
-//                });
-
-//                if (ok) {
-//                     logger.info(`[waitForBackend] TCP connect ok ${url.hostname}:${url.port || 80}`);
-//                     return true;
-//                }
-//           } catch (e) {_}
-//           await sleep(interval);
-//      }
-//      logger.warn(`[waitForBackend] timed out after ${timeoutMs}ms waiting for ${BACKEND_BASE}`);
-//      return false;
-// }
-
 // Безопасный POST на бекенд
 async function postToBackend(pathOrUrl, payload) {
      const url = pathOrUrl.startsWith('http') ? pathOrUrl : `${BACKEND_BASE}${pathOrUrl}`;
@@ -359,13 +320,6 @@ async function getOrCreateClient(userId) {
                state.lastQrDataUrl = null;
                state.uiReady = true;
                state.isAuthenticated = true;
-
-               // // Подождать backend до 30s
-               // try {
-               //      const ok = await waitForBackend(30000, 1000);
-               //      if (!ok) logger.warn(`[${userId}] backend not reachable within 30s — tryPostWithRetry will handle eventual retries`);
-               // } catch(_) {}
-
                tryPostWithRetry(userId, `/wa/scan/${userId}`, { session: session ?? null, timestamp: Date.now() })
                     .then(() => logger.info(`[${userId}] /wa/scan posted`))
                     .catch(e => logger.warn(`[${userId}] /wa/scan failed: ${e.message}`));
@@ -419,14 +373,6 @@ async function getOrCreateClient(userId) {
                               }
 
                               const payload = { phone, name, isBusiness, avatarUrl, rawInfo: client.info, timestamp: Date.now() };
-                              logger.info(`[${userId}] ready quick profile preview`, { phone, name, hasAvatar: !!avatarUrl });
-
-                              // try {
-                              //      // Ждем backend до 30s
-                              //      const ok = await waitForBackend(30000, 1000);
-                              //      if (!ok) logger.warn(`[${userId}] backend not reachable within 30s — tryPostWithRetry will handle eventual retries`);
-                              // } catch(_) {}
-
                               await tryPostWithRetry(userId, `/wa/profile/${userId}`, payload)
                                    .then(() => {
                                         state._profilePosted = true;
