@@ -105,7 +105,7 @@ services:
 
     whatsapp-init:
         image: alpine:3
-        container_name: init_whatsapp
+        container_name: whatsapp-init
         volumes:
             - /srv/mxr/wa_session:/app/wa_session
         command: sh -c "mkdir -p /app/wa_session/backups && chown -R 1000:1000 /app/wa_session/backups"
