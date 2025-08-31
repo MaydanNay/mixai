@@ -405,7 +405,7 @@ async function getOrCreateClient(userId) {
           try {
                await client.initialize();
           } catch (e) {
-               logger.error('Ошибка при инициализации клиента', { error: e });
+               logger.error('Ошибка при инициализации клиента', { error: e && (e.stack || e) });
                console.error('init error raw:', e);
           }
           setTimeout(()=> attachPageListeners(client, userId), 1000);

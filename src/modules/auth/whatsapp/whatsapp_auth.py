@@ -70,28 +70,74 @@ async def download_and_store_avatar(url: str, business_id: str) -> Optional[str]
 
 
 def whatsapp_auth(auth_router: APIRouter, templates):
+    # @auth_router.get("/wa/qr-status/{user_id}")
+    # async def qr_code(request: Request, user_id: str):
+    #     """Проксируем GET /wa/qr-status/:userId → WhatsApp-сервер
+    #     Возвращаем HTML с QR или делаем редирект, если уже готово.
+    #     """
+    #     try:
+    #         async with httpx.AsyncClient(timeout=5.0) as client:
+    #             resp = await client.get(f"{WHA_BASE_URL}/qr-status/{user_id}")
+    #     except httpx.RequestError as e:
+    #         logging.error("qr-status: failed to reach WA server", exc_info=e)
+    #         raise HTTPException(502, detail=f"Не удалось достучаться до WhatsApp‑сервера: {e}")
+        
+    #     # Всегда ожидаем JSON от Node.js
+    #     if resp.status_code == 200:
+    #         payload = resp.json()
+    #         return payload 
+
+    #     if resp.status_code == 204:
+    #         # return JSONResponse(status_code=204, content=None)
+    #         return Response(status_code=204)
+        
+    #     raise HTTPException(resp.status_code, detail="Ошибка от WhatsApp-сервера")
+
     @auth_router.get("/wa/qr-status/{user_id}")
     async def qr_code(request: Request, user_id: str):
-        """Проксируем GET /wa/qr-status/:userId → WhatsApp-сервер
-        Возвращаем HTML с QR или делаем редирект, если уже готово.
+        """Проксируем GET /wa/qr-status/:userId → WhatsApp-сервер.
+        Возвращаем корректный ответ (JSON или 204) и не даём upstream сломать фронт.
         """
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 resp = await client.get(f"{WHA_BASE_URL}/qr-status/{user_id}")
         except httpx.RequestError as e:
-            raise HTTPException(502, detail=f"Не удалось достучаться до WhatsApp‑сервера: {e}")
-        
-        # Всегда ожидаем JSON от Node.js
-        if resp.status_code == 200:
-            payload = resp.json()
-            return payload 
+            logging.error("qr-status: failed to reach WA server", exc_info=e)
+            raise HTTPException(502, detail=f"Не удалось достучаться до WhatsApp-сервера: {e}")
 
+        # Если upstream вернул явный NO CONTENT — пробрасываем 204
         if resp.status_code == 204:
-            # return JSONResponse(status_code=204, content=None)
             return Response(status_code=204)
-        
-        raise HTTPException(resp.status_code, detail="Ошибка от WhatsApp-сервера")
 
+        # Читаем тело (байты) и контент-тайп
+        body_bytes = resp.content or b""
+        content_type = resp.headers.get("content-type", "")
+
+        # Если 200 — пытаемся вернуть JSON (благо он ожидается), но делаем это безопасно
+        if resp.status_code == 200:
+            # пустое тело — возвращаем 204 для клиента
+            if not body_bytes or not body_bytes.strip():
+                logging.debug("[qr-status] upstream returned empty 200 body, treating as 204 for user=%s", user_id)
+                return Response(status_code=204)
+
+            # если явно JSON по заголовку или по начальным символам — парсим
+            looks_like_json = ("application/json" in content_type) or body_bytes.lstrip().startswith(b"{") or body_bytes.lstrip().startswith(b"[")
+            if looks_like_json:
+                try:
+                    payload = resp.json()
+                    return JSONResponse(status_code=200, content=payload)
+                except Exception as e:
+                    logging.warning("[qr-status] invalid JSON from upstream for user=%s; returning text (len=%d). Err: %s",
+                                    user_id, len(body_bytes), str(e))
+                    # возвращаем тело как plain/text, чтобы фронт не ломался вызовом resp.json()
+                    return Response(status_code=502, content=body_bytes, media_type=content_type or "text/plain")
+
+            # не JSON — просто пробросим как текст/HTML
+            return Response(status_code=200, content=body_bytes, media_type=content_type or "text/plain")
+
+        # Остальные коды — пробрасываем код и тело
+        logging.warning("[qr-status] upstream returned status=%d for user=%s", resp.status_code, user_id)
+        return Response(status_code=resp.status_code, content=body_bytes, media_type=content_type or "text/plain")
 
     @auth_router.get("/wa/connect/{user_id}", response_class=HTMLResponse)
     async def wa_connect(request: Request, user_id: str):
