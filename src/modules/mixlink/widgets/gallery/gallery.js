@@ -158,8 +158,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // ---------- Meta modal (caption + url) --------------------
     function createMetaModal() {
         if (metaModal) return metaModal;
-        const wrap = document.createElement('div');
-        wrap.className = 'inline-meta-modal';
+        // const wrap = document.createElement('div');
+        // wrap.className = 'inline-meta-modal';
         // wrap.style.position = 'fixed';
         // wrap.style.left = '0';
         // wrap.style.top = '0';
@@ -247,7 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const t = document.createElement('div');
             t.className = 'gallery-title';
             t.textContent = widgetTitle;
-            t.style.marginBottom = '8px'; // если что тут удалим
+            // t.style.marginBottom = '8px'; // если что тут удалим
             t.style.fontWeight = '600';
             t.style.fontSize = '16px';
             widgetEl.appendChild(t);
