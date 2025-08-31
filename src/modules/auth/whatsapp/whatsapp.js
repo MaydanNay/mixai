@@ -140,13 +140,14 @@ async function tryPostWithRetry(userId, path, payload, attempts = 5) {
 
 // Настройка логгера
 if (!fs.existsSync('logs')) fs.mkdirSync('logs');
+
 const logger = winston.createLogger({
      level: 'debug',
      format: winston.format.combine(
           winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
-          winston.format.printf(
-               ({ timestamp, level, message, meta }) =>
-               `${timestamp} [${level.toUpperCase()}] ${message}` + (meta ? ` ${JSON.stringify(meta)}` : '')
+          winston.format.errors({ stack: true }),
+          winston.format.printf(({ timestamp, level, message, stack }) =>
+               `${timestamp} [${level.toUpperCase()}] ${stack || message}`
           )
      ),
      transports: [
@@ -252,7 +253,7 @@ function removeLocks(sessionDir) {
                          logger.info(`Lock file удалён: ${full}`);
                     } catch (err) {
                          if (err && err.code !== 'ENOENT') {
-                         logger.warn(`Не смог удалить ${full}: ${err.message}`);
+                              logger.warn(`Не смог удалить ${full}: ${err.message}`);
                          }
                     }
                }
@@ -443,7 +444,7 @@ async function getOrCreateClient(userId) {
           try {
                await client.initialize();
           } catch (e) {
-               logger.error('Ошибка при инициализации клиента:', { error: e.message, stack: e.stack });
+               logger.error('Ошибка при инициализации клиента: ' + (e && (e.stack || e.message || String(e))));
           }
           setTimeout(()=> attachPageListeners(client, userId), 1000);
      }
