@@ -1,6 +1,7 @@
 import asyncio
 import os
 import logging
+import random
 import requests
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
@@ -17,16 +18,31 @@ BASE_URL = f"http://{WHA_HOST}:{WHA_PORT}/wa"
 INTERNAL_WA_SECRET = os.getenv("INTERNAL_WA_SECRET")
 INTERNAL_WA_URL = os.getenv("INTERNAL_WA_URL", "http://whatsapp:8070/wa/internal/cleanup")
 
+def _http_post(url, json_data, timeout=30, headers=None):
+    try:
+        return requests.post(url, json=json_data, timeout=timeout, headers=headers or {})
+    except Exception as e:
+        raise
+
+def _http_get(url, timeout=5):
+    try:
+        return requests.get(url, timeout=timeout)
+    except Exception as e:
+        raise
+
 
 async def send_whatsapp_message(
-    user_id: str, 
-    number: str, 
-    message: str = None, 
+    user_id: str,
+    number: str,
+    message: str = None,
     image_url = None,
     media_type: str = None,
     filename: str = None
 ):
-    url = f"http://whatsapp:8070/wa/send"
+    wa_send_url = f"http://whatsapp:8070/wa/send"
+    wa_status_url = f"http://whatsapp:8070/wa/status/{user_id}"
+    wa_init_url = f"http://whatsapp:8070/wa/init/{user_id}"
+
     data = {"userId": user_id, "number": number}
     if message is not None:
         data["message"] = message
@@ -37,28 +53,149 @@ async def send_whatsapp_message(
     if filename:
         data["filename"] = filename
 
-    logging.info("[send_whatsapp_message] sending to %s payload keys=%s", url, list(data.keys()))
-    
+    logging.info("[send_whatsapp_message] preparing send for user=%s to=%s keys=%s", user_id, number, list(data.keys()))
+
+    # 1) быстрый check status
     try:
-        resp = await asyncio.to_thread(requests.post, url, json=data, timeout=30)
+        st = await asyncio.to_thread(_http_get, wa_status_url, 3)
+        if st.status_code == 200:
+            payload = {}
+            try:
+                payload = st.json()
+            except Exception:
+                payload = {}
+            ready = bool(payload.get("ready") or payload.get("authenticated") or payload.get("uiReady"))
+            if not ready:
+                logging.info("[send_whatsapp_message] wa/status says not ready for %s: %s", user_id, payload)
+            else:
+                logging.debug("[send_whatsapp_message] wa/status ready for %s", user_id)
+        else:
+            logging.debug("[send_whatsapp_message] wa/status returned %s for %s", st.status_code, user_id)
+    except Exception as e:
+        logging.debug("[send_whatsapp_message] wa/status check failed: %s", str(e))
+
+    # 2) Если не готов — инициируем и поллим (бережно)
+    try:
+        st = await asyncio.to_thread(_http_get, wa_status_url, 2)
+        ok = (st.status_code == 200 and (("ready" in (st.text or "")) or ("authenticated" in (st.text or "")) or ("uiReady" in (st.text or ""))))
+    except Exception:
+        ok = False
+
+    if not ok:
+        logging.info("[send_whatsapp_message] trying to init wa client for %s", user_id)
+        # fire-and-forget init (node создаст клиента если ещё не создан)
+        try:
+            await asyncio.to_thread(_http_post, wa_init_url, {}, 5)
+        except Exception as e:
+            logging.debug("[send_whatsapp_message] wa/init failed (ignored): %s", str(e))
+
+        # poll статус с backoff (макс ~8-10 сек)
+        backoff = 0.5
+        waited = 0.0
+        max_wait = 8.0
+        while waited < max_wait:
+            try:
+                st = await asyncio.to_thread(_http_get, wa_status_url, 3)
+                if st.status_code == 200:
+                    try:
+                        p = st.json()
+                        if p.get("ready") or p.get("authenticated") or p.get("uiReady"):
+                            logging.info("[send_whatsapp_message] wa became ready for %s after %.2fs", user_id, waited)
+                            break
+                    except Exception:
+                        pass
+                # иначе ждать и повторить
+            except Exception:
+                pass
+            sleep_time = backoff + random.random() * 0.2
+            await asyncio.sleep(sleep_time)
+            waited += sleep_time
+            backoff = min(backoff * 1.8, 2.0)
+
+    # 3) теперь пытаемся отправить с retry при 409/5xx
+    attempts = 5
+    for attempt in range(1, attempts + 1):
+        try:
+            resp = await asyncio.to_thread(_http_post, wa_send_url, data, 30)
+        except Exception as e:
+            logging.exception("[send_whatsapp_message] request failed attempt=%s for %s", attempt, user_id)
+            if attempt == attempts:
+                raise
+            await asyncio.sleep(0.5 * attempt)
+            continue
+
+        if resp.status_code == 200:
+            logging.info("[send_whatsapp_message] ok %s -> 200", wa_send_url)
+            try:
+                return resp.json()
+            except Exception:
+                return {"status": "ok", "code": resp.status_code}
+
+        if resp.status_code == 409:
+            logging.warning("[send_whatsapp_message] 409 not ready (attempt %s/%s) body=%s", attempt, attempts, resp.text[:300])
+            if attempt == attempts:
+                resp.raise_for_status()
+            await asyncio.sleep(0.6 * attempt)
+            continue
+
+        # для прочих ошибок – ретрай на 5xx
+        if 500 <= resp.status_code < 600:
+            logging.warning("[send_whatsapp_message] server error %s (attempt %s/%s)", resp.status_code, attempt, attempts)
+            if attempt == attempts:
+                resp.raise_for_status()
+            await asyncio.sleep(0.6 * attempt)
+            continue
+
+        # прочие 4xx — пробрасываем
         try:
             resp.raise_for_status()
         except Exception:
-            text = ""
-            try:
-                text = resp.text
-            except Exception:
-                text = "<no resp.text>"
-            logging.error("[send_whatsapp_message] node returned non-2xx %s body=%s", resp.status_code, text)
+            logging.error("[send_whatsapp_message] non-2xx final: %s", resp.text[:500])
             raise
-        logging.info("[send_whatsapp_message] ok %s -> %s", url, resp.status_code)
-        try:
-            return resp.json()
-        except Exception:
-            return {"status": "ok", "code": resp.status_code}
-    except requests.exceptions.RequestException as e:
-        logging.exception("[send_whatsapp_message] failed to send to %s", url)
-        raise
+
+    raise RuntimeError("send_whatsapp_message: exhausted retries")
+
+# async def send_whatsapp_message(
+#     user_id: str, 
+#     number: str, 
+#     message: str = None, 
+#     image_url = None,
+#     media_type: str = None,
+#     filename: str = None
+# ):
+#     url = f"http://whatsapp:8070/wa/send"
+#     data = {"userId": user_id, "number": number}
+#     if message is not None:
+#         data["message"] = message
+#     if image_url:
+#         data["image_url"] = image_url
+#     if media_type:
+#         data["media_type"] = media_type
+#     if filename:
+#         data["filename"] = filename
+
+#     logging.info("[send_whatsapp_message] sending to %s payload keys=%s", url, list(data.keys()))
+    
+#     try:
+#         resp = await asyncio.to_thread(requests.post, url, json=data, timeout=30)
+#         try:
+#             resp.raise_for_status()
+#         except Exception:
+#             text = ""
+#             try:
+#                 text = resp.text
+#             except Exception:
+#                 text = "<no resp.text>"
+#             logging.error("[send_whatsapp_message] node returned non-2xx %s body=%s", resp.status_code, text)
+#             raise
+#         logging.info("[send_whatsapp_message] ok %s -> %s", url, resp.status_code)
+#         try:
+#             return resp.json()
+#         except Exception:
+#             return {"status": "ok", "code": resp.status_code}
+#     except requests.exceptions.RequestException as e:
+#         logging.exception("[send_whatsapp_message] failed to send to %s", url)
+#         raise
 
 
 def whatsapp_init(auth_router: APIRouter, templates):

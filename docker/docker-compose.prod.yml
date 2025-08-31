@@ -87,30 +87,20 @@ services:
             - WAIT_TIMEOUT=120
             - DEBUG=whatsapp-web.js:*
         volumes:
-            - /srv/mxr/wa_session:/app/wa_session
             - ./logs/whatsapp:/app/logs
             - ./uploads_business:/app/.uploads/business
             - ./wweb_cache:/data/wweb_cache 
         user: "1000:1000"
         depends_on:
             - app
-            - whatsapp-init
-        networks:
-            - default
         sysctls:
             net.ipv6.conf.all.disable_ipv6: 1
             net.ipv6.conf.default.disable_ipv6: 1
         dns:
             - 8.8.8.8
             - 1.1.1.1
-
-    whatsapp-init:
-        image: alpine:3
-        container_name: whatsapp-init
-        volumes:
-            - /srv/mxr/wa_session:/app/wa_session
-            - ./wweb_cache:/data/wweb_cache
-        command: sh -c "mkdir -p /app/wa_session/backups /data/wweb_cache && chown -R 1000:1000 /app/wa_session/backups /data/wweb_cache"
+        networks:
+            - default
 
 networks:
     default:

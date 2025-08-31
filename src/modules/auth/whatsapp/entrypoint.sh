@@ -16,11 +16,6 @@ while [ "$(date +%s)" -lt "$END" ]; do
     sleep 1
 done
 
-# Чиним права для wa_session
-if [ -d /app/wa_session ]; then
-    chown -R node:node /app/wa_session
-fi
-
 if [ "$READY" -ne 1 ]; then
     echo "wait timeout reached after ${TIMEOUT}s, starting anyway"
 fi
