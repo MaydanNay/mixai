@@ -151,10 +151,12 @@ def whatsapp_auth(auth_router: APIRouter, templates):
                 INSERT INTO services.whatsapp (
                     business_id, session_name, session_zip, session_zip_ts, updated_at
                 ) VALUES ($1, $2, $3::bytea, NOW(), NOW())
-                ON CONFLICT (session_name)
+                ON CONFLICT (business_id)
                 DO UPDATE 
-                    SET session_zip = EXCLUDED.session_zip, 
-                        session_zip_ts = NOW(), updated_at = NOW();
+                    SET session_name = EXCLUDED.session_name,
+                        session_zip = EXCLUDED.session_zip, 
+                        session_zip_ts = NOW(), 
+                        updated_at = NOW();
             """, params=(business_id, session_id, data), fetch=False)
             return {"status": "ok", "stored": "zip"}
         else:
@@ -169,10 +171,12 @@ def whatsapp_auth(auth_router: APIRouter, templates):
                 INSERT INTO services.whatsapp (
                     business_id, session_name, session_data, session_ts, updated_at
                 ) VALUES ($1, $2, $3::jsonb, NOW(), NOW())
-                ON CONFLICT (session_name)
+                ON CONFLICT (business_id)
                 DO UPDATE 
-                    SET session_data = EXCLUDED.session_data, 
-                        session_ts = NOW(), updated_at = NOW();
+                    SET session_name = EXCLUDED.session_name,
+                        session_data = EXCLUDED.session_data, 
+                        session_ts = NOW(), 
+                        updated_at = NOW();
             """, params=(business_id, session_id, json.dumps(session_obj)), fetch=False)
             return {"status": "ok", "stored": "json"}
 
