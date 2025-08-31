@@ -10,6 +10,7 @@ const qrcode = require('qrcode');
 const winston = require('winston');
 const fetch = require('node-fetch');
 const FormData = require('form-data');
+const { exec } = require('child_process');
 const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
 
 const NODE_UID = (typeof process.getuid === 'function') ? process.getuid() : 1000;
@@ -72,7 +73,6 @@ async function uploadMediaToBackend(userId, filename, b64data) {
 
      const url = `${BACKEND_BASE}/api/upload_attachment`;
      const headers = Object.assign({}, form.getHeaders(), { 'x-internal-token': INTERNAL_WA_SECRET });
-
      const resp = await fetch(url, { 
           method: 'POST', 
           headers, 
@@ -101,7 +101,6 @@ async function tryPostWithRetry(userId, path, payload, attempts = 5) {
 
 // Настройка логгера
 if (!fs.existsSync('logs')) fs.mkdirSync('logs');
-
 const logger = winston.createLogger({
      level: 'debug',
      format: winston.format.combine(
@@ -110,7 +109,6 @@ const logger = winston.createLogger({
           winston.format.printf(({ timestamp, level, message, stack, error }) =>
                `${timestamp} [${level.toUpperCase()}] ${stack || (error && error.stack) || message}`
           )
-
      ),
      transports: [
           new winston.transports.Console(),
@@ -144,8 +142,6 @@ function safeStringify(obj) {
      });
 }
 
-
-const { exec } = require('child_process');
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 function execAsync(cmd, opts = {}) {
@@ -166,7 +162,7 @@ async function killChromiumProcesses(logger) {
      }
      await sleep(250);
 
-     // 2) попробуем pgrep + xargs kill (если available)
+     // 2) попробуем pgrep + xargs kill
      try {
           let res = await execAsync(`pgrep -u ${NODE_UID} -f chromium | xargs -r kill -9 || true`);
           if (res && res.stdout) logger && logger.info('pgrep|xargs result: ' + res.stdout.trim());
@@ -174,7 +170,7 @@ async function killChromiumProcesses(logger) {
           logger && logger.warn('pgrep/xargs attempt failed', e && e.message);
      }
 
-     // 3) как fallback: попытка `ps` + awk (если доступно)
+     // 3) как fallback: попытка `ps` + awk
      try {
           let res = await execAsync("ps aux | grep -i '[c]hrom' | awk '{print $2}' | xargs -r kill -9 || true");
           if (res && res.stdout) logger && logger.info('ps|awk result: ' + res.stdout.trim());
@@ -265,7 +261,6 @@ async function getOrCreateClient(userId) {
           removeLocks(profileDir);
           removeLocks(puppeteerDir);
 
-          // const cachePath = `${DEFAULT_WA_BASE}/.wwebjs_cache`;
           const cachePath = path.join(sessionDir, '.wwebjs_cache');
           const client = new Client({
                authStrategy: new LocalAuth({ clientId: userId, dataPath: DEFAULT_WA_BASE }),
@@ -274,27 +269,27 @@ async function getOrCreateClient(userId) {
                     headless: true,
                     dumpio: true,
                     args: [
-                         '--no-sandbox',
-                         '--disable-setuid-sandbox',
-                         '--disable-dev-shm-usage',
+                         "--no-sandbox",
+                         "--disable-setuid-sandbox",
+                         "--disable-dev-shm-usage",
                          '--no-first-run',
                          '--no-default-browser-check',
-                         '--disable-extensions',
+                         "--disable-gpu",
+                         "--disable-software-rasterizer",
+                         "--no-zygote",
+                         "--single-process",
+                         "--disable-extensions",
                          '--disable-background-networking',
                          '--disable-sync',
                          "--disable-accelerated-2d-canvas",
-                         '--disable-gpu',
-                         // "--disable-features=site-per-process",
-                         // "--disable-features=IsolateOrigins",
-                         '--disable-software-rasterizer',
-                         // '--remote-debugging-port=9222',
+                         "--disable-features=TranslateUI",
+                         "--disable-features=MediaRouter",
+                         "--disable-logging",
+                         "--log-level=3"
                     ]
                },
                webVersionCache: { type: 'local', options: { path: cachePath } },
                webCache: { type: 'local', options: { path: cachePath } }
-               // webVersionCache: { type: 'memory' },
-               // webCache: { type: 'memory' }
-
           });
 
           const state = { 
@@ -393,20 +388,25 @@ async function getOrCreateClient(userId) {
           });
 
           client.on('message', async msg => {
-               try { await waMessageHandler(state, userId, msg, false); }
-               catch (e) { logger.warn(`[${userId}] waMessageHandler(message) failed`, { error: e && e.message }); }
+               try { 
+                    await waMessageHandler(state, userId, msg, false); 
+               } catch (e) { 
+                    logger.warn(`[${userId}] waMessageHandler(message) failed`, { error: e && e.message }); 
+               }
           });
 
           client.on('message_create', async msg => {
-               try { await waMessageHandler(state, userId, msg, true); }
-               catch (e) { logger.warn(`[${userId}] waMessageHandler(message_create) failed`, { error: e && e.message }); }
+               try { 
+                    await waMessageHandler(state, userId, msg, true); 
+               } catch (e) { 
+                    logger.warn(`[${userId}] waMessageHandler(message_create) failed`, { error: e && e.message }); 
+               }
           });
 
           try {
                await client.initialize();
           } catch (e) {
                logger.error('Ошибка при инициализации клиента', { error: e && (e.stack || e) });
-               console.error('init error raw:', e);
           }
           setTimeout(()=> attachPageListeners(client, userId), 1000);
      }
@@ -560,9 +560,9 @@ app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
                logger.info('[cleanup] Attempting to kill leftover Chromium processes for user ' + userId);
                try {
                     await killChromiumProcesses(logger);
-               } catch (e) { logger.warn('[cleanup] killChromiumProcesses failed', e && e.message); }
-               
-               // подождём ещё немного и попробуем удалить lock-и/каталоги ещё раз
+               } catch (e) { 
+                    logger.warn('[cleanup] killChromiumProcesses failed', e && e.message); 
+               }
                await sleep(400);
                try { removeLocks(sessionDir); removeLocks(profileDir); removeLocks(puppeteerDir); } catch(_) {}
           }
@@ -642,29 +642,28 @@ app.post('/wa/init/:userId', async (req, res) => {
 const SHUTDOWN_TIMEOUT = 10_000;
 
 async function safeDestroyClient(state, userId) {
-  if (!state) return;
-  try {
-    state.destroyed = true;
-    if (state.client && typeof state.client.logout === 'function') {
-      try { await state.client.logout(); } catch (_) {}
-    }
-    if (state.client && typeof state.client.destroy === 'function') {
-      await state.client.destroy();
-    }
-    logger.info(`[shutdown] destroyed client ${userId}`);
-  } catch (err) {
-    logger.warn(`[shutdown] destroy failed for ${userId}`, { error: err && err.message });
-  }
+     if (!state) return;
+     try {
+          state.destroyed = true;
+          if (state.client && typeof state.client.logout === 'function') {
+               try { await state.client.logout(); } catch (_) {}
+          }
+          if (state.client && typeof state.client.destroy === 'function') {
+               await state.client.destroy();
+          }
+          logger.info(`[shutdown] destroyed client ${userId}`);
+     } catch (err) {
+          logger.warn(`[shutdown] destroy failed for ${userId}`, { error: err && err.message });
+     }
 }
 
 async function destroyAllClients() {
-  const tasks = [];
-  for (const [userId, state] of clients.entries()) {
-    tasks.push(safeDestroyClient(state, userId));
-  }
-  // не ждём вечно
-  await Promise.race([ Promise.all(tasks), new Promise(r => setTimeout(r, 4000)) ]);
-  clients.clear();
+     const tasks = [];
+     for (const [userId, state] of clients.entries()) {
+          tasks.push(safeDestroyClient(state, userId));
+     }
+     await Promise.race([ Promise.all(tasks), new Promise(r => setTimeout(r, 4000)) ]);
+     clients.clear();
 }
 
 // сохраните ссылку на сервер при старте
