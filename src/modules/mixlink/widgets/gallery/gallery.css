@@ -168,10 +168,11 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  overflow: hidden
+  /* overflow: hidden */
+  
 }
 
-.widget .gallery-track,
+/* .widget .gallery-track,
 .gallery-preview .gallery-track {
   display: flex;
   gap: var(--gallery-track-gap);
@@ -185,7 +186,8 @@
   user-select: none;
   -ms-user-select: none;
   cursor: grab;
-}
+} */
+ 
 .widget .gallery-track,
 .gallery-preview .gallery-track {
   display: flex;
