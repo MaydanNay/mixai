@@ -93,25 +93,56 @@ def whatsapp_auth(auth_router: APIRouter, templates):
         session_id: str, 
         file: UploadFile = File(None)
     ):
-        _check_internal_token(request)
+        # 1) сначала проверим: это внутренний вызов с x-internal-token?
+        internal_call = False
+        try:
+            _check_internal_token(request)
+            internal_call = True
+        except HTTPException:
+            internal_call = False
 
-        # получаем business_id из заголовка (приходит от whatsapp.js)
+        # 2) получим business_id из заголовка (если есть)
         header_business_id = request.headers.get("x-business-id")
+
+        # 3) распарсим business_id из session_id, если session_id в формате RemoteAuth-<id>
         parsed_business_id = None
         if session_id and session_id.startswith("RemoteAuth-"):
             parsed_business_id = session_id.replace("RemoteAuth-", "", 1)
 
-        # если header и parsed есть, сравним
+       # 4) если это не внутренний вызов, требуем авторизованного пользователя (web UI)
+        current_user = None
+        try:
+            current_user = await get_current_entity(request)
+        except Exception:
+            current_user = None
+
+        # 5) если current_user отсутствует и это не internal_call — редирект на логин
+        if not internal_call and not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+
+        # 5) определяем окончательный business_id:
+        #    - если internal_call и header_business_id задан — используем header (trusted)
+        #    - если not internal_call — используем business_id из current_user (если есть)
         business_id = None
-        if header_business_id:
-            business_id = header_business_id
-            if parsed_business_id and parsed_business_id != header_business_id:
-                raise HTTPException(status_code=400, detail="business_id mismatch between header and session_id")
+        if current_user:
+            business_id = str(current_user.get("business_id")) if current_user.get("business_id") else None
+            # если пришёл header — проверяем, что он совпадает с current_user (защита)
+            if header_business_id and header_business_id != business_id:
+                raise HTTPException(status_code=400, detail="business_id mismatch between header and authenticated user")
         else:
-            business_id = parsed_business_id
+            # current_user нет
+            if header_business_id and internal_call:
+                business_id = str(header_business_id)
+            else:
+                business_id = parsed_business_id
 
         if not business_id:
             raise HTTPException(status_code=400, detail="missing business_id (pass x-business-id header or use session_id RemoteAuth-<id>)")
+
+        # логируем для диагностики
+        logging.getLogger("uvicorn.error").info(f"save_session: session_id={session_id} business_id={business_id} internal_call={internal_call} has_current_user={bool(current_user)}")
+
 
         content_type = request.headers.get("content-type", "")
         if file is not None:
@@ -119,7 +150,7 @@ def whatsapp_auth(auth_router: APIRouter, templates):
             await db_conn.execute_query("""
                 INSERT INTO services.whatsapp (
                     business_id, session_name, session_zip, session_zip_ts, updated_at
-                ) VALUES ($1, $2::bytea, NOW(), NOW())
+                ) VALUES ($1, $2, $3::bytea, NOW(), NOW())
                 ON CONFLICT (session_name)
                 DO UPDATE 
                     SET session_zip = EXCLUDED.session_zip, 
@@ -137,7 +168,7 @@ def whatsapp_auth(auth_router: APIRouter, templates):
             await db_conn.execute_query("""
                 INSERT INTO services.whatsapp (
                     business_id, session_name, session_data, session_ts, updated_at
-                ) VALUES ($1, $2::jsonb, NOW(), NOW())
+                ) VALUES ($1, $2, $3::jsonb, NOW(), NOW())
                 ON CONFLICT (session_name)
                 DO UPDATE 
                     SET session_data = EXCLUDED.session_data, 
