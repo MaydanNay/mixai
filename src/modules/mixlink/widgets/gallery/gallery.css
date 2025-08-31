@@ -187,7 +187,7 @@
   -ms-user-select: none;
   cursor: grab;
 } */
- 
+
 .widget .gallery-track,
 .gallery-preview .gallery-track {
   display: flex;
@@ -458,6 +458,9 @@ button#meta-save:hover { transform: scale(1.05); background-color: #1C1C1C; colo
   text-align: left;        /* или center по вкусу */
   z-index: auto;
   pointer-events: auto;
+
+  
+  border: none;
 }
 .gallery-title::placeholder,
 .gallery-title-input-inline::placeholder { color: #888; }

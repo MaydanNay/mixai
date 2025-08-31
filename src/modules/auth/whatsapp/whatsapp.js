@@ -285,7 +285,10 @@ async function getOrCreateClient(userId) {
                          "--disable-features=TranslateUI",
                          "--disable-features=MediaRouter",
                          "--disable-logging",
-                         "--log-level=3"
+                         "--log-level=3",
+                         '--mute-audio',
+                         '--disable-audio-output',
+                         '--disable-features=AudioServiceOutOfProcess'
                     ]
                },
                webVersionCache: { type: 'local', options: { path: cachePath } },
@@ -303,7 +306,44 @@ async function getOrCreateClient(userId) {
                _profilePosted: false, 
                destroyed: false
           };
+          state._recentMsgs = new Map();
 
+          function makeMsgId(msg) {
+               try {
+                    if (msg && msg.id && msg.id._serialized) return String(msg.id._serialized);
+                    if (msg && msg.id && typeof msg.id === 'string') return msg.id;
+                    if (msg && msg.id && msg.id.id) return String(msg.id.id);
+                    const from = String(msg.from || msg.to || '');
+                    const ts = String(msg.timestamp || Date.now());
+                    const txt = String((msg.body || msg.caption || '').slice(0, 120));
+                    return `${from}|${ts}|${txt}`;
+               } catch (e) { 
+                    return `unknown|${Date.now()}`; 
+               }
+          }
+
+          function seenRecently(msg, ttl = 5000) {
+               const id = makeMsgId(msg);
+               const now = Date.now();
+               const prev = state._recentMsgs.get(id);
+               if (prev && (now - prev) < ttl) return true;
+               state._recentMsgs.set(id, now);
+               if (state._recentMsgs.size > 5000) {
+                    for (const [k, v] of state._recentMsgs) {
+                         if (now - v > ttl * 2) state._recentMsgs.delete(k);
+                         if (state._recentMsgs.size <= 4000) break;
+                    }
+               }
+               return false;
+          }
+
+          // временная диагностическая логика
+          function logMsgShort(msg, tag = '') {
+               try {
+                    const id = msg.id?._serialized || msg.id || 'no-id';
+                    logger.info(`[${userId}] [${tag}] msg id=${id} from=${msg.from} fromMe=${!!msg.fromMe} ts=${msg.timestamp}`);
+               } catch (_) {}
+          }
           clients.set(userId, state);
           
           // Когда приходит QR
@@ -389,6 +429,12 @@ async function getOrCreateClient(userId) {
 
           client.on('message', async msg => {
                try { 
+                    if (msg.fromMe) return; 
+                    if (seenRecently(msg)) {
+                         logger.debug(`[${userId}] dedup skip message (message) ${makeMsgId(msg)}`);
+                         return;
+                    }
+                    logMsgShort(msg, 'message');
                     await waMessageHandler(state, userId, msg, false); 
                } catch (e) { 
                     logger.warn(`[${userId}] waMessageHandler(message) failed`, { error: e && e.message }); 
@@ -396,7 +442,13 @@ async function getOrCreateClient(userId) {
           });
 
           client.on('message_create', async msg => {
-               try { 
+               try {
+                    if (!msg.fromMe) return;
+                    if (seenRecently(msg)) {
+                         logger.debug(`[${userId}] dedup skip message (message_create) ${makeMsgId(msg)}`);
+                         return;
+                    }
+                    logMsgShort(msg, 'message_create');
                     await waMessageHandler(state, userId, msg, true); 
                } catch (e) { 
                     logger.warn(`[${userId}] waMessageHandler(message_create) failed`, { error: e && e.message }); 
@@ -450,7 +502,7 @@ async function getOrCreateClient(userId) {
 // Отправка сообщений
 app.post('/wa/send', async (req, res) => {
      try {
-          logger.info('[wa/send] payload keys=%j', Object.keys(req.body));
+          logger.info(`[wa/send] payload keys=${JSON.stringify(Object.keys(req.body))}`);
 
           const { userId, number, message, image_url, media_type, filename } = req.body;
           if (!userId || !number || (!message && !image_url)) {
@@ -592,8 +644,8 @@ app.get('/wa/qr-status/:userId', async (req, res) => {
      const { userId } = req.params;
      try {
           const state = await getOrCreateClient(userId);
-          // if (!state) return res.status(500).json({ error: 'failed_init' });
-          logger.info('[qr-status] user=%s uiReady=%s auth=%s hasQr=%s', userId, !!state.uiReady, !!state.isAuthenticated, !!state.lastQrDataUrl);
+          if (!state) return res.status(500).json({ error: 'failed_init' });
+          logger.info(`[qr-status] user=${userId} uiReady=${!!state.uiReady} auth=${!!state.isAuthenticated} hasQr=${!!state.lastQrDataUrl}`);
 
           if (state.uiReady) return res.status(200).json({ uiReady: true, ready: !!state._backgroundDone, authenticated: !!state.isAuthenticated });
           if (state.isAuthenticated) return res.status(200).json({ authenticated: true, ready: !!state._backgroundDone });
