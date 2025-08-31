@@ -30,6 +30,28 @@ document.addEventListener('DOMContentLoaded', () => {
     let metaEditingTempId = null;
     let ignoreModalClick = false;
     const IGNORE_MODAL_CLICK_MS = 300;
+    
+
+
+
+
+
+    const modalContentEl = modal.querySelector('.modal-content');
+    if (modalContentEl) {
+        modalContentEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+        });
+        modalContentEl.addEventListener('keydown', (e) => {
+            const tag = (e.target && e.target.tagName || '').toLowerCase();
+            const isEditable = tag === 'input' || tag === 'textarea' || e.target?.isContentEditable;
+            if (isEditable) return;
+            if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+        });
+    }
+
+
+
+
 
     // helper: generate id
     function uid(prefix = 'id') { return `${prefix}_${Math.random().toString(36).slice(2,9)}`; }
@@ -138,32 +160,45 @@ document.addEventListener('DOMContentLoaded', () => {
         if (metaModal) return metaModal;
         const wrap = document.createElement('div');
         wrap.className = 'inline-meta-modal';
-        wrap.style.position = 'fixed';
-        wrap.style.left = '0';
-        wrap.style.top = '0';
-        wrap.style.width = '100%';
-        wrap.style.height = '100%';
-        wrap.style.display = 'none';
-        wrap.style.alignItems = 'center';
-        wrap.style.justifyContent = 'center';
-        wrap.style.zIndex = 2000;
+        // wrap.style.position = 'fixed';
+        // wrap.style.left = '0';
+        // wrap.style.top = '0';
+        // wrap.style.width = '100%';
+        // wrap.style.height = '100%';
+        // wrap.style.display = 'none';
+        // wrap.style.alignItems = 'center';
+        // wrap.style.justifyContent = 'center';
+        // wrap.style.zIndex = 2000;
+        // wrap.innerHTML = `
+        // <div class="meta-modal-card" role="dialog" aria-modal="true" style="background:#fff; padding:14px; border-radius:8px; width:340px; box-shadow:0 6px 30px rgba(0,0,0,0.18);">
+        //     <h3 style="margin:0 0 8px 0; font-size:16px;">Редактировать изображение</h3>
+        //     <label style="font-size:12px;display:block;margin-bottom:6px;">Подпись</label>
+        //     <input id="meta-caption-input" type="text" style="width:100%;padding:8px;margin-bottom:8px;border:1px solid #e6e6e6;border-radius:6px;" />
+        //     <label style="font-size:12px;display:block;margin-bottom:6px;">URL (опционально)</label>
+        //     <input id="meta-url-input" type="text" style="width:100%;padding:8px;margin-bottom:12px;border:1px solid #e6e6e6;border-radius:6px;" />
+        //     <div style="text-align:right;">
+        //     <button id="meta-cancel" type="button" style="margin-right:8px;padding:8px 10px;border-radius:6px;border:none;background:#eee;">Отмена</button>
+        //     <button id="meta-save" type="button" style="padding:8px 12px;border-radius:6px;border:none;background:#2f7bed;color:#fff;">Сохранить</button>
+        //     </div>
+        // </div>
+        // `;
         wrap.innerHTML = `
-        <div class="meta-modal-card" role="dialog" aria-modal="true" style="background:#fff; padding:14px; border-radius:8px; width:340px; box-shadow:0 6px 30px rgba(0,0,0,0.18);">
-            <h3 style="margin:0 0 8px 0; font-size:16px;">Редактировать изображение</h3>
-            <label style="font-size:12px;display:block;margin-bottom:6px;">Подпись</label>
-            <input id="meta-caption-input" type="text" style="width:100%;padding:8px;margin-bottom:8px;border:1px solid #e6e6e6;border-radius:6px;" />
-            <label style="font-size:12px;display:block;margin-bottom:6px;">URL (опционально)</label>
-            <input id="meta-url-input" type="text" style="width:100%;padding:8px;margin-bottom:12px;border:1px solid #e6e6e6;border-radius:6px;" />
-            <div style="text-align:right;">
-            <button id="meta-cancel" type="button" style="margin-right:8px;padding:8px 10px;border-radius:6px;border:none;background:#eee;">Отмена</button>
-            <button id="meta-save" type="button" style="padding:8px 12px;border-radius:6px;border:none;background:#2f7bed;color:#fff;">Сохранить</button>
+            <div class="meta-modal-card" role="dialog" aria-modal="true">
+                <h3>Редактировать изображение</h3>
+                <label>Подпись</label>
+                <input id="meta-caption-input" type="text"/>
+                <label>URL (опционально)</label>
+                <input id="meta-url-input" type="text"/>
+                <div>
+                    <button id="meta-cancel" type="button">Отмена</button>
+                    <button id="meta-save" type="button">Сохранить</button>
+                </div>
             </div>
-        </div>
         `;
         document.body.appendChild(wrap);
         metaModal = wrap;
 
-        wrap.querySelector('#meta-cancel').addEventListener('click', hideMetaModal);
+        wrap.querySelector('#meta-cancel').addEventListener('click', () => hideMetaModal());
         wrap.querySelector('#meta-save').addEventListener('click', () => {
             const cap = wrap.querySelector('#meta-caption-input').value || '';
             const url = wrap.querySelector('#meta-url-input').value || '';
@@ -176,26 +211,31 @@ document.addEventListener('DOMContentLoaded', () => {
             renderPreviews();
             hideMetaModal();
         });
+
+        wrap.addEventListener('click', (e) => {
+            if (e.target === wrap) hideMetaModal();
+        });
+
         return metaModal;
     }
 
     function showMetaModalFor(item) {
         createMetaModal();
         metaEditingTempId = item.tempId;
-        metaModal.style.display = 'flex';
+        metaModal.classList.add('active');
         metaModal.querySelector('#meta-caption-input').value = item.caption || '';
         metaModal.querySelector('#meta-url-input').value = item.url || item.orig_url || '';
     }
 
     function hideMetaModal() {
         if (!metaModal) return;
-        metaModal.style.display = 'none';
+        metaModal.classList.remove('active');
+        // metaModal.style.display = 'none';
         metaEditingTempId = null;
     }
 
     // ---------- Визуализация preview внутри widget (на странице) ----------
     function buildGalleryPreview(widgetEl, imagesArr = []) {
-        // Этот код строит превью на странице (виджет public view)
         const dragHandle = widgetEl.querySelector('.drag-handle');
         widgetEl.innerHTML = '';
 
@@ -207,6 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const t = document.createElement('div');
             t.className = 'gallery-title';
             t.textContent = widgetTitle;
+            t.style.marginBottom = '8px'; // если что тут удалим
             t.style.fontWeight = '600';
             t.style.fontSize = '16px';
             widgetEl.appendChild(t);
@@ -350,7 +391,8 @@ document.addEventListener('DOMContentLoaded', () => {
         card.className = 'gallery-item';
         card.dataset.tempId = item.tempId;
 
-        const thumb = document.createElement('div'); thumb.className = 'thumb';
+        const thumb = document.createElement('div'); 
+        thumb.className = 'thumb';
         const img = document.createElement('img');
         img.alt = item.alt || '';
         img.src = item.url;
@@ -359,32 +401,62 @@ document.addEventListener('DOMContentLoaded', () => {
         thumb.appendChild(img);
         card.appendChild(thumb);
 
-        const drag = document.createElement('div'); drag.className = 'drag-handle'; drag.textContent = '⋮⋮';
+        const drag = document.createElement('div'); 
+        drag.className = 'drag-handle'; 
+        drag.textContent = '⋮⋮';
         card.appendChild(drag);
 
-        const actions = document.createElement('div'); actions.className = 'item-actions';
-        const remove = document.createElement('button'); remove.type='button'; remove.title='Удалить'; remove.innerHTML='✖';
+        const actions = document.createElement('div'); 
+        actions.className = 'item-actions';
+        const remove = document.createElement('button'); 
+        remove.type='button'; 
+        remove.title='Удалить';
+        remove.classList.add('remove-btn');
+        remove.innerHTML='✖';
         actions.appendChild(remove);
 
-        const edit = document.createElement('button'); edit.type='button'; edit.title='Редактировать'; edit.innerHTML='✏️';
+        const edit = document.createElement('button'); 
+        edit.type='button'; 
+        edit.title='Редактировать'; 
+        edit.classList.add('edit-btn');
+        edit.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" 
+                width="16" height="16" viewBox="0 0 24 24" 
+                fill="white">
+                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 
+                        7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a1.003 
+                        1.003 0 0 0-1.42 0l-1.83 1.83 3.75 
+                        3.75 1.84-1.83z"/>
+            </svg>`;
         actions.appendChild(edit);
 
         card.appendChild(actions);
 
-        const meta = document.createElement('div'); meta.className = 'meta';
+        const meta = document.createElement('div'); 
+        meta.className = 'meta';
+
         // Показываем поле подписи если редактируем существующий блок либо картинка не новая
         if (editingExisting || !item.isNew) {
             const caption = document.createElement('input');
-            caption.type='text'; caption.placeholder='Подпись (caption)'; caption.value = item.caption || '';
-            caption.addEventListener('input', (e) => { const it = images.find(x=>x.tempId===item.tempId); if (it) it.caption = e.target.value; });
+            caption.type='text'; 
+            caption.placeholder='Подпись'; 
+            caption.value = item.caption || '';
+            caption.addEventListener('input', (e) => { 
+                const it = images.find(x=>x.tempId===item.tempId); 
+                if (it) it.caption = e.target.value; 
+            });
             meta.appendChild(caption);
         }
         card.appendChild(meta);
 
-        if (item.isNew) { const nb = document.createElement('div'); nb.className='new-badge'; nb.textContent='Новый'; card.appendChild(nb); }
+        if (item.isNew) { 
+            const nb = document.createElement('div'); 
+            nb.className='new-badge'; 
+            nb.textContent='Новый'; 
+            card.appendChild(nb); 
+        }
 
         remove.addEventListener('click', () => {
-            // если у элемента был object URL - очистим его
             if (item._objectUrl) try { URL.revokeObjectURL(item._objectUrl); } catch (e) {}
             images = images.filter(i => i.tempId !== item.tempId);
             renderPreviews();
@@ -413,7 +485,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Если единственный элемент - плейсхолдер, показываем большой placeholder
         if (images.length === 1 && images[0].isPlaceholder) {
-            if (sortableInstance) { try { sortableInstance.destroy(); } catch (e) {} sortableInstance = null; }
+            if (sortableInstance) { 
+                try { 
+                    sortableInstance.destroy(); 
+                } catch (e) {} 
+                sortableInstance = null; 
+            }
             if (widgetPreview) buildImagePlaceholderInModal(widgetPreview, images[0]);
             previews.style.display = 'none';
             if (addFilesBtn) addFilesBtn.style.display = 'none';
@@ -458,9 +535,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (addFilesBtn) addFilesBtn.style.display = '';
         if (titleInput) titleInput.value = '';
         setTitleWrapperVisible(false);
-        if (widgetPreview) { widgetPreview.innerHTML = ''; widgetPreview.classList.remove('has-images'); }
-
-        if (sortableInstance) { try { sortableInstance.destroy(); } catch (e) {} sortableInstance = null; }
+        if (widgetPreview) { widgetPreview.innerHTML = ''; 
+            widgetPreview.classList.remove('has-images'); 
+        }
+        if (sortableInstance) { 
+            try { sortableInstance.destroy(); } catch (e) {} 
+            sortableInstance = null; 
+        }
     }
 
     function populateFromWidget(widget) {
@@ -472,6 +553,16 @@ document.addEventListener('DOMContentLoaded', () => {
         // Заголовок
         const currentBlockTitle = widget.dataset.title || '';
         if (titleInput) titleInput.value = currentBlockTitle;
+        updateGalleryTitleInPreview();
+
+        // также обновим inline input внутри самого виджета на странице (если есть)
+        const inlineOnPage = widget.querySelector('.gallery-title-input-inline');
+        if (inlineOnPage) inlineOnPage.value = currentBlockTitle;
+
+        // — также обновим inline input (если он есть) на странице
+        const inlineInputOnPage = widget.querySelector('.gallery-title-input-inline');
+        if (inlineInputOnPage) inlineInputOnPage.value = currentBlockTitle;
+
 
         // парсим существующие картинки
         let existing = [];
@@ -509,7 +600,9 @@ document.addEventListener('DOMContentLoaded', () => {
     container.addEventListener('click', (e) => {
         const widget = e.target.closest('.widget[data-type="gallery"]');
         if (!widget) return;
-        e.preventDefault(); e.stopPropagation();
+
+        e.preventDefault(); 
+        e.stopPropagation();
 
         const opened = document.querySelector('.modal-wrapper.active');
         if (opened) closeModal(opened);
@@ -545,9 +638,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
         files.forEach(f => {
             const tempId = uid('new');
-            // используем createObjectURL для превью (лучше памяти чем readAsDataURL)
             const objectUrl = URL.createObjectURL(f);
-            images.push({ tempId, file: f, url: objectUrl, _objectUrl: objectUrl, isNew: true, isCover: images.length === 0, caption: '', alt: '' });
+            images.push({ 
+                tempId, 
+                file: f, 
+                url: objectUrl, 
+                _objectUrl: objectUrl, 
+                isNew: true, 
+                isCover: images.length === 0, 
+                caption: '', 
+                alt: '' 
+            });
             renderPreviews();
         });
         fileInput.value = '';
