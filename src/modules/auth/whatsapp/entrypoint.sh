@@ -26,4 +26,4 @@ if [ "$READY" -ne 1 ]; then
 fi
 
 # Запускаем от имени node
-exec su-exec node node whatsapp.js
+exec node whatsapp.js
