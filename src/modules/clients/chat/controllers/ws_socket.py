@@ -204,7 +204,6 @@ def ws_socket(ws_router: APIRouter):
                         if message_content and not attachments:
                             await send_whatsapp_message(
                                 user_id = str(business_id),
-                                phone_number_id = phone_number_id,
                                 number = customer_id,
                                 message = message_content
                             )
@@ -225,7 +224,6 @@ def ws_socket(ws_router: APIRouter):
                                 try:
                                     await send_whatsapp_message(
                                         user_id = str(business_id),
-                                        phone_number_id = phone_number_id,
                                         number = customer_id,
                                         message = caption,
                                         image_url = url,

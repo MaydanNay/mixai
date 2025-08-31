@@ -20,7 +20,6 @@ INTERNAL_WA_URL = os.getenv("INTERNAL_WA_URL", "http://whatsapp:8070/wa/internal
 
 async def send_whatsapp_message(
     user_id: str, 
-    phone_number_id: str, 
     number: str, 
     message: str = None, 
     image_url = None,
@@ -39,6 +38,7 @@ async def send_whatsapp_message(
         data["filename"] = filename
 
     logging.info("[send_whatsapp_message] sending to %s payload keys=%s", url, list(data.keys()))
+    
     try:
         resp = await asyncio.to_thread(requests.post, url, json=data, timeout=30)
         try:

@@ -346,7 +346,6 @@ class Dispatch():
                         if response_text:
                             await send_whatsapp_message(
                                 user_id = str(self.business_id),
-                                phone_number_id = self.phone_number_id,
                                 number = customer_id,
                                 message = response_text,
                                 image_url = media_url,
@@ -368,7 +367,6 @@ class Dispatch():
                                 try:
                                     await send_whatsapp_message(
                                         user_id = str(self.business_id),
-                                        phone_number_id = self.phone_number_id,
                                         number = customer_id,
                                         message = caption,
                                         image_url = url,

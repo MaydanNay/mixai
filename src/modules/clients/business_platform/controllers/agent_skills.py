@@ -354,7 +354,7 @@ def agent_skills(agent_router: APIRouter, templates: Jinja2Templates):
                 async def schedule_whatsapp_send_async(batch, business_id_local, phone_number_id_local):
                     for m in batch:
                         try:
-                            await send_whatsapp_message(str(business_id_local), phone_number_id_local, m["phone"], message=m["message"])
+                            await send_whatsapp_message(str(business_id_local), m["phone"], message=m["message"])
                         except Exception as e:
                             logging.exception("Ошибка при отправке сообщения на %s: %s", m.get("phone"), e)
                         # лёгкая пауза между сообщениями, чтобы не прорвать rate limits
