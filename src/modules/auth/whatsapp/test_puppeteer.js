@@ -1,4 +1,3 @@
-// test_puppeteer.js
 const puppeteer = require('puppeteer-core');
 
 (async () => {
