@@ -1,4 +1,3 @@
-#!/bin/sh
 set -eu
 
 BACKEND_URL="${BACKEND_BASE_URL:-http://app:8080}/health"

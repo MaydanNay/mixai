@@ -297,6 +297,7 @@ async function getOrCreateClient(userId) {
                puppeteer: { 
                     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
                     headless: true,
+                    dumpio: true,
                     args: [
                          '--no-sandbox',
                          '--disable-setuid-sandbox',
@@ -504,25 +505,6 @@ app.post('/wa/send', async (req, res) => {
           if (!norm) return res.status(400).json({ error: 'Неверный номер' });
           const chatId = `${norm}@c.us`;
 
-          // if (image_url) {
-          //      try {
-          //           const media = await MessageMedia.fromUrl(image_url, { filename })
-          //                .catch(e => { throw e; });
-          //           const mimetype = media && media.mimetype ? media.mimetype : '';
-          //           const opts = {};
-
-          //           if (media_type === 'document' || (!mimetype.startsWith('image') && !mimetype.startsWith('video'))) {
-          //                opts.sendMediaAsDocument = true;
-          //           }
-
-          //           // Отправляем сообщение
-          //           await state.client.sendMessage(chatId, media, { caption: message || '', filename, ...opts });
-
-          //           return res.json({ status: 'ok', number, message, image_url });
-          //      } catch (err) {
-          //           logger.warn('send media failed', { error: err.message, stack: err.stack });
-          //           return res.status(500).json({ error: 'Ошибка при отправке медиа', detail: err.message });
-          //      }
           if (image_url) {
                try {
                     // ручное скачивание ресурса, чтобы избежать зависимостей от wwebjs fetching
