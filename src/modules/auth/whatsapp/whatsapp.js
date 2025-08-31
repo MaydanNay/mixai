@@ -107,9 +107,10 @@ const logger = winston.createLogger({
      format: winston.format.combine(
           winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
           winston.format.errors({ stack: true }),
-          winston.format.printf(({ timestamp, level, message, stack }) =>
-               `${timestamp} [${level.toUpperCase()}] ${stack || message}`
+          winston.format.printf(({ timestamp, level, message, stack, error }) =>
+               `${timestamp} [${level.toUpperCase()}] ${stack || (error && error.stack) || message}`
           )
+
      ),
      transports: [
           new winston.transports.Console(),
@@ -347,6 +348,8 @@ async function getOrCreateClient(userId) {
           client.on('change_state', stateX => {
                logger.info(`[${userId}] change_state: ${stateX}`);
           });
+          
+          client.on('error', err => logger.error('client error event', { error: err }));
 
           client.on('ready', async () => {
                if (state.destroyed || state._backgroundStarted) return;
@@ -402,7 +405,8 @@ async function getOrCreateClient(userId) {
           try {
                await client.initialize();
           } catch (e) {
-               logger.error('Ошибка при инициализации клиента: ' + (e && (e.stack || e.message || String(e))));
+               logger.error('Ошибка при инициализации клиента', { error: e });
+               console.error('init error raw:', e);
           }
           setTimeout(()=> attachPageListeners(client, userId), 1000);
      }
