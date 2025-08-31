@@ -164,14 +164,14 @@
 .widget .gallery-inner,
 .gallery-preview .gallery-inner {
   width: 100%;
-  height: 100%;
+  /* height: 100%; */
   box-sizing: border-box;
   display: flex;
   align-items: center;
   overflow: hidden
 }
 
-/* .widget .gallery-track,
+.widget .gallery-track,
 .gallery-preview .gallery-track {
   display: flex;
   gap: var(--gallery-track-gap);
@@ -185,7 +185,7 @@
   user-select: none;
   -ms-user-select: none;
   cursor: grab;
-} */
+}
 .widget .gallery-track,
 .gallery-preview .gallery-track {
   display: flex;
@@ -410,7 +410,7 @@ button#meta-save:hover { transform: scale(1.05); background-color: #1C1C1C; colo
 /* =========================
    Заголовок / стиль названия галереи
    ========================= */
-/* .gallery-title,
+.gallery-title,
 .gallery-title-input-inline {
   font-size: 16px;
   font-weight: 600;
@@ -425,7 +425,7 @@ button#meta-save:hover { transform: scale(1.05); background-color: #1C1C1C; colo
   color: #5D5D5D;
   font-size: 15px;
   margin-top: 15px;
-} */
+}
  /* Поле ссылки */
 .gallery-title-input-inline {
     width: calc(100% - 40px);
