@@ -268,7 +268,7 @@ function removeLocks(sessionDir) {
 
 const waMessageHandler = createWaMessageHandler({ uploadMediaToBackend, tryPostWithRetry, logger, UPLOAD_THRESHOLD: 2*1024*1024 });
 
-function getOrCreateClient(userId) {
+async function getOrCreateClient(userId) {
      let realId = String(userId || '');
      while (realId.startsWith('session-') || realId.startsWith('profile-') || realId.startsWith('puppeteer-profile-')) {
           realId = realId.replace(/^session-/, '').replace(/^profile-/, '').replace(/^puppeteer-profile-/, '');
@@ -439,7 +439,11 @@ function getOrCreateClient(userId) {
                catch (e) { logger.warn(`[${userId}] waMessageHandler(message_create) failed`, { error: e && e.message }); }
           });
 
-          client.initialize();
+          try {
+               await client.initialize();
+          } catch (e) {
+               logger.error('Ошибка при инициализации клиента:', { error: e.message, stack: e.stack });
+          }
           setTimeout(()=> attachPageListeners(client, userId), 1000);
      }
      return clients.get(userId);
