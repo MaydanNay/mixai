@@ -595,21 +595,23 @@ async function getOrCreateClient(userId) {
 
 // Отправка сообщений
 app.post('/wa/send', async (req, res) => {
+     const started = Date.now();
      try {
           logger.info(`[wa/send] payload keys=${JSON.stringify(Object.keys(req.body))}`);
 
-          const { userId, number, message, image_url, media_type, filename } = req.body;
+          const { userId, number, message, image_url, media_type, filename, idempotencyKey } = req.body;
           if (!userId || !number || (!message && !image_url)) {
                return res.status(400).json({ error: 'userId, number и message обязательны' });
           }
           
-          // нормализуем number и chatId
+          // Нормализуем number и chatId
           const norm = String(number).replace(/\D/g, '');
           if (!norm) return res.status(400).json({ error: 'Неверный номер' });
           const chatId = `${norm}@c.us`;
 
-          // сформировать ключ дедупа: приоритет — клиентский idempotencyKey, иначе user|chat|body
-          const key = idempotencyKey ? `idemp:${String(userId)}:${String(idempotencyKey)}` 
+          // Ключ дедупликации
+          const key = idempotencyKey 
+               ? `idemp:${String(userId)}:${String(idempotencyKey)}` 
                : `auto:${String(userId)}:${chatId}:${String(message || image_url).slice(0,200)}`;
           const now = Date.now();
           const prev = recentOutgoing.get(key);
@@ -617,47 +619,69 @@ app.post('/wa/send', async (req, res) => {
                logger && logger.warn(`[wa/send] duplicate suppressed for key=${key}`);
                return res.json({ status: 'ok', duplicate: true }); 
           }
-          // помечаем отправку
           recentOutgoing.set(key, now);
           setTimeout(() => recentOutgoing.delete(key), OUTGOING_TTL);
-                    
+             
+          // Клиент
           const state = await getOrCreateClient(String(userId));
           if (!state || !state.client) return res.status(404).json({ error: 'Клиент не инициализирован' });
           if (!state.isAuthenticated && !state.uiReady) return res.status(409).json({ error: 'WA client not ready' });
 
+          // === ОТПРАВКА ===
           if (image_url) {
                try {
-                    // ручное скачивание ресурса, чтобы избежать зависимостей от wwebjs fetching
-                    const resp = await fetch(image_url);
-                    if (!resp.ok) throw new Error(`fetch failed ${resp.status}`);
-                    const arrayBuf = await resp.arrayBuffer();
-                    const buffer = Buffer.from(arrayBuf);
-                    const mimetype = (resp.headers.get('content-type') || '');
-                    const b64 = buffer.toString('base64');
+                    // загрузка с таймаутом и ретраями
+                    const downloadWithRetry = async (url, retries = 3, timeoutMs = 15_000) => {
+                         for (let attempt = 1; attempt <= retries; attempt++) {
+                              try {
+                                   const ctrl = new AbortController();
+                                   const to = setTimeout(() => ctrl.abort(), timeoutMs);
 
+                                   const resp = await fetch(url, { signal: ctrl.signal });
+                                   clearTimeout(to);
+
+                                   if (!resp.ok) throw new Error(`fetch failed ${resp.status}`);
+                                   const buf = Buffer.from(await resp.arrayBuffer());
+                                   return {
+                                        buffer: buf,
+                                        mimetype: resp.headers.get('content-type') || 'application/octet-stream'
+                                   };
+                              } catch (e) {
+                                   if (attempt === retries) throw e;
+                                   logger.warn(`[wa/send] retry download ${attempt}/${retries} failed: ${e.message}`);
+                                   await new Promise(r => setTimeout(r, attempt * 1000));
+                              }
+                         }
+                    };
+                    const { buffer, mimetype } = await downloadWithRetry(image_url);
+                    const b64 = buffer.toString('base64');
                     const media = new MessageMedia(mimetype || 'application/octet-stream', b64, filename);
+                    
                     const opts = {};
                     if (media_type === 'document' || (!mimetype.startsWith('image') && !mimetype.startsWith('video'))) {
                          opts.sendMediaAsDocument = true;
                     }
 
                     await state.client.sendMessage(chatId, media, { caption: message || '', filename, ...opts });
+
+                    logger.info(`[wa/send] sent media to=${chatId} size=${buffer.length}B mime=${mimetype} elapsed=${Date.now()-started}ms`);
                     return res.json({ status: 'ok', number, message, image_url });
                } catch (err) {
-                    logger.warn('send media failed', { error: err.message, stack: err.stack, url: image_url });
+                    logger.warn('[wa/send] send media failed', { error: err.message, stack: err.stack, url: image_url });
                     return res.status(500).json({ error: 'Ошибка при отправке медиа', detail: err.message });
                }
           } else {
                try {
                     await state.client.sendMessage(chatId, message);
+                    logger.info(`[wa/send] sent text to=${chatId} len=${message.length} elapsed=${Date.now()-started}ms`);
                     return res.json({ status: 'ok', number, message });
                } catch (err) {
-                    logger.error('[wa/send] send text error', { error: err && err.stack || err.message });
+                    logger.error('[wa/send] send text error', { error: err.stack || err.message });
                     return res.status(500).json({ error: 'Ошибка при отправке текста', detail: String(err.message) });
                }
           }
      } catch (err) {
-          logger.warn('send failed', { error: err.message, stack: err.stack });
+          logger.warn('[wa/send] send failed', { error: err.stack || err.message });
           return res.status(500).json({ error: 'Ошибка при отправке', detail: err.message });
      }
 });

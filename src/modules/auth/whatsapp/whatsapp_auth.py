@@ -115,11 +115,11 @@ def whatsapp_auth(auth_router: APIRouter, templates):
             current_user = await get_current_entity(request)
         except Exception:
             current_user = None
-
-        # 5) если current_user отсутствует и это не internal_call — редирект на логин
         if not internal_call and not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
+
+        logging.info(f"=== x-business-id: {header_business_id} ===")
 
         # 5) определяем окончательный business_id:
         #    - если internal_call и header_business_id задан — используем header (trusted)
@@ -140,9 +140,7 @@ def whatsapp_auth(auth_router: APIRouter, templates):
         if not business_id:
             raise HTTPException(status_code=400, detail="missing business_id (pass x-business-id header or use session_id RemoteAuth-<id>)")
 
-        # логируем для диагностики
-        logging.getLogger("uvicorn.error").info(f"save_session: session_id={session_id} business_id={business_id} internal_call={internal_call} has_current_user={bool(current_user)}")
-
+        logging.info(f"=== business_id: {header_business_id} ===")
 
         content_type = request.headers.get("content-type", "")
         if file is not None:
