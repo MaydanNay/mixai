@@ -410,7 +410,7 @@ button#meta-save:hover { transform: scale(1.05); background-color: #1C1C1C; colo
 /* =========================
    Заголовок / стиль названия галереи
    ========================= */
-.gallery-title,
+/* .gallery-title,
 .gallery-title-input-inline {
   font-size: 16px;
   font-weight: 600;
@@ -425,6 +425,37 @@ button#meta-save:hover { transform: scale(1.05); background-color: #1C1C1C; colo
   color: #5D5D5D;
   font-size: 15px;
   margin-top: 15px;
+} */
+ /* Поле ссылки */
+.gallery-title-input-inline {
+    width: calc(100% - 40px);
+    padding: 20px 20px;
+    background-color: #1C1C1C;
+    border: none;
+    border-radius: 999px;
+    color: #5D5D5D;
+    border: 1px solid #3a3a3a;
+    font-size: 15px;
+    margin-top: 30px
+}
+.gallery-title,
+.widget .gallery-title {
+  position: static !important; /* важно - чтобы снять absolute если где-то осталось */
+  transform: none !important;
+  top: auto !important;
+  left: auto !important;
+  width: 100%;
+  box-sizing: border-box;
+  display: block;
+  margin: 0 0 12px;        /* пространство под заголовком */
+  padding: 8px 14px;       /* по вкусу */
+  border-radius: 10px;
+  background: transparent; /* или rgba(...) если нужен фон */
+  color: #111;
+  font-weight: 600;
+  text-align: left;        /* или center по вкусу */
+  z-index: auto;
+  pointer-events: auto;
 }
 .gallery-title::placeholder,
 .gallery-title-input-inline::placeholder { color: #888; }
