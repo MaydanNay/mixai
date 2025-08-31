@@ -412,12 +412,13 @@ async function getOrCreateClient(userId) {
                          '--disable-gpu',
                          '--disable-extensions',
                          '--mute-audio',
+                         '--disable-audio',
                          '--disable-background-networking',
                          '--disable-sync',
                          '--disable-accelerated-2d-canvas',
                          '--disable-features=TranslateUI,MediaRouter,AudioServiceOutOfProcess',
                          '--disable-software-rasterizer',
-                         '--log-level=3'
+                         '--log-level=3',
                     ]
                },
                webVersionCache: { type: 'local', options: { path: cachePath } },
