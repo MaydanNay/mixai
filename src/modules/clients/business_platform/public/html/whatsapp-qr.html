@@ -132,33 +132,74 @@
     }
   }
 
-  async function pollQr() {
-    try {
-      const resp = await fetchNoCache(`/wa/qr-status/${userId}`);
-      // если 404/500 и т.д. — логируем и ждём
-      if (!resp.ok && resp.status !== 204) {
-        console.warn('/wa/qr-status returned', resp.status);
+//   async function pollQr() {
+//     try {
+//       const resp = await fetchNoCache(`/wa/qr-status/${userId}`);
+//       // если 404/500 и т.д. — логируем и ждём
+//       if (!resp.ok && resp.status !== 204) {
+//         console.warn('/wa/qr-status returned', resp.status);
+//       }
+//       const payload = await safeParseJsonResponse(resp);
+//       if (!payload) {
+//         // нет данных — оставляем overlay и повторяем
+//       } else {
+//         const { qr, authenticated, ready } = payload;
+//         if (qr) {
+//           qrImg.src = qr;
+//           try { LoadingOverlay.hide(qrContainer); } catch(_) {}
+//         }
+//         if (authenticated || ready) {
+//           qrImg.style.display = 'none';
+//           try { LoadingOverlay.show(qrContainer); } catch(_) {}
+//         }
+//       }
+//     } catch (e) {
+//       console.error('pollQr error', e);
+//     } finally {
+//         if (!stopPolling) setTimeout(pollQr, 5000);
+//     }
+//   }
+
+async function pollQr() {
+  try {
+    const resp = await fetchNoCache(`/wa/qr-status/${userId}`);
+    console.log('pollQr: status=', resp.status, 'content-type=', resp.headers.get('content-type'));
+    const text = await resp.text().catch(()=>null);
+    console.log('pollQr: body length=', text ? text.length : 'null', 'body=', text);
+
+    let payload = null;
+    if (resp.status === 200 && text) {
+      try {
+        payload = JSON.parse(text);
+      } catch (e) {
+        console.warn('pollQr: JSON.parse failed', e);
+        payload = null;
       }
-      const payload = await safeParseJsonResponse(resp);
-      if (!payload) {
-        // нет данных — оставляем overlay и повторяем
-      } else {
-        const { qr, authenticated, ready } = payload;
-        if (qr) {
-          qrImg.src = qr;
-          try { LoadingOverlay.hide(qrContainer); } catch(_) {}
-        }
-        if (authenticated || ready) {
-          qrImg.style.display = 'none';
-          try { LoadingOverlay.show(qrContainer); } catch(_) {}
-        }
-      }
-    } catch (e) {
-      console.error('pollQr error', e);
-    } finally {
-        if (!stopPolling) setTimeout(pollQr, 5000);
+    } else if (resp.status === 204 || !text) {
+      payload = null;
     }
+
+    if (!payload) {
+      // ничего нового
+    } else {
+      const { qr, authenticated, ready } = payload;
+      if (qr) {
+        qrImg.src = qr;
+        qrImg.style.display = '';
+        try { LoadingOverlay.hide(qrContainer); } catch(_){}
+      }
+      if (authenticated || ready) {
+        qrImg.style.display = 'none';
+        try { LoadingOverlay.show(qrContainer); } catch(_){}
+      }
+    }
+  } catch (e) {
+    console.error('pollQr error', e);
+  } finally {
+    if (!stopPolling) setTimeout(pollQr, 5000);
   }
+}
+
 
   async function pollReady() {
     try {

@@ -593,11 +593,16 @@ app.get('/wa/qr-status/:userId', async (req, res) => {
      try {
           const state = await getOrCreateClient(userId);
           if (!state) return res.status(500).json({ error: 'failed_init' });
+
+          logger.info('[qr-status] user=%s uiReady=%s auth=%s hasQr=%s', userId, !!state.uiReady, !!state.isAuthenticated, !!state.lastQrDataUrl);
+
           if (state.uiReady) return res.json({ uiReady: true, ready: !!state._backgroundDone, authenticated: !!state.isAuthenticated });
           if (state.isAuthenticated) return res.json({ authenticated: true, ready: !!state._backgroundDone });
           if (state.lastQrDataUrl) return res.json({ qr: state.lastQrDataUrl, ready: false });
+          
           // return res.status(204).send();
-          return res.status(200).json({ ready: false });
+          // return res.status(200).json({ ready: false });
+          return res.json({ ready: false });
      } catch (e) {
           logger.error('qr-status error', { error: e && e.message, stack: e && e.stack });
           return res.status(500).json({ error: 'internal_error' });
