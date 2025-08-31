@@ -8,7 +8,7 @@ import logging
 import hashlib
 import pydantic
 from typing import Optional, Dict
-from fastapi import BackgroundTasks
+from fastapi import BackgroundTasks, File, UploadFile
 from pydantic import BaseModel, Field
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
@@ -68,8 +68,100 @@ async def download_and_store_avatar(url: str, business_id: str) -> Optional[str]
         logging.warning("avatar download failed")
         return None
 
+INTERNAL_WA_SECRET = os.getenv("INTERNAL_WA_SECRET", "maydan2000223")
+
+def _check_internal_token(request: Request):
+    token = request.headers.get("x-internal-token") or request.headers.get("X-Internal-Token")
+    if token != INTERNAL_WA_SECRET:
+        raise HTTPException(status_code=401, detail="unauthorized")
 
 def whatsapp_auth(auth_router: APIRouter, templates):
+    @auth_router.head("/wa_sessions/sessions/{session_id}")
+    async def session_exists(request: Request, session_id: str):
+        row = await db_conn.execute_query("""
+            SELECT 1 FROM services.whatsapp
+            WHERE session_name = $1 
+                AND (session_zip IS NOT NULL OR session_data IS NOT NULL)
+            LIMIT 1
+        """, params=(session_id,), fetch=True)
+        return Response(status_code=200 if row else 404)
+
+
+    @auth_router.post("/wa_sessions/sessions/{session_id}")
+    async def save_session(
+        request: Request, 
+        session_id: str, 
+        file: UploadFile = File(None)
+    ):
+        _check_internal_token(request)
+
+        content_type = request.headers.get("content-type", "")
+        if file is not None:
+            data = await file.read()
+            # store binary zip into session_zip (bytea)
+            await db_conn.execute_query("""
+                INSERT INTO services.whatsapp (
+                    session_name, session_zip, session_zip_ts, updated_at
+                ) VALUES ($1, $2::bytea, NOW(), NOW())
+                ON CONFLICT (session_name)
+                DO UPDATE SET session_zip = EXCLUDED.session_zip, session_zip_ts = NOW(), updated_at = NOW();
+            """, params=(session_id, data), fetch=False)
+            return {"status": "ok", "stored": "zip"}
+        else:
+            try:
+                payload = await request.json()
+            except Exception:
+                raise HTTPException(400, detail="invalid json")
+            session_obj = payload.get("session")
+            if session_obj is None:
+                raise HTTPException(400, detail="missing session")
+            await db_conn.execute_query("""
+                INSERT INTO services.whatsapp (
+                    session_name, session_data, session_ts, updated_at
+                ) VALUES ($1, $2::jsonb, NOW(), NOW())
+                ON CONFLICT (session_name)
+                DO UPDATE 
+                    SET session_data = EXCLUDED.session_data, 
+                        session_ts = NOW(), updated_at = NOW();
+            """, params=(session_id, json.dumps(session_obj)), fetch=False)
+            return {"status": "ok", "stored": "json"}
+
+
+    @auth_router.get("/wa_sessions/sessions/{session_id}")
+    async def get_session(request: Request, session_id: str, download: bool = False):
+        row = await db_conn.execute_query("""
+            SELECT session_zip, session_zip_ts, session_data
+            FROM services.whatsapp
+            WHERE session_name = $1
+        """, params=(session_id,), fetch=True)
+        if not row:
+            raise HTTPException(status_code=404)
+        
+        r = row[0]
+        if download and r.get("session_zip") is not None:
+            data = r["session_zip"]
+            return Response(content=data, media_type="application/zip")
+        if r.get("session_data") is not None:
+            return {"session": r["session_data"], "session_ts": r.get("session_zip_ts") or None}
+
+        return {"session_exists": True, "session_ts": r.get("session_zip_ts")}
+
+    @auth_router.delete("/wa_sessions/sessions/{session_id}")
+    async def delete_session(request: Request, session_id: str):
+        _check_internal_token(request)
+        await db_conn.execute_query("""
+            UPDATE services.whatsapp
+                SET session_zip = NULL, 
+                    session_data = NULL, 
+                    updated_at = NOW()
+            WHERE session_name = $1
+        """, params=(session_id,), fetch=False)
+        return {"status": "ok"}
+
+
+
+
+
     # @auth_router.get("/wa/qr-status/{user_id}")
     # async def qr_code(request: Request, user_id: str):
     #     """Проксируем GET /wa/qr-status/:userId → WhatsApp-сервер
@@ -93,6 +185,8 @@ def whatsapp_auth(auth_router: APIRouter, templates):
         
     #     raise HTTPException(resp.status_code, detail="Ошибка от WhatsApp-сервера")
 
+
+
     @auth_router.get("/wa/qr-status/{user_id}")
     async def qr_code(request: Request, user_id: str):
         """Проксируем GET /wa/qr-status/:userId → WhatsApp-сервер.
@@ -115,12 +209,11 @@ def whatsapp_auth(auth_router: APIRouter, templates):
 
         # Если 200 — пытаемся вернуть JSON (благо он ожидается), но делаем это безопасно
         if resp.status_code == 200:
-            # пустое тело — возвращаем 204 для клиента
             if not body_bytes or not body_bytes.strip():
                 logging.debug("[qr-status] upstream returned empty 200 body, treating as 204 for user=%s", user_id)
                 return Response(status_code=204)
 
-            # если явно JSON по заголовку или по начальным символам — парсим
+            # если JSON - парсим
             looks_like_json = ("application/json" in content_type) or body_bytes.lstrip().startswith(b"{") or body_bytes.lstrip().startswith(b"[")
             if looks_like_json:
                 try:
@@ -128,16 +221,15 @@ def whatsapp_auth(auth_router: APIRouter, templates):
                     return JSONResponse(status_code=200, content=payload)
                 except Exception as e:
                     logging.warning("[qr-status] invalid JSON from upstream for user=%s; returning text (len=%d). Err: %s",
-                                    user_id, len(body_bytes), str(e))
-                    # возвращаем тело как plain/text, чтобы фронт не ломался вызовом resp.json()
+                        user_id, len(body_bytes), str(e))
                     return Response(status_code=502, content=body_bytes, media_type=content_type or "text/plain")
 
-            # не JSON — просто пробросим как текст/HTML
             return Response(status_code=200, content=body_bytes, media_type=content_type or "text/plain")
 
-        # Остальные коды — пробрасываем код и тело
+        # Остальные коды - пробрасываем код и тело
         logging.warning("[qr-status] upstream returned status=%d for user=%s", resp.status_code, user_id)
         return Response(status_code=resp.status_code, content=body_bytes, media_type=content_type or "text/plain")
+
 
     @auth_router.get("/wa/connect/{user_id}", response_class=HTMLResponse)
     async def wa_connect(request: Request, user_id: str):

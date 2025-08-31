@@ -1,4 +1,5 @@
 FROM node:20-alpine
+# node:20-bullseye
 
 # Устанавливаем Chromium и зависимости
 RUN apk add --no-cache \

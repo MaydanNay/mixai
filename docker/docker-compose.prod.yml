@@ -78,8 +78,8 @@ services:
         ports:
             - "8070:8070"
         shm_size: '1gb'
+        stop_grace_period: 60s
         restart: unless-stopped
-        user: "1000:1000"
         environment:
             - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
             - INTERNAL_WA_SECRET=maydan2000223
@@ -90,6 +90,8 @@ services:
             - /srv/mxr/wa_session:/app/wa_session
             - ./logs/whatsapp:/app/logs
             - ./uploads_business:/app/.uploads/business
+            - ./wweb_cache:/data/wweb_cache 
+        user: "1000:1000"
         depends_on:
             - app
             - whatsapp-init
@@ -101,7 +103,6 @@ services:
         dns:
             - 8.8.8.8
             - 1.1.1.1
-        stop_grace_period: 10s
 
     whatsapp-init:
         image: alpine:3

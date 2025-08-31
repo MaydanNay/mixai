@@ -76,12 +76,15 @@ CREATE_whatsapp_TABLE = """
         whatsapp_is_business BOOLEAN DEFAULT FALSE,
         whatsapp_avatar_url TEXT,
         whatsapp_avatar_local TEXT,
-        whatsapp_raw JSONB DEFAULT '[]'::jsonb,
+        whatsapp_raw JSONB DEFAULT '{}'::jsonb,
 
         whatsapp_access_token TEXT,
         whatsapp_expires_at TIMESTAMPTZ,
 
+        session_name TEXT UNIQUE,
         session_data JSONB DEFAULT '[]'::jsonb,
+        session_zip BYTEA,
+        session_zip_ts TIMESTAMPTZ,
         session_ts TIMESTAMPTZ,
 
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,

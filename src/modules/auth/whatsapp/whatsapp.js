@@ -4,14 +4,16 @@ const { createWaMessageHandler } = require('./whaMessageHandler');
 const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
-const net = require('net');
 const path = require('path');
 const qrcode = require('qrcode');
 const winston = require('winston');
 const fetch = require('node-fetch');
 const FormData = require('form-data');
 const { exec } = require('child_process');
-const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
+const { Client, MessageMedia, RemoteAuth  } = require('whatsapp-web.js');
+const { pipeline } = require('stream');
+const { promisify } = require('util');
+const streamPipeline = promisify(pipeline);
 
 const NODE_UID = (typeof process.getuid === 'function') ? process.getuid() : 1000;
 const INTERNAL_WA_SECRET = process.env.INTERNAL_WA_SECRET || "maydan2000223";
@@ -23,12 +25,179 @@ app.use(cors({ origin: 'https://mxr.kz', credentials: true}));
 
 const PORT = 8070;
 const clients = new Map();
-const DEFAULT_WA_BASE = '/app/wa_session';
 const UPLOADS_DIR = process.env.WA_UPLOADS_DIR || '/app/.uploads/business';
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 app.use('/wa_uploads', express.static(UPLOADS_DIR));
 
 const BACKEND_BASE = process.env.BACKEND_BASE_URL || 'http://app:8080';
+
+// HttpStore — JSON-based (совместим с python, который может сохранять JSON или zip)
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+class HttpStore {
+     constructor({ baseUrl, timeout = 10000, internalToken = null }) {
+          this.baseUrl = (baseUrl || '').replace(/\/+$/, '');
+          this.timeout = timeout;
+          this.internalToken = internalToken || process.env.INTERNAL_WA_SECRET || null;
+          this.maxAttempts = maxAttempts;
+          this.backoffBaseMs = backoffBaseMs;
+     }
+
+     _url(pathSuffix) {
+          return `${this.baseUrl}${pathSuffix}`;
+     }
+
+     // экспоненциальный бэкофф с джиттером
+     _getBackoff(attempt) {
+          const base = this.backoffBaseMs * Math.pow(2, Math.max(0, attempt - 1));
+          const jitter = Math.floor(Math.random() * Math.min(200, base));
+          return base + jitter;
+     }
+
+     async _fetchWithTimeout(url, opts = {}) {
+          const controller = new AbortController();
+          const to = setTimeout(() => controller.abort(), this.timeout);
+          try {
+               const resp = await fetch(url, { ...opts, signal: controller.signal });
+               clearTimeout(to);
+               return resp;
+          } catch (err) {
+               clearTimeout(to);
+               throw err;
+          }
+     }
+
+     async sessionExists({ session }) {
+          try {
+               const url = this._url(`/sessions/${encodeURIComponent(session)}`);
+               const resp = await this._fetchWithTimeout(url, { method: 'HEAD' });
+               return resp.ok;
+          } catch (e) {
+               logger && logger.warn(`[HttpStore] sessionExists error for ${session}: ${e && e.message}`);
+               return false;
+          }
+     }
+
+     async save({ session, data }) {
+          for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
+               try {
+                    if (data) {
+                         const url = this._url(`/sessions/${encodeURIComponent(session)}`);
+                         const headers = { 'Content-Type': 'application/json' };
+                         if (this.internalToken) headers['x-internal-token'] = this.internalToken;
+                         const body = JSON.stringify({ session: data });
+                         const resp = await this._fetchWithTimeout(url, { method: 'POST', headers, body });
+                         if (!resp.ok) {
+                              const text = await resp.text().catch(() => '<no body>');
+                              throw new Error(`save(json) failed ${resp.status} ${text}`);
+                         }
+                         try { return await resp.json(); } catch (_) { return null; }
+                    }
+
+                    const zipPath = `${session}.zip`;
+                    if (!fs.existsSync(zipPath)) {
+                         throw new Error(`local zip not found: ${zipPath}`);
+                    }
+
+                    const form = new FormData();
+                    form.append('file', fs.createReadStream(zipPath), { filename: path.basename(zipPath) });
+                    const headers = Object.assign({}, form.getHeaders());
+                    if (this.internalToken) headers['x-internal-token'] = this.internalToken;
+
+                    const url = this._url(`/sessions/${encodeURIComponent(session)}`);
+                    const resp = await this._fetchWithTimeout(url, { 
+                         method: 'POST', 
+                         headers, 
+                         body: form
+                    });
+
+                    if (!resp.ok) {
+                         const text = await resp.text().catch(() => '<no body>');
+                         throw new Error(`save(upload) failed ${resp.status} ${text}`);
+                    }
+                    try { return await resp.json(); } catch (_) { return null; }
+               } catch (err) {
+                    logger && logger.warn(`[HttpStore] save attempt ${attempt} for ${session} failed: ${err && err.message}`);
+                    if (attempt === this.maxAttempts) {
+                         logger && logger.error(`[HttpStore] save final failure for ${session}`, { error: err && (err.stack || err) });
+                         throw err;
+                    }
+                    const backoff = this._getBackoff(attempt);
+                    await this._sleep(backoff);
+               }
+          }
+     }
+
+     async extract({ session, path: outPath }) {
+          const downloadPath = outPath || `${session}.zip`;
+          const tmpPath = `${downloadPath}.tmp`;
+
+          for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
+               try {
+                    const url = this._url(`/sessions/${encodeURIComponent(session)}?download=1`);
+                    const headers = {};
+                    if (this.internalToken) headers['x-internal-token'] = this.internalToken;
+
+                    const resp = await this._fetchWithTimeout(url, { 
+                         method: 'GET', 
+                         headers 
+                    });
+                    if (!resp.ok) {
+                         const text = await resp.text().catch(() => '<no body>');
+                         throw new Error(`extract failed ${resp.status} ${text}`);
+                    }
+
+                    await streamPipeline(resp.body, fs.createWriteStream(tmpPath));
+                    const stat = await fs.promises.stat(tmpPath);
+                    if (!stat || stat.size === 0) {
+                         await fs.promises.unlink(tmpPath).catch(()=>{});
+                         throw new Error('extract downloaded empty file');
+                    }
+
+                    await fs.promises.rename(tmpPath, downloadPath);
+                    logger && logger.info(`[HttpStore] extract succeeded for ${session} -> ${downloadPath}`);
+                    return true;
+               } catch (err) {
+                    logger && logger.warn(`[HttpStore] extract attempt ${attempt} for ${session} failed: ${err && err.message}`);
+                    try { await fs.promises.unlink(tmpPath).catch(()=>{}); } catch(_) {}
+                    if (attempt === this.maxAttempts) {
+                         logger && logger.error(`[HttpStore] extract final failure for ${session}`, { error: err && (err.stack || err) });
+                         throw err;
+                    }
+                    const backoff = this._getBackoff(attempt);
+                    await this._sleep(backoff);
+               }
+          }
+     }
+
+     async delete({ session }) {
+          for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
+               try {
+                    const headers = {};
+                    if (this.internalToken) headers['x-internal-token'] = this.internalToken;
+                    const url = this._url(`/sessions/${encodeURIComponent(session)}`);
+                    const resp = await this._fetchWithTimeout(url, { 
+                         method: 'DELETE', 
+                         headers 
+                    });
+                    if (!resp.ok) {
+                         const text = await resp.text().catch(() => '<no body>');
+                         throw new Error(`delete failed ${resp.status} ${text}`);
+                    }
+                    try { return await resp.json(); } catch (_) { return null; }
+               } catch (err) {
+                    logger && logger.warn(`[HttpStore] delete attempt ${attempt} for ${session} failed: ${err && err.message}`);
+                    if (attempt === this.maxAttempts) {
+                         logger && logger.error(`[HttpStore] delete final failure for ${session}`, { error: err && (err.stack || err) });
+                         throw err;
+                    }
+                    const backoff = this._getBackoff(attempt);
+                    await this._sleep(backoff);
+               }
+          }
+     }
+}
+
 
 // Безопасный POST на бекенд
 async function postToBackend(pathOrUrl, payload) {
@@ -130,6 +299,7 @@ const attachPageListeners = async (client, userId) => {
      logger.info(`[${userId}] attach page listeners: page not available after timeout`);
 };
 
+
 function safeStringify(obj) {
      const seen = new WeakSet();
      return JSON.stringify(obj, function(key, value) {
@@ -142,7 +312,6 @@ function safeStringify(obj) {
      });
 }
 
-function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 function execAsync(cmd, opts = {}) {
      return new Promise(resolve => {
@@ -180,51 +349,6 @@ async function killChromiumProcesses(logger) {
      await sleep(250);
 }
 
-function removeLocks(sessionDir) {
-     if (!fs.existsSync(sessionDir)) return;
-
-     const walk = dir => {
-          let entries;
-          try {
-               entries = fs.readdirSync(dir);
-          } catch (e) {
-               if (e && e.code === 'ENOENT') return;
-               logger.warn(`readdirSync failed for ${dir}`, { error: e && e.message });
-               return;
-          }
-          for (const file of entries) {
-               const full = path.join(dir, file);
-               let stats;
-               try {
-                    stats = fs.statSync(full);
-               } catch (err) {
-                    if (err && err.code === 'ENOENT') continue;
-                    logger.warn(`statSync failed for ${full}`, { error: err && err.message });
-                    continue;
-               }
-
-               if (stats.isDirectory()) {
-                    walk(full);
-               } else if (/Singleton|LOCK|lock/i.test(file)) {
-                    try {
-                         fs.unlinkSync(full);
-                         logger.info(`Lock file удалён: ${full}`);
-                    } catch (err) {
-                         if (err && err.code !== 'ENOENT') {
-                              logger.warn(`Не смог удалить ${full}: ${err.message}`);
-                         }
-                    }
-               }
-          }
-     };
-
-     try {
-          walk(sessionDir);
-     } catch (e) {
-          logger.warn(`removeLocks top-level error for ${sessionDir}`, { error: e && e.message });
-     }
-}
-
 const waMessageHandler = createWaMessageHandler({ uploadMediaToBackend, tryPostWithRetry, logger, UPLOAD_THRESHOLD: 2*1024*1024 });
 
 async function getOrCreateClient(userId) {
@@ -234,61 +358,45 @@ async function getOrCreateClient(userId) {
      }
 
      userId = realId || String(userId);
-
      if (!clients.has(userId)) {
-          const sessionDir = path.join(DEFAULT_WA_BASE, `session-${userId}`);
-          const profileDir = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
-          const puppeteerDir = path.join(DEFAULT_WA_BASE, `puppeteer-profile-${userId}`);
+          const sharedStore = new HttpStore({
+               baseUrl: process.env.WA_SESSION_API || 'http://app:8080/wa_sessions',
+               timeout: 15000,
+               internalToken: process.env.INTERNAL_WA_SECRET || INTERNAL_WA_SECRET,
+               maxAttempts: 3,
+               backoffBaseMs: 800
+          });
 
-          // Создаём каталоги
-          try { 
-               fs.mkdirSync(sessionDir, { recursive: true }); 
-          } catch(e) {
-               logger.warn(`mkdir sessionDir failed: ${e && (e.stack || e.message || String(e))}`); 
-          }
-          try { 
-               fs.mkdirSync(profileDir, { recursive: true }); 
-          } catch(e) { 
-               logger.warn(`mkdir profileDir failed: ${e && (e.stack || e.message || String(e))}`); 
-          }
-          try { 
-               fs.mkdirSync(puppeteerDir, { recursive: true }); 
-          } catch(e) {
-               logger.warn(`mkdir puppeteerDir failed: ${e && (e.stack || e.message || String(e))}`); 
-          }
+          // КЭШ
+          const CACHE_BASE = process.env.WEB_CACHE_DIR || '/data/wweb_cache';
+          const cachePath = path.join(CACHE_BASE, `cache-${userId}`);
+          fs.mkdirSync(cachePath, { recursive: true });
 
-          removeLocks(sessionDir);
-          removeLocks(profileDir);
-          removeLocks(puppeteerDir);
-
-          const cachePath = path.join(sessionDir, '.wwebjs_cache');
           const client = new Client({
-               authStrategy: new LocalAuth({ clientId: userId, dataPath: DEFAULT_WA_BASE }),
+               authStrategy: new RemoteAuth({
+                    store: sharedStore,
+                    clientId: String(userId),
+                    backupSyncIntervalMs: 300000,
+               }),
                puppeteer: { 
                     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
                     headless: true,
                     dumpio: true,
                     args: [
-                         "--no-sandbox",
-                         "--disable-setuid-sandbox",
-                         "--disable-dev-shm-usage",
+                         '--no-sandbox',
+                         '--disable-setuid-sandbox',
+                         '--disable-dev-shm-usage',
                          '--no-first-run',
                          '--no-default-browser-check',
-                         "--disable-gpu",
-                         "--disable-software-rasterizer",
-                         "--no-zygote",
-                         "--single-process",
-                         "--disable-extensions",
+                         '--disable-gpu',
+                         '--disable-extensions',
+                         '--mute-audio',
                          '--disable-background-networking',
                          '--disable-sync',
-                         "--disable-accelerated-2d-canvas",
-                         "--disable-features=TranslateUI",
-                         "--disable-features=MediaRouter",
-                         "--disable-logging",
-                         "--log-level=3",
-                         '--mute-audio',
-                         '--disable-audio-output',
-                         '--disable-features=AudioServiceOutOfProcess'
+                         '--disable-accelerated-2d-canvas',
+                         '--disable-features=TranslateUI,MediaRouter,AudioServiceOutOfProcess',
+                         '--disable-software-rasterizer',
+                         '--log-level=3'
                     ]
                },
                webVersionCache: { type: 'local', options: { path: cachePath } },
@@ -300,7 +408,6 @@ async function getOrCreateClient(userId) {
                lastQrDataUrl: null, 
                uiReady: false,
                isAuthenticated: false,
-               sessionDir, profileDir, puppeteerDir,
                _backgroundStarted: false,
                _backgroundDone: false,
                _profilePosted: false, 
@@ -465,40 +572,6 @@ async function getOrCreateClient(userId) {
      return clients.get(userId);
 }
 
-(async function restoreSessions(){
-     try {
-          if (!fs.existsSync(DEFAULT_WA_BASE)) return;
-
-          const dirs = fs.readdirSync(DEFAULT_WA_BASE, { withFileTypes: true })
-               .filter(d => d.isDirectory())
-               .map(d => d.name)
-               .filter(name => name.startsWith('session-'));
-          const uids = dirs.map(name => name.slice('session-'.length));
-
-          await Promise.all(
-               uids.map((uid, idx) =>
-                    new Promise(resolve => {
-                         setTimeout(() => {
-                              try {
-                                   const sessionDir = path.join(DEFAULT_WA_BASE, `session-${uid}`);
-                                   const profileDir = path.join(DEFAULT_WA_BASE, `profile-${uid}`);
-                                   removeLocks(sessionDir);
-                                   removeLocks(profileDir);
-                                   getOrCreateClient(uid);
-                                   logger.info(`[startup] reinit wa session: ${uid}`);
-                              } catch (e) {
-                                   logger.warn(`[startup] failed init ${uid}`, { error: e.message, stack: e.stack });
-                              }
-                              resolve();
-                         }, idx * 5000);
-                    })
-               )
-          );
-     } catch (e) {
-          logger.warn('[startup] restoreSessions failed', { error: e.message, stack: e.stack });
-     }
-})();
-
 // Отправка сообщений
 app.post('/wa/send', async (req, res) => {
      try {
@@ -566,11 +639,6 @@ app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
      const userId = String(business_id || '');
      if (!userId) return res.status(400).json({ error: 'business_id required' });
 
-     const sessionDir = path.join(DEFAULT_WA_BASE, `session-${userId}`);
-     const profileDir = path.join(DEFAULT_WA_BASE, `profile-${userId}`);
-     const puppeteerDir = path.join(DEFAULT_WA_BASE, `puppeteer-profile-${userId}`);
-     const DEFAULT_LOCK = path.join(sessionDir, 'Default', 'SingletonLock');
-
      try {
           const state = clients.get(userId);
           if (state && state.client) {
@@ -590,47 +658,7 @@ app.post('/wa/internal/cleanup', express.json(), async (req, res) => {
                // Удаляем клиента из памяти
                clients.delete(userId);
           }
-
-          // Удаляем lock-файлы рекурсивно
-          try { removeLocks(sessionDir); removeLocks(profileDir); removeLocks(puppeteerDir); } catch(_) {}
-          
-          // Подождём немного, чтобы процессы успели корректно завершиться
           await sleep(500);
-
-          // Если остались lock-файлы / файлы в папках - попробуем убить процессы chromium
-          let needExtraKill = false;
-          try {
-               if (fs.existsSync(sessionDir)) {
-                    const files = fs.readdirSync(sessionDir);
-                    if (files && files.length) needExtraKill = true;
-               }
-          } catch (e) { 
-               needExtraKill = true; 
-          }
-
-          if (needExtraKill) {
-               logger.info('[cleanup] Attempting to kill leftover Chromium processes for user ' + userId);
-               try {
-                    await killChromiumProcesses(logger);
-               } catch (e) { 
-                    logger.warn('[cleanup] killChromiumProcesses failed', e && e.message); 
-               }
-               await sleep(400);
-               try { removeLocks(sessionDir); removeLocks(profileDir); removeLocks(puppeteerDir); } catch(_) {}
-          }
-
-          // Безопасно удаляем каталоги
-          for (const dir of [sessionDir, profileDir, puppeteerDir]) {
-               if (fs.existsSync(dir)) {
-                    try {
-                         fs.rmSync(dir, { recursive: true, force: true });
-                         logger.info(`Removed ${dir}`);
-                    } catch (e) {
-                         logger.warn(`rm failed ${dir}`, e.message);
-                    }
-               }
-          }
-          if (fs.existsSync(DEFAULT_LOCK)) try { fs.unlinkSync(DEFAULT_LOCK); } catch(e) {}
 
           return res.json({ status: 'ok' });
      } catch (e) {
@@ -673,6 +701,11 @@ app.get('/wa/status/:userId', async (req, res) => {
      }
 });
 
+
+
+
+
+
 // Успех
 app.get("/wa/success/:userId", (req, res) => {
      const { userId } = req.params;
@@ -689,6 +722,12 @@ app.post('/wa/init/:userId', async (req, res) => {
           return res.status(500).json({ status: 'error' });
      }
 });
+
+
+
+
+
+
 
 // Запускаем веб‑сервер
 const SHUTDOWN_TIMEOUT = 10_000;

@@ -457,9 +457,9 @@ button:focus, .channel-badge:focus, .small-action:focus, .agent-channel-select:f
             transition: background-color 0.2s ease, transform 0.15s ease, border-color 0.2s;
         }
         .toggle-agent.enable {
-            background-color: #16a34a;
-            color: #101010;
-            border: 2px solid #16a34a;
+            color: #8dd690;
+            border: 2px solid #8dd690;
+            background: none;
         }
         .toggle-agent.disable {
             background-color: #101010;
