@@ -27,11 +27,11 @@ const PORT = 8070;
 const clients = new Map();
 const UPLOADS_DIR = process.env.WA_UPLOADS_DIR || '/app/.uploads/business';
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+
 const recentOutgoing = new Map();
-const OUTGOING_TTL = 8000;
-
+const inflightOutgoing = new Map();
+const OUTGOING_TTL = 60000;
 app.use('/wa_uploads', express.static(UPLOADS_DIR));
-
 
 const BACKEND_BASE = process.env.BACKEND_BASE_URL || 'http://app:8080';
 
@@ -304,13 +304,27 @@ const logger = winston.createLogger({
           new winston.transports.File({ filename: 'logs/whatsapp.log' })
      ],
 });
-const attachPageListeners = async (client, userId) => {
-     for (let i=0;i<10;i++){
+const attachPageListeners = async (client, userId, state) => {
+     for (let i=0; i<10; i++){
           const page = client.pupPage;
           if (page) {
                page.on('console', msg => logger.warn(`[PAGE CONSOLE] ${msg.type()}: ${msg.text()}`));
                page.on('pageerror', err => logger.error(`[PAGE ERROR] ${err && err.stack || err}`));
-               page.on('response', resp => { if (!resp.ok()) logger.warn(`[PAGE RESP] ${resp.status()} ${resp.url()}`); });
+               page.on('response', async resp => {
+                    try {
+                         if (!resp.ok()) logger.warn(`[PAGE RESP] ${resp.status()} ${resp.url()}`);
+                         const url = resp.url();
+                         if (url.includes('web.whatsapp.com') && resp.status() >= 400) {
+                              logger.warn(`[${userId}] whatsapp page response ${resp.status()} for ${url}`);
+                         }
+                    } catch(e){}
+               });
+               page.on('framenavigated', frame => {
+                    logger.info(`[${userId}] frame navigated: ${frame.url()}`);
+                    if (state) state._pageErrorCount = 0;
+                    if (state) state._pageErrorFirstAt = 0;
+               });
+
                logger.info(`[${userId}] Attached page listeners`);
                return;
           }
@@ -445,12 +459,15 @@ async function getOrCreateClient(userId) {
                lastQrDataUrl: null, 
                uiReady: false,
                isAuthenticated: false,
+               destroyed: false,
                _backgroundStarted: false,
                _backgroundDone: false,
                _profilePosted: false, 
-               destroyed: false
+               _pageErrorCount: 0,
+               _pageErrorFirstAt: 0,
+               _restarting: false,
+               _recentMsgs: new Map()
           };
-          state._recentMsgs = new Map();
 
           function makeMsgId(msg) {
                try {
@@ -490,6 +507,89 @@ async function getOrCreateClient(userId) {
           }
           clients.set(userId, state);
           
+          state.sharedStore = sharedStore;
+
+          client.on('pageerror', async (err) => {
+               try {
+               const msg = String(err && (err.message || err));
+               logger.error(`[${userId}] PAGE ERROR: ${msg}`, { stack: err && err.stack });
+
+               // попробуем получить контекст страницы — url и короткий фрагмент содержимого
+               try {
+                    const page = client.pupPage;
+                    if (page) {
+                    const url = await page.url().catch(()=>'<no-url>');
+                    logger.warn(`[${userId}] page url at error: ${url}`);
+                    // осторожно: не логируем полностью большой HTML — берём первые 10k символов
+                    const content = await page.content().catch(()=>'<no-content>');
+                    if (content && content.length > 0) {
+                         logger.warn(`[${userId}] page content head: ${content.slice(0, 10000).replace(/\s+/g, ' ')}`);
+                    }
+                    }
+               } catch(e){ /* best-effort */ }
+
+               // специфичная логика для "window is not defined"
+               if (msg.includes('window is not defined')) {
+                    if (!state._pageErrorFirstAt) state._pageErrorFirstAt = Date.now();
+                    state._pageErrorCount = (state._pageErrorCount || 0) + 1;
+                    logger.warn(`[${userId}] pageErrorCount=${state._pageErrorCount}, firstAt=${state._pageErrorFirstAt}`);
+
+                    // 3 errors inside 2 minutes -> restart sequence (guarded by _restarting)
+                    const withinWindow = (Date.now() - state._pageErrorFirstAt) < (2 * 60 * 1000);
+                    if (state._pageErrorCount >= 3 && withinWindow && !state._restarting) {
+                    logger.warn(`[${userId}] Too many 'window is not defined' errors — restarting client`);
+                    state._restarting = true;
+
+                    // try remove remote session (best-effort)
+                    try {
+                         if (state.sharedStore && typeof state.sharedStore.delete === 'function') {
+                         await state.sharedStore.delete({ session: `RemoteAuth-${userId}` }).catch(()=>{});
+                         logger.warn(`[${userId}] remote session deletion attempted`);
+                         }
+                    } catch(e){ logger.warn(`[${userId}] remote delete failed: ${e && e.message}`); }
+
+                    // destroy client
+                    try {
+                         state.destroyed = true;
+                         if (state.client && typeof state.client.logout === 'function') await state.client.logout().catch(()=>{});
+                         if (state.client && typeof state.client.destroy === 'function') await state.client.destroy().catch(()=>{});
+                    } catch(e){ logger.warn(`[${userId}] error during destroy: ${e && e.message}`); }
+
+                    // remove local cache dir (best-effort)
+                    try {
+                         const CACHE_BASE = process.env.WEB_CACHE_DIR || '/data/wweb_cache';
+                         const cachePath = path.join(CACHE_BASE, `cache-${userId}`);
+                         await fs.promises.rm(cachePath, { recursive: true, force: true }).catch(()=>{});
+                         logger.info(`[${userId}] removed cachePath ${cachePath}`);
+                    } catch(e){ logger.warn(`[${userId}] rm cache failed: ${e && e.message}`); }
+
+                    // remove client and schedule reinit
+                    clients.delete(userId);
+                    // reset counters to avoid immediate rerun
+                    state._pageErrorCount = 0;
+                    state._pageErrorFirstAt = 0;
+
+                    setTimeout(() => {
+                         getOrCreateClient(userId).catch(e => logger.warn(`[${userId}] reinit failed: ${e && e.message}`));
+                    }, 2000);
+
+                    // allow new restart attempts after 30s
+                    setTimeout(() => { state._restarting = false; }, 30_000);
+                    } else {
+                    // Если серия уже старая -> начинаем новую серию
+                    if (state._pageErrorFirstAt && (Date.now() - state._pageErrorFirstAt) >= 2*60*1000) {
+                         state._pageErrorCount = 1;
+                         state._pageErrorFirstAt = Date.now();
+                    }
+                    }
+               }
+               } catch(e) {
+                    logger.warn(`[${userId}] pageerror handler failed: ${e && e.message}`);
+               }
+          });
+
+
+
           // Когда приходит QR
           client.on('qr', qr => {
                qrcode.toDataURL(qr).then(url => state.lastQrDataUrl = url);
@@ -528,7 +628,9 @@ async function getOrCreateClient(userId) {
                logger.info(`[${userId}] change_state: ${stateX}`);
           });
           
-          client.on('error', err => logger.error('client error event', { error: err }));
+          client.on('error', err => {
+               logger.error('client error event', { error: err });
+          });
 
           client.on('ready', async () => {
                if (state.destroyed || state._backgroundStarted) return;
@@ -604,7 +706,12 @@ async function getOrCreateClient(userId) {
           } catch (e) {
                logger.error('Ошибка при инициализации клиента', { error: e && (e.stack || e) });
           }
-          setTimeout(()=> attachPageListeners(client, userId), 1000);
+          // Дополнительно отслеживаем события навигации (помогает понять reloads)
+          setTimeout(() => { 
+               try { 
+                    attachPageListeners(client, userId, state); 
+               } catch(e){} 
+          }, 1000);
      }
      return clients.get(userId);
 }
@@ -629,30 +736,56 @@ app.post('/wa/send', async (req, res) => {
           const key = idempotencyKey 
                ? `idemp:${String(userId)}:${String(idempotencyKey)}` 
                : `auto:${String(userId)}:${chatId}:${String(message || image_url).slice(0,200)}`;
+          
+          // 1) если недавно успешно отправляли — пропускаем
           const now = Date.now();
           const prev = recentOutgoing.get(key);
           if (prev && (now - prev) < OUTGOING_TTL) {
-               logger && logger.warn(`[wa/send] duplicate suppressed for key=${key}`);
+               logger && logger.warn(`[wa/send] duplicate suppressed for key=${key} idempotency=${idempotencyKey || '<none>'}`);
                return res.json({ status: 'ok', duplicate: true }); 
           }
-          recentOutgoing.set(key, now);
-          setTimeout(() => recentOutgoing.delete(key), OUTGOING_TTL);
+
+          // 2) если уже идёт отправка — подавляем параллельно
+          if (inflightOutgoing.has(key)) {
+               logger && logger.warn(`[wa/send] inflight suppressed for key=${key}`);
+               return res.json({ status: 'ok', duplicate: true, reason: 'inflight' });
+          }
+
+          // резервируем inflight (чтобы параллельные запросы не прошли)
+          inflightOutgoing.set(key, Date.now());
+
+          // recentOutgoing.set(key, now);
+          // setTimeout(() => recentOutgoing.delete(key), OUTGOING_TTL);
              
           // Клиент
-          const state = await getOrCreateClient(String(userId));
-          if (!state || !state.client) return res.status(404).json({ error: 'Клиент не инициализирован' });
-          if (!state.isAuthenticated && !state.uiReady) return res.status(409).json({ error: 'WA client not ready' });
+          let state;
+          try {
+               state = await getOrCreateClient(String(userId));
+          } catch (e) {
+               inflightOutgoing.delete(key);
+               logger.warn('[wa/send] getOrCreateClient failed', { error: e && e.message });
+               return res.status(500).json({ error: 'Клиент инициализироваться не смог' });
+          }
+          if (!state || !state.client) {
+               inflightOutgoing.delete(key);
+               return res.status(404).json({ error: 'Клиент не инициализирован' });
+          }
+          if (!state.isAuthenticated && !state.uiReady) {
+               inflightOutgoing.delete(key);
+               return res.status(409).json({ error: 'WA client not ready' });
+          }
 
+          logger.info(`[wa/send] performing send user=${userId} chat=${chatId} key=${key} idempotency=${idempotencyKey || '<none>'}`);
+          
           // === ОТПРАВКА ===
-          if (image_url) {
-               try {
-                    // загрузка с таймаутом и ретраями
+          let sent = false;
+          try {
+               if (image_url) {
                     const downloadWithRetry = async (url, retries = 3, timeoutMs = 15_000) => {
                          for (let attempt = 1; attempt <= retries; attempt++) {
                               try {
                                    const ctrl = new AbortController();
                                    const to = setTimeout(() => ctrl.abort(), timeoutMs);
-
                                    const resp = await fetch(url, { signal: ctrl.signal });
                                    clearTimeout(to);
 
@@ -669,6 +802,7 @@ app.post('/wa/send', async (req, res) => {
                               }
                          }
                     };
+
                     const { buffer, mimetype } = await downloadWithRetry(image_url);
                     const b64 = buffer.toString('base64');
                     const media = new MessageMedia(mimetype || 'application/octet-stream', b64, filename);
@@ -681,19 +815,23 @@ app.post('/wa/send', async (req, res) => {
                     await state.client.sendMessage(chatId, media, { caption: message || '', filename, ...opts });
 
                     logger.info(`[wa/send] sent media to=${chatId} size=${buffer.length}B mime=${mimetype} elapsed=${Date.now()-started}ms`);
+                    sent = true;
                     return res.json({ status: 'ok', number, message, image_url });
-               } catch (err) {
-                    logger.warn('[wa/send] send media failed', { error: err.message, stack: err.stack, url: image_url });
-                    return res.status(500).json({ error: 'Ошибка при отправке медиа', detail: err.message });
-               }
-          } else {
-               try {
+               } else {
                     await state.client.sendMessage(chatId, message);
                     logger.info(`[wa/send] sent text to=${chatId} len=${message.length} elapsed=${Date.now()-started}ms`);
+                    sent = true;
                     return res.json({ status: 'ok', number, message });
-               } catch (err) {
-                    logger.error('[wa/send] send text error', { error: err.stack || err.message });
-                    return res.status(500).json({ error: 'Ошибка при отправке текста', detail: String(err.message) });
+               }
+          } catch (err) {
+               logger.error('[wa/send] send error', { error: err && (err.stack || err.message) });
+               return res.status(500).json({ error: 'Ошибка при отправке', detail: String(err && err.message) });
+          } finally {
+               inflightOutgoing.delete(key);
+               if (sent) {
+                    const sentAt = Date.now();
+                    recentOutgoing.set(key, sentAt);
+                    setTimeout(() => recentOutgoing.delete(key), OUTGOING_TTL);
                }
           }
      } catch (err) {

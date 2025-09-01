@@ -28,7 +28,7 @@ async function asyncPool(limit, array, iteratorFn) {
     return enqueue().then(() => Promise.all(results));
 }
 
-async function ensureClientApiReady(client, logger, timeoutMs = 20000, userId = '?') {
+async function ensureClientApiReady(client, logger, timeoutMs = 30000, userId = '?') {
     const start = Date.now();
     while (Date.now() - start < timeoutMs) {
         try {
@@ -122,38 +122,44 @@ async function backgroundLoad(state, client, userId, helpers = {}) {
             if (!client.info || !client.info.wid) {
                 logger && logger.warn(`[${userId}] client not authenticated yet, skipping contacts/chats`);
             } else {
-                const contacts = await client.getContacts();
-                const simple = [];
-                const seen = new Set();
-                for (const c of contacts || []) {
-                    if (!c?.id) continue;
-                    if (String(c.id._serialized).endsWith('@g.us')) continue;
-                    const raw = c.id.user;
-                    if (!raw) continue;
-                    const norm = String(raw).replace(/\D/g,'');
-                    if (seen.has(norm)) continue;
-                    seen.add(norm);
+                const okContacts = await ensureClientApiReady(client, logger, 5000, userId);
+                if (!okContacts) {
+                    logger && logger.warn(`[${userId}] skip contacts: client API not ready`);
+                } else {
+                    const contacts = await client.getContacts();
+                    const simple = [];
+                    const seen = new Set();
+                    
+                    for (const c of contacts || []) {
+                        if (!c?.id) continue;
+                        if (String(c.id._serialized).endsWith('@g.us')) continue;
+                        const raw = c.id.user;
+                        if (!raw) continue;
+                        const norm = String(raw).replace(/\D/g,'');
+                        if (seen.has(norm)) continue;
+                        seen.add(norm);
 
-                    let avatar = null;
-                    try { 
-                        avatar = await client.getProfilePicUrl(c.id._serialized); 
-                    } catch(_) { 
-                        avatar = null; 
+                        let avatar = null;
+                        try { 
+                            avatar = await client.getProfilePicUrl(c.id._serialized); 
+                        } catch(_) { 
+                            avatar = null; 
+                        }
+
+                        simple.push({
+                            id: c.id._serialized, 
+                            phone: norm, 
+                            raw_phone: raw,
+                            name: c.pushname || c.shortName || null,
+                            isBusiness: !!c.isBusiness, 
+                            avatarUrl: avatar, 
+                            raw: c
+                        });
                     }
-
-                    simple.push({
-                        id: c.id._serialized, 
-                        phone: norm, 
-                        raw_phone: raw,
-                        name: c.pushname || c.shortName || null,
-                        isBusiness: !!c.isBusiness, 
-                        avatarUrl: avatar, 
-                        raw: c
-                    });
-                }
-                if (simple.length) {
-                    await tryPostWithRetry(userId, `/wa/contacts/${userId}`, { contacts: simple, timestamp: Date.now() })
-                        .catch(e => logger.warn(`[${userId}] /wa/contacts final failure: ${(e && e.message) || String(e)}`));
+                    if (simple.length) {
+                        await tryPostWithRetry(userId, `/wa/contacts/${userId}`, { contacts: simple, timestamp: Date.now() })
+                            .catch(e => logger.warn(`[${userId}] /wa/contacts final failure: ${(e && e.message) || String(e)}`));
+                    }
                 }
             }
         } catch (e) {
@@ -192,11 +198,6 @@ async function backgroundLoad(state, client, userId, helpers = {}) {
                             return [];
                         }
 
-                        // const chats = await client.getChats();
-                        // if (!Array.isArray(chats)) {
-                        //     logger && logger.warn(`[${userId}] getChats returned non-array`);
-                        //     return;
-                        // }
                         const chats = await safeGetChats(client, logger, 3);
                         const chatList = [];
                         const seen = new Set();
@@ -274,7 +275,9 @@ async function backgroundLoad(state, client, userId, helpers = {}) {
     } catch (e) {
         logger.warn(`[${userId}] backgroundLoad top-level error: ${(e && e.message) || String(e)}`);
     } finally {
-        state._backgroundDone = true;
+        try {
+            if (state) state._backgroundDone = true;
+        } catch (_) { /* ignore */ }
     }
 }
 

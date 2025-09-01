@@ -2,6 +2,7 @@ import asyncio
 import os
 import logging
 import random
+import uuid
 import requests
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
@@ -39,11 +40,12 @@ async def send_whatsapp_message(
     media_type: str = None,
     filename: str = None
 ):
+    idempotency_key = uuid.uuid4().hex  
     wa_send_url = f"http://whatsapp:8070/wa/send"
     wa_status_url = f"http://whatsapp:8070/wa/status/{user_id}"
     wa_init_url = f"http://whatsapp:8070/wa/init/{user_id}"
 
-    data = {"userId": user_id, "number": number}
+    data = {"userId": user_id, "number": number, "idempotencyKey": idempotency_key}
     if message is not None:
         data["message"] = message
     if image_url:
