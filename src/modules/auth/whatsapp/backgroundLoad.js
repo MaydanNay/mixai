@@ -28,33 +28,51 @@ async function asyncPool(limit, array, iteratorFn) {
     return enqueue().then(() => Promise.all(results));
 }
 
-
-async function ensureClientApiReady(client, logger, timeoutMs = 10000, userId = '?') {
+async function ensureClientApiReady(client, logger, timeoutMs = 20000, userId = '?') {
     const start = Date.now();
     while (Date.now() - start < timeoutMs) {
         try {
-            if (client && typeof client.getChats === 'function') return true;
-            if (client && client.info && client.info.wid) return true;
+            // 1) Если есть страница — проверяем Store/WAPI (надёжнее)
             if (client && client.pupPage) {
                 try {
-                    const hasStore = await client.pupPage.evaluate(() => !!(window && (window.Store || window.WAPI))).catch(()=>false);
-                    if (hasStore) return true;
+                    const hasStore = await client.pupPage.evaluate(() => {
+                        try { return !!(window && (window.Store || window.WAPI)); }
+                        catch (e) { return false; }
+                    }).catch(()=>false);
+
+                    if (hasStore) {
+                        // 2) делаем быструю безопасную пробу getChats с таймаутом
+                        if (typeof client.getChats === 'function') {
+                            try {
+                                const quick = await Promise.race([
+                                    client.getChats(),
+                                    new Promise((_, rej) => setTimeout(() => rej(new Error('getChats timeout')), 2000))
+                                ]);
+                                if (Array.isArray(quick)) return true;
+                            } catch (e) {
+                                logger && logger.warn(`[${userId}] quick getChats test failed: ${e && e.message}`);
+                                // не возвращаем false сразу — дадим странице время дозагрузиться
+                            }
+                        } else {
+                            // если нет метода — но есть Store — подождём немного (инъект может монтироваться)
+                            logger && logger.debug && logger.debug(`[${userId}] store present but client.getChats missing yet`);
+                        }
+                    }
                 } catch (err) {
-                    logger && logger.warn(`[${userId}] ensureClientApiReady: pupPage.evaluate error: ${String(err)}`);
+                    logger && logger.warn(`[${userId}] ensureClientApiReady: pupPage check error: ${String(err)}`);
                 }
             }
-        } catch (_) {}
+
+            // 3) как запасной план — если клиент явно сообщает о info.wid, оставляем шанс
+            if (client && client.info && client.info.wid) {
+                // но не возвращаем true без пробного вызова (см. выше)
+            }
+        } catch (e) {
+            // игнорируем единичные ошибки и пытаемся ещё
+        }
         await sleep(500);
     }
 
-    try {
-        if (client && client.pupPage) {
-            try {
-                const url = await client.pupPage.url().catch(()=>'<no-url>');
-                logger && logger.warn(`[${userId}] ensureClientApiReady: pupPage url: ${url}`);
-            } catch(_) {}
-        }
-    } catch(_) {}
     logger && logger.warn(`[${userId}] ensureClientApiReady: timeout waiting for client API`);
     return false;
 }
@@ -156,11 +174,30 @@ async function backgroundLoad(state, client, userId, helpers = {}) {
                     if (!client.info || !client.info.wid) {
                         logger && logger.warn(`[${userId}] client not authenticated yet, skipping contacts/chats`);
                     } else {
-                        const chats = await client.getChats();
-                        if (!Array.isArray(chats)) {
-                            logger && logger.warn(`[${userId}] getChats returned non-array`);
-                            return;
+                        async function safeGetChats(client, logger, attempts = 3) {
+                            for (let i=1; i<=attempts; i++){
+                                try {
+                                    if (typeof client.getChats === 'function') {
+                                        const res = await client.getChats();
+                                        if (Array.isArray(res)) return res;
+                                    } else {
+                                        throw new Error('client.getChats is not a function');
+                                    }
+                                } catch (e) {
+                                    logger && logger.warn(`safeGetChats attempt ${i} failed: ${e && (e.stack || e.message)}`);
+                                    if (i === attempts) throw e;
+                                    await sleep(1000 * i);
+                                }
+                            }
+                            return [];
                         }
+
+                        // const chats = await client.getChats();
+                        // if (!Array.isArray(chats)) {
+                        //     logger && logger.warn(`[${userId}] getChats returned non-array`);
+                        //     return;
+                        // }
+                        const chats = await safeGetChats(client, logger, 3);
                         const chatList = [];
                         const seen = new Set();
                         const interesting = chats.filter(c => c.unreadCount > 0 || c.lastMessage);

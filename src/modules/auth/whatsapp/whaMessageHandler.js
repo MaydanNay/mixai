@@ -60,7 +60,6 @@ module.exports.createWaMessageHandler = function createWaMessageHandler(opts = {
 
         const idPart = (msg.id && (msg.id._serialized || msg.id.id)) ? sanitizeIdPart(msg.id._serialized || msg.id.id) : String(Date.now());
         const generatedFilename = `${Date.now()}-${idPart}.${ext || 'bin'}`;
-        // const bytes = Buffer.byteLength(media.data, 'base64');
         const bytes = Buffer.from(media.data, 'base64').length;
         if (bytes > UPLOAD_THRESHOLD && uploadMediaToBackend) {
             try {
@@ -170,7 +169,6 @@ module.exports.createWaMessageHandler = function createWaMessageHandler(opts = {
             throw e;
         }
     }
-
     return handleWaMessage;
 };
 
