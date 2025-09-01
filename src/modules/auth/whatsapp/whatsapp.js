@@ -429,7 +429,7 @@ async function getOrCreateClient(userId) {
                     backupSyncIntervalMs: 300000,
                }),
                puppeteer: { 
-                    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
+                    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium',
                     headless: true,
                     dumpio: false,
                     args: [

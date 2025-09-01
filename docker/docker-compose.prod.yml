@@ -81,7 +81,7 @@ services:
         stop_grace_period: 60s
         restart: unless-stopped
         environment:
-            - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
+            - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
             - INTERNAL_WA_SECRET=maydan2000223
             - BACKEND_BASE_URL=http://app:8080
             - WAIT_TIMEOUT=120
