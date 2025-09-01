@@ -3,8 +3,8 @@
     "version": "1.0.0",
     "main": "whatsapp.js",
     "scripts": {
-        "start": "node whatsapp.js",
-        "postinstall": "node patch-wweb.js"
+        "start": "node src/modules/auth/whatsapp/whatsapp.js",
+        "postinstall": "node src/modules/auth/whatsapp/patch-wweb.js"
     },
     "dependencies": {
         "cors": "^2.8.5",
