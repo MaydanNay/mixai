@@ -227,8 +227,8 @@ async function backgroundLoad(state, client, userId, helpers = {}) {
                             } catch (e) {
                                 logger.warn(`[${userId}] fetch history failed for ${ch.threadId}: ${(e && e.message) || String(e)}`);
                             }
-                        }
-                    )};
+                        });
+                    }
                 }
             }
         } catch (e) {
