@@ -4,7 +4,7 @@
     "main": "whatsapp.js",
     "scripts": {
         "start": "node whatsapp.js",
-        "postinstall": "node scripts/patch-wweb.js"
+        "postinstall": "node patch-wweb.js"
     },
     "dependencies": {
         "cors": "^2.8.5",
