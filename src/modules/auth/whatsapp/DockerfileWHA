@@ -35,9 +35,6 @@ COPY package*.json ./
 # Заблокировать скачивание Chromium puppeteer-ом при npm install
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
 
-# Копируем код
-COPY . .
-
 # Настраиваем npm config и ставим зависимости
 RUN npm config set registry https://registry.npmmirror.com/ \
  && npm config set fetch-retries 5 \
@@ -45,7 +42,8 @@ RUN npm config set registry https://registry.npmmirror.com/ \
  && npm config set fetch-retry-maxtimeout 120000 \
  && if [ -f package-lock.json ]; then npm ci --production --no-audit --prefer-offline; else npm install --production --no-audit --prefer-offline; fi
 
-
+# Копируем код
+COPY . .
 
 # Создаём папки и выставляем права
 RUN mkdir -p /home/node/.cache/puppeteer \
