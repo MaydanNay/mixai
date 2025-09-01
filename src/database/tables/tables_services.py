@@ -86,7 +86,7 @@ CREATE_whatsapp_TABLE = """
         session_zip BYTEA,
         session_zip_ts TIMESTAMPTZ,
         session_ts TIMESTAMPTZ,
-        whatsapp_last_init TIMESTAMP,
+        whatsapp_last_init TIMESTAMPTZ,
 
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP

@@ -345,29 +345,44 @@ function execAsync(cmd, opts = {}) {
 async function killChromiumProcesses(logger) {
      try {
           let res = await execAsync(`pgrep -u ${NODE_UID} -f chromium | xargs -r kill -9 || true`);
-          if (!res.err) { logger && logger.info(`pkill -u ${NODE_UID} -f chromium executed`); }
-     } catch (e) { 
-          logger && logger.warn('pkill attempt failed', e && e.message); 
+          if (!res.err) {
+               if (res.stdout && res.stdout.trim().length > 0) {
+                    logger && logger.info(`pkill -u ${NODE_UID} -f chromium executed, pids: ${res.stdout.trim()}`);
+               } else {
+                    logger && logger.info(`pkill executed but no chromium processes found for uid=${NODE_UID}`);
+               }
+          } else {
+               logger && logger.warn('pkill returned error', { err: res.err });
+          }
+     } catch (e) {
+          logger && logger.warn('pkill attempt failed', e && e.message);
      }
      await sleep(250);
 
-     // 2) попробуем pgrep + xargs kill
      try {
           let res = await execAsync(`pgrep -u ${NODE_UID} -f chromium | xargs -r kill -9 || true`);
-          if (res && res.stdout) logger && logger.info('pgrep|xargs result: ' + res.stdout.trim());
+          if (res && res.stdout && res.stdout.trim()) {
+               logger && logger.info('pgrep|xargs result: ' + res.stdout.trim());
+          } else {
+               logger && logger.info('pgrep|xargs: no chromium processes found');
+          }
      } catch (e) {
           logger && logger.warn('pgrep/xargs attempt failed', e && e.message);
      }
 
-     // 3) как fallback: попытка `ps` + awk
      try {
           let res = await execAsync("ps aux | grep -i '[c]hrom' | awk '{print $2}' | xargs -r kill -9 || true");
-          if (res && res.stdout) logger && logger.info('ps|awk result: ' + res.stdout.trim());
+          if (res && res.stdout && res.stdout.trim()) {
+               logger && logger.info('ps|awk result: ' + res.stdout.trim());
+          } else {
+               logger && logger.info('ps|awk: no chromium processes found');
+          }
      } catch (e) {
           logger && logger.warn('ps|awk attempt failed', e && e.message);
      }
      await sleep(250);
 }
+
 
 const waMessageHandler = createWaMessageHandler({ uploadMediaToBackend, tryPostWithRetry, logger, UPLOAD_THRESHOLD: 2*1024*1024 });
 
@@ -402,7 +417,7 @@ async function getOrCreateClient(userId) {
                puppeteer: { 
                     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
                     headless: true,
-                    dumpio: true,
+                    dumpio: false,
                     args: [
                          '--no-sandbox',
                          '--disable-setuid-sandbox',

@@ -56,14 +56,11 @@ async def lifespan(app: FastAPI):
     pool_http = app.state.http_client = client
     logging.info("HTTP-клиент инициализирован.")
 
-
     # Запуск фоновых процессов с сохранением ссылок на задачи
     handler_cleanup_task = asyncio.create_task(_periodic_cleanup_task(interval_seconds=600))
     # task_crm = asyncio.create_task(run_bot_crm_process(agent_id, crm, crm_username, crm_password))
     # task_ai = asyncio.create_task(telegram_bot(agent_id))
     
-    asyncio.create_task(init_wa_sessions(db_conn))
-
     # Соберём список background tasks в app.state чтобы управлять ими при shutdown
     app.state.background_tasks = {
         "handler_cleanup_task": handler_cleanup_task,
@@ -75,7 +72,7 @@ async def lifespan(app: FastAPI):
         await periodic_token_refresh()
 
         # Инициализируем сессии WhatsApp
-        # await init_wa_sessions(db_conn)
+        asyncio.create_task(init_wa_sessions(db_conn))
 
         # Запускаем планировщик при старте приложения
         scheduler.start()
