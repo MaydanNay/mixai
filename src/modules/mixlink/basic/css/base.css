@@ -139,7 +139,7 @@ body {
     background-color: #1C1C1C;
     border: 1px solid #3a3a3a;
     width: 80%;
-    border-radius: 40px;
+    border-radius: 15px;
     padding: 20px;
     font-family: 'Montserrat', sans-serif;
     font-size: 15px;
@@ -152,7 +152,7 @@ body {
     color: #CDCDCD;
     background-color: #1C1C1C;
     border: 1px solid #3a3a3a;
-    border-radius: 25px;
+    border-radius: 15px;
     width: 80%;
     padding: 20px;
     font-family: 'Montserrat', sans-serif;
@@ -176,7 +176,7 @@ input, textarea {
     width: calc(100% - 40px);
     background-color: #1c1c1c;
     border: 1px solid #3c3c3c;
-    border-radius: 999px;
+    border-radius: 15px;
     color: #BCBCBC;
     font-size: 15px;
 }

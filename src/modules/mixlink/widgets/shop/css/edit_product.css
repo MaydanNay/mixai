@@ -56,9 +56,8 @@
 .shop-editor-content input {
     color: #BCBCBC;
     background-color: #1a1a1a;
-    /* border: 1px solid #1a1a1a; */
     width: 90%;
-    border-radius: 40px; /* Скругление 40px */
+    border-radius: 15px;
     padding: 20px;
     font-family: 'Montserrat', sans-serif;
     font-size: 15px;
@@ -74,8 +73,7 @@
 #shop-editor-description{
     color: #BCBCBC;
     background-color: #1a1a1a;
-    /* border: 1px solid #1a1a1a; */
-    border-radius: 25px;
+    border-radius: 15px;
     width: 90%;
     padding: 20px;
     font-family: 'Montserrat', sans-serif;
