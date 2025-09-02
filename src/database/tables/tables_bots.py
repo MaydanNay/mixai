@@ -238,6 +238,7 @@ CREATE_bot_customer_messages_TABLE = '''
         thread_id UUID,
         customer_id TEXT NOT NULL,
         customer_name TEXT,
+        idempotency_key TEXT,
         customer_message JSONB DEFAULT '[]'::jsonb,
         assistant_response JSONB DEFAULT '[]'::jsonb,
         business_response JSONB DEFAULT '[]'::jsonb,
@@ -253,6 +254,11 @@ CREATE_bot_customer_messages_TABLE = '''
             REFERENCES role.businesses(business_id) ON DELETE CASCADE
     );
 '''
+CREATE_uq_bot_customer_messages_idempotency_INDEX = """
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_bot_customer_messages_idempotency
+        ON bots.bot_customer_messages (business_id, customer_id, idempotency_key)
+        WHERE idempotency_key IS NOT NULL;
+"""
 CREATE_bot_customer_messages_UNIQUE_INDEX = '''
     CREATE INDEX IF NOT EXISTS idx_bot_customer_messages_business_customer
         ON bots.bot_customer_messages (business_id, customer_id);
@@ -326,6 +332,8 @@ async def setup_tables_bots(db_conn):
     await db_conn.execute_query(CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER)
     await db_conn.execute_query(DROP_bot_customer_messages_TRIGGER)
     await db_conn.execute_query(CREATE_bot_customer_messages_TRIGGER)
+    await db_conn.execute_query(CREATE_uq_bot_customer_messages_idempotency_INDEX)
+
     
     # 7) Остальные таблицы (контакты и т.д.)
     await db_conn.execute_query(CREATE_contacts_TABLE)

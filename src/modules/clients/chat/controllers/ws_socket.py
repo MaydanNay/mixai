@@ -96,6 +96,8 @@ def ws_socket(ws_router: APIRouter):
                     await WSCONN_BUSINESS.send_personal_message({"error": "Invalid data"}, business_id)
                     continue
 
+                idempotency_key = message.get("idempotencyKey") or message.get("clientMessageId") or uuid.uuid4().hex
+
                 message_content = message.get("text_response", "")
                 raw_atts = message.get("attachments", [])
                 attachments = normalize_attachments(raw_atts)
@@ -111,14 +113,40 @@ def ws_socket(ws_router: APIRouter):
                 }
                 business_response = sanitize_payload_field(business_response_obj)
 
+                # проверка по idempotency_key
+                if idempotency_key:
+                    exists = await db_conn.execute_query("""
+                        SELECT 1 FROM bots.bot_customer_messages 
+                        WHERE business_id = $1 
+                            AND customer_id = $2 
+                            AND idempotency_key = $3
+                        LIMIT 1
+                    """, params=(business_id, customer_id, idempotency_key), fetch=True)
+                    if exists:
+                        logging.info("[ws] duplicate suppressed by idempotency_key %s", idempotency_key)
+                        continue
+
+                # дополнительная защита: точный текст + недавний тайм-аут (например 8s)
+                recent_same = await db_conn.execute_query("""
+                    SELECT 1 FROM bots.bot_customer_messages 
+                    WHERE business_id=$1 
+                        AND customer_id=$2
+                        AND business_response->>'content' = $3 
+                        AND created_at > NOW() - INTERVAL '8 seconds' 
+                    LIMIT 1
+                """, params=(business_id, customer_id, message_content), fetch=True)
+                if recent_same:
+                    logging.info("[ws] duplicate suppressed by recent_same for %s -> %s", business_id, customer_id)
+                    continue
+
                 try:
                     # Сохраняем ответ бизнеса
                     await insert_bot_customers(business_id, business_name, customer_id, json.dumps(business_response))
                     await db_conn.execute_query('''
                         INSERT INTO bots.bot_customer_messages (
-                            business_id, business_name, customer_id, business_response
-                        ) VALUES ($1, $2, $3, $4::jsonb)
-                    ''', params=(business_id, business_name, customer_id, json.dumps(business_response)))
+                            business_id, business_name, customer_id, business_response, idempotency_key
+                        ) VALUES ($1, $2, $3, $4::jsonb, $5)
+                    ''', params=(business_id, business_name, customer_id, json.dumps(business_response), idempotency_key))
                 except Exception:
                     logging.exception("Ошибка записи business_response в БД")
 
@@ -205,7 +233,8 @@ def ws_socket(ws_router: APIRouter):
                             await send_whatsapp_message(
                                 user_id = str(business_id),
                                 number = customer_id,
-                                message = message_content
+                                message = message_content,
+                                idempotency_key = idempotency_key
                             )
                         else:
                             sent_caption = False
