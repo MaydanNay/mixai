@@ -273,7 +273,8 @@ def ws_socket(ws_router: APIRouter):
                     "message": {
                         "text_response": message_content,
                         "attachments": attachments
-                    }
+                    },
+                    "idempotency_key": idempotency_key
                 }
                 try:
                     await WSCONN_BUSINESS.send_personal_message(message_data, business_id)

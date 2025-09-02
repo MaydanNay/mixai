@@ -751,12 +751,8 @@ app.post('/wa/send', async (req, res) => {
                return res.json({ status: 'ok', duplicate: true, reason: 'inflight' });
           }
 
-          // резервируем inflight (чтобы параллельные запросы не прошли)
           inflightOutgoing.set(key, Date.now());
 
-          // recentOutgoing.set(key, now);
-          // setTimeout(() => recentOutgoing.delete(key), OUTGOING_TTL);
-             
           // Клиент
           let state;
           try {

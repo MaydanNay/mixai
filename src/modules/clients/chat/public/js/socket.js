@@ -4,6 +4,7 @@ import { fetchChats } from '/chat/js/chatList.js';
 import { iconMap } from '/chat/js/iconMap.js';
 
 export let socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/business');
+export let pendingOutgoing = new Set();
 
 let reconnectAttempts = 0;
 const maxAttempts = 5;
@@ -102,6 +103,16 @@ function attachSocketHandlers() {
                 return;
             }
             if (!msg || !msg.type) return;
+
+            // --- ДО обработки типов ---
+            const incomingKey = msg.idempotency_key 
+                || msg.idempotencyKey 
+                || (msg.message && (msg.message.idempotencyKey 
+                || msg.message.clientMessageId));
+            if (incomingKey && pendingOutgoing.has(incomingKey)) {
+                pendingOutgoing.delete(incomingKey);
+                return;
+            }
 
             if (msg.type === "mark_read") {
                 try {

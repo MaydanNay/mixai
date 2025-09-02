@@ -2,7 +2,7 @@ import { fetchChats } from '/chat/js/chatList.js';
 import { backToChatList, currentChatId, clearHistory, deleteChat } from '/chat/js/chatDialog.js';
 import { showContextMenu } from '/chat/js/contextMenu.js';
 import { initMediaDOM, attachedFiles, uploadAttachments, renderAttachedPreviews } from '/chat/js/media.js';
-import { socket } from '/chat/js/socket.js';
+import { socket, pendingOutgoing } from '/chat/js/socket.js';
 
 // Автопредзагрузка аудио-иконок
 ;(() => {
@@ -61,12 +61,22 @@ async function sendMessage() {
         if (hasFiles) {
             attachmentUrls = await uploadAttachments(attachedFiles);
         }
+
+        // сгенерировать простой уникальный ключ (можно заменить любой UUID)
+        function genClientId() {
+            return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,9);
+        }
+        const idempotencyKey = genClientId();
+        pendingOutgoing.add(idempotencyKey);
+
+        // Отправляем
         socket.send(JSON.stringify({
             customer_id: currentChatId,
             message: {
                 text_response: text,
                 attachments: attachmentUrls
-            }
+            },
+            idempotencyKey: idempotencyKey
         }));
         messageInput.value = "";
         resetInputHeight(messageInput);
@@ -82,8 +92,7 @@ async function sendMessage() {
                 fetch(markUrl, { 
                     method: 'POST', 
                     credentials: 'same-origin' 
-                })
-                .then(async resp => {
+                }).then(async resp => {
                     if (!resp.ok) {
                         const txt = await resp.text().catch(()=>'<no body>');
                         console.error('mark_read failed', resp.status, txt);
@@ -94,8 +103,7 @@ async function sendMessage() {
                         if (existingItem) existingItem.classList.remove('unread');
                     } catch (e) { /* ignore */ }
                     try { fetchChats(); } catch (e) { console.warn('fetchChats failed', e); }
-                })
-                .catch(err => {
+                }).catch(err => {
                     console.error('mark_read network error', err);
                 });
             }
