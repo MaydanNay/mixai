@@ -303,10 +303,12 @@ def agent_skills(agent_router: APIRouter, templates: Jinja2Templates):
                 return None
             s = re.sub(r'[^\d+]', '', str(raw)).strip()
             if s.startswith('00'):
-                s = '+' + s[2:]
+                s = '' + s[2:]
+                # s = '+' + s[2:]
             if not s.startswith('+'):
                 if len(s) >= 8:
                     s = '+' + s
+                    s = '' + s
             if re.match(r'^\+?\d{8,15}$', s):
                 return s
             return None
@@ -326,10 +328,10 @@ def agent_skills(agent_router: APIRouter, templates: Jinja2Templates):
             contact = {"phone": ph, "first_name": "", "last_product": ""}
             try:
                 msg = (message_template or "").format(
-                    first_name=contact.get("first_name") or "",
-                    last_product=contact.get("last_product") or "",
-                    phone=contact.get("phone") or "",
-                    business_name=business_name or ""
+                    first_name = contact.get("first_name") or "",
+                    last_product = contact.get("last_product") or "",
+                    phone = contact.get("phone") or "",
+                    business_name = business_name or ""
                 )
             except Exception:
                 msg = (message_template or "")
@@ -357,8 +359,7 @@ def agent_skills(agent_router: APIRouter, templates: Jinja2Templates):
                             await send_whatsapp_message(str(business_id_local), m["phone"], message=m["message"])
                         except Exception as e:
                             logging.exception("Ошибка при отправке сообщения на %s: %s", m.get("phone"), e)
-                        # лёгкая пауза между сообщениями, чтобы не прорвать rate limits
-                        await asyncio.sleep(0.05)
+                        await asyncio.sleep(0.5)
 
                 # разбиваем на батчи
                 batch_size = 100

@@ -45,7 +45,8 @@ async def delete_business_account_logic(
     remaining = await db_conn.execute_query("""
         SELECT account_type, account_id
         FROM auth.user_accounts
-        WHERE main_user_id = $1 AND NOT (account_type = 'business' AND account_id = $2)
+        WHERE main_user_id = $1 
+            AND NOT (account_type = 'business' AND account_id = $2)
         ORDER BY created_at ASC
     """, params=(main_user, business_id),)
 
