@@ -12,6 +12,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const changeCoverBtn = document.getElementById('change-cover-btn');
     const removeAvatarBtn = document.getElementById('remove-avatar-btn');
     const removeCoverBtn = document.getElementById('remove-cover-btn');
+    const avatarContainer = document.querySelector('.avatar-container');
+    const saveButton = document.getElementById('save-button');
 
     // Включаем draggable‑лидер для обложки:
     makeBackgroundDraggable(coverElement, posField);
@@ -59,10 +61,17 @@ document.addEventListener("DOMContentLoaded", () => {
     avatarInput.addEventListener('change', () => {
         const file = avatarInput.files[0];
         if (file) {
+            LoadingOverlay.show(avatarContainer);
+
             const reader = new FileReader();
             reader.onload = e => {
                 avatarImage.src = e.target.result;
                 updateDeleteButtons();
+                LoadingOverlay.hide(avatarContainer);
+            };
+            reader.onerror = () => {
+                LoadingOverlay.hide(avatarContainer);
+                showNotification('Ошибка чтения файла аватара');
             };
             reader.readAsDataURL(file);
         }
@@ -73,6 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
     coverInput.addEventListener('change', () => {
         const file = coverInput.files[0];
         if (!file) return;
+
         LoadingOverlay.show(coverElement);
 
         // Читаем файл
@@ -87,7 +97,6 @@ document.addEventListener("DOMContentLoaded", () => {
             // Подгружаем Image для получения натуральных размеров
             const img = new Image();
             img.onload = () => {
-                // Вычисляем minX / minY для drag
                 const cw = coverElement.clientWidth;
                 const ch = coverElement.clientHeight;
                 const scale = Math.max(cw / img.width, ch / img.height);
@@ -101,7 +110,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 LoadingOverlay.hide(coverElement);
                 removeCoverBtn.style.display = 'flex';
             };
+            img.onerror = () => {
+                LoadingOverlay.hide(coverElement);
+                showNotification('Ошибка загрузки обложки');
+            };
             img.src = e.target.result;
+        };
+        reader.onerror = () => {
+            LoadingOverlay.hide(coverElement);
+            showNotification('Ошибка чтения файла обложки');
         };
         reader.readAsDataURL(file);
     });
@@ -152,6 +169,9 @@ document.addEventListener("DOMContentLoaded", () => {
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const formData = new FormData(form);
+
+        LoadingOverlay.show(form);
+
         try {
             const response = await fetch('/mixlink/save', {
                 method: 'POST',
@@ -167,6 +187,8 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (err) {
             console.error(err);
             showNotification('Произошла ошибка при запросе');
+        } finally {
+            LoadingOverlay.hide(form);
         }
     });
 

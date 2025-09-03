@@ -2,7 +2,9 @@ import io
 import os
 import json
 import logging
-from PIL import Image
+import re
+import uuid
+from PIL import Image, ImageOps
 from typing import Optional
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -135,6 +137,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="/login", status_code=303)
         
         mxr = current_user.get("mxr")
+        safe_mxr = re.sub(r'[^0-9A-Za-z_.-]', '_', str(mxr or 'unknown'))
+
         row = await db_conn.execute_query("""
             SELECT * FROM mxr.mixlink WHERE mxr = $1
         """, (mxr,))
@@ -170,37 +174,89 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         else:
             new_description = old_description
 
+        # # fallback для ресэмплинга
+        # resample_attr = getattr(Image, "Resampling", None)
+        # try:
+        #     RESAMPLE_FILTER = Image.Resampling.LANCZOS
+        # except AttributeError:
+        #     RESAMPLE_FILTER = Image.LANCZOS
+        # RESAMPLE_FILTER = getattr(resample_attr, "LANCZOS", RESAMPLE_FILTER) if resample_attr else Image.LANCZOS
+
+        # безопасный и понятный вариант — работает и на новых, и на старых версиях Pillow
+        try:
+            RESAMPLE_FILTER = Image.Resampling.LANCZOS
+        except AttributeError:
+            RESAMPLE_FILTER = Image.LANCZOS
+
         # Обрабатываем новую обложку (cover_image)
         current_cover = old_cover
         if cover_image and cover_image.filename:
             try:
+                cover_bytes = await cover_image.read()
+                image = Image.open(io.BytesIO(cover_bytes))
+                image = ImageOps.exif_transpose(image)
+
+                # Конвертируем в RGB (для JPG/WEBP)
+                # if image.mode not in ("RGB", "RGBA"):
+                    # image = image.convert("RGB")
+
+                # Ресайз
+                # if image.width > 3840 or image.height > 2160:
+                #     image = image.resize((image.width // 4, image.height // 4), Image.Resampling.LANCZOS)
+                # elif image.width > 2560 or image.height > 1440:
+                #     image = image.resize((image.width // 3, image.height // 3), Image.Resampling.LANCZOS)
+                # elif image.width > 1280 or image.height > 720:
+                #     image = image.resize((image.width // 2, image.height // 2), Image.Resampling.LANCZOS)
+
+                # Ограничение максимального размера (только чтобы не хранить гиганты)
+                MAX_W, MAX_H = 3840, 2160
+                if image.width > MAX_W or image.height > MAX_H:
+                    scale = max(image.width / MAX_W, image.height / MAX_H)
+                    new_size = (int(image.width / scale), int(image.height / scale))
+                    image = image.resize(new_size, RESAMPLE_FILTER)
+
+                output_buffer = io.BytesIO()
+                orig_ext = os.path.splitext(cover_image.filename)[1].lower()
+                
+                # Попытка определить оригинальный формат (Image.format может быть None после трансформации)
+                if orig_ext in ('.jpg', '.jpeg'):
+                    if image.mode == 'RGBA':
+                        image = image.convert('RGB')
+                    elif image.mode not in ('RGB',):
+                        image = image.convert('RGB')
+                    image.save(output_buffer, format='JPEG', quality=95, optimize=True, progressive=True)
+                    out_ext = 'jpg'
+                elif orig_ext == '.png':
+                    if image.mode not in ('RGBA', 'RGB'):
+                        image = image.convert('RGBA' if 'A' in image.getbands() else 'RGB')
+                    image.save(output_buffer, format='PNG', optimize=True)
+                    out_ext = 'png'
+                else:
+                    if image.mode == 'RGBA':
+                        image.save(output_buffer, format='WEBP', quality=100, method=6)
+                    else:
+                        image = image.convert('RGB')
+                        image.save(output_buffer, format='WEBP', quality=100, method=6)
+                    out_ext = 'webp'
+
+                output_buffer.seek(0)
+                base_name = os.path.splitext(os.path.basename(cover_image.filename))[0]
+                safe_name = re.sub(r'[^0-9A-Za-z_.-]', '_', base_name)
+                cover_filename = f"cover_{safe_mxr}_{safe_name}_{uuid.uuid4().hex}.{out_ext}"
+                cover_full = os.path.join(UPLOAD_DIR, cover_filename)
+
+                # Записываем новый файл
+                with open(cover_full, "wb") as f:
+                    f.write(output_buffer.read())
+
+                # После успешной записи - удаляем старый
                 if old_cover:
                     try:
                         os.remove(os.path.join(UPLOAD_DIR, os.path.basename(old_cover)))
                     except Exception:
                         pass
-
-                cover_bytes = await cover_image.read()
-                image = Image.open(io.BytesIO(cover_bytes))
-                if image.mode != "RGB":
-                    image = image.convert("RGB")
-
-                # Ресайз
-                if image.width > 3840 or image.height > 2160:
-                    image = image.resize((image.width // 4, image.height // 4), Image.Resampling.LANCZOS)
-                elif image.width > 2560 or image.height > 1440:
-                    image = image.resize((image.width // 3, image.height // 3), Image.Resampling.LANCZOS)
-                elif image.width > 1280 or image.height > 720:
-                    image = image.resize((image.width // 2, image.height // 2), Image.Resampling.LANCZOS)
-
-                output_buffer = io.BytesIO()
-                image.save(output_buffer, format="WEBP", quality=85, method=6)
-                output_buffer.seek(0)
-
-                cover_filename = f"cover_{mxr}_{os.path.splitext(cover_image.filename)[0]}.webp"
-                cover_full = os.path.join(UPLOAD_DIR, cover_filename)
-                with open(cover_full, "wb") as f:
-                    f.write(output_buffer.read())
+                
+                image.close()
 
                 current_cover = f"/uploads_business/{cover_filename}"
                 await cover_image.close()
@@ -216,24 +272,54 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             try:
                 avatar_bytes = await avatar_image.read()
                 image = Image.open(io.BytesIO(avatar_bytes))
-                if image.mode != "RGB":
-                    image = image.convert("RGB")
+                image = ImageOps.exif_transpose(image)
 
                 # Ресайз
                 if image.width > 1080 or image.height > 1080:
-                    image = image.resize((image.width // 4, image.height // 4), Image.Resampling.LANCZOS)
+                    image = image.resize((image.width // 4, image.height // 4), RESAMPLE_FILTER)
                 elif image.width > 512 or image.height > 512:
-                    image = image.resize((image.width // 2, image.height // 2), Image.Resampling.LANCZOS)
+                    image = image.resize((image.width // 2, image.height // 2), RESAMPLE_FILTER)
 
                 output_buffer = io.BytesIO()
-                image.save(output_buffer, format="WEBP", quality=85, method=6)
-                output_buffer.seek(0)
+                orig_ext = os.path.splitext(avatar_image.filename)[1].lower()
 
-                avatar_filename = f"avatar_{mxr}_{os.path.splitext(avatar_image.filename)[0]}.webp"
+                if orig_ext in ('.jpg', '.jpeg'):
+                    if image.mode == 'RGBA':
+                        image = image.convert('RGB')
+                    elif image.mode not in ('RGB',):
+                        image = image.convert('RGB')
+                    image.save(output_buffer, format='JPEG', quality=95, optimize=True, progressive=True)
+                    out_ext = 'jpg'
+                elif orig_ext == '.png':
+                    if image.mode not in ('RGBA', 'RGB'):
+                        image = image.convert('RGBA' if 'A' in image.getbands() else 'RGB')
+                    image.save(output_buffer, format='PNG', optimize=True)
+                    out_ext = 'png'
+                else:
+                    if image.mode not in ('RGBA', 'RGB'):
+                        image = image.convert('RGB')
+                    image.save(output_buffer, format='WEBP', quality=95, method=6)
+                    out_ext = 'webp'
+
+                output_buffer.seek(0)
+                base_name = os.path.splitext(os.path.basename(avatar_image.filename))[0]
+                safe_name = re.sub(r'[^0-9A-Za-z_.-]', '_', base_name)
+                avatar_filename = f"avatar_{safe_mxr}_{safe_name}_{uuid.uuid4().hex}.{out_ext}"
                 avatar_full = os.path.join(UPLOAD_DIR, avatar_filename)
+
+                # Записываем новый файл
                 with open(avatar_full, "wb") as f:
                     f.write(output_buffer.read())
-
+                
+                # После успешной записи - удаляем старый
+                if old_avatar:
+                    try:
+                        os.remove(os.path.join(UPLOAD_DIR, os.path.basename(old_avatar)))
+                    except Exception:
+                        pass
+                
+                image.close()
+                    
                 current_avatar = f"/uploads_business/{avatar_filename}"
                 await avatar_image.close()
             except Exception as e:
