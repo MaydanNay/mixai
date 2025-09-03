@@ -21,7 +21,6 @@ document.addEventListener("DOMContentLoaded", () => {
         let totalPrice = 0;
         
         cart.forEach((item, index) => {
-            // Приводим цену к числу
             const itemPrice = parseFloat(item.price) || 0;
             const itemTotalPrice = itemPrice * item.quantity;
             totalPrice += itemTotalPrice;
@@ -45,16 +44,11 @@ document.addEventListener("DOMContentLoaded", () => {
             `;
             fragment.appendChild(cartItem);
         });
-        
-        // Очищаем контейнер и вставляем новый контент разом
         cartItemsContainer.innerHTML = "";
         cartItemsContainer.appendChild(fragment);
-        
-        // cartTotalPrice.textContent = `${totalPrice.toFixed(2)} ₸`; // Округляем итоговую сумму до двух знаков
-        // cartTotalPrice.textContent = `${Math.round(totalPrice)} ₸`; // Округляем итоговую сумму до целого числа
-        cartTotalPrice.textContent = `${Math.round(totalPrice).toLocaleString()} ₸`; // Округляем итоговую сумму до целого числа и форматируем
+        cartTotalPrice.textContent = `${Math.round(totalPrice).toLocaleString()} ₸`;
         localStorage.setItem("cart", JSON.stringify(cart));
-      }
+    }
       
 
     function addToCart(event) {
@@ -68,13 +62,8 @@ document.addEventListener("DOMContentLoaded", () => {
     
         let priceElement = productModal.querySelector("#modal-product-price");
         let unitPrice = parseFloat(priceElement?.getAttribute("data-price")) || parseFloat(priceElement?.textContent) || 0;
-    
-        // console.log(`🎯 Добавляем товар: ${name}, 1 x : ${unitPrice} ₸, Количество: ${quantity}`);
-        showNotification(`Товар "${currentProduct.name}" добавлен в корзину!`);
-        
-        // console.log("🔍 Проверка блока цены:", priceElement?.outerHTML);
-    
         if (!unitPrice) console.error("🚨 Ошибка! Неверная цена товара:", unitPrice);
+        showNotification(`Товар "${currentProduct.name}" добавлен в корзину!`);
     
         const existingProduct = cart.find(item => item.name === name);
         if (existingProduct) {
@@ -115,7 +104,7 @@ document.addEventListener("DOMContentLoaded", () => {
             updateCartUI();
         }
     }
-    
+
     // Открытие и закрытие корзины
     cartButton.addEventListener("click", () => {
         cartModal.style.display = "block";
@@ -140,46 +129,6 @@ document.addEventListener("DOMContentLoaded", () => {
     // Загружаем корзину при загрузке страницы
     updateCartUI();
 });
-
-
-// document.querySelectorAll(".product-card").forEach(card => {
-//     card.addEventListener("click", function () {
-//         // Получаем данные о товаре
-//         let productImage = card.querySelector(".product-image").src; 
-//         let productName = card.querySelector(".product-name").textContent;
-//         let productDescription = card.querySelector(".product-description").textContent;
-//         let productPrice = card.getAttribute("data-price"); 
-
-//         // Заполняем модальное окно данными
-//         document.getElementById("modal-product-image").src = productImage;
-//         document.getElementById("modal-product-title").textContent = productName;
-//         document.getElementById("modal-product-description").textContent = productDescription;
-//         document.getElementById("modal-product-price").textContent = parseFloat(productPrice).toLocaleString() + "₸";
-
-//         // Показываем модалку
-//         document.getElementById("product-modal").style.display = "block";
-//     });
-// });
-
-// document.querySelectorAll(".shop-item").forEach(card => {
-//     card.addEventListener("click", function () {
-//         // Получаем данные о товаре из атрибутов и дочерних элементов
-//         let productImage = card.querySelector(".product-image img").src; // Изображение внутри .product-image
-//         let productName = card.querySelector(".product-info p").textContent; // Название товара
-//         let productDescription = card.getAttribute("data-description"); // Описание из атрибута
-//         let productPrice = card.getAttribute("data-price"); // Цена из атрибута
-
-//         // Заполняем модальное окно данными
-//         document.getElementById("main-preview").src = productImage;
-//         document.getElementById("modal-product-title").textContent = productName;
-//         document.getElementById("modal-product-description").textContent = productDescription;
-//         document.getElementById("modal-product-price").textContent = parseFloat(productPrice).toLocaleString() + " ₸";
-//         document.getElementById("modal-product-price").setAttribute("data-price", productPrice);
-
-//         // Показываем модальное окно
-//         document.getElementById("product-modal").style.display = "block";
-//     });
-// });
 
 // Закрытие модального окна
 document.getElementById("close-modal").addEventListener("click", function () {

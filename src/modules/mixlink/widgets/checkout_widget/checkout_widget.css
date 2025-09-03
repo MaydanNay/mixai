@@ -257,23 +257,6 @@
   display: none;
 }
 
-
-/* .checkout-submit-btn {
-  background-color: #953636;
-  color: #CFCFCF;
-  border: none;
-  border-radius: 25px;
-  padding: 12px;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.3s ease-in-out;
-  width: 80%; 
-}
-.checkout-submit-btn:hover {
-  background-color: #b84545;
-} */
-
 .checkout-submit-btn {
   width: 70%;
   max-width: 300px;

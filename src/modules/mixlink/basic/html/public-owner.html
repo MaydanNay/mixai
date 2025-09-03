@@ -5,6 +5,10 @@
 {% endblock %}
 
 {% block extra_css %}
+    <link rel="stylesheet" href="/mixlink/widgets/cart/icon_cart.css">
+    <link rel="stylesheet" href="/mixlink/widgets/cart/shopping_cart.css">
+    <link rel="stylesheet" href="/mixlink/widgets/checkout_widget/checkout_widget.css">
+
     <link rel="stylesheet" href="/mixlink/basic/css/profile_info.css">
     <link rel="stylesheet" href="/mixlink/basic/css/profile-edit-container.css">
     <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
@@ -284,10 +288,14 @@
 {% endblock %}
 
 {% block extra_js %}
-    <script src="/mixlink/widgets/checkout_widget/checkout_widget.js"></script>
+    <script src="/mixlink/widgets/cart/js/cartStore.js"></script>
+    <script src="/mixlink/widgets/cart/js/cartUI.js"></script>
+    <script src="/mixlink/widgets/cart/js/checkoutWidget.js"></script>
+
+    <!-- <script src="/mixlink/widgets/checkout_widget/checkoutWidget.js"></script> -->
     <script src="/mixlink/widgets/shop/js/productView.js"></script>
-    <script src="/mixlink/widgets/cart/icon_cart.js"></script>
-    <script src="/mixlink/widgets/cart/shopping_cart.js"></script>
+    <!-- <script src="/mixlink/widgets/cart/icon_cart.js"></script> -->
+    <!-- <script src="/mixlink/widgets/cart/shopping_cart.js"></script> -->
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             initProductModalHandlers();
@@ -323,7 +331,7 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             function createGalleryPreview(widgetEl, images = []) {
-                widgetEl.innerHTML = '';0
+                widgetEl.innerHTML = '';
 
                 // --- title (берём из data-title) ---
                 const widgetTitle = widgetEl.dataset?.title || '';

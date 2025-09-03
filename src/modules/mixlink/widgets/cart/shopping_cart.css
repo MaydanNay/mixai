@@ -28,7 +28,7 @@
     border-radius: 20px;
     box-shadow: 
         -3px -3px 0 #000000,
-         2px 2px 0 #3B3B3B;
+        2px 2px 0 #3B3B3B;
     position: relative;
     top: 0;
     right: 0;
@@ -43,12 +43,11 @@
 
 #cart-items-container {
     overflow-y: auto;
-    scrollbar-width: none;        /* Firefox */
-    -ms-overflow-style: none;     /* Internet Explorer 10+ */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
-
 #cart-items-container::-webkit-scrollbar {
-    display: none;                /* Chrome, Safari, Opera */
+    display: none;
 }
 
 
