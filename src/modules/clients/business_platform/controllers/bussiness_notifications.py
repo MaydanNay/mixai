@@ -1,7 +1,8 @@
 import json
 import logging
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi.encoders import jsonable_encoder
 from fastapi.templating import Jinja2Templates
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi import APIRouter, Depends, Request, Body, HTTPException
 
 from src.database.db_connection import db_conn
@@ -33,9 +34,9 @@ def bussiness_notifications(business_router: APIRouter, templates: Jinja2Templat
 
             out = []
             for r in rows:
-                # конвертируем asyncpg.Record -> mutable dict (если уже dict — оставляем)
                 row = dict(r) if not isinstance(r, dict) else r.copy()
 
+                # payload может быть json/string
                 payload = row.get("payload")
                 try:
                     if isinstance(payload, str):
@@ -47,10 +48,12 @@ def bussiness_notifications(business_router: APIRouter, templates: Jinja2Templat
 
                 out.append(row)
 
-            return JSONResponse(out)
+            # jsonable_encoder преобразует datetime, Decimal и т.п.
+            return JSONResponse(content=jsonable_encoder(out))
         except Exception as e:
             logging.error(f"Error fetching notifications: {e}")
             raise HTTPException(status_code=500, detail="DB error")
+
 
     @business_router.post("/business/notifications/mark_read")
     async def mark_read(body: dict = Body(...), request: Request = None, current_user: dict = Depends(get_current_entity)):
