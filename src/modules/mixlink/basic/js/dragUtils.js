@@ -1,5 +1,4 @@
 export function makeBackgroundDraggable(element, posInput) {
-    // Базовая инициализация
     element.style.cursor = 'grab';
     element.style.touchAction = 'none';
     element.style.userSelect  = 'none';

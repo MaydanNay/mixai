@@ -86,36 +86,36 @@ document.addEventListener("DOMContentLoaded", () => {
         updateCartUI();
     }
     
-// Удаление товара
-function removeFromCart(event) {
-    if (event.target.classList.contains("remove-from-cart")) {
-        const index = parseInt(event.target.dataset.index);
-        cart.splice(index, 1);
-        localStorage.setItem("cart", JSON.stringify(cart));
-        updateCartUI();
+    // Удаление товара
+    function removeFromCart(event) {
+        if (event.target.classList.contains("remove-from-cart")) {
+            const index = parseInt(event.target.dataset.index);
+            cart.splice(index, 1);
+            localStorage.setItem("cart", JSON.stringify(cart));
+            updateCartUI();
+        }
     }
-}
 
-// Увеличение количества
-function increaseQuantity(event) {
-    if (event.target.classList.contains("increase-quantity")) {
-        const index = parseInt(event.target.dataset.index);
-        cart[index].quantity += 1;
-        localStorage.setItem("cart", JSON.stringify(cart));
-        updateCartUI();
+    // Увеличение количества
+    function increaseQuantity(event) {
+        if (event.target.classList.contains("increase-quantity")) {
+            const index = parseInt(event.target.dataset.index);
+            cart[index].quantity += 1;
+            localStorage.setItem("cart", JSON.stringify(cart));
+            updateCartUI();
+        }
     }
-}
 
-// Уменьшение количества
-function decreaseQuantity(event) {
-    if (event.target.classList.contains("decrease-quantity")) {
-        const index = parseInt(event.target.dataset.index);
-        if (cart[index].quantity > 1) cart[index].quantity -= 1;
-        localStorage.setItem("cart", JSON.stringify(cart));
-        updateCartUI();
+    // Уменьшение количества
+    function decreaseQuantity(event) {
+        if (event.target.classList.contains("decrease-quantity")) {
+            const index = parseInt(event.target.dataset.index);
+            if (cart[index].quantity > 1) cart[index].quantity -= 1;
+            localStorage.setItem("cart", JSON.stringify(cart));
+            updateCartUI();
+        }
     }
-}
-
+    
     // Открытие и закрытие корзины
     cartButton.addEventListener("click", () => {
         cartModal.style.display = "block";

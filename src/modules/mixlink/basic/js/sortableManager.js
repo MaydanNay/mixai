@@ -1,4 +1,3 @@
-// sortable-manager.js
 import Sortable from '/mixlink/basic/js/sortableLib.js';
 
 const instances = new Map();

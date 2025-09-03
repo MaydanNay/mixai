@@ -1,3 +1,19 @@
+CREATE_notifications_TABLE = """
+    CREATE TABLE IF NOT EXISTS mxr.notifications (
+        id BIGSERIAL PRIMARY KEY,
+        mxr TEXT NOT NULL,
+        type TEXT NOT NULL,                      -- 'order', позже можно добавить другие типы
+        payload JSONB,                           -- данные о заказе (товары и т.п.)
+        customer_name TEXT,
+        customer_phone TEXT,
+        customer_comment TEXT,
+        created_at TIMESTAMPTZ DEFAULT now(),
+        is_read BOOLEAN DEFAULT FALSE
+    );
+"""
+
+
+
 CREATE_calendar_TABLE = """
     CREATE TABLE IF NOT EXISTS mxr.calendar (
         id SERIAL PRIMARY KEY,
