@@ -116,8 +116,9 @@
         const back = $(BACK_BTN_ID);
         if (back) back.addEventListener('click', () => {
             closeWidget();
-            const cartModal = document.getElementById('cart-modal'); if (cartModal) cartModal.style.display = 'block';
+            if (window.CartUI && window.CartUI.openCart) window.CartUI.openCart();
         });
+
 
         // auto-resize comment textarea
         const commentBox = document.getElementById('customer-comment');

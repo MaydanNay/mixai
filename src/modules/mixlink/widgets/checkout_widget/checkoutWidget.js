@@ -159,7 +159,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const cart = JSON.parse(localStorage.getItem('cart') || '[]');
         if (!cart.length) {
-            alert('Корзина пуста');
+            showNotification('Корзина пуста');
             return;
         }
 
@@ -174,7 +174,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const pageMxr = mxrEl ? mxrEl.dataset.mxr : null;
         if (!pageMxr) {
             console.error('mxr not found in DOM');
-            alert('Не удалось определить владельца страницы');
+            showNotification('Не удалось определить владельца страницы');
             return;
         }
 
@@ -188,18 +188,17 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!resp.ok) {
                 const data = await resp.json().catch(()=>({}));
                 const msg = data.detail || 'Ошибка сервера';
-                alert('Ошибка при оформлении заказа: ' + msg);
+                showNotification('Ошибка при оформлении заказа: ' + msg);
                 return;
             }
 
             // Успех
             localStorage.removeItem('cart');
-            // обновим UI: скрываем виджет или перезагружаем страницу
-            alert('Заказ отправлен. Бизнес получил уведомление.');
+            showNotification('Заказ оформлен, с вами свяжется менеджер');
             window.location.reload();
         } catch (err) {
             console.error('network error', err);
-            alert('Ошибка сети при отправке заказа');
+            showNotificatio('Ошибка сети при отправке заказа');
         }
     });
 });

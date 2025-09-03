@@ -24,6 +24,8 @@
 
         container.innerHTML = '';
         let fragment = document.createDocumentFragment();
+
+        // Создаем элемент товара
         cart.forEach((item, idx) => {
             const itemPrice = Number(item.price) || 0;
             const subtotal = itemPrice * (Number(item.quantity)||1);
@@ -126,7 +128,7 @@
 
         const proceedBtn = document.getElementById(selectors.proceedToCheckoutId);
         if (proceedBtn) proceedBtn.addEventListener('click', () => {
-            const modal = document.getElementById(selectors.cartModalId); if (modal) modal.style.display = 'none';
+            closeCart();
             if (window.openCheckoutWidget) window.openCheckoutWidget();
         });
 
