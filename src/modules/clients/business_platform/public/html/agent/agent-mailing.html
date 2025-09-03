@@ -13,6 +13,29 @@
     <style>
         /* лёгкий стиль выделения */
         .channel-btn.selected { outline: 2px solid #2ac769; border-radius: 6px; padding: 4px; }
+        /* Простой стиль модалки */
+        .preview-modal {
+            position: fixed;
+            left: 0; top: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        .preview-modal .box {
+            width: 90%;
+            max-width: 900px;
+            background: #fff;
+            border-radius: 8px;
+            padding: 18px;
+            max-height: 80vh;
+            overflow: auto;
+        }
+        .preview-list-item { padding: 8px 6px; border-bottom: 1px solid #eee; display:flex; gap:12px; align-items:flex-start; }
+        .preview-list-item .phone { width: 180px; font-weight:700; color:#222; }
+        .preview-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:12px; }
+        .hidden { display: none !important; }
     </style>
 {% endblock %}
 
@@ -33,62 +56,50 @@
     <div class="message-sending">
         <form id="mailing-form" action="/send_whatsapp_message" method="post" enctype="multipart/form-data">
             <div class="form-group">
-                <label for="recipients">Получатели</label>
+                <label>Источник контактов</label>
+                <div style="display:flex; gap:12px; margin-bottom:8px;">
+                    <label><input type="radio" name="recipients_mode" value="text" checked> Ввести вручную</label>
+                    <label><input type="radio" name="recipients_mode" value="file"> Загрузить файл</label>
+                </div>
+            </div>
+
+            <div class="form-group" id="recipients-text-block">
+                <label for="recipients">Получатели (через запятую / перевод строки)</label>
                 <textarea id="recipients" name="recipients" placeholder="Номера получателей (через запятую)"></textarea>
-                <p class="input-hint">Или загрузите файл ниже с номерами (Excel .xlsx/.xls) в колонке <strong>phone</strong>.</p>
+                <p class="input-hint">Или загрузите файл ниже с номерами (Excel .xlsx/.xls/.csv) в колонке <strong>phone</strong>.</p>
             </div>
 
-            <!-- Зона загрузки файла -->
-            <div class="upload-area" id="upload-area" onclick="document.getElementById('document-upload').click();">
-                <input type="file" id="document-upload" name="phone_file" accept=".xlsx, .xls, .csv" hidden>
-                <div class="upload-placeholder">
-                    <img src="/common/images/upload.svg" alt="upload-icon" />
-                    <p>Нажмите или перетащите<br>файл в формате .xlsx/.xls/.csv с колонкой 'phone' или первым столбцом — номера телефонов.</p>
+            <div class="form-group hidden" id="recipients-file-block">
+                <!-- Зона загрузки файла -->
+                <div class="upload-area" id="upload-area" onclick="document.getElementById('document-upload').click();">
+                    <input type="file" id="document-upload" name="phone_file" accept=".xlsx, .xls, .csv" hidden>
+                    <div class="upload-placeholder">
+                        <img src="/common/images/upload.svg" alt="upload-icon" />
+                        <p>Нажмите или перетащите<br>файл в формате .xlsx/.xls/.csv с колонкой 'phone' или первым столбцом — номера телефонов.</p>
+                    </div>
+                </div>
+
+                <!-- Отображение загруженного файла -->
+                <div id="document-list" style="display: none; margin-top:12px;">
+                    <div class="document-item">
+                        <div class="file-icon">
+                            <img src="/common/images/doc.svg" alt="xls" />
+                        </div>
+                        <div class="file-info">
+                            <span class="file-name" id="file-name"></span>
+                            <span class="file-type">Excel/CSV</span>
+                        </div>
+                        <button type="button" class="delete-file-btn" id="delete-file-btn">
+                            <img src="/common/images/delete.svg" alt="Удалить" />
+                        </button>
+                    </div>
                 </div>
             </div>
-
-            <!-- Отображение загруженного файла -->
-            <div id="document-list" style="display: none; margin-top:12px;">
-                <div class="document-item">
-                    <div class="file-icon">
-                        <img src="/common/images/doc.svg" alt="xls" />
-                    </div>
-                    <div class="file-info">
-                        <span class="file-name" id="file-name"></span>
-                        <span class="file-type">Excel/CSV</span>
-                    </div>
-                    <button type="button" class="delete-file-btn" id="delete-file-btn">
-                        <img src="/common/images/delete.svg" alt="Удалить" />
-                    </button>
-                </div>
-            </div>
-
-            <!-- Блок предпросмотра -->
-            <div id="preview-area" style="display:none; margin-top:18px;">
-                <h3>Превью сообщений (первые 10)</h3>
-                <div id="preview-list"></div>
-            </div>
-            <button type="button" id="preview-btn" class="secondary-btn">Предпросмотр (5)</button>
-
 
             <div class="form-group">
                 <label for="message_template">Шаблон сообщения</label>
                 <textarea id="message_template" name="message_template" rows="6" placeholder="Пример: Привет, {first_name}! У нас акция на {last_product} — скидка 20%. Напиши, если интересно."></textarea>
-                <p class="input-hint">Поддерживаемые плейсхолдеры: <code>{first_name}</code>, <code>{last_product}</code>, <code>{phone}</code>, <code>{business_name}</code>. Если поле не найдено — подставится пустая строка.</p>
-            </div>
-
-            <div class="form-group">
-                <label>Режим отправки</label>
-                <div>
-                    <label>
-                        <input type="radio" name="send_mode" value="manual" checked>
-                        Генерация + ручная проверка (preview)
-                    </label>
-                    <label style="margin-left:16px;">
-                        <input type="radio" name="send_mode" value="auto">
-                        Генерация и авто-отправка
-                    </label>
-                </div>
+                <p class="input-hint">Поддерживаемые плейсхолдеры: <code>{first_name}</code>, <code>{last_product}</code>, <code>{phone}</code>, <code>{business_name}</code>.</p>
             </div>
 
             <!-- CHANNEL SELECTOR -->
@@ -102,10 +113,26 @@
                 <input type="hidden" id="channel" name="channel" value="whatsapp">
             </div>
 
-            <div style="margin-top: 14px;">
-                <button type="submit" class="primary-btn">Отправить рассылку</button>
+            <!-- Поле send_mode оставляем, но скрытым — основной сабмит будет авто -->
+            <input type="hidden" name="send_mode" id="send_mode" value="auto">
+
+            <div style="margin-top: 14px; display:flex; gap:12px;">
+                <button type="button" id="preview-btn" class="secondary-btn">Предпросмотр (5)</button>
+                <button type="submit" class="primary-btn" id="submit-btn">Отправить рассылку</button>
             </div>
         </form>
+    </div>
+
+    <!-- Модал предпросмотра -->
+    <div id="preview-modal" class="preview-modal" role="dialog" aria-hidden="true">
+        <div class="box" role="document">
+            <h3>Превью сообщений</h3>
+            <div id="preview-list-modal" style="margin-top: 12px; max-height:60vh; overflow:auto;"></div>
+            <div class="preview-actions">
+                <button type="button" id="preview-cancel" class="secondary-btn">Закрыть</button>
+                <button type="button" id="preview-send" class="primary-btn">Подтвердить и отправить</button>
+            </div>
+        </div>
     </div>
 {% endblock %}
 
@@ -119,71 +146,184 @@
                 document.getElementById('channel').value = btn.dataset.channel;
             });
         });
-    </script>
 
-    <script>
-    // UI: показать имя файла
-    const uploadInput = document.getElementById('document-upload');
-    const docList = document.getElementById('document-list');
-    const fileNameSpan = document.getElementById('file-name');
-    const deleteBtn = document.getElementById('delete-file-btn');
+        // UI: показать имя файла
+        const uploadInput = document.getElementById('document-upload');
+        const docList = document.getElementById('document-list');
+        const fileNameSpan = document.getElementById('file-name');
+        const deleteBtn = document.getElementById('delete-file-btn');
 
-    uploadInput && uploadInput.addEventListener('change', (e) => {
-        const f = e.target.files[0];
-        if (f) {
-            fileNameSpan.textContent = f.name;
-            docList.style.display = 'block';
-        } else {
-            docList.style.display = 'none';
+        // переключение текст/файл
+        const modeRadios = document.querySelectorAll('input[name="recipients_mode"]');
+        const textBlock = document.getElementById('recipients-text-block');
+        const fileBlock = document.getElementById('recipients-file-block');
+
+        function updateRecipientsMode() {
+            const val = document.querySelector('input[name="recipients_mode"]:checked').value;
+            if (val === 'text') {
+                textBlock.classList.remove('hidden');
+                fileBlock.classList.add('hidden');
+                // очистить выбранный файл, чтобы FormData не отправляла его случайно
+                if (uploadInput) {
+                    uploadInput.value = '';
+                    if (docList) docList.style.display = 'none';
+                    if (fileNameSpan) fileNameSpan.textContent = '';
+                }
+            } else {
+                textBlock.classList.add('hidden');
+                fileBlock.classList.remove('hidden');
+            }
         }
-    });
+        modeRadios.forEach(r => r.addEventListener('change', updateRecipientsMode));
+        updateRecipientsMode();
 
-    deleteBtn && deleteBtn.addEventListener('click', () => {
-        uploadInput.value = '';
-        docList.style.display = 'none';
-    });
-
-    // preview - отправляет AJAX-запрос на тот же эндпоинт с параметром preview=1
-    document.getElementById('preview-btn').addEventListener('click', async (ev) => {
-        ev.preventDefault();
-        const form = document.getElementById('mailing-form');
-        const fd = new FormData(form);
-        fd.append('preview', '1');
-
-        const resp = await fetch('/send_whatsapp_message', {
-            method: 'POST',
-            body: fd
+        uploadInput && uploadInput.addEventListener('change', (e) => {
+            const f = e.target.files[0];
+            if (f) {
+                if (fileNameSpan) fileNameSpan.textContent = f.name;
+                if (docList) docList.style.display = 'block';
+            } else {
+                if (docList) docList.style.display = 'none';
+            }
         });
 
-        if (resp.status === 200) {
-            const data = await resp.json();
-            if (data.preview && data.preview.length) {
-                const previewArea = document.getElementById('preview-area');
-                const list = document.getElementById('preview-list');
-                list.innerHTML = '';
-                data.preview.slice(0,10).forEach(item => {
-                    const div = document.createElement('div');
-                    div.style = 'padding:8px;border-bottom:1px solid #eee;';
-                    div.innerHTML = `<strong>${item.phone}</strong><div style="margin-top:6px;white-space:pre-wrap">${escapeHtml(item.message)}</div>`;
-                    list.appendChild(div);
-                });
-                previewArea.style.display = 'block';
-            } else {
-                alert('Нет валидных номеров для предпросмотра.');
-            }
-        } else {
-            const text = await resp.text();
-            alert('Ошибка при получении превью: ' + text);
-        }
-    });
+        deleteBtn && deleteBtn.addEventListener('click', () => {
+            if (uploadInput) uploadInput.value = '';
+            if (docList) docList.style.display = 'none';
+            if (fileNameSpan) fileNameSpan.textContent = '';
+        });
 
-    function escapeHtml(unsafe) {
-        return unsafe
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#039;");
-    }
+        function escapeHtml(unsafe) {
+            return String(unsafe || '')
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // ---------- PREVIEW (modal) ----------
+        const previewBtn = document.getElementById('preview-btn');
+        const previewModal = document.getElementById('preview-modal');
+        const previewListModal = document.getElementById('preview-list-modal');
+        const previewCancel = document.getElementById('preview-cancel');
+        const previewSend = document.getElementById('preview-send');
+        const mailingForm = document.getElementById('mailing-form');
+
+        previewBtn.addEventListener('click', async (ev) => {
+            ev.preventDefault();
+            const fd = new FormData(mailingForm);
+            fd.set('preview', '1');
+
+            // Если выбран режим file — убедимся, что файл передаётся (FormData делает это автоматически)
+            try {
+                const resp = await fetch('/send_whatsapp_message', { method: 'POST', body: fd, credentials: 'same-origin' });
+                if (!resp.ok) {
+                    const txt = await resp.text();
+                    alert('Ошибка при получении превью: ' + txt);
+                    return;
+                }
+                const data = await resp.json();
+                if (!data.preview || !data.preview.length) {
+                    alert('Нет валидных номеров для предпросмотра.');
+                    return;
+                }
+
+                // наполняем модал
+                previewListModal.innerHTML = '';
+                data.preview.slice(0, 200).forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'preview-list-item';
+                    div.innerHTML = `
+                        <div class="phone">${escapeHtml(item.phone)}</div>
+                        <div class="message" style="flex:1; white-space:pre-wrap;">${escapeHtml(item.message)}</div>
+                    `;
+                    previewListModal.appendChild(div);
+                });
+                previewModal.style.display = 'flex';
+                previewModal.setAttribute('aria-hidden', 'false');
+
+                // сохраняем preview в modal для потенциального использования
+                previewModal._previewPayload = data.preview;
+            } catch (e) {
+                console.error(e);
+                alert('Ошибка при запросе превью: ' + e.message);
+            }
+        });
+
+        previewCancel.addEventListener('click', () => {
+            previewModal.style.display = 'none';
+            previewModal.setAttribute('aria-hidden', 'true');
+            previewModal._previewPayload = null;
+        });
+
+        // При подтверждении отправки — посылаем POST с send_mode=auto (в фоне через fetch)
+        previewSend.addEventListener('click', async () => {
+            // disable buttons
+            previewSend.disabled = true;
+            previewSend.textContent = 'Отправка...';
+
+            try {
+                const fd = new FormData(mailingForm);
+                fd.set('send_mode', 'auto');
+                // не ставим preview
+                const resp = await fetch('/send_whatsapp_message', { method: 'POST', body: fd, credentials: 'same-origin' });
+                if (resp.redirected) {
+                    // если сервер ответил RedirectResponse (303) — перейдём
+                    window.location.href = resp.url;
+                    return;
+                }
+                if (!resp.ok) {
+                    const txt = await resp.text();
+                    alert('Ошибка при запуске рассылки: ' + txt);
+                    previewSend.disabled = false;
+                    previewSend.textContent = 'Подтвердить и отправить';
+                    return;
+                }
+                // ожидаем JSON (если сервер отвечает JSON с подтверждением)
+                try {
+                    const data = await resp.json();
+                    // если success — покажем сообщение и закроем модал
+                    if (data.status === 'ok' || data.count || data.preview) {
+                        alert('Рассылка запущена.');
+                        previewModal.style.display = 'none';
+                        previewModal.setAttribute('aria-hidden', 'true');
+                        // можно перенаправить на страницу рассылок/показать toast
+                        window.location.reload();
+                        return;
+                    }
+                } catch (_) {
+                    // если JSON не вернулся — просто reload
+                    window.location.reload();
+                }
+            } catch (e) {
+                console.error(e);
+                alert('Ошибка при запуске рассылки: ' + e.message);
+            } finally {
+                previewSend.disabled = false;
+                previewSend.textContent = 'Подтвердить и отправить';
+            }
+        });
+
+        // Если пользователь нажал обычный submit (без предварительного preview), форма отправится обычным способом (send_mode=auto скрыто)
+        mailingForm.addEventListener('submit', (ev) => {
+            const mode = document.querySelector('input[name="recipients_mode"]:checked').value;
+            if (mode === 'text') {
+                const text = document.getElementById('recipients').value.trim();
+                if (!text) {
+                    ev.preventDefault();
+                    alert('Введите номера получателей или загрузите файл.');
+                    return;
+                }
+            } else {
+                const f = document.getElementById('document-upload').files[0];
+                if (!f) {
+                    ev.preventDefault();
+                    alert('Загрузите файл с контактами или переключитесь на ввод вручную.');
+                    return;
+                }
+            }
+            // Оставляем отправку на сервер — он запустит авто-отправку (background_tasks)
+        });
     </script>
 {% endblock %}

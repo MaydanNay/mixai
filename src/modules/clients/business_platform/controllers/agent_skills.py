@@ -37,6 +37,18 @@ from pathlib import Path
 from src.modules.bots.utils.parse_file import parse_document
 from src.modules.auth.whatsapp.whatsapp import send_whatsapp_message
 
+async def schedule_whatsapp_send_async(batch, business_id_local, phone_number_id_local):
+    """Фоновая отправка пачки сообщений.
+    batch: list of {"phone": "...", "message": "..."}
+    """
+    for m in batch:
+        try:
+            await send_whatsapp_message(str(business_id_local), m["phone"], message=m["message"])
+        except Exception as e:
+            logging.exception("Ошибка при отправке сообщения на %s: %s", m.get("phone"), e)
+        await asyncio.sleep(0.1)
+
+
 # регулярка для извлечения номеров (гибкая)
 PHONE_FIND_RE = re.compile(r'(\+?\d[\d\-\s\(\)]{6,}\d)')
 
@@ -303,12 +315,10 @@ def agent_skills(agent_router: APIRouter, templates: Jinja2Templates):
                 return None
             s = re.sub(r'[^\d+]', '', str(raw)).strip()
             if s.startswith('00'):
-                s = '' + s[2:]
-                # s = '+' + s[2:]
+                s = '+' + s[2:]
             if not s.startswith('+'):
                 if len(s) >= 8:
                     s = '+' + s
-                    s = '' + s
             if re.match(r'^\+?\d{8,15}$', s):
                 return s
             return None
@@ -352,26 +362,15 @@ def agent_skills(agent_router: APIRouter, templates: Jinja2Templates):
         # auto mode: branch by channel
         if send_mode == "auto":
             if channel == "whatsapp":
-                # асинхронная функция отправки для одной пачки
-                async def schedule_whatsapp_send_async(batch, business_id_local, phone_number_id_local):
-                    for m in batch:
-                        try:
-                            await send_whatsapp_message(str(business_id_local), m["phone"], message=m["message"])
-                        except Exception as e:
-                            logging.exception("Ошибка при отправке сообщения на %s: %s", m.get("phone"), e)
-                        await asyncio.sleep(0.5)
-
                 # разбиваем на батчи
                 batch_size = 100
                 batches = [messages[i:i+batch_size] for i in range(0, len(messages), batch_size)]
 
-                # создаём задачи в текущем loop'е
-                tasks = []
+                # создаём фоновые задачи через FastAPI BackgroundTasks (надёжнее than asyncio.create_task)
                 for b in batches:
-                    task = asyncio.create_task(schedule_whatsapp_send_async(b, business_id, phone_number_id))
-                    tasks.append(task)
+                    # background_tasks приходит в аргументах функции
+                    background_tasks.add_task(schedule_whatsapp_send_async, b, business_id, phone_number_id)
 
-                # НЕ ждём завершения — задачи выполнятся в фоне. В проде: заменить на очередь задач.
                 request.session['success'] = f"Запущена авто-отправка WhatsApp для {len(messages)} контактов."
                 return RedirectResponse(url="/business/agent/mailing", status_code=303)
             else:
