@@ -69,10 +69,9 @@ function updateProductList() {
     products.slice() 
         .sort((a, b) => {
             const ao = a.order, bo = b.order;
-            if (ao != null && bo != null) return ao - bo;          // оба вручную упорядочены
-            if (ao != null) return -1;              // a упорядочен, b нет
-            if (bo != null) return  1;              // b упорядочен, a нет
-            // оба без order - по дате (свежие первыми)
+            if (ao != null && bo != null) return ao - bo;
+            if (ao != null) return -1;
+            if (bo != null) return  1;
             return new Date(b.created_at) - new Date(a.created_at);
         })
         .forEach((product) => {
