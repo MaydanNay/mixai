@@ -61,16 +61,16 @@ document.addEventListener("DOMContentLoaded", () => {
     avatarInput.addEventListener('change', () => {
         const file = avatarInput.files[0];
         if (file) {
-            LoadingOverlay.show(document.body);
+            LoadingOverlay.show(avatarContainer);
 
             const reader = new FileReader();
             reader.onload = e => {
                 avatarImage.src = e.target.result;
                 updateDeleteButtons();
-                LoadingOverlay.hide(document.body);
+                LoadingOverlay.hide(avatarContainer);
             };
             reader.onerror = () => {
-                LoadingOverlay.hide(document.body);
+                LoadingOverlay.hide(avatarContainer);
                 showNotification('Ошибка чтения файла аватара');
             };
             reader.readAsDataURL(file);
@@ -83,12 +83,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const file = coverInput.files[0];
         if (!file) return;
 
-        LoadingOverlay.show(document.body);
+        LoadingOverlay.show(coverElement);
 
         // Читаем файл
         const reader = new FileReader();
         reader.onload = e => {
-            // Устанавливаем превью временно, чтобы определить размер контейнера
             coverElement.style.backgroundImage = `url(${e.target.result})`;
             coverElement.style.backgroundSize = 'cover';
             coverElement.style.backgroundRepeat = 'no-repeat';
@@ -106,18 +105,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 coverElement.dataset.minX = cw - img.width * scale;
                 coverElement.dataset.minY = ch - img.height * scale;
 
-                // Убираем спиннер и показываем кнопку «Удалить»
-                LoadingOverlay.hide(document.body);
                 removeCoverBtn.style.display = 'flex';
             };
             img.onerror = () => {
-                LoadingOverlay.hide(document.body);
                 showNotification('Ошибка загрузки обложки');
+            };
+            img.onloadend = () => {
+                LoadingOverlay.hide(coverElement);
             };
             img.src = e.target.result;
         };
         reader.onerror = () => {
-            LoadingOverlay.hide(document.body);
+            LoadingOverlay.hide(coverElement);
             showNotification('Ошибка чтения файла обложки');
         };
         reader.readAsDataURL(file);
@@ -126,44 +125,42 @@ document.addEventListener("DOMContentLoaded", () => {
     // Удаление аватара
     removeAvatarBtn.addEventListener('click', async () => {
         try {
-            LoadingOverlay.show(document.body);
+            LoadingOverlay.show(avatarContainer);
 
             const response = await fetch('/mixlink/delete/avatar', { method: 'POST' });
             if (response.ok) {
                 avatarImage.src = "/common/images/default-avatar.svg";
                 avatarInput.value = "";
                 updateDeleteButtons();
-                LoadingOverlay.hide(document.body);
             } else {
-                LoadingOverlay.hide(document.body);
                 showNotification('Ошибка при удалении аватара');
             }
         } catch (error) {
             console.error('Ошибка при удалении аватара:', error);
-            LoadingOverlay.hide(document.body);
             showNotification('Не удалось удалить аватар');
+        } finally {
+            LoadingOverlay.hide(avatarContainer);
         }
     });
 
     // Удаление обложки
     removeCoverBtn.addEventListener('click', async () => {
         try {
-            LoadingOverlay.show(document.body);
+            LoadingOverlay.show(coverElement);
 
             const response = await fetch('/mixlink/delete/cover', { method: 'POST' });
             if (response.ok) {
                 coverElement.style.backgroundImage = "";
                 coverInput.value = "";
                 updateDeleteButtons();
-                LoadingOverlay.hide(document.body);
             } else {
-                LoadingOverlay.hide(document.body);
                 showNotification('Ошибка при удалении обложки');
             }
         } catch (error) {
             console.error('Ошибка при удалении обложки:', error);
-            LoadingOverlay.hide(document.body);
             showNotification('Не удалось удалить обложку');
+        } finally {
+            LoadingOverlay.hide(coverElement);
         }
     });
 
