@@ -52,3 +52,16 @@
     margin: 20px;
     text-align: left;
 }
+
+
+
+.notification-list { display:flex; flex-direction:column; gap:12px; margin-top:12px; }
+.notification-item { background:#1C1C1C; padding:12px; border-radius:12px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+.notification-item.unread { border-left: 4px solid #953636; }
+.notification-item.read { opacity:0.7; }
+.notification-item-header { display:flex; justify-content:space-between; gap:10px; align-items:center; margin-bottom:8px; }
+.notification-item-title { font-weight:700; color:#CFCFCF; }
+.notification-item-meta { color:#8b8b8b; font-size:12px; }
+.notification-order-row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed #2a2a2a; }
+.notification-order-total { margin-top:8px; font-weight:700; color:#CFCFCF; text-align:right; }
+.notification-item-actions { margin-top:8px; text-align:right; }

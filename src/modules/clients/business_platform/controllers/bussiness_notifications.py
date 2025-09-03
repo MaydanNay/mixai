@@ -1,21 +1,62 @@
 import json
 import logging
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
-from fastapi import APIRouter, Depends, HTTPException, Request, Body
+from fastapi import APIRouter, Depends, Request, Body, HTTPException
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
 def bussiness_notifications(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/notifications", response_class=HTMLResponse)
-    async def bussiness_notifications(request: Request, current_user: dict = Depends(get_current_entity)):
-        """Обработчик для страницы уведомлений бизнеса.
-        Отображает шаблон bussiness-notifications.html
-        """
-        if not current_user or not current_user.get("business_id"):
+    async def page(request: Request, current_user: dict = Depends(get_current_entity)):
+        if not current_user or not current_user.get("mxr"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-    
-        return templates.TemplateResponse("/business-notifications.html", {"request": request})
+        return templates.TemplateResponse("business-notifications.html", {"request": request})
 
+    @business_router.get("/business/notifications/list")
+    async def list_notifications(request: Request, current_user: dict = Depends(get_current_entity)):
+        """Возвращает JSON список уведомлений для текущего бизнеса (mxr)."""
+        if not current_user or not current_user.get("mxr"):
+            raise HTTPException(status_code=403, detail="Not authorized")
+        page_mxr = current_user.get("mxr")
+        try:
+            rows = await db_conn.execute_query("""
+                SELECT id, type, payload, customer_name, customer_phone, customer_comment, created_at, is_read
+                FROM mxr.notifications
+                WHERE mxr = $1
+                ORDER BY created_at DESC
+                LIMIT 200
+            """, (page_mxr,))
+            # payload может быть jsonb, вернуть уже как dict
+            for r in rows:
+                try:
+                    if isinstance(r.get("payload"), str):
+                        r["payload"] = json.loads(r["payload"])
+                except Exception:
+                    r["payload"] = r.get("payload")
+            return JSONResponse(rows)
+        except Exception as e:
+            logging.error(f"Error fetching notifications: {e}")
+            raise HTTPException(status_code=500, detail="DB error")
+
+    @business_router.post("/business/notifications/mark_read")
+    async def mark_read(body: dict = Body(...), request: Request = None, current_user: dict = Depends(get_current_entity)):
+        """Body: { "id": 123 } или { "ids": [1,2,3] }"""
+        if not current_user or not current_user.get("mxr"):
+            raise HTTPException(status_code=403, detail="Not authorized")
+        page_mxr = current_user.get("mxr")
+        ids = body.get("ids") or ([body.get("id")] if body.get("id") else [])
+        if not ids:
+            raise HTTPException(status_code=400, detail="No ids provided")
+        try:
+            await db_conn.execute_query("""
+                UPDATE mxr.notifications
+                SET is_read = TRUE
+                WHERE id = ANY($1::bigint[]) AND mxr = $2
+            """, (ids, page_mxr), fetch=False)
+            return {"ok": True, "updated": len(ids)}
+        except Exception as e:
+            logging.error(f"Error marking notifications read: {e}")
+            raise HTTPException(status_code=500, detail="DB error")

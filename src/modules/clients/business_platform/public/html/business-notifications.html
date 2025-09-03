@@ -6,11 +6,10 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/notification.css">
-    <link rel="stylesheet" href="/common/css/notification.css">
+    <!-- <link rel="stylesheet" href="/common/css/notification.css"> -->
     <link rel="stylesheet" href="/business/css/business-profile/profile-image.css">
     <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
 {% endblock %}
-
 {% block content %}
     <div class="header">
         <div class="header-title">Уведомления</div>
@@ -22,12 +21,146 @@
     </div>
 
     <div class="notification">
-        <p class="notification-text">У вас нет новых уведомлений :(</p>
-        <button class="notification-object">
-            <img class="notification-object-image" src="/common/images/dog.webp" alt="Добавить клиента">
-        </button>
+        <p class="notification-text" id="notifications-empty">Загрузка уведомлений...</p>
+
+        <div id="notifications-list" class="notification-list" aria-live="polite"></div>
+
+        <div style="margin-top:18px;">
+            <button id="mark-all-read" class="checkout-submit-btn" style="width:auto;padding:8px 16px;">Отметить все как прочитанные</button>
+        </div>
     </div>
 {% endblock %}
 
 {% block extra_js %}
+<script>
+(async function(){
+  const LIST_URL = '/business/notifications/list';
+  const MARK_URL = '/business/notifications/mark_read';
+  const POLL_MS = 10000; // опрашивать каждые 10s
+
+  function el(tag, attrs={}, children=[]){
+    const e = document.createElement(tag);
+    Object.entries(attrs).forEach(([k,v]) => { if (k === 'class') e.className = v; else if (k === 'html') e.innerHTML = v; else e.setAttribute(k, v); });
+    (Array.isArray(children)?children:[children]).forEach(c => { if (!c) return; if (typeof c === 'string') e.appendChild(document.createTextNode(c)); else e.appendChild(c); });
+    return e;
+  }
+
+  function formatDate(dt){
+    try { const d = new Date(dt); return d.toLocaleString(); } catch(e){ return dt; }
+  }
+
+  function renderNotification(n){
+    const wrapper = el('div', {class: 'notification-item', 'data-id': n.id});
+    const header = el('div', {class: 'notification-item-header'});
+    const meta = el('div', {class: 'notification-item-meta'}, [
+      el('div', {class: 'notification-item-type'}, n.type || 'notice'),
+      el('div', {class: 'notification-item-date'}, formatDate(n.created_at))
+    ]);
+    header.appendChild(meta);
+
+    const titleText = n.type === 'order' ? `Новый заказ от ${n.customer_name || 'клиента'}` : (n.type || 'Уведомление');
+    header.appendChild(el('div', {class: 'notification-item-title'}, titleText));
+
+    const body = el('div', {class: 'notification-item-body'});
+    // payload может быть объектом с cart
+    const payload = (typeof n.payload === 'string') ? (JSON.parseSafe ? JSON.parseSafe(n.payload) : JSON.parse(n.payload)) : n.payload || {};
+    if (n.type === 'order' || payload && payload.cart){
+      const cart = payload.cart || [];
+      const list = el('div', {class: 'notification-order-cart'});
+      let total = payload.total || 0;
+      if (!total){
+        total = cart.reduce((s,i) => s + (Number(i.price)||0) * (Number(i.quantity)||0), 0);
+      }
+      cart.forEach(it => {
+        const row = el('div', {class: 'notification-order-row'}, [
+          el('div', {class: 'notification-order-name'}, it.name || ''),
+          el('div', {class: 'notification-order-qty'}, `${it.quantity || 1} x ${(Number(it.price)||0).toLocaleString()} ₸`)
+        ]);
+        list.appendChild(row);
+      });
+      body.appendChild(list);
+      body.appendChild(el('div', {class: 'notification-order-total'}, 'Итого: ' + Math.round(total).toLocaleString() + ' ₸'));
+      body.appendChild(el('div', {class: 'notification-order-customer'}, `Клиент: ${n.customer_name || ''}, ${n.customer_phone || ''}`));
+      if (n.customer_comment) body.appendChild(el('div', {class: 'notification-order-comment'}, `Комментарий: ${n.customer_comment}`));
+    } else {
+      body.appendChild(el('pre', {class: 'notification-payload'}, JSON.stringify(n.payload || {}, null, 2)));
+    }
+
+    const actions = el('div', {class: 'notification-item-actions'});
+    const markBtn = el('button', {class: 'checkout-submit-btn'}, 'Отметить прочитанным');
+    markBtn.addEventListener('click', async () => {
+      await markRead([n.id]);
+      wrapper.remove();
+    });
+    actions.appendChild(markBtn);
+
+    wrapper.appendChild(header);
+    wrapper.appendChild(body);
+    wrapper.appendChild(actions);
+
+    if (n.is_read){
+      wrapper.classList.add('read');
+    } else {
+      wrapper.classList.add('unread');
+    }
+
+    return wrapper;
+  }
+
+  async function fetchList(){
+    try {
+      const r = await fetch(LIST_URL, { credentials: 'same-origin' });
+      if (!r.ok) throw new Error('fetch failed');
+      const data = await r.json();
+      return data;
+    } catch(e){
+      console.error('fetch notifications error', e);
+      return [];
+    }
+  }
+
+  async function markRead(ids){
+    try {
+      const r = await fetch(MARK_URL, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        credentials: 'same-origin',
+        body: JSON.stringify({ ids })
+      });
+      if (!r.ok) throw new Error('mark failed');
+      return true;
+    } catch(e){
+      console.error('mark read error', e);
+      return false;
+    }
+  }
+
+  async function refresh(){
+    const list = await fetchList();
+    const container = document.getElementById('notifications-list');
+    const empty = document.getElementById('notifications-empty');
+    container.innerHTML = '';
+    if (!list || list.length === 0){
+      if (empty) empty.textContent = 'У вас нет новых уведомлений :(';
+      return;
+    } else {
+      if (empty) empty.style.display = 'none';
+    }
+    list.forEach(n => container.appendChild(renderNotification(n)));
+  }
+
+  // init
+  document.getElementById('mark-all-read')?.addEventListener('click', async () => {
+    const rows = Array.from(document.querySelectorAll('#notifications-list .notification-item'));
+    const ids = rows.map(r => Number(r.dataset.id)).filter(Boolean);
+    if (ids.length === 0) return;
+    await markRead(ids);
+    rows.forEach(r => r.remove());
+    document.getElementById('notifications-empty').textContent = 'У вас нет новых уведомлений :(';
+  });
+
+  await refresh();
+  setInterval(refresh, POLL_MS);
+})();
+</script>
 {% endblock %}
