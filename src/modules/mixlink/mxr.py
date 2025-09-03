@@ -211,6 +211,7 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
         # Создадим запись в mxr.orders и уведомление
         try:
             payload_to_store = {"cart": sanitized_cart, "total": round(expected_total, 2)}
+            
             # Сохраняем заказ в orders
             res_order = await db_conn.execute_query("""
                 INSERT INTO mxr.orders (mxr, payload, customer_name, customer_phone, customer_comment, total)
@@ -218,14 +219,20 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
             """, (mxr, json.dumps(payload_to_store), customer_name, customer_phone, customer_comment, round(expected_total,2)))
             order_id = res_order[0]['id'] if res_order else None
 
-            # Сохраняем уведомление (для совместимости с существующими нотификациями)
+            # Добавляем order_id в payload уведомления (чтобы фронтенд мог перейти прямо к заказу)
+            notif_payload = dict(payload_to_store)
+            if order_id:
+                notif_payload['order_id'] = order_id
+
+            # Сохраняем уведомление (payload_with order_id)
             res_notif = await db_conn.execute_query("""
                 INSERT INTO mxr.notifications (mxr, type, payload, customer_name, customer_phone, customer_comment)
                 VALUES ($1, $2, $3::jsonb, $4, $5, $6) RETURNING id
-            """, (mxr, 'order', json.dumps(payload_to_store), customer_name, customer_phone, customer_comment))
+            """, (mxr, 'order', json.dumps(notif_payload), customer_name, customer_phone, customer_comment))
             notif_id = res_notif[0]['id'] if res_notif else None
 
             return {"ok": True, "order_id": order_id, "notification_id": notif_id}
         except Exception as e:
             logging.error(f"Error inserting order/notification: {e}")
             raise HTTPException(status_code=500, detail="DB error")
+

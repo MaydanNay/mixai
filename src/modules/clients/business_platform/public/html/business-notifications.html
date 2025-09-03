@@ -73,10 +73,15 @@
                     // кнопка "детали заказа" — открывает страницу заказов
                     const actions = el('div', {class: 'notification-item-actions'});
                     const detailsBtn = el('button', {class: 'checkout-submit-btn'}, 'Детали заказа');
+                    const orderId = payload.order_id;
                     detailsBtn.addEventListener('click', () => {
-                    // открыть страницу заказов (или можно показывать modal)
-                    window.location.href = '/business/orders';
+                        if (orderId) {
+                            window.location.href = '/business/orders?order_id=' + encodeURIComponent(orderId);
+                        } else {
+                            window.location.href = '/business/orders';
+                        }
                     });
+
                     actions.appendChild(detailsBtn);
                     wrapper.appendChild(header);
                     wrapper.appendChild(body);

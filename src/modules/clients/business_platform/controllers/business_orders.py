@@ -16,6 +16,7 @@ def business_orders_router(business_router: APIRouter, templates: Jinja2Template
             return RedirectResponse(url="/business/login", status_code=303)
         return templates.TemplateResponse("business-order.html", {"request": request})
 
+
     @business_router.get("/business/orders/list")
     async def orders_list(request: Request, current_user: dict = Depends(get_current_entity)):
         if not current_user or not current_user.get("mxr"):
@@ -112,12 +113,15 @@ def business_orders_router(business_router: APIRouter, templates: Jinja2Template
         page_mxr = current_user.get("mxr")
 
         try:
-            await db_conn.execute_query("""
+            res = await db_conn.execute_query("""
                 UPDATE mxr.orders
-                    SET status = $1, 
-                        updated_at = now()
+                SET status = $1, updated_at = now()
                 WHERE id = $2 AND mxr = $3
-            """, (new_status, order_id, page_mxr), fetch=False)
+                RETURNING id
+            """, (new_status, order_id, page_mxr))
+
+            if not res:
+                raise HTTPException(status_code=404, detail="Order not found")
             return {"ok": True, "status": new_status}
         except Exception as e:
             logging.error(f"Error updating order status: {e}")
