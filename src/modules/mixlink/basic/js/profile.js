@@ -106,6 +106,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 coverElement.dataset.minY = ch - img.height * scale;
 
                 removeCoverBtn.style.display = 'flex';
+                LoadingOverlay.hide(coverElement);
             };
             img.onerror = () => {
                 showNotification('Ошибка загрузки обложки');
