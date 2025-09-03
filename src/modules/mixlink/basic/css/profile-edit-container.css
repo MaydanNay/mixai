@@ -45,9 +45,6 @@
     z-index: 10;
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
 }
-.remove-avatar-btn {
-    top: 10px;
-}
 
 .remove-avatar-btn:hover,
 .remove-link-btn:hover {
