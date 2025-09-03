@@ -203,10 +203,11 @@
   }
 
 /* Цена товара */
-.cart-item-meta {
+.cart-item-meta,
+.cart-item-price {
     font-size: 14px;
     color: #7C7C7C;
-    margin: -20px 0 0 0; /* Минимальный отступ сверху */
+    margin: -20px 0 0 0;
     font-weight: 500;
 }
 
