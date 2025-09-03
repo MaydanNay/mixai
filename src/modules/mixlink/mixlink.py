@@ -175,14 +175,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             new_description = old_description
 
         # # fallback для ресэмплинга
-        # resample_attr = getattr(Image, "Resampling", None)
-        # try:
-        #     RESAMPLE_FILTER = Image.Resampling.LANCZOS
-        # except AttributeError:
-        #     RESAMPLE_FILTER = Image.LANCZOS
-        # RESAMPLE_FILTER = getattr(resample_attr, "LANCZOS", RESAMPLE_FILTER) if resample_attr else Image.LANCZOS
-
-        # безопасный и понятный вариант — работает и на новых, и на старых версиях Pillow
         try:
             RESAMPLE_FILTER = Image.Resampling.LANCZOS
         except AttributeError:
