@@ -61,16 +61,16 @@ document.addEventListener("DOMContentLoaded", () => {
     avatarInput.addEventListener('change', () => {
         const file = avatarInput.files[0];
         if (file) {
-            LoadingOverlay.show(avatarContainer);
+            LoadingOverlay.show(avatarImage);
 
             const reader = new FileReader();
             reader.onload = e => {
                 avatarImage.src = e.target.result;
                 updateDeleteButtons();
-                LoadingOverlay.hide(avatarContainer);
+                LoadingOverlay.hide(avatarImage);
             };
             reader.onerror = () => {
-                LoadingOverlay.hide(avatarContainer);
+                LoadingOverlay.hide(avatarImage);
                 showNotification('Ошибка чтения файла аватара');
             };
             reader.readAsDataURL(file);
@@ -109,10 +109,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 LoadingOverlay.hide(coverElement);
             };
             img.onerror = () => {
-                showNotification('Ошибка загрузки обложки');
-            };
-            img.onloadend = () => {
                 LoadingOverlay.hide(coverElement);
+                showNotification('Ошибка загрузки обложки');
             };
             img.src = e.target.result;
         };
@@ -126,7 +124,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Удаление аватара
     removeAvatarBtn.addEventListener('click', async () => {
         try {
-            LoadingOverlay.show(avatarContainer);
+            LoadingOverlay.show(avatarImage);
 
             const response = await fetch('/mixlink/delete/avatar', { method: 'POST' });
             if (response.ok) {
@@ -140,7 +138,7 @@ document.addEventListener("DOMContentLoaded", () => {
             console.error('Ошибка при удалении аватара:', error);
             showNotification('Не удалось удалить аватар');
         } finally {
-            LoadingOverlay.hide(avatarContainer);
+            LoadingOverlay.hide(avatarImage);
         }
     });
 
