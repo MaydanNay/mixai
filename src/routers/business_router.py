@@ -7,6 +7,7 @@ from src.modules.auth.waba.client.controller.waba_templates import waba_template
 from src.modules.clients.business_platform.controllers.connect_crm import connect_crm
 from src.modules.clients.business_platform.controllers.social_media import social_media
 from src.modules.clients.business_platform.controllers.business_profile import business_profile
+from src.modules.clients.business_platform.controllers.business_orders import business_orders_router
 from src.modules.clients.business_platform.controllers.bussiness_notifications import bussiness_notifications
 from src.modules.clients.business_platform.controllers.business_update_profile import business_update_profile
 
@@ -23,6 +24,7 @@ templates.env.loader = ChoiceLoader([
 
 # Регистрируем маршруты роли business
 business_profile(business_router, templates)
+business_orders_router(business_router, templates)
 bussiness_notifications(business_router, templates)
 business_update_profile(business_router, templates)
 
