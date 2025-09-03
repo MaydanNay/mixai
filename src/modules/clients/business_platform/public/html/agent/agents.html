@@ -1,59 +1,175 @@
 {% extends "business-base.html" %}
 
 {% block title %}
-    Мои AI-агенты | MixNet
+    AI-агенты | MixNet
 {% endblock %}
 
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/ai-settings.css">
-    <link rel="stylesheet" href="/business/css/agents.css">
     <link rel="stylesheet" href="/business/css/connections.css">
     <link rel="stylesheet" href="/business/css/tariff-description.css">
+    <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
     <link rel="stylesheet" href="/business/css/form/edit-agent.css">
+    <link rel="stylesheet" href="/business/css/agents.css">
+    <style>
+        .right-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            margin-left: auto;
+        }
+        .right-icon img {
+            width: 35px;
+            height: 35px;
+            object-fit: contain;
+        }
+        .delete-agent-form {
+            width: 100%;
+            max-width: 383px;
+            margin: 0;
+            padding: 0;
+            display: flex;
+        }
+        .delete-agent {
+            width: 100%;
+            max-width: 383px;
+            padding: 18px 20px;
+            background-color: #101010;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #953636; 
+            border: 2px solid #953636;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            text-align: left;
+            justify-content: flex-start;
+            padding-left: 20px;
+        }
+        .delete-agent:hover{
+            border-color: #5a1e1e;
+            color: #5a1e1e;
+        }
+        p {
+            color: #C0C0C0;
+            padding: 0 40px;
+            text-align: left;
+            margin-bottom: 7px;
+            font-size: 15px;
+        }
+        /* делаем главного агента визуально как карточку, но без меню */
+        .main-agent .main-agent-card {
+            display: flex;
+            gap: 12px;
+            padding: 16px;
+            border-radius: 12px;
+            background: #0f0f0f;
+            align-items: center;
+            max-width: 820px;
+            margin-bottom: 16px;
+        }
+        .main-agent .main-agent-card .agent-avatar img {
+            width: 56px;
+            height: 56px;
+            border-radius: 10px;
+            object-fit: cover;
+        }
+        .main-agent .main-badge {
+            margin-left: 12px;
+            font-weight: 700;
+            color: #f0f0f0;
+            background: rgba(255,255,255,0.03);
+            padding: 6px 10px;
+            border-radius: 20px;
+        }
+    </style>
 {% endblock %}
 
 {% block content %}
     <div class="header">
-        <div class="header-title">Мои AI-агенты</div>
+        <div class="header-title">AI-агенты</div>
         <div class="header-right">
             <button class="notification-button" id="notification-button" onclick="window.location.href='/business/notifications'">
                 <img src="/common/images/notification.svg" alt="Уведомления" />
             </button>
-            <button class="close-button" id="close-button" onclick="history.back()">
-                <img src="/common/images/close_button.svg" alt="Закрыть" />
+            <button type="button" class="menu-button" id="menu-button">
+                <img src="/common/images/menu.svg" alt="Меню"/>
             </button>
         </div>
     </div>
+    <div class="ai-settings">
+        <!-- <h2>У вас тариф<br>«MixSpark»</h2>
+        <div class="tariff-description">
+            <div class="tariff-field">
+                <div class="tariff-label">Статус подписки</div>
+                <div class="tariff-status">Активна</div>
+            </div>
+            <div class="tariff-field">
+                <div class="tariff-label">Оплачено до</div>
+                <div class="tariff-value">∞</div>
+            </div>
+            <div class="tariff-field">
+                <div class="tariff-label">Стоимость</div>
+                <div class="tariff-value">Бесплатно</div>
+            </div>
+        </div> -->
 
-    {% if agents %}
-        <div class="agents-container">
-            <div class="agents-list">
-                {% for agent in agents %}
-                    <div class="agent-item" data-agent-id="{{ agent.agent_id }}" data-agent-channels='{{ (agent.agent_channels or []) | tojson | e }}'>
-                        <div class="agent-avatar">
-                            <img src="{{ agent.agent_icon }}" alt="avatar-{{ agent.agent_id }}" loading="lazy">
-                        </div>
-                        <div class="agent-body">
-                            <div class="agent-main">
-                                <div style="display:flex; align-items:center; gap:8px">
-                                    <h3 class="agent-name">{{ agent.agent_name }}</h3>
-                                    <div class="channel-icons">
-                                        {% for ch in (agent.agent_channels or []) %}
-                                            {% set key = ch | lower %}
-                                            {% if agent_service.get(key) %}
-                                                <img class="channel-icon" src="{{ agent_service[key] }}" alt="{{ key }}" title="{{ key }}">
-                                            {% endif %}
-                                        {% endfor %}
+        {% if main_agent or agents %}
+            <div class="agents-container">
+                <div class="main-agent">
+                    {% if main_agent %}
+                        <div class="agent-item main-agent-card" data-agent-id="{{ main_agent.agent_id }}" aria-hidden="true">
+                            <div class="agent-avatar">
+                                <img src="{{ main_agent.agent_icon }}" alt="avatar-{{ main_agent.agent_id }}" loading="lazy">
+                            </div>
+                            <div class="agent-body">
+                                <div class="agent-main">
+                                    <div style="display: flex; align-items: center; gap: 8px">
+                                        <h3 class="agent-name">{{ main_agent.agent_name }}</h3>
+                                        <div class="channel-icons">
+                                            {% for ch in (main_agent.agent_channels or []) %}
+                                                {% set key = ch | lower %}
+                                                {% if agent_service.get(key) %}
+                                                    <img class="channel-icon" src="{{ agent_service[key] }}" alt="{{ key }}" title="{{ key }}">
+                                                {% endif %}
+                                            {% endfor %}
+                                        </div>
                                     </div>
-                                </div>
-                                {% if agent.is_main %}
                                     <div class="main-badge" aria-hidden="true">Главный агент</div>
                                     <div class="agent-role"></div>
-                                {% else %}
-                                    <div class="agent-role">{{ agent.agent_role }}</div>
-                                {% endif %}
+                                </div>
+                                <!-- не показываем кнопки/меню для главного агента -->
                             </div>
-                            {% if not agent.is_main %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="agents-list">
+                    {% for agent in agents %}
+                        <div class="agent-item" data-agent-id="{{ agent.agent_id }}" data-agent-channels='{{ (agent.agent_channels or []) | tojson | e }}'>
+                            <div class="agent-avatar">
+                                <img src="{{ agent.agent_icon }}" alt="avatar-{{ agent.agent_id }}" loading="lazy">
+                            </div>
+                            <div class="agent-body">
+                                <div class="agent-main">
+                                    <div style="display: flex; align-items: center; gap: 8px">
+                                        <h3 class="agent-name">{{ agent.agent_name }}</h3>
+                                        <div class="channel-icons">
+                                            {% for ch in (agent.agent_channels or []) %}
+                                                {% set key = ch | lower %}
+                                                {% if agent_service.get(key) %}
+                                                    <img class="channel-icon" src="{{ agent_service[key] }}" alt="{{ key }}" title="{{ key }}">
+                                                {% endif %}
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    <div class="agent-role">{{ agent.agent_role }}</div>
+                                </div>
                                 <div class="agent-meta">
                                     <span class="agent-status {% if agent.agent_active %}active{% else %}inactive{% endif %}">
                                         {% if agent.agent_active %}
@@ -66,83 +182,143 @@
                                         <img src="/common/images/dots.svg" alt="menu">
                                     </button>
                                 </div>
-                            {% endif %}
+                            </div>
                         </div>
-                    </div>
-                {% endfor %}
+                    {% endfor %}
+                </div>
             </div>
-        </div>
 
-        <div class="ai-settings">
+            <div class="ai-settings">
+                <div class="buttons">
+                    <button class="edit-ai-button" onclick="location.href='/business/agent/create'">
+                        Создать еще AI-агента
+                        <span class="right-icon">
+                            <img src="/mixlink/basic/images/plus_black.svg">
+                        </span>
+                    </button>
+
+                    <button class="edit-ai-button" onclick="location.href='/business/agent/edit'">
+                        Основные данные
+                        <span class="right-icon">
+                            <img src="/common/images/arrow.svg">
+                        </span>
+                    </button>
+
+                    <button class="edit-ai-button" onclick="location.href='/business/agent/access'">
+                        Предоставить доступ AI-агентам
+                        <span class="right-icon">
+                            <img src="/common/images/arrow.svg">
+                        </span>
+                    </button>
+                </div>
+            </div>
+
             <div class="buttons">
-                <button class="edit-ai-button" onclick="location.href='/business/agent/create'">
-                    Создать еще AI-агента
-                    <span class="right-icon">
-                        <img src="/mixlink/basic/images/plus_black.svg">
-                    </span>
+                <button class="connect-social-media" onclick="window.location.href='/business/social-media'">
+                    <img class="button-background" src="/common/images/social-media.svg" alt="Войти в соцсети">
+                    <span class="button-text">Войти в<br>соцсети</span>
                 </button>
 
-                <button class="edit-ai-button" onclick="location.href='/business/agent/edit'">
-                    Основные данные
-                    <span class="right-icon">
-                        <img src="/common/images/arrow.svg">
-                    </span>
-                </button>
-
-                <button class="edit-ai-button" onclick="location.href='/business/agent/access'">
-                    Предоставить доступ AI-агентам
-                    <span class="right-icon">
-                        <img src="/common/images/arrow.svg">
-                    </span>
+                <button class="connect-srm" onclick="window.location.href='/business/connect-crm'">
+                    <img class="button-background" src="/common/images/connect-crm.svg" alt="Подключить CRM">
                 </button>
             </div>
-        </div>
-    {% else %}
-        <div class="ai-settings">
-            <div class="connect-ai">
-                <h2>Создайте<br>главного AI-агента</h2>
-                <p>Который будет курировать все процессы вашего бизнеса</p>
-                <div id="ai-modal-step4" class="modal">
-                    <div id="agent-create" class="modal-content">
-                        <form id="ai-style-form" action="/business/agent/create" method="post">
-                            <label for="agent_name" class="visible-label">Имя</label>
-                            <input type="text" id="agent_name" name="agent_name" placeholder="Введите имя" required>
-                            
-                            <input type="hidden" name="agent_role" value="main">
-                            <!-- <input type="hidden" name="agent_style" value=""> -->
-                            
-                            <label for="bot_style" class="visible-label">Выберите стиль общения</label>
-                            <div class="input-dropdown-style">
-                                <button type="button" id="bot_style_btn" class="dropdown-btn">
-                                    <span class="btn-text">Стиль общения</span>
-                                    <span class="arrow">
-                                        <img src="/common/images/vector.svg" alt="arrow" />
-                                    </span>
-                                </button>
-                                <input type="hidden" id="bot_style" name="agent_style" required>
-                                <ul id="bot_style_list" class="dropdown-list">
-                                    <li data-value="nonformal">Не формальный (на ты)</li>
-                                    <li data-value="formal">Формальный (на вы)</li>
-                                    <li data-value="personal">Персональный (общается также, как и вы)</li>
-                                </ul>
-                            </div>
+        {% else %}
+            <div class="ai-settings">
+                <div class="connect-ai">
+                    <h2>Создайте<br>главного AI-агента</h2>
+                    <p>Который будет курировать все процессы вашего бизнеса</p>
+                    <div id="ai-modal-step4" class="modal">
+                        <div id="agent-create" class="modal-content">
+                            <form id="ai-style-form" action="/business/agent/create" method="post">
+                                <label for="agent_name" class="visible-label">Имя</label>
+                                <input type="text" id="agent_name" name="agent_name" placeholder="Введите имя" required>
+                                
+                                <input type="hidden" name="agent_role" value="main">
+                                <!-- <input type="hidden" name="agent_style" value=""> -->
+                                
+                                <label for="bot_style" class="visible-label">Выберите стиль общения</label>
+                                <div class="input-dropdown-style">
+                                    <button type="button" id="bot_style_btn" class="dropdown-btn">
+                                        <span class="btn-text">Стиль общения</span>
+                                        <span class="arrow">
+                                            <img src="/common/images/vector.svg" alt="arrow" />
+                                        </span>
+                                    </button>
+                                    <input type="hidden" id="bot_style" name="agent_style" required>
+                                    <ul id="bot_style_list" class="dropdown-list">
+                                        <li data-value="nonformal">Не формальный (на ты)</li>
+                                        <li data-value="formal">Формальный (на вы)</li>
+                                        <li data-value="personal">Персональный (общается также, как и вы)</li>
+                                    </ul>
+                                </div>
 
-                            <div class="form-buttons">
-                                <button type="submit" class="submit-btn">Создать</button>
-                            </div>
-                        </form>
+                                <div class="form-buttons">
+                                    <button type="submit" class="submit-btn">Создать</button>
+                                </div>
+                            </form>
+                        </div>
                     </div>
                 </div>
             </div>
+        {% endif %}
+
+
+
+        <!-- <div class="buttons">
+            <button class="edit-ai-button" onclick="location.href='/business/agents'">
+                Мои AI-агенты
+                <span class="right-icon">
+                    <img src="/common/images/arrow.svg">
+                </span>
+            </button>
+
+            <button class="edit-ai-button" onclick="location.href='/business/agent/edit'">
+                Основные данные
+                <span class="right-icon">
+                    <img src="/common/images/arrow.svg">
+                </span>
+            </button>
+
+            <button class="connect-social-media" onclick="window.location.href='/business/social-media'">
+                <img class="button-background" src="/common/images/social-media.svg" alt="Войти в соцсети">
+                <span class="button-text">Войти в<br>соцсети</span>
+            </button>
+
+            <button class="connect-srm" onclick="window.location.href='/business/connect-crm'">
+                <img class="button-background" src="/common/images/connect-crm.svg" alt="Подключить CRM">
+            </button>
+        </div> -->
+    </div>
+
+    {% if is_owner %}
+        <div class="bottom-nav" id="bottomNav">
+            <a class="nav-btn" href="/mxr">
+                <img src="/mixlink/basic/images/mixlink-icon.svg" alt="Главная">
+            </a>
+            <a class="nav-btn" href="/business/chats">
+                <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
+            </a>
+            <a class="nav-btn active">
+                <img src="/mixlink/basic/images/brain.svg" alt="Агент">
+            </a>
+            <a class="nav-btn" href="/calendar">
+                <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
+            </a>
+            <a class="user-avatar" id="user-avatar" href="/business/profile">
+                <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Аватарка">
+            </a> 
         </div>
     {% endif %}
 {% endblock %}
 
 {% block extra_js %}
     <script src="/business/js/openAuthPopup.js"></script>
+    <script src="/mixlink/basic/js/buttom-nav.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function(){
-            document.querySelectorAll('.agent-item').forEach(function(item){
+            // document.querySelectorAll('.agent-item').forEach(function(item){
+            document.querySelectorAll('.agent-item:not(.main-agent-card)').forEach(function(item){
                 item.addEventListener('click', function(e){
                     if (e.target.closest('.menu-btn')) return;
                     const id = item.dataset.agentId;
@@ -315,7 +491,8 @@
 
     // initial hydration from data-agent-channels attribute (при загрузке страницы)
     document.addEventListener('DOMContentLoaded', function(){
-        document.querySelectorAll('.agent-item').forEach(function(item){
+        // document.querySelectorAll('.agent-item').forEach(function(item){
+        document.querySelectorAll('.agent-item:not(.main-agent-card)').forEach(function(item){
             const ch = item.dataset.agentChannels;
             if (!ch) return;
             try {
@@ -339,5 +516,4 @@
     window.updateAgentChannelsUI = renderChannelIconsForAgent;
 })();
 </script>
-
 {% endblock %}

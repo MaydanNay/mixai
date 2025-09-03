@@ -185,15 +185,16 @@ def agent(agent_router: APIRouter, templates: Jinja2Templates):
                 FROM bots.agent_configs
                 WHERE business_id = $1
                 ORDER BY 
-                    is_main DESC, created_at ASC
+                    is_main DESC, 
+                    created_at ASC
             """, params=(business_id,), fetch=True)
         except Exception as e:
             logging.error(f"Ошибка при получении agents для business_id={business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка получения агентов")
 
         mapped = []
-        agents = rows or []
-        for a in agents:
+        agents_rows = rows or []
+        for a in agents_rows:
             a2 = dict(a)
             a2['agent_role'] = ROLE_LABELS.get(a2.get('agent_role'), a2.get('agent_role'))
             
@@ -211,6 +212,17 @@ def agent(agent_router: APIRouter, templates: Jinja2Templates):
 
             mapped.append(a2)
 
+        # разделяем: главный агент
+        main_agent = None
+        others = []
+        for a in mapped:
+            if a.get('is_main') and main_agent is None:
+                main_agent = a
+            else:
+                a['is_main'] = False
+                others.append(a)
+
+
         icon_map = {
             'instagram': '/mixlink/basic/images/instagram-color-icon.svg',
             'waba': '/mixlink/basic/images/waba-color-icon.svg',
@@ -220,7 +232,13 @@ def agent(agent_router: APIRouter, templates: Jinja2Templates):
         }
 
         return templates.TemplateResponse("agent/agents.html", {
-            "request": request, "agents": mapped, "current_user": current_user, "agent_service": icon_map
+            "request": request, 
+            "main_agent": main_agent,
+            "agents": others, 
+            "current_user": current_user, 
+            "agent_service": icon_map,
+            "is_owner": is_owner,
+            "agent_role": agent_role 
         })
     
         # return templates.TemplateResponse("agent/dashboard-agents.html", {
