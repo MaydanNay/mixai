@@ -56,17 +56,15 @@
     <div class="message-sending">
         <form id="mailing-form" action="/send_whatsapp_message" method="post" enctype="multipart/form-data">
             <div class="form-group">
-                <label>Источник контактов</label>
-                <div style="display:flex; gap:12px; margin-bottom:8px;">
-                    <label><input type="radio" name="recipients_mode" value="text" checked> Ввести вручную</label>
+                <label> Контакты, которым нужно отправить</label>
+                <div style="display: flex; gap: 12px; margin-bottom: 8px;">
+                    <label><input type="radio" name="recipients_mode" value="text" checked> Ввести текстом</label>
                     <label><input type="radio" name="recipients_mode" value="file"> Загрузить файл</label>
                 </div>
             </div>
 
             <div class="form-group" id="recipients-text-block">
-                <label for="recipients">Получатели (через запятую / перевод строки)</label>
                 <textarea id="recipients" name="recipients" placeholder="Номера получателей (через запятую)"></textarea>
-                <p class="input-hint">Или загрузите файл ниже с номерами (Excel .xlsx/.xls/.csv) в колонке <strong>phone</strong>.</p>
             </div>
 
             <div class="form-group hidden" id="recipients-file-block">
@@ -97,7 +95,7 @@
             </div>
 
             <div class="form-group">
-                <label for="message_template">Шаблон сообщения</label>
+                <label for="message_template">Cообщение</label>
                 <textarea id="message_template" name="message_template" rows="6" placeholder="Пример: Привет, {first_name}! У нас акция на {last_product} — скидка 20%. Напиши, если интересно."></textarea>
                 <p class="input-hint">Поддерживаемые плейсхолдеры: <code>{first_name}</code>, <code>{last_product}</code>, <code>{phone}</code>, <code>{business_name}</code>.</p>
             </div>
@@ -113,11 +111,12 @@
                 <input type="hidden" id="channel" name="channel" value="whatsapp">
             </div>
 
+            <button type="button" id="preview-btn" class="secondary-btn">Предпросмотр (5)</button>
+
             <!-- Поле send_mode оставляем, но скрытым — основной сабмит будет авто -->
             <input type="hidden" name="send_mode" id="send_mode" value="auto">
 
-            <div style="margin-top: 14px; display:flex; gap:12px;">
-                <button type="button" id="preview-btn" class="secondary-btn">Предпросмотр (5)</button>
+            <div style="margin-top: 14px; display: flex; gap: 12px;">
                 <button type="submit" class="primary-btn" id="submit-btn">Отправить рассылку</button>
             </div>
         </form>
@@ -215,17 +214,17 @@
             const fd = new FormData(mailingForm);
             fd.set('preview', '1');
 
-            // Если выбран режим file — убедимся, что файл передаётся (FormData делает это автоматически)
+            // Если выбран режим file - убедимся, что файл передаётся (FormData делает это автоматически)
             try {
                 const resp = await fetch('/send_whatsapp_message', { method: 'POST', body: fd, credentials: 'same-origin' });
                 if (!resp.ok) {
                     const txt = await resp.text();
-                    alert('Ошибка при получении превью: ' + txt);
+                    showNotification('Ошибка при получении превью: ' + txt);
                     return;
                 }
                 const data = await resp.json();
                 if (!data.preview || !data.preview.length) {
-                    alert('Нет валидных номеров для предпросмотра.');
+                    showNotification('Нет валидных номеров для предпросмотра.');
                     return;
                 }
 
@@ -247,7 +246,7 @@
                 previewModal._previewPayload = data.preview;
             } catch (e) {
                 console.error(e);
-                alert('Ошибка при запросе превью: ' + e.message);
+                showNotification('Ошибка при запросе превью: ' + e.message);
             }
         });
 
@@ -259,7 +258,6 @@
 
         // При подтверждении отправки — посылаем POST с send_mode=auto (в фоне через fetch)
         previewSend.addEventListener('click', async () => {
-            // disable buttons
             previewSend.disabled = true;
             previewSend.textContent = 'Отправка...';
 
@@ -269,13 +267,12 @@
                 // не ставим preview
                 const resp = await fetch('/send_whatsapp_message', { method: 'POST', body: fd, credentials: 'same-origin' });
                 if (resp.redirected) {
-                    // если сервер ответил RedirectResponse (303) — перейдём
                     window.location.href = resp.url;
                     return;
                 }
                 if (!resp.ok) {
                     const txt = await resp.text();
-                    alert('Ошибка при запуске рассылки: ' + txt);
+                    showNotification('Ошибка при запуске рассылки: ' + txt);
                     previewSend.disabled = false;
                     previewSend.textContent = 'Подтвердить и отправить';
                     return;
@@ -285,7 +282,7 @@
                     const data = await resp.json();
                     // если success — покажем сообщение и закроем модал
                     if (data.status === 'ok' || data.count || data.preview) {
-                        alert('Рассылка запущена.');
+                        showNotification('Рассылка запущена.');
                         previewModal.style.display = 'none';
                         previewModal.setAttribute('aria-hidden', 'true');
                         // можно перенаправить на страницу рассылок/показать toast
@@ -298,7 +295,7 @@
                 }
             } catch (e) {
                 console.error(e);
-                alert('Ошибка при запуске рассылки: ' + e.message);
+                showNotification('Ошибка при запуске рассылки: ' + e.message);
             } finally {
                 previewSend.disabled = false;
                 previewSend.textContent = 'Подтвердить и отправить';
@@ -312,18 +309,17 @@
                 const text = document.getElementById('recipients').value.trim();
                 if (!text) {
                     ev.preventDefault();
-                    alert('Введите номера получателей или загрузите файл.');
+                    showNotification('Введите номера получателей или загрузите файл.');
                     return;
                 }
             } else {
                 const f = document.getElementById('document-upload').files[0];
                 if (!f) {
                     ev.preventDefault();
-                    alert('Загрузите файл с контактами или переключитесь на ввод вручную.');
+                    showNotification('Загрузите файл с контактами или переключитесь на ввод вручную.');
                     return;
                 }
             }
-            // Оставляем отправку на сервер — он запустит авто-отправку (background_tasks)
         });
     </script>
 {% endblock %}
