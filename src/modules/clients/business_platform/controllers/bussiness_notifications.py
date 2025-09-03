@@ -15,6 +15,7 @@ def bussiness_notifications(business_router: APIRouter, templates: Jinja2Templat
             return RedirectResponse(url="/business/login", status_code=303)
         return templates.TemplateResponse("business-notifications.html", {"request": request})
 
+
     @business_router.get("/business/notifications/list")
     async def list_notifications(request: Request, current_user: dict = Depends(get_current_entity)):
         """Возвращает JSON список уведомлений для текущего бизнеса (mxr)."""
@@ -29,14 +30,24 @@ def bussiness_notifications(business_router: APIRouter, templates: Jinja2Templat
                 ORDER BY created_at DESC
                 LIMIT 200
             """, (page_mxr,))
-            # payload может быть jsonb, вернуть уже как dict
+
+            out = []
             for r in rows:
+                # конвертируем asyncpg.Record -> mutable dict (если уже dict — оставляем)
+                row = dict(r) if not isinstance(r, dict) else r.copy()
+
+                payload = row.get("payload")
                 try:
-                    if isinstance(r.get("payload"), str):
-                        r["payload"] = json.loads(r["payload"])
+                    if isinstance(payload, str):
+                        row["payload"] = json.loads(payload)
+                    else:
+                        row["payload"] = payload
                 except Exception:
-                    r["payload"] = r.get("payload")
-            return JSONResponse(rows)
+                    row["payload"] = payload
+
+                out.append(row)
+
+            return JSONResponse(out)
         except Exception as e:
             logging.error(f"Error fetching notifications: {e}")
             raise HTTPException(status_code=500, detail="DB error")
