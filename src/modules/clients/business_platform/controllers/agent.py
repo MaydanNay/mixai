@@ -41,6 +41,7 @@ async def _ensure_agent_belongs_to_business(business_id: str, agent_id: str) -> 
         return None
     return dict(rows[0]) if rows else None
 
+
 def _service_candidates_for_channel(channel: str) -> list[str]:
     """Возвращает набор возможных значений поля service в bot_customers для данного channel.
     """
@@ -175,9 +176,56 @@ def agent(agent_router: APIRouter, templates: Jinja2Templates):
         if rows:
             agent_role = rows[0].get("agent_role")
 
-        return templates.TemplateResponse("agent/dashboard-agents.html", {
-            "request": request, "agent_id": agent_id, "agent_role": agent_role, "is_owner": is_owner
+        business_id = str(business_id)
+
+        try:
+            # Проверяем, есть ли AI-агент
+            rows = await db_conn.execute_query("""
+                SELECT agent_id, agent_name, agent_role, agent_active, agent_channels, agent_icon, is_main, created_at
+                FROM bots.agent_configs
+                WHERE business_id = $1
+                ORDER BY 
+                    is_main DESC, created_at ASC
+            """, params=(business_id,), fetch=True)
+        except Exception as e:
+            logging.error(f"Ошибка при получении agents для business_id={business_id}: {e}", exc_info=True)
+            raise HTTPException(status_code=500, detail="Ошибка получения агентов")
+
+        mapped = []
+        agents = rows or []
+        for a in agents:
+            a2 = dict(a)
+            a2['agent_role'] = ROLE_LABELS.get(a2.get('agent_role'), a2.get('agent_role'))
+            
+            # Нормализация agent_channels
+            ch = a2.get('agent_channels')
+            if ch is None:
+                a2['agent_channels'] = []
+            elif isinstance(ch, str):
+                try:
+                    a2['agent_channels'] = json.loads(ch)
+                except Exception:
+                    a2['agent_channels'] = []
+            else:
+                a2['agent_channels'] = list(ch)
+
+            mapped.append(a2)
+
+        icon_map = {
+            'instagram': '/mixlink/basic/images/instagram-color-icon.svg',
+            'waba': '/mixlink/basic/images/waba-color-icon.svg',
+            'whatsapp_business_account': '/mixlink/basic/images/waba-color-icon.svg',
+            'whatsapp': '/mixlink/basic/images/whatsapp-color-icon.svg',
+            'telegram': '/mixlink/basic/images/telegram-color-icon.svg',
+        }
+
+        return templates.TemplateResponse("agent/agents.html", {
+            "request": request, "agents": mapped, "current_user": current_user, "agent_service": icon_map
         })
+    
+        # return templates.TemplateResponse("agent/dashboard-agents.html", {
+        #     "request": request, "agent_id": agent_id, "agent_role": agent_role, "is_owner": is_owner
+        # })
 
 
     @agent_router.get("/business/agents", response_class=HTMLResponse)
