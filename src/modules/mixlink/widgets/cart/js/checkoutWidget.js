@@ -99,7 +99,7 @@
             window.CartStore.clear();
             renderReceipt();
             closeWidget();
-            showNotification('Заказ отправлен. Бизнес получил уведомление.');
+            showNotification('Заказ принят, с вами свяжется менеджер для подтверждения');
         } catch(err){
             console.error(err);
             showNotification('Ошибка сети при отправке заказа');
