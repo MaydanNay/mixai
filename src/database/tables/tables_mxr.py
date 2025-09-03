@@ -12,6 +12,20 @@ CREATE_notifications_TABLE = """
     );
 """
 
+CREATE_orders_TABLE = """
+    CREATE TABLE IF NOT EXISTS mxr.orders (
+        id BIGSERIAL PRIMARY KEY,
+        mxr TEXT NOT NULL,
+        payload JSONB NOT NULL,            -- полный санитизированный cart и метаданные
+        customer_name TEXT,
+        customer_phone TEXT,
+        customer_comment TEXT,
+        total NUMERIC(12,2) DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'new', -- new, processing, sent, cancelled и т.д.
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ
+    );
+"""
 
 
 CREATE_calendar_TABLE = """
@@ -100,3 +114,14 @@ async def setup_tables_mixlink(db_conn):
     await db_conn.execute_query(CREATE_mixlink_TABLE)
     await db_conn.execute_query(CREATE_mixlink_TRIGGER)
     await db_conn.execute_query(CREATE_calendar_TABLE)
+
+    await db_conn.execute_query(CREATE_notifications_TABLE)
+    await db_conn.execute_query(CREATE_orders_TABLE)
+    await db_conn.execute_query("""
+        CREATE INDEX IF NOT EXISTS idx_orders_mxr_created 
+            ON mxr.orders (mxr, created_at DESC);
+    """)
+    await db_conn.execute_query("""
+        CREATE INDEX IF NOT EXISTS idx_orders_status 
+            ON mxr.orders (status);
+    """)

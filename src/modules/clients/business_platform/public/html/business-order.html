@@ -1,0 +1,190 @@
+{% extends "business-base.html" %}
+
+{% block title %}
+    Заказы бизнеса | MixNet
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/business/css/notification.css">
+    <link rel="stylesheet" href="/business/css/business-profile/profile-image.css">
+    <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
+    <style>
+        .orders-list { display:flex; flex-direction:column; gap:10px; padding:12px; }
+        .order-row { display:flex; align-items:center; gap:12px; background:#1C1C1C; padding:8px; border-radius:12px; cursor:pointer; }
+        .order-thumb { width:72px; height:72px; object-fit:cover; border-radius:8px; flex-shrink:0; }
+        .order-info { flex:1; color:#CFCFCF; }
+        .order-right { text-align:right; min-width:120px; color:#CFCFCF; }
+        .order-status { font-weight:700; margin-top:6px; font-size:13px; color:#7C7C7C; }
+        .order-modal { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:4000; background:#101010; padding:16px; border-radius:12px; width:90%; max-width:680px; max-height:90vh; overflow:auto;}
+        .order-modal.hidden { display:none; }
+        .close-button-modal { position:absolute; right:12px; top:8px; background:none; border:none; font-size:22px; color:#CFCFCF; cursor:pointer; }
+        .order-items { margin-top:8px; display:flex; flex-direction:column; gap:8px; }
+        .order-item-row { display:flex; gap:10px; align-items:center; background:#121212; padding:8px; border-radius:8px; }
+        .order-item-thumb { width:56px; height:56px; object-fit:cover; border-radius:8px; }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="header">
+        <div class="header-title">Заказы</div>
+        <div class="header-right">
+            <button type="button" class="close-button" id="close-button" onclick="history.back()">
+            <img src="/common/images/close_button.svg" alt="Закрыть" />
+            </button>
+        </div>
+    </div>
+
+    <div class="orders-list" id="orders-list">
+        <p id="orders-empty">Загрузка заказов...</p>
+    </div>
+
+    <!-- Модалка с детальной информацией о заказе -->
+    <div id="order-modal" class="order-modal hidden">
+        <div class="order-modal-content">
+            <button id="close-order-modal" class="close-button-modal">×</button>
+            <h3 id="order-modal-title">Заказ #<span id="modal-order-id"></span></h3>
+            <div id="order-modal-body"></div>
+            <div style="margin-top:12px;">
+            <select id="order-status-select">
+                <option value="new">new</option>
+                <option value="processing">processing</option>
+                <option value="sent">sent</option>
+                <option value="done">done</option>
+                <option value="cancelled">cancelled</option>
+            </select>
+            <button id="order-update-status" class="checkout-submit-btn">Обновить статус</button>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        (async function(){
+            const LIST_URL = '/business/orders/list';
+            const DETAIL_URL = (id) => `/business/orders/${id}`;
+            const STATUS_URL = (id) => `/business/orders/${id}/status`;
+
+            function el(tag, attrs={}, children=[]){
+                const e = document.createElement(tag);
+                Object.entries(attrs).forEach(([k,v]) => {
+                if (k === 'class') e.className = v;
+                else if (k === 'html') e.innerHTML = v;
+                else e.setAttribute(k, v);
+                });
+                (Array.isArray(children)?children:[children]).forEach(c => {
+                if (!c) return;
+                if (typeof c === 'string') e.appendChild(document.createTextNode(c)); else e.appendChild(c);
+                });
+                return e;
+            }
+
+            function formatDate(dt){
+                try { return new Date(dt).toLocaleString(); } catch(e){ return dt; }
+            }
+
+            async function fetchList(){
+                const r = await fetch(LIST_URL, { credentials: 'same-origin' });
+                if(!r.ok) throw new Error('fetch list failed');
+                return r.json();
+            }
+            async function fetchDetail(id){
+                const r = await fetch(DETAIL_URL(id), { credentials: 'same-origin' });
+                if(!r.ok) throw new Error('fetch detail failed');
+                return r.json();
+            }
+            async function updateStatus(id, status){
+                const r = await fetch(STATUS_URL(id), {
+                method: 'POST',
+                headers: {'Content-Type':'application/json'},
+                credentials: 'same-origin',
+                body: JSON.stringify({ status })
+                });
+                return r.ok;
+            }
+
+            function renderRow(o){
+                const row = el('div', {class: 'order-row', 'data-id': o.id});
+                const thumb = el('img', {src: o.thumbnail || '/mixlink/widgets/images/defult_product.svg', class: 'order-thumb'});
+                const title = el('div', {class: 'order-info'}, [
+                el('div', {class: 'order-first'}, `${o.first_item_name || 'Товар'}`),
+                el('div', {class: 'order-meta'}, `#${o.id} · ${formatDate(o.created_at)} · ${o.items_count||0} шт.`),
+                ]);
+                const right = el('div', {class: 'order-right'}, [
+                el('div', {class: 'order-total'}, `${Math.round(o.total).toLocaleString()} ₸`),
+                el('div', {class: 'order-status'}, o.status || 'new')
+                ]);
+                row.appendChild(thumb);
+                row.appendChild(title);
+                row.appendChild(right);
+                row.addEventListener('click', async () => {
+                try {
+                    const d = await fetchDetail(o.id);
+                    openModalWithDetail(d);
+                } catch(err){ console.error(err); alert('Ошибка при загрузке заказа'); }
+                });
+                return row;
+            }
+
+            function openModalWithDetail(d){
+                document.getElementById('modal-order-id').textContent = d.id;
+                const body = document.getElementById('order-modal-body');
+                body.innerHTML = '';
+                body.appendChild(el('div', {class: 'order-client'}, `Клиент: ${d.customer_name || ''} ${d.customer_phone || ''}`));
+                if (d.customer_comment) body.appendChild(el('div', {class: 'order-comment'}, `Комментарий: ${d.customer_comment}`));
+                body.appendChild(el('div', {class: 'order-created'}, `Создан: ${new Date(d.created_at).toLocaleString()}`));
+                // items
+                const cart = (d.payload && d.payload.cart) || [];
+                const list = el('div', {class: 'order-items'});
+                cart.forEach(i => {
+                const row = el('div', {class: 'order-item-row'}, [
+                    el('img', {src: i.image || '/mixlink/widgets/images/defult_product.svg', class: 'order-item-thumb'}),
+                    el('div', {class: 'order-item-info'}, [
+                    el('div', {class: 'order-item-name'}, i.name || ''),
+                    el('div', {class: 'order-item-qty'}, `${i.quantity || 1} x ${(Number(i.price)||0).toLocaleString()} ₸`)
+                    ])
+                ]);
+                list.appendChild(row);
+                });
+                body.appendChild(list);
+                document.getElementById('order-status-select').value = d.status || 'new';
+                document.getElementById('order-modal').classList.remove('hidden');
+
+                // attach update handler
+                document.getElementById('order-update-status').onclick = async () => {
+                const st = document.getElementById('order-status-select').value;
+                const ok = await updateStatus(d.id, st);
+                if (ok){
+                    alert('Статус обновлён');
+                    document.getElementById('order-modal').classList.add('hidden');
+                    load(); // обновим список
+                } else alert('Ошибка при обновлении статуса');
+                };
+            }
+
+            document.getElementById('close-order-modal').addEventListener('click', () => {
+                document.getElementById('order-modal').classList.add('hidden');
+            });
+
+            async function load(){
+                const root = document.getElementById('orders-list');
+                root.innerHTML = '';
+                try {
+                const list = await fetchList();
+                if (!list || list.length === 0){
+                    document.getElementById('orders-empty').textContent = 'Нет заказов';
+                    root.appendChild(document.getElementById('orders-empty'));
+                    return;
+                }
+                list.forEach(o => root.appendChild(renderRow(o)));
+                } catch(e){
+                console.error(e);
+                document.getElementById('orders-empty').textContent = 'Ошибка загрузки';
+                root.appendChild(document.getElementById('orders-empty'));
+                }
+            }
+
+            await load();
+        })();
+    </script>
+{% endblock %}

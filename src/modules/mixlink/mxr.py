@@ -132,38 +132,37 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
     async def create_order(request: Request, mxr: str, payload: dict = Body(...)):
         """Ожидает JSON:
         {
-            "cart": [ {name, price, image, quantity}, ... ],
+            "cart": [ {name, price, image, quantity, id?}, ... ],
             "customer_name": "...",
             "customer_phone": "...",
-            "customer_comment": "..."
+            "customer_comment": "...",
+            "total": 123.45 (optional)
         }
         """
-        # Валидация минимальная
         cart = payload.get("cart") or []
         if not cart:
             raise HTTPException(status_code=400, detail="Cart is empty")
         if len(cart) > MAX_ITEMS:
             raise HTTPException(status_code=400, detail="Too many items")
-        
+
         customer_name = (payload.get("customer_name") or "").strip()
         customer_phone = (payload.get("customer_phone") or "").strip()
         customer_comment = (payload.get("customer_comment") or "").strip()
 
         # Проверим что страница существует
         row = await db_conn.execute_query("""
-            SELECT 1 FROM mxr.mixlink 
+            SELECT 1, products FROM mxr.mixlink 
             WHERE mxr = $1
         """, (mxr,))
         if not row:
             raise HTTPException(status_code=404, detail="Page not found")
         data_products_raw = row[0].get("products") if row else None
 
-        # products может быть JSON-строкой
+        # Сформируем server_products map (id/name -> price)
         server_products = {}
         try:
             if data_products_raw:
                 prods = json.loads(data_products_raw) if isinstance(data_products_raw, str) else data_products_raw
-                # формируем map по id или name
                 for p in prods:
                     key = str(p.get("id") or p.get("name") or "")
                     server_products[key] = {
@@ -182,40 +181,51 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
             price_client = float(item.get("price") or 0)
             if qty <= 0 or qty > MAX_QTY:
                 raise HTTPException(status_code=400, detail="Invalid quantity")
-            # попытка сопоставить по id/name к серверному каталогу
             key = str(item.get("id") or name)
             server_price = None
             if key in server_products:
                 server_price = float(server_products[key]["price"])
-            # если серверная цена есть — используем её, иначе используем цену клиента но помечаем
             unit_price = server_price if server_price is not None else price_client
             if unit_price < 0:
                 raise HTTPException(status_code=400, detail="Invalid price")
             subtotal = unit_price * qty
             expected_total += subtotal
-            sanitized_cart.append({"name": name, "price": unit_price, "quantity": qty, "image": item.get("image") or ""})
+            sanitized_cart.append({
+                "name": name,
+                "price": round(unit_price, 2),
+                "quantity": qty,
+                "image": item.get("image") or "",
+                "id": item.get("id") if item.get("id") else None
+            })
 
-        # опционально: сравнить с client total (если пришёл)
+        # optional: сравнить с client total
         client_total = payload.get("total")
         if client_total is not None:
-            # сравним с небольшой погрешностью
             if abs(float(client_total) - expected_total) > 0.01:
-                # не доверяем клиенту, но можно продолжить или вернуть 400
                 raise HTTPException(status_code=400, detail="Total mismatch")
 
         # ограничение размера payload
         if len(json.dumps(sanitized_cart)) > 50_000:
             raise HTTPException(status_code=400, detail="Payload too large")
 
-        # сохраняем уведомление с серверно-санитизированным cart + totals
+        # Создадим запись в mxr.orders и уведомление
         try:
-            payload_to_store = {"cart": sanitized_cart, "total": round(expected_total,2)}
-            res = await db_conn.execute_query("""
+            payload_to_store = {"cart": sanitized_cart, "total": round(expected_total, 2)}
+            # Сохраняем заказ в orders
+            res_order = await db_conn.execute_query("""
+                INSERT INTO mxr.orders (mxr, payload, customer_name, customer_phone, customer_comment, total)
+                VALUES ($1, $2::jsonb, $3, $4, $5, $6) RETURNING id
+            """, (mxr, json.dumps(payload_to_store), customer_name, customer_phone, customer_comment, round(expected_total,2)))
+            order_id = res_order[0]['id'] if res_order else None
+
+            # Сохраняем уведомление (для совместимости с существующими нотификациями)
+            res_notif = await db_conn.execute_query("""
                 INSERT INTO mxr.notifications (mxr, type, payload, customer_name, customer_phone, customer_comment)
                 VALUES ($1, $2, $3::jsonb, $4, $5, $6) RETURNING id
             """, (mxr, 'order', json.dumps(payload_to_store), customer_name, customer_phone, customer_comment))
-            inserted_id = res[0]['id'] if res else None
-            return {"ok": True, "id": inserted_id}
+            notif_id = res_notif[0]['id'] if res_notif else None
+
+            return {"ok": True, "order_id": order_id, "notification_id": notif_id}
         except Exception as e:
-            logging.error(f"Error inserting order notification: {e}")
+            logging.error(f"Error inserting order/notification: {e}")
             raise HTTPException(status_code=500, detail="DB error")

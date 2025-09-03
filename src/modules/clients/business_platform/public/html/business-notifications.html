@@ -36,7 +36,7 @@
         (async function(){
             const LIST_URL = '/business/notifications/list';
             const MARK_URL = '/business/notifications/mark_read';
-            const POLL_MS = 10000; // опрашивать каждые 10s
+            const POLL_MS = 10000;
 
             function el(tag, attrs={}, children=[]){
                 const e = document.createElement(tag);
@@ -53,57 +53,41 @@
                 const wrapper = el('div', {class: 'notification-item', 'data-id': n.id});
                 const header = el('div', {class: 'notification-item-header'});
                 const meta = el('div', {class: 'notification-item-meta'}, [
-                el('div', {class: 'notification-item-type'}, n.type || 'notice'),
-                el('div', {class: 'notification-item-date'}, formatDate(n.created_at))
+                    el('div', {class: 'notification-item-type'}, n.type || 'notice'),
+                    el('div', {class: 'notification-item-date'}, formatDate(n.created_at))
                 ]);
                 header.appendChild(meta);
-
-                const titleText = n.type === 'order' ? `Новый заказ от ${n.customer_name || 'клиента'}` : (n.type || 'Уведомление');
-                header.appendChild(el('div', {class: 'notification-item-title'}, titleText));
+                header.appendChild(el('div', {class: 'notification-item-title'}, n.type === 'order' ? `Новый заказ` : (n.type || 'Уведомление')));
 
                 const body = el('div', {class: 'notification-item-body'});
-                // payload может быть объектом с cart
-                const payload = (typeof n.payload === 'string') ? (JSON.parseSafe ? JSON.parseSafe(n.payload) : JSON.parse(n.payload)) : n.payload || {};
-                if (n.type === 'order' || payload && payload.cart){
-                const cart = payload.cart || [];
-                const list = el('div', {class: 'notification-order-cart'});
-                let total = payload.total || 0;
-                if (!total){
-                    total = cart.reduce((s,i) => s + (Number(i.price)||0) * (Number(i.quantity)||0), 0);
-                }
-                cart.forEach(it => {
-                    const row = el('div', {class: 'notification-order-row'}, [
-                    el('div', {class: 'notification-order-name'}, it.name || ''),
-                    el('div', {class: 'notification-order-qty'}, `${it.quantity || 1} x ${(Number(it.price)||0).toLocaleString()} ₸`)
-                    ]);
-                    list.appendChild(row);
-                });
-                body.appendChild(list);
-                body.appendChild(el('div', {class: 'notification-order-total'}, 'Итого: ' + Math.round(total).toLocaleString() + ' ₸'));
-                body.appendChild(el('div', {class: 'notification-order-customer'}, `Клиент: ${n.customer_name || ''}, ${n.customer_phone || ''}`));
-                if (n.customer_comment) body.appendChild(el('div', {class: 'notification-order-comment'}, `Комментарий: ${n.customer_comment}`));
+                const payload = (typeof n.payload === 'string') ? JSON.parse(n.payload) : (n.payload || {});
+                if (n.type === 'order' && payload && payload.cart && payload.cart.length){
+                    const first = payload.cart[0];
+                    const name = first.name || 'Товар';
+                    const price = (Number(first.price)||0).toLocaleString();
+                    body.appendChild(el('div', {class: 'notification-text'}, `Поступил новый заказ — ${name} · ${price} ₸`));
+                    // картинка
+                    if (first.image){
+                    body.appendChild(el('img', {src: first.image, class: 'notification-thumb'}));
+                    }
+                    // кнопка "детали заказа" — открывает страницу заказов
+                    const actions = el('div', {class: 'notification-item-actions'});
+                    const detailsBtn = el('button', {class: 'checkout-submit-btn'}, 'Детали заказа');
+                    detailsBtn.addEventListener('click', () => {
+                    // открыть страницу заказов (или можно показывать modal)
+                    window.location.href = '/business/orders';
+                    });
+                    actions.appendChild(detailsBtn);
+                    wrapper.appendChild(header);
+                    wrapper.appendChild(body);
+                    wrapper.appendChild(actions);
                 } else {
-                body.appendChild(el('pre', {class: 'notification-payload'}, JSON.stringify(n.payload || {}, null, 2)));
+                    body.appendChild(el('div', {class: 'notification-text'}, (n.payload && n.payload.text) || 'Новое уведомление'));
+                    wrapper.appendChild(header);
+                    wrapper.appendChild(body);
                 }
 
-                const actions = el('div', {class: 'notification-item-actions'});
-                const markBtn = el('button', {class: 'checkout-submit-btn'}, 'Отметить прочитанным');
-                markBtn.addEventListener('click', async () => {
-                await markRead([n.id]);
-                wrapper.remove();
-                });
-                actions.appendChild(markBtn);
-
-                wrapper.appendChild(header);
-                wrapper.appendChild(body);
-                wrapper.appendChild(actions);
-
-                if (n.is_read){
-                wrapper.classList.add('read');
-                } else {
-                wrapper.classList.add('unread');
-                }
-
+                if (n.is_read) wrapper.classList.add('read'); else wrapper.classList.add('unread');
                 return wrapper;
             }
 

@@ -65,3 +65,5 @@
 .notification-order-row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed #2a2a2a; }
 .notification-order-total { margin-top:8px; font-weight:700; color:#CFCFCF; text-align:right; }
 .notification-item-actions { margin-top:8px; text-align:right; }
+.notification-thumb { width: 120px; height: 80px; object-fit: cover; border-radius: 8px; margin-top:8px; }
+.notification-text { color:#CFCFCF; }
