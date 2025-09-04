@@ -156,7 +156,7 @@ def agent(agent_router: APIRouter, templates: Jinja2Templates):
         return RedirectResponse("/business/agents", status_code=303)
 
 
-    @agent_router.get("/business/agent/dashboard", response_class=HTMLResponse)
+    @agent_router.get("/business/agents", response_class=HTMLResponse)
     async def get_agent_home(request: Request, current_user: dict = Depends(get_current_entity)):
         """Страница агента"""
         if not current_user or not current_user.get("business_id"):

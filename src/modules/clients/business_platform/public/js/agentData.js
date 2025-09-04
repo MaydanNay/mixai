@@ -129,6 +129,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // При успехе - перенаправляем
-        window.location.href = '/business/agent/dashboard';
+        window.location.href = '/business/agents';
     });
 });

@@ -41,7 +41,7 @@ def agent_data(agent_router: APIRouter, templates: Jinja2Templates):
         except Exception as e:
             logging.error(f"Ошибка при загрузке скриптов для {business_id}: {e}", exc_info=True)
             request.session["error"] = "Ошибка при загрузке скриптов"
-            return RedirectResponse("/business/agent/dashboard", status_code=303)
+            return RedirectResponse("/business/agents", status_code=303)
         scripts = json.loads(row[0]["agent_scripts"]) if row else []
 
         return templates.TemplateResponse("agent/agent-scripts.html", {
