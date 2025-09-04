@@ -179,7 +179,8 @@
                 list.forEach(o => root.appendChild(renderRow(o)));
                 } catch(e){
                 console.error(e);
-                document.getElementById('orders-empty').textContent = 'Ошибка загрузки';
+                const emptyEl = document.getElementById('orders-empty');
+                if (emptyEl) emptyEl.textContent = 'Ошибка загрузки';
                 root.appendChild(document.getElementById('orders-empty'));
                 }
             }

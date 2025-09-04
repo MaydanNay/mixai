@@ -1,6 +1,7 @@
 # business_orders.py
 import json
 import logging
+from fastapi.encoders import jsonable_encoder
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Request, Body, HTTPException
@@ -57,7 +58,7 @@ def business_orders_router(business_router: APIRouter, templates: Jinja2Template
                     "first_item_name": first_name,
                     "items_count": items_count
                 })
-            return JSONResponse(content=out)
+            return JSONResponse(content=jsonable_encoder(out))
         except Exception as e:
             logging.error(f"Error fetching orders: {e}")
             raise HTTPException(status_code=500, detail="DB error")
@@ -89,7 +90,7 @@ def business_orders_router(business_router: APIRouter, templates: Jinja2Template
                 payload = payload
             row["payload"] = payload
 
-            return JSONResponse(content=row)
+            return JSONResponse(content=jsonable_encoder(row))
         except HTTPException:
             raise
         except Exception as e:

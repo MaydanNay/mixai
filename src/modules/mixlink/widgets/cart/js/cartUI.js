@@ -31,19 +31,6 @@
             const subtotal = itemPrice * (Number(item.quantity)||1);
             const el = document.createElement('div');
             el.className = 'cart-item';
-            // el.innerHTML = `
-            //     <img src="${item.image || '/mixlink/widgets/images/defult_product.svg'}" alt="" class="cart-item-image">
-            //     <div class="cart-item-info">
-            //         <button class="remove-from-cart" data-index="${idx}">×</button>
-            //         <div class="cart-item-title">${escapeHtml(item.name)}</div>
-            //         <div class="cart-item-price">${(item.quantity||1)} x ${itemPrice.toLocaleString()} ₸ = ${Math.round(subtotal).toLocaleString()} ₸</div>
-            //         <div class="cart-item-controls">
-            //             <button class="decrease-quantity" data-index="${idx}">-</button>
-            //             <span class="cart-quantity" data-index="${idx}">${item.quantity}</span>
-            //             <button class="increase-quantity" data-index="${idx}">+</button>
-            //         </div>
-            //     </div>
-            // `;
             el.innerHTML = `
                 <img src="${item.image || '/mixlink/widgets/images/defult_product.svg'}" alt="" class="cart-item-image">
                 <div class="cart-item-info">
