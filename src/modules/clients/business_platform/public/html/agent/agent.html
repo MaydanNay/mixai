@@ -487,7 +487,7 @@
                         <button type="button" id="agent-edit-cancel" class="small-action neutral">Отмена</button>
                     </div>
 
-                    <div id="agent-edit-msg" style="color:var(--muted);font-size:13px;"></div>
+                    <div id="agent-edit-msg" style="color: var(--muted); font-size: 13px;"></div>
                 </div>
             </form>
         </div>
@@ -503,12 +503,22 @@
 {% block extra_js %}
     <script src="/business/js/openAuthPopup.js"></script>
     <script>
+        const AGENT_ID = "{{ agent.agent_id }}";
+        const AGENT_NAME = "{{ agent.agent_name | e }}";
+        const AGENT_ROLE_KEY = "{{ agent.agent_role_key | e }}";
+        const AGENT_STYLE_VAL = "{{ agent.agent_style_key | e }}";
+
+        const SNAPSHOT_KEY = 'agent_snapshots_' + AGENT_ID;
+        const AGENT_AVG_LATENCY = {{ agent.avg_latency | default(None) | tojson }};
+        const AGENT_CONV_RATE = {{ agent.conv_rate | default(None) | tojson }};
+        const AGENT_CSAT = {{ agent.csat | default(None) | tojson }};
+        const AGENT_LAST_ACTIVITY = {{ agent.last_activity | default(None) | tojson }};
+
         const openBtn = document.getElementById('open-knowledge');
         if (openBtn) {
             openBtn.addEventListener('click', async () => {
-                const agentId = "{{ agent.agent_id | e}}";
-                console.log("select agentId ->", agentId);
-                if (!agentId) {
+                console.log("select agentId ->", AGENT_ID);
+                if (!AGENT_ID) {
                     window.location.href = '/business/agents';
                     return;
                 }
@@ -517,9 +527,9 @@
                         method: 'POST',
                         credentials: 'same-origin',
                         headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
-                        body: JSON.stringify({agent_id: agentId})
+                        body: JSON.stringify({agent_id: AGENT_ID})
                     });
-                    const j = await resp.json().catch(() => ({ok:false}));
+                    const j = await resp.json().catch(() => ({ok: false}));
                     if (j && j.ok) {
                         window.location.href = (j.redirect || '/business/agent/knowledge');
                     } else {
@@ -531,19 +541,6 @@
             });
         }
     </script>
-    <script>
-        const AGENT_ID = "{{ agent.agent_id }}";
-        const AGENT_NAME = "{{ agent.agent_name | e }}";
-        const AGENT_ROLE_KEY = "{{ agent.agent_role_key | e }}";
-        const AGENT_STYLE_VAL = "{{ agent.agent_style_key | e }}";
-
-        const SNAPSHOT_KEY = 'agent_snapshots_' + AGENT_ID;
-        const AGENT_AVG_LATENCY = {{ agent.avg_latency | default(None) | tojson }};
-        const AGENT_CONV_RATE = {{ agent.conv_rate | default(None) | tojson }};
-        const AGENT_CSAT = {{ agent.csat | default(None) | tojson }};
-        const AGENT_LAST_ACTIVITY = {{ agent.last_activity | default(None) | tojson }};
-    </script>
-
     <script src="/business/js/agent/agentUtils.js"></script>
     <script src="/business/js/agent/agentEdit.js"></script>
     <script src="/business/js/agent/channelsEditor.js"></script>
