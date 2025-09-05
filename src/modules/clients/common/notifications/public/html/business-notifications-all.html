@@ -1,0 +1,27 @@
+{% extends "business-base.html" %}
+
+{% block title %}Все уведомления | MixNet{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/notifications/css/notification.css">
+    <link rel="stylesheet" href="/business/css/business-profile/profile-image.css">
+    <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
+{% endblock %}
+
+{% block content %}
+    <div class="header">
+        <div class="header-title">Все уведомления</div>
+        <div class="header-right">
+            <a class="checkout-submit-btn" href="/business/notifications">Назад</a>
+        </div>
+    </div>
+
+    <div class="notification" id="notification-all-root">
+        <p class="notification-text" id="notifications-all-empty">Загрузка...</p>
+        <div id="notifications-all-list" class="notification-all-list" aria-live="polite"></div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script type="module" src="/notifications/js/notificationsFull.js"></script>
+{% endblock %}

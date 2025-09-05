@@ -8,8 +8,8 @@ from fastapi import APIRouter, Depends, Request, Body, HTTPException
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
-def bussiness_notifications(business_router: APIRouter, templates: Jinja2Templates):
-    @business_router.get("/business/notifications", response_class=HTMLResponse)
+def bussiness_notifications(notifications_router: APIRouter, templates: Jinja2Templates):
+    @notifications_router.get("/business/notifications", response_class=HTMLResponse)
     async def page(request: Request, current_user: dict = Depends(get_current_entity)):
         if not current_user or not current_user.get("mxr"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
@@ -17,7 +17,7 @@ def bussiness_notifications(business_router: APIRouter, templates: Jinja2Templat
         return templates.TemplateResponse("business-notifications.html", {"request": request})
 
 
-    @business_router.get("/business/notifications/list")
+    @notifications_router.get("/business/notifications/list")
     async def list_notifications(request: Request, current_user: dict = Depends(get_current_entity)):
         """Возвращает JSON список уведомлений для текущего бизнеса (mxr)."""
         if not current_user or not current_user.get("mxr"):
@@ -55,7 +55,7 @@ def bussiness_notifications(business_router: APIRouter, templates: Jinja2Templat
             raise HTTPException(status_code=500, detail="DB error")
 
 
-    @business_router.post("/business/notifications/mark_read")
+    @notifications_router.post("/business/notifications/mark_read")
     async def mark_read(body: dict = Body(...), request: Request = None, current_user: dict = Depends(get_current_entity)):
         """Body: { "id": 123 } или { "ids": [1,2,3] }"""
         if not current_user or not current_user.get("mxr"):
@@ -74,3 +74,10 @@ def bussiness_notifications(business_router: APIRouter, templates: Jinja2Templat
         except Exception as e:
             logging.error(f"Error marking notifications read: {e}")
             raise HTTPException(status_code=500, detail="DB error")
+
+    @notifications_router.get("/business/notifications/all", response_class=HTMLResponse)
+    async def notifications_all_page(request: Request, current_user: dict = Depends(get_current_entity)):
+        if not current_user or not current_user.get("mxr"):
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        return templates.TemplateResponse("business-notifications-all.html", {"request": request})

@@ -13,6 +13,8 @@ from src.routers.mixlink_router import mixlink_router
 from src.routers.calendar_router import calendar_router
 from src.routers.business_router import business_router
 from src.routers.agent_router import agent_router
+from src.routers.notifications_router import notifications_router
+
 
 async def init_routes(app: FastAPI):
     """Инициализация роутеров"""
@@ -61,6 +63,10 @@ async def init_routes(app: FastAPI):
     # Инициализация mixlink
     app.include_router(mixlink_router)
     app.mount("/mixlink", StaticFiles(directory="src/modules/mixlink"), name="mixlink")
+
+    # Инициализация notifications
+    app.include_router(notifications_router)
+    app.mount("/notifications", StaticFiles(directory="src/modules/clients/common/notifications/public"), name="mixlink")
 
     # Инициализация для хранения изображений профиля
     app.mount("/uploads_business", StaticFiles(directory=".uploads/business"), name="uploads_business")

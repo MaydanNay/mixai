@@ -67,3 +67,12 @@
 .notification-item-actions { margin-top:8px; text-align:right; }
 .notification-thumb { width: 120px; height: 80px; object-fit: cover; border-radius: 8px; margin-top:8px; }
 .notification-text { color:#CFCFCF; }
+
+.notification-full-item { border:1px solid #ececec; padding:12px; margin-bottom:10px; border-radius:8px; background:#fff; }
+.notification-full-date { font-size:12px; color:#666; margin-bottom:8px; }
+.notification-full-text { font-size:15px; margin-bottom:8px; }
+.notification-full-image { margin-bottom:8px; }
+.notification-full-thumb { max-width:220px; height:auto; border-radius:6px; display:block; }
+.notification-full-actions { display:flex; gap:8px; }
+.notification-full-item.unread { border-left:4px solid #2b7cff; }
+.notification-full-item.read { opacity:0.85; }

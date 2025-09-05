@@ -1,0 +1,36 @@
+{% extends "business-base.html" %}
+
+{% block title %}Уведомления бизнеса | MixNet{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/business/css/notification.css">
+    <link rel="stylesheet" href="/business/css/business-profile/profile-image.css">
+    <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
+{% endblock %}
+
+{% block content %}
+    <div class="header">
+        <div class="header-title">
+            Уведомления
+            <span id="unread-count" class="unread-badge" aria-hidden="true" style="display:none"></span>
+        </div>
+        <div class="header-right">
+            <button type="button" class="close-button" id="close-button" onclick="history.back()">
+                <img src="/common/images/close_button.svg" alt="Закрыть" />
+            </button>
+        </div>
+    </div>
+
+    <div class="notification" id="notification-root">
+        <p class="notification-text" id="notifications-empty">Загрузка уведомлений...</p>
+        <div id="notifications-list" class="notification-list" aria-live="polite"></div>
+
+        <div style="margin-top:18px;">
+            <button id="mark-all-read" class="checkout-submit-btn" style="width:auto;padding:8px 16px;">Отметить все как прочитанные</button>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script type="module" src="/notifications/js/notificationsMain.js"></script>
+{% endblock %}
