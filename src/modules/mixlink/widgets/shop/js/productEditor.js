@@ -70,20 +70,19 @@ function enableThumbsSorting() {
 
 
 function renderThumbnails() {
-    // Очищаем контейнер
     shopEditorPreviewImgs.innerHTML = "";
 
-    // 1) Перемещаем кнопку «Загрузить ещё» в начало контейнера, если она там ещё не лежит
+    // Перемещаем кнопку «Загрузить ещё» в начало контейнера, если она там ещё не лежит
     if (shopEditorAddMoreBtn.parentNode !== shopEditorPreviewImgs) {
         shopEditorPreviewImgs.insertBefore(shopEditorAddMoreBtn, shopEditorPreviewImgs.firstChild);
     }
 
-    // 2) Удаляем все старые миниатюры - именно .thumbnail-wrapper, а не все img
+    // Удаляем все старые миниатюры - именно .thumbnail-wrapper, а не все img
     shopEditorPreviewImgs.querySelectorAll('.thumbnail-wrapper').forEach(wrapper => {
         wrapper.remove();
     });
 
-    // 3) Показываем или прячем кнопку в зависимости от наличия файлов
+    // Показываем или прячем кнопку в зависимости от наличия файлов
     shopEditorAddMoreBtn.style.display = allFiles.length ? 'inline-flex' : 'none'
 
     allFiles.forEach(({url}, idx) => {
@@ -107,7 +106,7 @@ function renderThumbnails() {
             thumb.classList.add('active-thumb');
         });
 
-        // 2) Кнопка удаления
+        // Кнопка удаления
         const del = document.createElement("button");
         del.textContent = "×";
         del.classList.add("delete-thumb-btn");
@@ -120,7 +119,7 @@ function renderThumbnails() {
             renderThumbnails();
         });
 
-        // 3) Обёртка для позиционирования кнопки
+        // Обёртка для позиционирования кнопки
         const wrapper = document.createElement("div");
         wrapper.classList.add("thumbnail-wrapper");
         wrapper.append(thumb, del);

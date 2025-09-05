@@ -38,14 +38,13 @@ function createProductCard(product, isPreview = false) {
 // Функция для обновления товаров
 function updateProductList() {
     const shopItemsContainer = document.getElementById("shop-items");
-    const shopContentContainer = document.querySelector(".shop-content");
+    const shopContentContainer = document.getElementById("shop-controls");
     if (!shopItemsContainer || !shopContentContainer) return;
-
     shopItemsContainer.innerHTML = "";
     shopContentContainer.innerHTML = "";
 
+    // Воссоздаем кнопку "Добавить товар"
     if (!document.getElementById("add-new-product")) {
-        // Воссоздаем кнопку "Добавить товар"
         const addButton = document.createElement("button");
         addButton.className = "add_product";
         addButton.id = "add-new-product";
@@ -53,6 +52,7 @@ function updateProductList() {
         addButton.innerHTML = '<img src="/mixlink/widgets/images/add_product.svg" alt="Добавить товар">';
         shopContentContainer.appendChild(addButton);
     }
+    
     // Переопределяем addBtn и добавляем обработчик
     const newAddBtn = document.getElementById("add-new-product");
     newAddBtn.addEventListener("click", () => {
