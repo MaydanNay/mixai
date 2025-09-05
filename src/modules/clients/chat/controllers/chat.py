@@ -16,7 +16,7 @@ from src.modules.auth.auth_mixai.utils.unified_verification import get_current_e
 from src.modules.clients.chat.utils.chat_utils import _normalize_raw_message, normalize_attachments
 
 
-# Теперь агрегируем последние сообщения по business_id
+# Агрегируем последние сообщения по business_id
 async def a(business_id, agent_id):
     """Возвращает список чатов (customers) для бизнеса + всегда добавляет только главный агент (is_main = TRUE).
     Если главный агент не найден, пытается использовать agent_id (из current_user) как запасной вариант.

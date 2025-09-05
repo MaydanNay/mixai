@@ -139,7 +139,7 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
         business_id = str(current_user.get("business_id"))
         agent_id = None
 
-        # Определяем тип тела и парсим корректно — безопасно, без двойного чтения body
+        # Определяем тип тела и парсим
         ct = (request.headers.get("content-type") or "").lower()
         try:
             if "application/json" in ct:
@@ -164,8 +164,6 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
         except Exception:
             logging.exception("Failed to parse incoming body for /business/agent/select")
             agent_id = None
-                
-        logging.info(f"agent_id: {agent_id}")
         if not agent_id:
             request.session["error"] = "agent_id missing"
             return RedirectResponse(url="/business/agents", status_code=303)
@@ -176,10 +174,8 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Агент не найден или не принадлежит вашему бизнесу"
             return RedirectResponse(url="/business/agents", status_code=303)
 
-        # Cохраняем в сессии (название ключа - на твой выбор)
+        # Cохраняем в сессии
         request.session['selected_agent_id'] = str(agent_id)
-
-        # если запрос был fetch/ajax — можно вернуть JSON; если обычный POST — редирект
         is_ajax = request.headers.get("x-requested-with") == "XMLHttpRequest"
         if is_ajax:
             return JSONResponse({"ok": True, "redirect": "/business/agent/knowledge"})
@@ -198,28 +194,27 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
         
         # Попробуем взять agent_id из сессии
         agent_id = request.session.get('selected_agent_id')
-        logging.info(f"agent_id: {agent_id}")
-
         if agent_id:
             ok = await _agent_belongs_to_business(str(current_user.get("business_id")), agent_id)
             if not ok:
                 request.session.pop('selected_agent_id', None)
                 agent_id = ""
 
-        # Подтянем имя агента для заголовка/UX (если есть)
+        # Подтянем имя агента
         agent_name = ""
         if agent_id:
             try:
                 rows = await db_conn.execute_query("""
-                    SELECT agent_name FROM bots.agent_configs
-                    WHERE business_id = $1 AND agent_id = $2 LIMIT 1
+                    SELECT agent_name 
+                    FROM bots.agent_configs
+                    WHERE business_id = $1 AND agent_id = $2 
+                    LIMIT 1
                 """, params=(business_id, agent_id), fetch=True)
                 if rows:
                     agent_name = rows[0].get("agent_name") or ""
             except Exception:
                 logging.exception("Failed to load agent_name for %s/%s", business_id, agent_id)
 
-        logging.info(f"agent_name: {agent_name}")
         return templates.TemplateResponse("agent/agent-knowledge.html", {
             "request": request, 
             "agent_id": agent_id or "",
@@ -270,7 +265,6 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-
         business_id = str(current_user.get("business_id"))
 
         agent_id = str(agent_id)
@@ -333,9 +327,9 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        
         business_id = str(current_user.get("business_id"))
 
+        # Проверяем AI-агента
         agent_id = str(agent_id)
         if not await _agent_belongs_to_business(business_id, agent_id):
             return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
@@ -408,7 +402,6 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        
         business_id = str(current_user.get("business_id"))
         
         agent_id = str(agent_id)
@@ -456,13 +449,13 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
         agent_id: UUID, 
         current_user: dict = Depends(get_current_entity)
     ):
-        """Удаляет источник: body { source_id: <id> }"""
+        """Удаляет источник по source_id из body"""
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        
         business_id = str(current_user.get("business_id"))
 
+        # Проверяем AI-агента
         agent_id = str(agent_id)
         if not await _agent_belongs_to_business(business_id, agent_id):
             return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
@@ -493,11 +486,10 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
         agent_id: UUID, 
         current_user: dict = Depends(get_current_entity)
     ):
-        """Экспорт всех источников в JSON (скачивание)"""
+        """Экспорт всех источников в JSON"""
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        
         business_id = str(current_user.get("business_id"))
         
         agent_id = str(agent_id)
@@ -506,7 +498,8 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
 
         try:
             rows = await db_conn.execute_query("""
-                SELECT source_id, type, uri, title, status, progress, metadata, created_at, updated_at
+                SELECT source_id, type, uri, title, status, 
+                    progress, metadata, created_at, updated_at
                 FROM bots.agent_knowledge
                 WHERE business_id = $1 AND agent_id = $2
                 ORDER BY 
@@ -532,19 +525,19 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        
         if not source_id:
             return JSONResponse({"ok": False, "error": "missing_source_id"}, status_code=400)
-
         business_id = str(current_user.get("business_id"))
 
+        # Проверяем AI-агента
         agent_id = str(agent_id)
         if not await _agent_belongs_to_business(business_id, agent_id):
             return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
 
         try:
             rows = await db_conn.execute_query("""
-                SELECT source_id, type, uri, title, status, progress, metadata, created_at, updated_at
+                SELECT source_id, type, uri, title, 
+                    status, progress, metadata, created_at, updated_at
                 FROM bots.agent_knowledge
                 WHERE business_id = $1 AND agent_id = $2 AND source_id = $3
                 LIMIT 1
@@ -646,9 +639,9 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        
         business_id = str(current_user.get("business_id"))
 
+        # Проверяем AI-агента
         agent_id = str(agent_id)
         if not await _agent_belongs_to_business(business_id, agent_id):
             raise HTTPException(status_code=403)
@@ -826,8 +819,8 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
                         {sanitize_html(rec.get('title') or '')}
                     </title>
                 </head>
-                <body style="margin:0;background:#000;color:#fff">
-                    <iframe src="{file_endpoint}" style="width:100%;height:100vh;border:0;"></iframe>
+                <body style="margin: 0; background: #000; color: #fff">
+                    <iframe src="{file_endpoint}" style="width: 100%; height:100vh; border: 0;"></iframe>
                 </body>
             </html>
         """
