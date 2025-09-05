@@ -9,6 +9,7 @@ import logging
 import asyncio
 import datetime
 import ipaddress
+import unicodedata
 import urllib.parse
 from uuid import UUID
 from urllib.parse import quote
@@ -91,6 +92,19 @@ def serialize_record(rec):
             except Exception:
                 d[k] = str(v)
     return d
+
+
+def safe_filename(orig_name, maxlen=200):
+    name = os.path.basename(orig_name or "uploaded")
+    name = unicodedata.normalize('NFKC', name)
+    # заменить запрещённые символы (control chars + / \ : * ? " < > |) на подчёркивание
+    name = re.sub(r'[\x00-\x1f<>:"/\\|?*]', '_', name)
+    # свести множественные пробелы к одному и обрезать
+    name = re.sub(r'\s+', ' ', name).strip()
+    if len(name) > maxlen:
+        name = name[:maxlen]
+    return name
+
 
 
 async def _agent_belongs_to_business(business_id: str, agent_id: str) -> bool:
@@ -320,7 +334,7 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
 
         # безопасная генерация имени файла
         orig_name = os.path.basename(file.filename or "uploaded")
-        safe_orig = re.sub(r'[^A-Za-z0-9._-]', '_', orig_name)[:200]
+        safe_orig = safe_filename(orig_name)
         filename = f"{uuid.uuid4().hex}_{safe_orig}"
         dest = os.path.join(tmpdir, filename)
 
@@ -360,7 +374,11 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
             logging.exception("parse_document failed for %s", dest)
             extracted = None
 
-        metadata = {"saved_path": dest, "orig_filename": safe_orig}
+        metadata = {
+            "saved_path": dest, 
+            "orig_filename": orig_name, 
+            "safe_filename": safe_orig
+        }
         status = 'pending'
         progress = 0
         if extracted:
@@ -692,7 +710,7 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
             media_type = 'application/octet-stream'
 
         # корректный заголовок для inline просмотра
-        filename = rec.get('title') or os.path.basename(saved_path)
+        filename = meta.get('orig_filename') or os.path.basename(saved_path)
         headers = {'Content-Disposition': _content_disposition_inline(filename)}
         return FileResponse(
             saved_path, 
