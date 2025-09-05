@@ -1,6 +1,5 @@
 import re
 import os
-import docx
 import json
 import uuid
 import httpx
@@ -12,11 +11,10 @@ import datetime
 import ipaddress
 import urllib.parse
 from uuid import UUID
-from PyPDF2 import PdfReader
 from urllib.parse import quote
 from fastapi.templating import Jinja2Templates
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, BackgroundTasks, Query
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, FileResponse
-from fastapi import APIRouter, Depends, Form, Path, HTTPException, Request, UploadFile, File, BackgroundTasks, Query
 
 from src.database.db_connection import db_conn
 from src.modules.bots.utils.parse_file import parse_document
@@ -31,27 +29,6 @@ ROLE_LABELS = {
 
 MAX_PREVIEW_CHARS = 200_000
 
-async def extract_text_from_pdf(path):
-    try:
-        reader = PdfReader(path)
-        pages = []
-        for p in reader.pages:
-            try:
-                pages.append(p.extract_text() or '')
-            except Exception:
-                pages.append('')
-        text = "\n".join(pages)
-        return text[:MAX_PREVIEW_CHARS]
-    except Exception:
-        return None
-
-def extract_text_from_docx(path):
-    try:
-        doc = docx.Document(path)
-        parts = [p.text for p in doc.paragraphs if p.text]
-        return "\n".join(parts)[:MAX_PREVIEW_CHARS]
-    except Exception:
-        return None
 
 async def process_and_update_metadata(business_id, agent_id, source_id, saved_path, title):
     try:
@@ -336,8 +313,17 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
 
         tmpdir = "/tmp/agent_knowledge_uploads"
         os.makedirs(tmpdir, exist_ok=True)
-        filename = f"{uuid.uuid4().hex}_{file.filename}"
+        try:
+            os.chmod(tmpdir, 0o700)
+        except Exception:
+            pass
+
+        # безопасная генерация имени файла
+        orig_name = os.path.basename(file.filename or "uploaded")
+        safe_orig = re.sub(r'[^A-Za-z0-9._-]', '_', orig_name)[:200]
+        filename = f"{uuid.uuid4().hex}_{safe_orig}"
         dest = os.path.join(tmpdir, filename)
+
         try:
             with open(dest, "wb") as fh:
                 shutil.copyfileobj(file.file, fh)
@@ -347,6 +333,17 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
         finally:
             try: file.file.close()
             except: pass
+
+        # Проверка размера:
+        MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+        try:
+            size = os.path.getsize(dest)
+            if size > MAX_UPLOAD_BYTES:
+                try: os.remove(dest)
+                except: pass
+                return JSONResponse({"ok": False, "error": "file_too_large"}, status_code=413)
+        except Exception:
+            pass
 
         source_id = str(uuid.uuid4())
         now = datetime.datetime.now(datetime.timezone.utc)
@@ -363,7 +360,7 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
             logging.exception("parse_document failed for %s", dest)
             extracted = None
 
-        metadata = {"saved_path": dest}
+        metadata = {"saved_path": dest, "orig_filename": safe_orig}
         status = 'pending'
         progress = 0
         if extracted:
@@ -372,7 +369,7 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
             progress = 100
         else:
             if background_tasks is not None:
-                background_tasks.add_task(process_and_update_metadata, business_id, agent_id, source_id, dest, file.filename)
+                background_tasks.add_task(process_and_update_metadata, business_id, agent_id, source_id, dest, safe_orig)
 
         try:
             await db_conn.execute_query("""
@@ -380,7 +377,7 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
                     business_id, agent_id, source_id, type, uri, 
                     title, status, progress, metadata, created_at, updated_at
                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-            """, params=(business_id, agent_id, source_id, 'file', dest, file.filename, 
+            """, params=(business_id, agent_id, source_id, 'file', None, safe_orig, 
                 status, progress, json.dumps(metadata), now, now), fetch=False)
         except Exception:
             logging.exception("Failed to insert uploaded knowledge source")
@@ -514,7 +511,6 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
 
 
 
-
     @agent_router.get("/business/agent/{agent_id}/knowledge/view", response_class=JSONResponse)
     async def knowledge_view(
         request: Request,
@@ -571,7 +567,7 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
 
         # file: preview text-like files, otherwise give file_url for download/iframe
         if src_type == "file":
-            saved_path = meta.get("saved_path") or rec.get("uri")
+            saved_path = meta.get("saved_path")
             if not saved_path:
                 return JSONResponse({"ok": False, "error": "no_file"}, status_code=404)
             
@@ -629,6 +625,7 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
         return JSONResponse({"ok": False, "error": "unsupported_type"}, status_code=400)
 
 
+
     @agent_router.api_route("/business/agent/{agent_id}/knowledge/file/{source_id}", methods=["GET", "HEAD"])
     async def knowledge_file(
         request: Request, 
@@ -667,8 +664,7 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
             except Exception:
                 meta = {"raw": meta}
 
-        saved_path = meta.get("saved_path") or rec.get("uri")
-        logging.info("knowledge_file request: agent=%s source=%s saved_path=%s uri=%s", agent_id, source_id, saved_path, rec.get("uri"))
+        saved_path = meta.get("saved_path")
         if not saved_path:
             logging.warning("knowledge_file: no saved_path for %s/%s", agent_id, source_id)
             raise HTTPException(status_code=404)
@@ -692,6 +688,8 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
             media_type = 'text/html'
         elif ext in ('.txt', '.md'):
             media_type = 'text/plain'
+        if media_type is None:
+            media_type = 'application/octet-stream'
 
         # корректный заголовок для inline просмотра
         filename = rec.get('title') or os.path.basename(saved_path)
@@ -805,7 +803,7 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
             except Exception:
                 meta = {"raw": meta}
 
-        saved_path = meta.get("saved_path") or rec.get("uri")
+        saved_path = meta.get("saved_path")
         if not saved_path or not os.path.exists(saved_path):
             return PlainTextResponse("not found", status_code=404)
 

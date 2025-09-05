@@ -50,7 +50,6 @@ async def save_base64_file(
 
     # формируем имя и папку
     filename = filename or f"{user_id}_{uuid.uuid4().hex}"
-    # сохранение в .uploads/business/chats (или другой папке по твоему проекту)
     UPLOAD_ROOT = os.path.join(os.getcwd(), '.uploads', 'business', 'chats')
     target_folder = os.path.join(UPLOAD_ROOT, subfolder)
     os.makedirs(target_folder, exist_ok=True)
@@ -158,6 +157,7 @@ def media_upload(mixs_router: APIRouter, templates):
         media_type = EXT_TO_MIME.get(ext)
         if not media_type:
             media_type, _ = mimetypes.guess_type(filename)
+
         if not media_type:
             media_type = "application/octet-stream"
 
