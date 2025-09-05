@@ -158,7 +158,7 @@ class AI_consultant(OpenAIAgents):
 
         # Проверяем доступ к онлайн-магазину
         RAG_SHOP = ""
-        # PRODUCTS = ""
+        PRODUCTS = ""
         tools: List[Tool] = []
         
         # Проверяем доступ к mixlink_shop
@@ -190,10 +190,19 @@ class AI_consultant(OpenAIAgents):
         
         AGENT_INSTR = await agent_instruction(business_id, self.agent_id, cfg)
 
-        # Генератор главного агента
+        # Генератор  AI-агента
         if AGENT_ROLE == "AI-консультант":
             self.AIconsultant = Agent(
                 name = f"AI-консультант {AGENT_NAME}",
+                instructions = AGENT_INSTR + RAG,
+                model = "gpt-4o-mini",
+                tools = tools,
+                mcp_servers = [self.mcp_memory],
+            )
+
+        elif AGENT_ROLE == "AI-продавец":
+            self.AIconsultant = Agent(
+                name = f"AI-продавец {AGENT_NAME}",
                 instructions = AGENT_INSTR + RAG,
                 model = "gpt-4o-mini",
                 tools = tools,
@@ -212,13 +221,13 @@ class AI_consultant(OpenAIAgents):
                 tools = tools,
                 mcp_servers = [self.mcp_memory],
             )
-        logging.info(f"[agents_setup] Подключённые инструменты: {[tool.name for tool in tools]}")
+        # logging.info(f"[agents_setup] Подключённые инструменты: {[tool.name for tool in tools]}")
 
         # тестовый вызов, только для отладки
-        logging.info("[agents_setup] Тестовый запуск hybrid_retrieve …")
+        # logging.info("[agents_setup] Тестовый запуск hybrid_retrieve …")
         try:
             test_res = await self.hybrid_retrieve("тестовый запрос", top_k=3)
-            logging.info(f"[agents_setup] Результат тестового вызова hybrid_retrieve: {test_res!r}")
+            # logging.info(f"[agents_setup] Результат тестового вызова hybrid_retrieve: {test_res!r}")
         except Exception:
             logging.exception("[agents_setup] Тестовый вызов hybrid_retrieve упал")
 
