@@ -14,7 +14,7 @@ def bussiness_notifications(notifications_router: APIRouter, templates: Jinja2Te
         if not current_user or not current_user.get("mxr"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        return templates.TemplateResponse("business-notifications.html", {"request": request})
+        return templates.TemplateResponse("notifications/business-notifications.html", {"request": request})
 
 
     @notifications_router.get("/business/notifications/list")
@@ -55,6 +55,14 @@ def bussiness_notifications(notifications_router: APIRouter, templates: Jinja2Te
             raise HTTPException(status_code=500, detail="DB error")
 
 
+    @notifications_router.get("/business/notifications/all", response_class=HTMLResponse)
+    async def notifications_all_page(request: Request, current_user: dict = Depends(get_current_entity)):
+        if not current_user or not current_user.get("mxr"):
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        return templates.TemplateResponse("business-notifications-all.html", {"request": request})
+    
+
     @notifications_router.post("/business/notifications/mark_read")
     async def mark_read(body: dict = Body(...), request: Request = None, current_user: dict = Depends(get_current_entity)):
         """Body: { "id": 123 } или { "ids": [1,2,3] }"""
@@ -75,9 +83,4 @@ def bussiness_notifications(notifications_router: APIRouter, templates: Jinja2Te
             logging.error(f"Error marking notifications read: {e}")
             raise HTTPException(status_code=500, detail="DB error")
 
-    @notifications_router.get("/business/notifications/all", response_class=HTMLResponse)
-    async def notifications_all_page(request: Request, current_user: dict = Depends(get_current_entity)):
-        if not current_user or not current_user.get("mxr"):
-            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-            return RedirectResponse(url="/business/login", status_code=303)
-        return templates.TemplateResponse("business-notifications-all.html", {"request": request})
+
