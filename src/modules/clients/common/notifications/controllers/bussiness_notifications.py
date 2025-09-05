@@ -81,6 +81,7 @@ def bussiness_notifications(notifications_router: APIRouter, templates: Jinja2Te
         """Body: { "id": 123 } или { "ids": [1,2,3] }"""
         if not current_user or not current_user.get("mxr"):
             raise HTTPException(status_code=403, detail="Not authorized")
+        
         page_mxr = current_user.get("mxr")
         ids = body.get("ids") or ([body.get("id")] if body.get("id") else [])
         if not ids:
@@ -97,3 +98,24 @@ def bussiness_notifications(notifications_router: APIRouter, templates: Jinja2Te
             raise HTTPException(status_code=500, detail="DB error")
 
 
+    @notifications_router.post("/business/notifications/delete")
+    async def delete_notification(
+        body: dict = Body(...),
+        current_user: dict = Depends(get_current_entity)
+    ):
+        if not current_user or not current_user.get("mxr"):
+            raise HTTPException(status_code=403, detail="Not authorized")
+        
+        page_mxr = current_user.get("mxr")
+        notif_id = body.get("id")
+        if not notif_id:
+            raise HTTPException(status_code=400, detail="No id provided")
+        try:
+            await db_conn.execute_query("""
+                DELETE FROM mxr.notifications
+                WHERE id = $1 AND mxr = $2
+            """, (notif_id, page_mxr), fetch=False)
+            return {"ok": True, "deleted": notif_id}
+        except Exception as e:
+            logging.error(f"Error deleting notification: {e}")
+            raise HTTPException(status_code=500, detail="DB error")
