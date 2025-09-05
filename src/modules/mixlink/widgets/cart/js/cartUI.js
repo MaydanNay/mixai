@@ -49,9 +49,20 @@
         container.appendChild(fragment);
         totalEl.textContent = formatPrice(window.CartStore.totalPrice());
         countEl.textContent = window.CartStore.totalItems();
-        if (cartButton && cartButton.parentElement) {
-            cartButton.parentElement.style.display = (window.CartStore.totalItems() > 0) ? 'flex' : 'none';
+
+        // Показываем / скрываем иконку корзины
+        const parent = cartButton && cartButton.parentElement;
+        if (parent) {
+            if (window.CartStore.totalItems() > 0) {
+                parent.classList.remove('hidden');
+            } else {
+                parent.classList.add('hidden');
+            }
         }
+        // Если корзина пуста - скрываем модалку / виджет
+        const modal = $(selectors.cartModalId);
+        if (modal && window.CartStore.totalItems() === 0) modal.classList.add('hidden');
+
     }
 
     function escapeHtml(s){ 
@@ -60,12 +71,17 @@
 
     function openCart(){ 
         const modal = $(selectors.cartModalId); 
-        if (modal) modal.classList.add('visible'); renderCart(); 
+        if (!modal) return;
+        renderCart(); 
+        modal.classList.remove('hidden');
+        modal.classList.add('visible'); 
     }
 
     function closeCart(){ 
         const modal = $(selectors.cartModalId); 
-        if (modal) modal.classList.remove('visible'); 
+        if (!modal) return;
+        modal.classList.remove('visible');
+        modal.classList.add('hidden');
     }
 
 

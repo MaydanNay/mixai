@@ -1,7 +1,7 @@
 <div id="page-mxr" data-mxr="{{ mxr }}"></div>
 
 <!-- Иконка корзины -->
-<div class="cart-icon-container">
+<div class="cart-icon-container hidden" id="cart-icon-container">
     <button class="cart-button" id="cart-button">
         <img src="/mixlink/widgets/images/cart.svg" alt="Корзина"/>
         <span class="cart-count" id="cart-count">0</span>
@@ -9,17 +9,13 @@
 </div>
 
 <!-- Модалка корзины -->
-<div id="cart-modal" class="cart-modal">
+<div id="cart-modal" class="cart-modal hidden">
     <div class="cart-modal-content">
         <button class="cart-close-modal" id="close-cart-modal">
             <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
         </button>
         <h2>Корзина</h2>
-        <div id="cart-items-container">
-            <div class="cart-item">
-                <span class="cart-item-name">Название товара</span>
-            </div>
-        </div>
+        <div id="cart-items-container"></div>
         <div class="cart-total">
             <span>Итого</span>
             <span id="cart-total-price">0 ₸</span>
