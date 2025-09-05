@@ -113,8 +113,8 @@
     <div class="header">
         <div class="header-title">mxr.kz/{{ mxr }}</div>
         <div class="header-right">
-            <button class="notification-button" id="notification-button" onclick="window.location.href='/notifications'">
-                <img src="/common/images/notification.svg" alt="Уведомления" />
+            <button id="notification-button" class="notification-button" aria-label="Уведомления">
+                <img src="/common/images/notification.svg" alt="Уведомления">
             </button>
             <button type="button" class="menu-button" id="menu-button">
                 <img src="/common/images/menu.svg" alt="Меню"/>
@@ -375,8 +375,11 @@
 {% endblock %}
 
 {% block extra_js %}
-    <script>window.isEditMode = true;</script>
     <script src="/mixlink/basic/js/overlayLoader.js"></script>
+    <script src="/notifications/js/notificationtsURL.js"></script>
+    <script>
+        window.isEditMode = true;
+    </script>
     <script type="module" src="/mixlink/basic/js/profile.js"></script>
     <script type="module" src="/mixlink/widgets/links/links.js"></script>
     <script type="module" src="/mixlink/widgets/block/images.js"></script>

@@ -22,8 +22,8 @@
     <div class="header">
         <div class="header-title">Календарь</div>
         <div class="header-right">
-            <button class="notification-button" id="notification-button" onclick="window.location.href='/notifications'">
-                <img src="/common/images/notification.svg" alt="Уведомления" />
+            <button id="notification-button" class="notification-button" aria-label="Уведомления">
+                <img src="/common/images/notification.svg" alt="Уведомления">
             </button>
             <button type="button" class="menu-button" id="menu-button">
                 <img src="/common/images/menu.svg" alt="Меню"/>
@@ -237,6 +237,7 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script src="/notifications/js/notificationtsURL.js"></script>
     <script src="https://unpkg.com/rolldate/dist/rolldate.min.js"></script>
     <script id="initial-data" type="application/json">
         {{ {'tasks': initial_tasks} | tojson | safe }}
