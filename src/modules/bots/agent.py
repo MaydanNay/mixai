@@ -185,6 +185,9 @@ class AI_consultant(OpenAIAgents):
         RAG = f"""\n{RAG_SHOP}\n"""
         AGENT_NAME = cfg.get('agent_name')
         AGENT_ROLE = cfg.get('agent_role')
+
+        logging.info(f"\n=== [agents_setup] {AGENT_NAME}: {self.agent_id} ===\n")
+        
         AGENT_INSTR = await agent_instruction(business_id, self.agent_id, cfg)
 
         # Генератор главного агента

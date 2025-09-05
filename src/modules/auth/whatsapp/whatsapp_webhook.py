@@ -2,10 +2,8 @@ import os
 import time
 import uuid
 import json
-import base64
 import logging
-import asyncio
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 from fastapi.responses import JSONResponse
 from fastapi import APIRouter, Request, BackgroundTasks, HTTPException
 
@@ -15,18 +13,9 @@ from src.database.db_queries_history import db_history
 from src.modules.clients.chat.utils.chat_utils import SUBDIRS
 from src.modules.bots.handler.handler_services import handler_services
 from src.modules.bots.handler.handler_user_message import is_manual_response
-from src.modules.bots.utils.process_user_image import save_base64_image, url_image
 from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
+from src.modules.bots.utils.process_user_image import save_base64_image, url_image
 
-
-def _to_seconds(ts):
-    try:
-        t = float(ts)
-    except Exception:
-        return None
-    if t > 1e11:
-        return t / 1000.0
-    return t
 
 async def process_node_event(business_id: str, payload: Dict[str, Any]):
     """payload expected from whatsapp.js:
@@ -47,7 +36,6 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
         is_group = bool(payload.get("isGroup"))
         is_from_me = bool(payload.get("isFromMe"))
         ts_raw = payload.get("timestamp")
-        ts_seconds = _to_seconds(ts_raw)
 
         attachments_out = []
         media = payload.get("media") or {}
@@ -69,7 +57,6 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
                 if b64:
                     try:
                         if mimetype.startswith("image/"):
-                            # старая логика для изображений
                             res = await save_base64_image(business_id, b64, filename, "user_image")
                             if res and res.get("public_url"):
                                 display_name = orig_name or res.get("file_name")
@@ -81,7 +68,6 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
                                     "mimetype": mimetype
                                 })
                         else:
-                            # обрабатываем произвольный файл: сохраняем base64 как бинарник и формируем public_url
                             from src.modules.clients.chat.controllers.media_upload import save_base64_file
                             subfolder = SUBDIRS.get('file') or SUBDIRS.get('files') or 'files' 
                             res = await save_base64_file(business_id, b64, filename, mimetype, subfolder=subfolder)
@@ -146,6 +132,8 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
         business_phone_id = rec.get("whatsapp_phone")
         business_access_token = rec.get("whatsapp_access_token")
         
+        logging.info(f"\n[process_node_event] agent_name={agent_name} agent_id={agent_id}\n")
+
         try:
             bp = rec.get("whatsapp_phone")
             if bp:
@@ -184,7 +172,6 @@ async def process_node_event(business_id: str, payload: Dict[str, Any]):
                     except Exception:
                         logging.exception("[process_node_event] failed to insert outgoing business message")
 
-                    # Уведомляем UI websocket, чтобы в чате отобразилось исходящее сообщение
                     try:
                         ws_msg = {
                             "type": "sent_message",

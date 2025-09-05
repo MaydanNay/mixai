@@ -52,6 +52,7 @@ async def get_bot_handler(
             
             agent_id = rows[0].get('agent_id')
             agent_name = rows[0].get('agent_name')
+            logging.info(f"\n=== [get_bot_handler] {agent_name}: {agent_id} ===\n")
             if not agent_id:
                 logging.warning("Query returned empty agent_id for business = %s channel = %s", business_id, channel)
                 return None

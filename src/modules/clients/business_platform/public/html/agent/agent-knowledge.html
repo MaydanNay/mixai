@@ -573,7 +573,12 @@
 
                 if (action === 'reindex') {
                     try {
-                        await fetchJSON(apiBase + '/reindex', { method: 'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ source_id: id }) });
+                        await fetchJSON(apiBase + '/reindex', { 
+                            method: 'POST', 
+                            credentials:'same-origin', 
+                            headers:{'Content-Type':'application/json'}, 
+                            body: JSON.stringify({ source_id: id }) 
+                        });
                         showNotification('Переиндексация запущена');
                         await loadSources();
                     } catch(e){
@@ -585,7 +590,12 @@
                 if (action === 'remove') {
                     if (!confirm('Удалить источник?')) return;
                     try {
-                        await fetchJSON(apiBase + '/remove', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ source_id: id }) });
+                        await fetchJSON(apiBase + '/remove', { 
+                            method:'POST', 
+                            credentials:'same-origin', 
+                            headers:{'Content-Type':'application/json'}, 
+                            body: JSON.stringify({ source_id: id }) 
+                        });
                         showNotification('Источник удалён');
                         await loadSources();
                     } catch(e){
@@ -598,7 +608,12 @@
             reindexBtn && reindexBtn.addEventListener('click', async () => {
                 if (!confirm('Переиндексировать все источники?')) return;
                 try {
-                    await fetchJSON(apiBase + '/reindex', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ all: true }) });
+                    await fetchJSON(apiBase + '/reindex', { 
+                        method:'POST', 
+                        credentials:'same-origin', 
+                        headers:{'Content-Type':'application/json'}, 
+                        body: JSON.stringify({ all: true }) 
+                    });
                     showNotification('Перезапуск переиндексации всех источников');
                     await loadSources();
                 } catch(e){ showNotification('Ошибка'); }
@@ -651,7 +666,7 @@
                             </div>
                             <div class="actions">
                                 <button class="btn-ghost" data-action="open" data-id="${s.source_id}">Посмотреть</button>
-                                <button class="btn-ghost" data-action="reindex" data-id="${s.source_id}">Reindex</button>
+                                <button class="btn-ghost" data-action="reindex" data-id="${s.source_id}">Обновить</button>
                                 <button class="btn-ghost" data-action="remove" data-id="${s.source_id}">Удалить</button>
                             </div>
                         </div>
