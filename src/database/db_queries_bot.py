@@ -23,7 +23,7 @@ class QueriesBotDatabase:
                     business_id, agent_id, service, access_token, 
                     customer_id, customer_name, customer_avatar, customer_message
                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-                ON CONFLICT (business_id, customer_id)
+                ON CONFLICT (business_id, agent_id, thread_id)
                 DO UPDATE 
                     SET agent_id = EXCLUDED.agent_id,
                         service = EXCLUDED.service,
