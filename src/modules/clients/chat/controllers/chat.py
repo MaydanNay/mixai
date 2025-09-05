@@ -358,7 +358,7 @@ def chat(mixs_router: APIRouter, templates):
                     SELECT service
                     FROM bots.bot_customers
                     WHERE business_id = $1 AND customer_id = $2
-                        LIMIT 1
+                    LIMIT 1
                 """, params=(business_id, customer_id), fetch=True)
                 if fallback_row and fallback_row[0].get('service'):
                     raw_channel = str(fallback_row[0].get('service')).strip().lower()

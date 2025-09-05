@@ -108,7 +108,12 @@ async def insert_bot_customers(
             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
             ON CONFLICT (business_id, customer_id)
             DO UPDATE 
-                SET agent_name = EXCLUDED.agent_name,
+                SET agent_id = EXCLUDED.agent_id,
+                    agent_name = EXCLUDED.agent_name,
+                    service = EXCLUDED.service,
+                    access_token = EXCLUDED.access_token,
+                    phone_id = EXCLUDED.phone_id,
+                    thread_id = EXCLUDED.thread_id,
                     customer_name = EXCLUDED.customer_name,
                     customer_avatar = EXCLUDED.customer_avatar,
                     customer_message = EXCLUDED.customer_message,

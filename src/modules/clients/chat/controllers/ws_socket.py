@@ -36,7 +36,8 @@ async def insert_bot_customers(
             ) VALUES ($1, $2, $3, $4::jsonb)
             ON CONFLICT (business_id, customer_id) 
             DO UPDATE 
-                SET business_response = EXCLUDED.business_response,
+                SET business_name = EXCLUDED.business_name,
+                    business_response = EXCLUDED.business_response,
                     updated_at = CURRENT_TIMESTAMP
         ''', params=(business_id, business_name, customer_id, business_response))
     except Exception as e:
