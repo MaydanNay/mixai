@@ -36,7 +36,6 @@ def bussiness_notifications(notifications_router: APIRouter, templates: Jinja2Te
             for r in rows:
                 row = dict(r) if not isinstance(r, dict) else r.copy()
 
-                # payload может быть json/string
                 payload = row.get("payload")
                 try:
                     if isinstance(payload, str):
@@ -48,7 +47,6 @@ def bussiness_notifications(notifications_router: APIRouter, templates: Jinja2Te
 
                 out.append(row)
 
-            # jsonable_encoder преобразует datetime, Decimal и т.п.
             return JSONResponse(content=jsonable_encoder(out))
         except Exception as e:
             logging.error(f"Error fetching notifications: {e}")
