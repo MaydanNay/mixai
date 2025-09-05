@@ -149,6 +149,8 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
                 agent_id = body.get("agent_id")
             except Exception:
                 agent_id = None
+                
+        logging.info(f"agent_id: {agent_id}")
 
         if not agent_id:
             request.session["error"] = "agent_id missing"
@@ -164,7 +166,8 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
         request.session['selected_agent_id'] = str(agent_id)
 
         # если запрос был fetch/ajax — можно вернуть JSON; если обычный POST — редирект
-        if request.headers.get("x-requested-with") == "XMLHttpRequest" or request.headers.get("accept","").find("application/json")>=0:
+        is_ajax = request.headers.get("x-requested-with") == "XMLHttpRequest"
+        if is_ajax:
             return JSONResponse({"ok": True, "redirect": "/business/agent/knowledge"})
         
         return RedirectResponse(url="/business/agent/knowledge", status_code=303)
@@ -181,6 +184,8 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
         
         # Попробуем взять agent_id из сессии
         agent_id = request.session.get('selected_agent_id')
+        logging.info(f"agent_id: {agent_id}")
+
         if agent_id:
             ok = await _agent_belongs_to_business(str(current_user.get("business_id")), agent_id)
             if not ok:
@@ -200,7 +205,7 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
             except Exception:
                 logging.exception("Failed to load agent_name for %s/%s", business_id, agent_id)
 
-        logging.info(f"agent_id: {agent_id} | agent_name: {agent_name}")
+        logging.info(f"agent_name: {agent_name}")
         return templates.TemplateResponse("agent/agent-knowledge.html", {
             "request": request, 
             "agent_id": agent_id or "",
