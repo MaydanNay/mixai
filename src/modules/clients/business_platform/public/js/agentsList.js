@@ -1,8 +1,8 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // клик по карточке - открываем страницу агента
+
+    // Клик по карточке - открываем страницу агента
     document.querySelectorAll('.agent-item').forEach(item => {
         item.addEventListener('click', (e) => {
-            // если клик был по кнопке переключения - не навигируем
             if (e.target.closest('.toggle-active-btn')) return;
             const id = item.dataset.agentId;
             if (!id) return;
@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // кнопка переключения активности
+    // Кнопка переключения активности
     document.querySelectorAll('.toggle-active-btn').forEach(btn => {
         btn.addEventListener('click', async (e) => {
             e.stopPropagation();

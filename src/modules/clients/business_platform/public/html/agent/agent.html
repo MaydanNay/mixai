@@ -252,17 +252,6 @@
     </div>
 
     <div class="ai-settings">
-        <!-- Actions top -->
-        <!-- <div class="actions-top">
-            <select id="versions-select" class="versions-select">
-                <option value="">Текущая версия</option>
-            </select>
-            <button id="save-snapshot-btn" class="small-action">Сохранить версию</button>
-            <span class="snapshot-note" id="snapshots-count"></span>
-
-            <button id="compare-versions-btn" class="small-action">Сравнить версии</button>
-        </div> -->
-
         {% if agent.is_main %}
             <span class="main-badge">Главный агент</span>
         {% endif %}
@@ -295,41 +284,6 @@
 
             <button id="edit-agent-btn" class="small-action">Редактировать</button>
         </div>
-<!-- 
-        <div class="last-activity" id="last-activity-line">
-            Последняя активность: 
-            <span id="last-activity-text">-</span>
-            • <span id="requests-today-inline">-</span> 
-            запросов сегодня • <span id="conv-inline">-</span> % конверсия
-        </div> -->
-
-        <!-- <div class="chart-wrapper">
-            <canvas id="main-chart" class="main-chart" data-metrics='{{ agent.metrics | default([]) | tojson | e }}'></canvas>
-        </div> -->
-
-        <!-- KPI panel -->
-        <!-- <div class="kpi-panel" id="kpi-panel">
-            <div class="kpi-card" data-kpi="requests">
-                <div class="kpi-title">Запросы сегодня</div>
-                <div class="kpi-value"><span id="kpi-requests">-</span><span class="kpi-trend" id="kpi-requests-trend">-</span></div>
-                <div class="kpi-sub" id="kpi-requests-sub">за 24 часа</div>
-            </div>
-            <div class="kpi-card" data-kpi="latency">
-                <div class="kpi-title">Средняя задержка</div>
-                <div class="kpi-value"><span id="kpi-latency">-</span><span class="kpi-trend" id="kpi-latency-trend">-</span></div>
-                <div class="kpi-sub" id="kpi-latency-sub">avg ms</div>
-            </div>
-            <div class="kpi-card" data-kpi="conv">
-                <div class="kpi-title">Конверсия</div>
-                <div class="kpi-value"><span id="kpi-conv">-</span><span class="kpi-trend" id="kpi-conv-trend">-</span></div>
-                <div class="kpi-sub" id="kpi-conv-sub">по скрипту</div>
-            </div>
-            <div class="kpi-card" data-kpi="csat">
-                <div class="kpi-title">CSAT</div>
-                <div class="kpi-value"><span id="kpi-csat">-</span><span class="kpi-trend" id="kpi-csat-trend">-</span></div>
-                <div class="kpi-sub" id="kpi-csat-sub">оценки пользователей</div>
-            </div>
-        </div> -->
 
         <!-- Каналы связи -->
         {% if not agent.agent_role_key == "main" %}
@@ -392,19 +346,6 @@
                 </div>
             </div>
         {% endif %}
-
-        <!-- Messages panel: последние обращения -->
-        <!-- <div class="messages-panel" id="messages-panel">
-            <div class="messages-header">
-                <div style="font-weight: 800; color: var(--subtext)">Последние обращения</div>
-                <div style="display: flex; gap: 8px; align-items: center;">
-                    <button id="open-all-chat" class="small-btn" onclick="location.href='/business/chats'">
-                        Перейти в чаты
-                    </button>
-                </div>
-            </div>
-            <div class="messages-list" id="messages-list"></div>
-        </div> -->
 
         <div class="buttons" style="margin-top:16px;">
             <button class="edit-ai-button" onclick="location.href='/business/agent/knowledge'">
@@ -489,52 +430,6 @@
         </div>
     </div>
 
-    <!-- Full chat modal (show conversation from one user or all) -->
-    <!-- <div id="full-chat-modal" class="modal-backdrop" style="display: none;">
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="chat-title">
-            <span class="close-x" id="full-chat-close">✕</span>
-            <h3 id="chat-title">Чат - {{ agent.agent_name }}</h3>
-            <div style="margin-top: 10px;">
-                <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
-                    <label>Показывать: 
-                        <select id="chat-filter">
-                            <option value="all">Все пользователи</option>
-                        </select>
-                    </label>
-                    <div style="margin-left: auto; color: var(--muted); font-size: 13px;" id="chat-meta">-</div>
-                </div>
-                <div id="full-chat-log" style="height: 360px; overflow: auto; background: #070708; padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.02);"></div>
-                <div class="chat-controls">
-                    <input id="chat-input" placeholder="Введите сообщение" style="flex: 1; padding: 8px; border-radius: 8px; background:#0b0b0b; border: 1px solid rgba(255,255,255,0.03); color:#fff;">
-                    <button id="chat-send" class="small-action primary">Отправить</button>
-                </div>
-            </div>
-        </div>
-    </div> -->
-
-    <!-- Versions compare modal -->
-    <!-- <div id="diff-modal" class="modal-backdrop" style="display: none;">
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="diff-title">
-            <span class="close-x" id="diff-close">✕</span>
-            <h3 id="diff-title">Сравнение версий - {{ agent.agent_name }}</h3>
-            <div style="display: flex; gap: 12px; margin-top: 10px;">
-                <div style="flex: 1;">
-                    <label>Версия A</label>
-                    <select id="diff-a" class="versions-select" style="width: 100%"></select>
-                </div>
-                <div style="flex:1;">
-                    <label>Версия B</label>
-                    <select id="diff-b" class="versions-select" style="width: 100%"></select>
-                </div>
-                <div style="min-width: 160px; display: flex; align-items: flex-end;">
-                    <button id="do-diff" class="small-action primary">Показать отличия</button>
-                </div>
-            </div>
-
-            <div id="diff-result" style="margin-top: 16px; max-height: 420px; overflow: auto; background: #070708; padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.02);"></div>
-        </div>
-    </div> -->
-
     <!-- agent-edit modal -->
     <div id="agent-edit-modal" class="modal-backdrop" style="display:none;">
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="agent-edit-title">
@@ -599,10 +494,6 @@
         <div class="p-title">Канал</div>
         <div id="popover-body">Loading…</div>
     </div>
-
-
-    <!-- KPI tooltip -->
-    <!-- <div id="kpi-tooltip" class="kpi-tooltip"></div> -->
 {% endblock %}
 
 {% block extra_js %}
@@ -622,11 +513,6 @@
 
     <script src="/business/js/agent/agentUtils.js"></script>
     <script src="/business/js/agent/agentEdit.js"></script>
-    <!-- <script src="/business/js/agent/chartKPI.js"></script> -->
-    <!-- <script src="/business/js/agent/messagesPanel.js"></script> -->
-    <!-- <script src="/business/js/agent/fullChat.js"></script> -->
     <script src="/business/js/agent/channelsEditor.js"></script>
-    <!-- <script src="/business/js/agent/snapshots.js"></script> -->
-    <!-- <script src="/business/js/agent/diff.js"></script> -->
     <script src="/business/js/agent/toggleAgent.js"></script>
 {% endblock %}

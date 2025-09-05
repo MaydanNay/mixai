@@ -2,7 +2,7 @@ CREATE_agent_knowledge_TABLE = """
     CREATE TABLE IF NOT EXISTS bots.agent_knowledge (
         business_id UUID NOT NULL,
         agent_id UUID NOT NULL,
-        source_id text PRIMARY KEY,
+        source_id text NOT NULL,
         type text,
         uri text,
         title text,
@@ -11,7 +11,9 @@ CREATE_agent_knowledge_TABLE = """
         metadata jsonb,
         
         created_at timestamptz DEFAULT now(),
-        updated_at timestamptz DEFAULT now()
+        updated_at timestamptz DEFAULT now(),
+
+        PRIMARY KEY (business_id, agent_id, source_id)
     );
 """
 CREATE_agent_knowledge_INDEX = """
@@ -30,10 +32,12 @@ CREATE_agent_skills_TABLE = """
     );
 """
 CREATE_agent_skills_agent_id_INDEX = """
-    CREATE INDEX IF NOT EXISTS idx_agent_skills_agent_id ON bots.agent_skills (agent_id);
+    CREATE INDEX IF NOT EXISTS idx_agent_skills_agent_id 
+        ON bots.agent_skills (agent_id);
 """
 CREATE_agent_skills_business_id_INDEX = """
-    CREATE INDEX IF NOT EXISTS idx_agent_skills_business_id ON bots.agent_skills (business_id);
+    CREATE INDEX IF NOT EXISTS idx_agent_skills_business_id 
+        ON bots.agent_skills (business_id);
 """
 
 
@@ -223,9 +227,15 @@ CREATE_bot_customers_TABLE = '''
             REFERENCES role.businesses(business_id) ON DELETE CASCADE
     );
 '''
-CREATE_bot_customers_INDEX ='''
+CREATE_bot_customers_not_agent_INDEX ='''
     CREATE UNIQUE INDEX IF NOT EXISTS bot_customers_business_customer_unique
-        ON bots.bot_customers (business_id, customer_id);
+        ON bots.bot_customers (business_id, customer_id)
+        WHERE agent_id IS NULL;
+'''
+CREATE_bot_customers_agent_INDEX ='''
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_bot_customers_business_agent_customer
+        ON bots.bot_customers (business_id, agent_id, customer_id)
+        WHERE agent_id IS NOT NULL;
 '''
 
 CREATE_bot_customer_messages_TABLE = '''
@@ -265,19 +275,49 @@ CREATE_bot_customer_messages_UNIQUE_INDEX = '''
 '''
 CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER = '''
     CREATE OR REPLACE FUNCTION bots.bot_customer_messages_duplicate()
-        RETURNS trigger
-        LANGUAGE plpgsql
-    AS $function$
+    RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+    DECLARE
+        found RECORD;
     BEGIN
-        SELECT agent_id, customer_name, thread_id
-            INTO NEW.agent_id, NEW.customer_name, NEW.thread_id
+        -- Сначала пытаемся найти row в bot_customers с точным agent_id (если NEW.agent_id задан)
+        IF NEW.agent_id IS NOT NULL THEN
+            SELECT agent_id, customer_name, thread_id
+            INTO found
             FROM bots.bot_customers
-        WHERE customer_id = NEW.customer_id
-            ORDER BY created_at DESC
+            WHERE business_id = NEW.business_id
+            AND customer_id = NEW.customer_id
+            AND agent_id = NEW.agent_id
+            ORDER BY COALESCE(updated_at, created_at) DESC
             LIMIT 1;
+
+            IF found IS NOT NULL THEN
+                NEW.agent_id := found.agent_id;
+                NEW.customer_name := found.customer_name;
+                NEW.thread_id := found.thread_id;
+                RETURN NEW;
+            END IF;
+        END IF;
+
+        -- Fallback: взять запись по business_id + customer_id (agent_id может быть NULL)
+        SELECT agent_id, customer_name, thread_id
+        INTO found
+        FROM bots.bot_customers
+        WHERE business_id = NEW.business_id
+        AND customer_id = NEW.customer_id
+        ORDER BY COALESCE(updated_at, created_at) DESC
+        LIMIT 1;
+
+        IF found IS NOT NULL THEN
+            NEW.agent_id := found.agent_id;
+            NEW.customer_name := found.customer_name;
+            NEW.thread_id := found.thread_id;
+        END IF;
+
         RETURN NEW;
     END;
-    $function$;
+    $$;
 '''
 DROP_bot_customer_messages_TRIGGER = '''
     DROP TRIGGER IF EXISTS trg_bot_customer_messages_duplicate 
@@ -321,10 +361,11 @@ async def setup_tables_bots(db_conn):
 
     # 6) Таблицы клиентов/сообщений
     await db_conn.execute_query(CREATE_bot_customers_TABLE)
-    await db_conn.execute_query(CREATE_bot_customers_INDEX)
+    await db_conn.execute_query(CREATE_bot_customers_not_agent_INDEX)
+    await db_conn.execute_query(CREATE_bot_customers_agent_INDEX)
     await db_conn.execute_query('''
         CREATE UNIQUE INDEX IF NOT EXISTS bot_customers_thread_unique
-            ON bots.bot_customers(business_id, thread_id);
+            ON bots.bot_customers(business_id, agent_id, thread_id);
     ''')
 
     await db_conn.execute_query(CREATE_bot_customer_messages_TABLE)

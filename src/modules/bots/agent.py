@@ -29,12 +29,14 @@ class AI_consultant(OpenAIAgents):
         customer_id: str = None, 
         crm: str = None, 
         channel: str = None, 
-        customer_name: str = None
+        customer_name: str = None,
+        business_id: str | UUID = None
     ):
         super().__init__(access_token = access_token, agent_id = agent_id, customer_id = customer_id)
         self.crm = crm
         self.channel = channel
         self.customer_name = customer_name
+        self.business_id = business_id
         self._initialized = False
         self._parse_tool_cached = None
 
@@ -136,13 +138,19 @@ class AI_consultant(OpenAIAgents):
         return "\n\n".join(texts)
 
     async def initialize(self):
-        config = await db_conn.execute_query("""
-            SELECT * FROM bots.agent_configs 
-            WHERE agent_id = $1
-        """, params=(self.agent_id,),)
-        if not config:
+        if self.business_id:
+            rows = await db_conn.execute_query("""
+                SELECT * FROM bots.agent_configs 
+                WHERE business_id = $1 AND agent_id = $2
+            """, params=(str(self.business_id), str(self.agent_id)))
+        else:
+            rows = await db_conn.execute_query("""
+                SELECT * FROM bots.agent_configs 
+                WHERE agent_id = $1
+            """, params=(str(self.agent_id),))
+        if not rows:
             raise ValueError(f"Агент с ID {self.agent_id} не найден")
-        return config[0]
+        return rows[0]
     
     async def agents_setup(self):
         cfg = await self.initialize()
