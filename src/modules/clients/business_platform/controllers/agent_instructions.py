@@ -215,19 +215,24 @@ def agent_instructions(agent_router: APIRouter, templates: Jinja2Templates):
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        
-        # Проверяем, есть ли agent_id
-        agent_id = current_user.get("agent_id")
         business_id = current_user.get("business_id")
-        if not agent_id or not business_id:
+        
+        # Пытаемся взять agent_id из сессии (установленного /business/agent/select)
+        agent_id = request.session.get('selected_agent_id')
+        if not agent_id:
+            agent_id = current_user.get('agent_id')
+
+        # Проверяем, есть ли agent_id
+        if not agent_id:
             request.session["error"] = "У вас нету AI-агента, создайте его"
             return RedirectResponse(url="/business/agent/create", status_code=303)
-
+    
         # Извлекаем и упаковываем все данные для инструкции
         rows = await db_conn.execute_query("""
             SELECT * FROM bots.agent_configs
             WHERE business_id = $1 AND agent_id = $2
         """, params=(business_id, agent_id,), fetch=True)
+
         if rows:
             row = rows[0]
             raw_bd = row.get("agent_business_data") or "{}"
@@ -242,6 +247,7 @@ def agent_instructions(agent_router: APIRouter, templates: Jinja2Templates):
                 "agent_scripts": row.get("agent_scripts") or [],
                 "agent_business_data": bd,
             }
+            agent_name = row.get("agent_name") or ""
         else:
             cfg = {
                 "agent_role": None,
@@ -250,10 +256,11 @@ def agent_instructions(agent_router: APIRouter, templates: Jinja2Templates):
                 "agent_scripts": [],
                 "agent_business_data": {}
             }
+            agent_name = ""
 
         # Генерируем полную инструкцию
         instr_text = await agent_instruction(business_id, agent_id, cfg)
 
         return templates.TemplateResponse("agent/agent-instructions.html", {
-            "request": request, "text_content": instr_text
+            "request": request, "text_content": instr_text, "agent_name": agent_name
         })

@@ -9,233 +9,6 @@
     <link rel="stylesheet" href="/business/css/connections.css">
     <link rel="stylesheet" href="/business/css/tariff-description.css">
     <link rel="stylesheet" href="/business/css/agent.css">
-    <style>
-    body.modal-open { overflow: hidden; }
-
-    /* Backdrop — центрируем модалку по горизонтали и вертикали */
-    #agent-edit-modal.modal-backdrop {
-        position: fixed;
-        inset: 0;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        padding: 16px;
-        background: rgba(3,6,10,0.70);
-        z-index: 1200;
-        -webkit-font-smoothing:antialiased;
-    }
-
-    /* Modal box — фиксированная мобильная ширина даже на ПК */
-    #agent-edit-modal .modal {
-        width: 100%;
-        max-width: 400px;
-        margin: 0 auto;
-        box-sizing: border-box;
-        border-radius: 14px;
-        padding: 16px;
-        background: linear-gradient(180deg,#0b0b0b 0%, #070708 100%);
-        border: 1px solid rgba(255,255,255,0.03);
-        color: #f8fafc;
-        box-shadow: 0 12px 36px rgba(2,6,23,0.6);
-        font-family: 'Montserrat', system-ui, -apple-system, "Segoe UI", Roboto, Arial;
-        animation: modal-pop .14s cubic-bezier(.2,.9,.2,1);
-    }
-
-    /* Close button */
-    #agent-edit-modal .close-x {
-        position: absolute;
-        top: 10px;
-        right: 10px;
-        width: 36px;
-        height: 36px;
-        border-radius: 50%;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        color: #cfcfcf;
-        background: transparent;
-        transition: background .12s, transform .12s;
-        font-weight: 700;
-        border: 1px solid transparent;
-    }
-    #agent-edit-modal .close-x:hover {
-        background: rgba(255,255,255,0.03);
-        transform: scale(1.04);
-    }
-
-    /* Title */
-    #agent-edit-modal h3 {
-        margin: 0 40px 6px 0;
-        font-size: 17px;
-        font-weight: 800;
-        color: #fff;
-    }
-
-/* Form and labels */
-#agent-edit-form { width: 100%; }
-#agent-edit-form .visible-label {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--muted, #9ca3af);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-/* Text input */
-#agent-edit-form input[type="text"] {
-  width: 100%;
-  box-sizing: border-box;
-  background: #0b0b0b;
-  color: #fff;
-  border: 1px solid rgba(255,255,255,0.04);
-  padding: 11px 12px;
-  border-radius: 10px;
-  font-size: 14px;
-  outline: none;
-  transition: border-color .12s, box-shadow .12s;
-}
-#agent-edit-form input[type="text"]::placeholder { color: rgba(255,255,255,0.2); }
-#agent-edit-form input[type="text"]:focus {
-  border-color: rgba(59,130,246,0.9);
-  box-shadow: 0 6px 20px rgba(59,130,246,0.07);
-}
-
-/* Dropdown root */
-.input-dropdown-type,
-.input-dropdown-style {
-  position: relative;
-  width: 100%;
-}
-
-/* Dropdown visible control (button) */
-.input-dropdown-type .dropdown-btn,
-.input-dropdown-style .dropdown-btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  background: #0b0b0b;
-  border: 1px solid rgba(255,255,255,0.04);
-  padding: 10px 12px;
-  border-radius: 10px;
-  cursor: pointer;
-  color: #e6eef6;
-  font-weight: 700;
-  font-size: 14px;
-  transition: background .12s, border-color .12s, transform .08s;
-}
-.input-dropdown-type .dropdown-btn:hover,
-.input-dropdown-style .dropdown-btn:hover {
-  background: rgba(255,255,255,0.01);
-  border-color: rgba(255,255,255,0.06);
-}
-
-/* Arrow image sizing */
-.input-dropdown-type .dropdown-btn .arrow img,
-.input-dropdown-style .dropdown-btn .arrow img {
-  width: 12px;
-  height: 12px;
-  display: inline-block;
-  opacity: .92;
-}
-
-/* Dropdown list (hidden by default) */
-.input-dropdown-type .dropdown-list,
-.input-dropdown-style .dropdown-list {
-  display: none;
-  position: absolute;
-  left: 0;
-  top: calc(100% + 8px);
-  width: 100%;
-  max-height: 220px;
-  overflow: auto;
-  list-style: none;
-  padding: 6px;
-  margin: 0;
-  background: #070708;
-  border: 1px solid rgba(255,255,255,0.03);
-  border-radius: 10px;
-  box-shadow: 0 10px 30px rgba(2,6,23,0.6);
-  z-index: 1300;
-  box-sizing: border-box;
-}
-
-/* Show dropdown when parent has .open (JS toggles) */
-.input-dropdown-type.open .dropdown-list,
-.input-dropdown-style.open .dropdown-list {
-  display: block;
-}
-
-/* Dropdown items */
-.input-dropdown-type .dropdown-list li,
-.input-dropdown-style .dropdown-list li {
-  padding: 9px 12px;
-  margin: 4px 0;
-  border-radius: 8px;
-  cursor: pointer;
-  color: #e6eef6;
-  font-weight: 600;
-  font-size: 14px;
-}
-.input-dropdown-type .dropdown-list li:hover,
-.input-dropdown-style .dropdown-list li:hover {
-  background: rgba(255,255,255,0.02);
-  color: #fff;
-}
-.input-dropdown-type .dropdown-list li.selected,
-.input-dropdown-style .dropdown-list li.selected {
-  background: rgba(59,130,246,0.12);
-  color: #dbeafe;
-}
-
-/* Buttons row */
-#agent-edit-form .small-action {
-  border-radius: 12px;
-  padding: 10px 14px;
-  font-weight: 700;
-  font-size: 14px;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: transform .08s ease, background .12s ease;
-}
-#agent-edit-form .small-action.primary {
-  background: linear-gradient(180deg,#3b82f6,#2563eb);
-  color: #fff;
-  box-shadow: 0 6px 18px rgba(37,99,235,0.18);
-}
-#agent-edit-form .small-action.primary:hover { transform: translateY(-1px); }
-
-#agent-edit-form .small-action.neutral {
-  background: transparent;
-  color: var(--muted, #9ca3af);
-  border: 1px solid rgba(255,255,255,0.04);
-}
-
-/* Message under form */
-#agent-edit-msg {
-  margin-top: 8px;
-  color: var(--muted, #9ca3af);
-  font-size: 13px;
-}
-
-/* Focus states for accessibility */
-#agent-edit-form .dropdown-btn:focus,
-#agent-edit-form input[type="text"]:focus,
-#agent-edit-form .small-action:focus {
-  outline: 2px solid rgba(59,130,246,0.14);
-  outline-offset: 2px;
-}
-
-/* Small pop/fade */
-@keyframes modal-pop { from { transform: translateY(6px) scale(.996); opacity: 0 } to { transform: none; opacity: 1 } }
-
-/* Ensure same mobile proportions on very wide screens */
-@media (min-width: 1200px) {
-  #agent-edit-modal .modal { max-width: 480px; padding: 18px; }
-}
-    </style>
 {% endblock %}
 
 {% block content %}
@@ -293,7 +66,7 @@
                     <div class="channels-title">Каналы связей</div>
                     <div class="channels-actions">
                         <button type="button" id="edit-channels-btn" class="small-btn">
-                            <span id="edit-channels-text">Изменить каналы</span>
+                            <span id="edit-channels-text">Изменить</span>
                         </button>
                     </div>
                 </div>
@@ -339,7 +112,7 @@
                                 <option value="instagram">Instagram</option>
                                 <option value="telegram">Telegram</option>
                                 <option value="whatsapp">WhatsApp</option>
-                                <option value="waba">WABA (WhatsApp Business)</option>
+                                <!-- <option value="waba">WABA (WhatsApp Business)</option> -->
                             </select>
                             <button type="button" class="remove-channel-btn" title="Удалить">✕</button>
                         </div>
@@ -358,6 +131,13 @@
                 </span>
             </button>
 
+            <button class="edit-ai-button" title="Инструкция AI-агента" id="open-instructions-btn">
+                Инструкция AI-агента
+                <span class="right-icon">
+                    <img src="/common/images/arrow.svg">
+                </span>
+            </button>
+
             <button class="edit-ai-button" id="flows-info-btn" title="Flows - диалоговые потоки">
                 Воронка
                 <span class="right-icon">
@@ -367,7 +147,8 @@
 
             {% if not agent.agent_role_key == "main" %}
                 {% if agent.agent_role_key == "salesperson" %}
-                    <button class="edit-ai-button" onclick="location.href='/business/agent/scripts'">
+                    <button class="edit-ai-button" title="Скрипты-продаж"
+                        onclick="location.href='/business/agent/scripts'">
                         Скрипты-продаж
                         <span class="right-icon">
                             <img src="/common/images/arrow.svg">
@@ -382,7 +163,8 @@
                     </span>
                 </button>
 
-                <button class="test-ai-button" onclick="location.href='/chat?agent_id={{ agent.agent_id }}&test=1'">
+                <button class="test-ai-button" title="Чат для тестирования AI-агента"
+                    onclick="location.href='/chat?agent_id={{ agent.agent_id }}&test=1'">
                     Протестировать
                     <span class="right-icon">
                         <img src="/common/images/arrow.svg">
@@ -391,7 +173,8 @@
             {% endif %}
 
             {% if agent.agent_role_key == "main" %}
-                <button class="test-ai-button" onclick="location.href='/chat?agent_id={{ agent.agent_id }}'">
+                <button class="test-ai-button" title="Чат с главным AI-агентом"
+                    onclick="location.href='/chat?agent_id={{ agent.agent_id }}'">
                     Перейти в чат
                     <span class="right-icon">
                         <img src="/common/images/arrow.svg">
@@ -421,7 +204,7 @@
                 </button>
 
                 <form class="delete-agent-form" method="post" action="/business/agent/{{ agent.agent_id }}/delete"
-                    onsubmit="return confirm('Вы уверены, что хотите удалить AI-агента? Это действие будет необратимым.');">
+                    onsubmit="return confirm('Вы уверены, что хотите удалить AI-агента?');">
                     <button type="submit" class="delete-agent">
                         Удалить AI-агента
                         <span class="right-icon">
@@ -519,7 +302,6 @@
         const openBtn = document.getElementById('open-knowledge');
         if (openBtn) {
             openBtn.addEventListener('click', async () => {
-                console.log("select agentId ->", AGENT_ID);
                 if (!AGENT_ID) {
                     window.location.href = '/business/agents';
                     return;
@@ -529,11 +311,11 @@
                         method: 'POST',
                         credentials: 'same-origin',
                         headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
-                        body: JSON.stringify({agent_id: AGENT_ID})
+                        body: JSON.stringify({agent_id: AGENT_ID, next: "/business/agent/knowledge"})
                     });
                     const j = await resp.json().catch(() => ({ok: false}));
                     if (j && j.ok) {
-                        window.location.href = (j.redirect || '/business/agent/knowledge');
+                        window.location.href = (j.redirect);
                     } else {
                         window.location.href = '/business/agents';
                     }
@@ -542,6 +324,32 @@
                 }
             });
         }
+    </script>
+    <script>
+        document.getElementById('open-instructions-btn')?.addEventListener('click', async () => {
+            if (!AGENT_ID) { 
+                window.location.href = '/business/agents'; 
+                return; 
+            }
+
+            try {
+                const resp = await fetch('/business/agent/select', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
+                    body: JSON.stringify({ agent_id: AGENT_ID,  next: '/business/agent/instructions' })
+                });
+                const j = await resp.json().catch(() => ({ok:false}));
+                if (j && j.ok) {
+                    window.location.href = j.redirect;
+                } else {
+                    window.location.href = '/business/agents';
+                }
+            } catch (err) {
+                console.error(err);
+                window.location.href = '/business/agent/instructions';
+            }
+        });
     </script>
     <script src="/business/js/agent/agentUtils.js"></script>
     <script src="/business/js/agent/agentEdit.js"></script>

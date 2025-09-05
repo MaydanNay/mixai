@@ -165,13 +165,24 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Агент не найден или не принадлежит вашему бизнесу"
             return RedirectResponse(url="/business/agents", status_code=303)
 
+        # Получаем необязательный параметр next из body (если body json)
+        next_url = None
+        try:
+            # если body ранее распарсили в переменную body, reuse it
+            if 'body' in locals() and isinstance(body, dict):
+                next_url = body.get('next')
+        except Exception:
+            next_url = None
+
         # Cохраняем в сессии
         request.session['selected_agent_id'] = str(agent_id)
+
+        redirect_target = next_url or "/business/agent/knowledge"
+
         is_ajax = request.headers.get("x-requested-with") == "XMLHttpRequest"
         if is_ajax:
-            return JSONResponse({"ok": True, "redirect": "/business/agent/knowledge"})
-        
-        return RedirectResponse(url="/business/agent/knowledge", status_code=303)
+            return JSONResponse({"ok": True, "redirect": redirect_target})
+        return RedirectResponse(url=redirect_target, status_code=303)
 
 
     @agent_router.get("/business/agent/knowledge", response_class=HTMLResponse)
