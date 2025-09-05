@@ -6,13 +6,59 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/notification.css">
-    <!-- <link rel="stylesheet" href="/common/css/notification.css"> -->
     <link rel="stylesheet" href="/business/css/business-profile/profile-image.css">
     <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
+    <style>
+        /* Badge для непрочитанных рядом с заголовком */
+.unread-badge{
+    display:inline-block;
+    min-width:20px;
+    padding:2px 6px;
+    font-size:12px;
+    line-height:18px;
+    border-radius:10px;
+    background:#e53935;
+    color:#fff;
+    margin-left:8px;
+    vertical-align:middle;
+    text-align:center;
+}
+
+/* Orders summary */
+.orders-summary { cursor: pointer; border:1px solid #e6e6e6; border-radius:8px; padding:10px; margin-bottom:10px; background:#fff; box-shadow:0 1px 0 rgba(0,0,0,0.02); }
+.orders-summary .orders-collapsed { display:flex; gap:10px; align-items:center; }
+.order-latest { display:flex; gap:10px; align-items:center; }
+.notification-thumb { width:56px; height:56px; object-fit:cover; border-radius:6px; }
+.notification-thumb-placeholder { width:56px; height:56px; background:#f0f0f0; border-radius:6px; }
+
+/* Preview rows */
+.order-preview-row { display:flex; gap:12px; padding:8px 6px; border-bottom:1px solid #f3f3f3; align-items:center; cursor:pointer; }
+.order-preview-row:hover { background:#fafafa; }
+.order-preview-left img.notification-thumb { width:48px; height:48px; }
+.order-preview-info { flex:1; display:flex; flex-direction:column; }
+.order-preview-title { font-weight:600; font-size:14px; }
+.order-preview-meta { font-size:12px; color:#777; }
+
+/* Actions area spacing */
+.notification-item-actions { display:flex; gap:8px; margin-top:10px; }
+
+/* Read/unread */
+.notification-item.unread { border-left:4px solid #2b7cff; }
+.notification-item.read { opacity:0.8; }
+
+/* Responsive small tweaks */
+@media (max-width:600px){
+    .notification-thumb, .notification-thumb-placeholder { width:44px; height:44px; }
+}
+
+    </style>
 {% endblock %}
 {% block content %}
     <div class="header">
-        <div class="header-title">Уведомления</div>
+        <div class="header-title">
+            Уведомления
+            <span id="unread-count" class="unread-badge" aria-hidden="true" style="display:none"></span>
+        </div>
         <div class="header-right">
             <button type="button" class="close-button" id="close-button" onclick="history.back()">
                 <img src="/common/images/close_button.svg" alt="Закрыть" />
@@ -56,7 +102,6 @@
         try { const d = new Date(dt); return d.toLocaleString(); } catch(e){ return dt; }
     }
 
-    // Обычное уведомление (не order)
     function renderNotificationItem(n){
         const wrapper = el('div', {class: 'notification-item', 'data-id': n.id});
         const header = el('div', {class: 'notification-item-header'});
@@ -77,15 +122,11 @@
         return wrapper;
     }
 
-    // Блок "Заказы" — свёрнутый вид с последним уведомлением + возможность раскрыть список
     function renderOrdersBlock(orderNotifications){
-        // orderNotifications — отсортированы: новейшие первыми (refresh это обеспечит)
         const wrapper = el('div', {class: 'notification-item orders-summary', role: 'button', tabindex: 0});
-        // сохраним все ids в data-ids (через запятую) чтобы mark-all-read их собрал
         const ids = orderNotifications.map(x => x.id).filter(Boolean);
         if (ids.length) wrapper.setAttribute('data-ids', ids.join(','));
 
-        // collapsed view: короткое описание последнего уведомления
         function makeCollapsedView(){
             const latest = orderNotifications[0];
             const payload = (typeof latest.payload === 'string') ? JSON.parse(latest.payload) : (latest.payload || {});
@@ -109,14 +150,12 @@
                 el('div', {class: 'order-latest-short'}, (payload && payload.text) || `Новый заказ — ${first.name || ''}`)
             ]);
 
-            // в свёрнутом состоянии весь блок кликабелен — раскрываем список
             wrapper.innerHTML = '';
             wrapper.appendChild(header);
             wrapper.appendChild(body);
             wrapper.classList.remove('expanded');
         }
 
-        // expanded view: показываем превью последних (до 20) заказов и действия
         function makeExpandedView(){
             wrapper.innerHTML = '';
             const header = el('div', {class: 'notification-item-header'});
@@ -144,7 +183,6 @@
                 row.appendChild(left);
                 row.appendChild(info);
 
-                // клик по превью — переходит в страницу заказов с order_id если есть
                 row.addEventListener('click', () => {
                     const oid = (payload && payload.order_id) || n.id;
                     if (oid) window.location.href = '/business/orders?order_id=' + encodeURIComponent(oid);
@@ -172,7 +210,7 @@
                 if (!ids.length) return;
                 const ok = await markRead(ids);
                 if (ok) {
-                    wrapper.remove();
+                    await refresh();
                 }
             });
 
@@ -185,18 +223,14 @@
             wrapper.classList.add('expanded');
         }
 
-        // инициализация: свёрнутое состояние
         makeCollapsedView();
 
-        // клик по свёрнутому блоку — раскрыть
         wrapper.addEventListener('click', (ev) => {
-            // предотвращаем двойное раскрытие если уже expanded
             if (!wrapper.classList.contains('expanded')) {
                 makeExpandedView();
             }
         });
 
-        // клавиша Enter / пробел для доступности
         wrapper.addEventListener('keydown', (ev) => {
             if (ev.key === 'Enter' || ev.key === ' ') {
                 ev.preventDefault();
@@ -243,15 +277,30 @@
         container.innerHTML = '';
 
         if (!list || list.length === 0){
-            // если уведомлений нет — скрываем весь блок уведомлений (ничего не отображается)
             if (root) root.style.display = 'none';
+            // также обновим счётчик
+            const badge = document.getElementById('unread-count');
+            if (badge) { badge.style.display = 'none'; badge.textContent = ''; }
             return;
         } else {
-            if (root) root.style.display = ''; // показать корневой блок если был скрыт
+            if (root) root.style.display = '';
             if (empty) empty.style.display = 'none';
         }
 
-        // безопасный парсинг payload и разделение
+        // обновляем счётчик непрочитанных
+        const unreadCount = (list.filter ? list.filter(x => !x.is_read).length : 0);
+        const badge = document.getElementById('unread-count');
+        if (badge) {
+            if (unreadCount > 0) {
+                badge.textContent = unreadCount;
+                badge.style.display = 'inline-block';
+                badge.setAttribute('aria-label', `${unreadCount} непрочитанных уведомлений`);
+            } else {
+                badge.style.display = 'none';
+                badge.textContent = '';
+            }
+        }
+
         const orders = [];
         const others = [];
         list.forEach(n => {
@@ -259,26 +308,19 @@
             if (n.type === 'order') orders.push(n); else others.push(n);
         });
 
-        // 1) Если есть заказы — вставляем единый блок "Заказы" в начало (новейшие первые)
         if (orders.length) {
-            // orders уже отсортированы сервером по created_at DESC
             container.appendChild(renderOrdersBlock(orders));
         }
 
-        // 2) Рендер остальных уведомлений (не order)
         others.forEach(n => container.appendChild(renderNotificationItem(n)));
     }
 
-    // init: сбор id-ов для mark all read учитывает отдельно элементы и data-ids в orders block
     document.getElementById('mark-all-read')?.addEventListener('click', async () => {
-        // собираем все id видимых уведомлений и также ids из orders block (data-ids)
         const rows = Array.from(document.querySelectorAll('#notifications-list .notification-item'));
         const ids = [];
         rows.forEach(r => {
-            // отдельные уведомления: data-id
             const single = r.dataset.id;
             if (single) ids.push(Number(single));
-            // блок orders: data-ids = "1,2,3"
             const many = r.getAttribute('data-ids');
             if (many) {
                 many.split(',').forEach(x => { const v = Number(x); if (v) ids.push(v); });
@@ -288,14 +330,7 @@
         if (uniqueIds.length === 0) return;
         const ok = await markRead(uniqueIds);
         if (ok) {
-            // удалим все видимые уведомления из UI
-            rows.forEach(r => r.remove());
-            const root = document.getElementById('notification-root');
-            if (root) {
-                // если ничего не осталось — скрываем весь корень
-                const remains = document.querySelectorAll('#notifications-list .notification-item');
-                if (!remains.length) root.style.display = 'none';
-            }
+            await refresh();
         }
     });
 
