@@ -14,6 +14,10 @@ CREATE_agent_knowledge_TABLE = """
         updated_at timestamptz DEFAULT now()
     );
 """
+#         source_id text NOT NULL,
+
+#         PRIMARY KEY (business_id, agent_id, source_id)
+
 CREATE_agent_knowledge_INDEX = """
     CREATE INDEX IF NOT EXISTS agent_knowledge_business_agent_idx
         ON bots.agent_knowledge (business_id, agent_id);
@@ -324,7 +328,7 @@ async def setup_tables_bots(db_conn):
     await db_conn.execute_query(CREATE_bot_customers_INDEX)
     await db_conn.execute_query('''
         CREATE UNIQUE INDEX IF NOT EXISTS bot_customers_thread_unique
-            ON bots.bot_customers(business_id, thread_id);
+            ON bots.bot_customers(business_id, agent_id, thread_id);
     ''')
 
     await db_conn.execute_query(CREATE_bot_customer_messages_TABLE)
@@ -350,101 +354,6 @@ async def setup_tables_bots(db_conn):
 
 
 
-
-# CREATE_agent_knowledge_TABLE = """
-#     CREATE TABLE IF NOT EXISTS bots.agent_knowledge (
-#         business_id UUID NOT NULL,
-#         agent_id UUID NOT NULL,
-#         source_id text NOT NULL,
-#         type text,
-#         uri text,
-#         title text,
-#         status text,
-#         progress int,
-#         metadata jsonb,
-        
-#         created_at timestamptz DEFAULT now(),
-#         updated_at timestamptz DEFAULT now(),
-
-#         PRIMARY KEY (business_id, agent_id, source_id)
-#     );
-# """
-# CREATE_agent_knowledge_INDEX = """
-#     CREATE INDEX IF NOT EXISTS agent_knowledge_business_agent_idx
-#         ON bots.agent_knowledge (business_id, agent_id);
-# """
-# CREATE_agent_skills_TABLE = """
-#     CREATE TABLE IF NOT EXISTS bots.agent_skills (
-#         business_id UUID NOT NULL,
-#         agent_id UUID NOT NULL,
-#         skills jsonb NOT NULL DEFAULT '[]'::jsonb,    -- сохранённые умения
-#         draft jsonb NULL,                              -- локальный черновик / промежуточное состояние
-#         created_at timestamptz NOT NULL DEFAULT now(),
-#         updated_at timestamptz NOT NULL DEFAULT now(),
-#         PRIMARY KEY (business_id, agent_id)
-#     );
-# """
-# CREATE_agent_skills_agent_id_INDEX = """
-#     CREATE INDEX IF NOT EXISTS idx_agent_skills_agent_id 
-#         ON bots.agent_skills (agent_id);
-# """
-# CREATE_agent_skills_business_id_INDEX = """
-#     CREATE INDEX IF NOT EXISTS idx_agent_skills_business_id 
-#         ON bots.agent_skills (business_id);
-# """
-
-
-# CREATE_agent_instructions_TABLE = '''
-#     CREATE TABLE IF NOT EXISTS bots.agent_instructions(
-#         agent_id UUID NOT NULL,
-#         business_id UUID NOT NULL, 
-#         business_name TEXT, 
-#         business_niche TEXT, 
-#         business_description TEXT, 
-#         business_address TEXT, 
-#         business_payment TEXT, 
-#         business_delivery TEXT, 
-#         business_schedule JSONB DEFAULT '[]'::jsonb, 
-#         business_phones JSONB DEFAULT '[]'::jsonb,
-#         business_links JSONB DEFAULT '[]'::jsonb,
-
-#         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-#         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-        
-#         PRIMARY KEY (agent_id),
-        
-#         CONSTRAINT fk_agent_instructions_agent FOREIGN KEY (agent_id)
-#             REFERENCES bots.agent_configs(agent_id) ON DELETE CASCADE,
-#         CONSTRAINT fk_agent_instructions_business FOREIGN KEY (business_id)
-#             REFERENCES role.businesses(business_id) ON DELETE CASCADE
-#     );
-# '''
-# CREATE_agent_instructions_INDEX = """
-#     CREATE INDEX IF NOT EXISTS idx_agent_instructions_business_id
-#         ON bots.agent_instructions(business_id);
-# """
-# DROP_update_agent_instructions_updated_at_FUNCTION = """
-#     DROP FUNCTION IF EXISTS bots.update_agent_instructions_updated_at() CASCADE;
-# """
-# CREATE_update_agent_instructions_updated_at_FUNCTION ="""
-#     CREATE OR REPLACE FUNCTION bots.update_agent_instructions_updated_at()
-#         RETURNS trigger
-#         LANGUAGE plpgsql
-#     AS $$
-#     BEGIN
-#     -- Присваиваем NEW.updated_at текущее время
-#         NEW.updated_at := NOW();
-#         RETURN NEW;
-#     END;
-#     $$;
-# """
-# CREATE_trg_agent_instructions_before_update_TRIGGER = """
-#     CREATE TRIGGER trg_agent_instructions_before_update
-#         BEFORE UPDATE
-#         ON bots.agent_instructions
-#         FOR EACH ROW
-#         EXECUTE FUNCTION bots.update_agent_instructions_updated_at();
-# """
 
 # CREATE_agent_configs_TABLE = '''
 #     CREATE TABLE IF NOT EXISTS bots.agent_configs(
@@ -629,55 +538,55 @@ async def setup_tables_bots(db_conn):
 #     CREATE TRIGGER trg_bot_customer_messages_duplicate 
 #     BEFORE INSERT ON bots.bot_customer_messages 
 #     FOR EACH ROW EXECUTE FUNCTION bots.bot_customer_messages_duplicate();
-# # '''
+# '''
 
-# # async def setup_tables_bots(db_conn):
-# #     """Создает таблицы в БД внутри схемы bots, если они еще не существуют.
-# #     """
-# #     await db_conn.execute_query(CREATE_agent_knowledge_TABLE)
-# #     await db_conn.execute_query(CREATE_agent_knowledge_INDEX)
+# async def setup_tables_bots(db_conn):
+#     """Создает таблицы в БД внутри схемы bots, если они еще не существуют.
+#     """
+#     await db_conn.execute_query(CREATE_agent_knowledge_TABLE)
+#     await db_conn.execute_query(CREATE_agent_knowledge_INDEX)
 
-# #     await db_conn.execute_query(CREATE_agent_skills_TABLE)
-# #     await db_conn.execute_query(CREATE_agent_skills_agent_id_INDEX)
-# #     await db_conn.execute_query(CREATE_agent_skills_business_id_INDEX)
+#     await db_conn.execute_query(CREATE_agent_skills_TABLE)
+#     await db_conn.execute_query(CREATE_agent_skills_agent_id_INDEX)
+#     await db_conn.execute_query(CREATE_agent_skills_business_id_INDEX)
 
-# #     # 1) Триггер-функции можно создать раньше, но триггер на таблицу создаём после таблицы.
-# #     await db_conn.execute_query(DROP_update_agent_instructions_updated_at_FUNCTION)
-# #     await db_conn.execute_query(CREATE_update_agent_instructions_updated_at_FUNCTION)
+#     # 1) Триггер-функции можно создать раньше, но триггер на таблицу создаём после таблицы.
+#     await db_conn.execute_query(DROP_update_agent_instructions_updated_at_FUNCTION)
+#     await db_conn.execute_query(CREATE_update_agent_instructions_updated_at_FUNCTION)
 
-# #     # 2) Создаём основную таблицу агентов (agent_configs) первой - т.к. другие таблицы ссылаются на неё
-# #     await db_conn.execute_query(CREATE_agent_configs_TABLE)
-# #     await db_conn.execute_query(CREATE_agent_configs_INDEX)
-# #     await db_conn.execute_query(CREATE_agent_configs_COMPOSITE_INDEX)
-# #     await db_conn.execute_query(CREATE_agent_configs_channels_INDEX)
+#     # 2) Создаём основную таблицу агентов (agent_configs) первой - т.к. другие таблицы ссылаются на неё
+#     await db_conn.execute_query(CREATE_agent_configs_TABLE)
+#     await db_conn.execute_query(CREATE_agent_configs_INDEX)
+#     await db_conn.execute_query(CREATE_agent_configs_COMPOSITE_INDEX)
+#     await db_conn.execute_query(CREATE_agent_configs_channels_INDEX)
 
-# #     # 3) subagent_configs (ссылается на agent_configs)
-# #     await db_conn.execute_query(CREATE_subagent_configs_TABLE)
+#     # 3) subagent_configs (ссылается на agent_configs)
+#     await db_conn.execute_query(CREATE_subagent_configs_TABLE)
 
-# #     # 4) Затем agent_instructions (с FK на role.businesses)
-# #     await db_conn.execute_query(CREATE_agent_instructions_TABLE)
-# #     await db_conn.execute_query(CREATE_agent_instructions_INDEX)
+#     # 4) Затем agent_instructions (с FK на role.businesses)
+#     await db_conn.execute_query(CREATE_agent_instructions_TABLE)
+#     await db_conn.execute_query(CREATE_agent_instructions_INDEX)
 
-# #     # 5) После того как таблица agent_instructions создана и функция существует - создаём триггер на неё
-# #     await db_conn.execute_query(CREATE_trg_agent_instructions_before_update_TRIGGER)
+#     # 5) После того как таблица agent_instructions создана и функция существует - создаём триггер на неё
+#     await db_conn.execute_query(CREATE_trg_agent_instructions_before_update_TRIGGER)
 
-# #     # 6) Таблицы клиентов/сообщений
-# #     await db_conn.execute_query(CREATE_bot_customers_TABLE)
-# #     await db_conn.execute_query(CREATE_bot_customers_not_agent_INDEX)
-# #     await db_conn.execute_query(CREATE_bot_customers_agent_INDEX)
-# #     await db_conn.execute_query('''
-# #         CREATE UNIQUE INDEX IF NOT EXISTS bot_customers_thread_unique
-# #             ON bots.bot_customers(business_id, agent_id, thread_id);
-# #     ''')
+#     # 6) Таблицы клиентов/сообщений
+#     await db_conn.execute_query(CREATE_bot_customers_TABLE)
+#     await db_conn.execute_query(CREATE_bot_customers_not_agent_INDEX)
+#     await db_conn.execute_query(CREATE_bot_customers_agent_INDEX)
+#     await db_conn.execute_query('''
+#         CREATE UNIQUE INDEX IF NOT EXISTS bot_customers_thread_unique
+#             ON bots.bot_customers(business_id, agent_id, thread_id);
+#     ''')
 
-# #     await db_conn.execute_query(CREATE_bot_customer_messages_TABLE)
-# #     await db_conn.execute_query(CREATE_bot_customer_messages_UNIQUE_INDEX)
-# #     await db_conn.execute_query(CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER)
-# #     await db_conn.execute_query(DROP_bot_customer_messages_TRIGGER)
-# #     await db_conn.execute_query(CREATE_bot_customer_messages_TRIGGER)
-# #     await db_conn.execute_query(CREATE_uq_bot_customer_messages_idempotency_INDEX)
+#     await db_conn.execute_query(CREATE_bot_customer_messages_TABLE)
+#     await db_conn.execute_query(CREATE_bot_customer_messages_UNIQUE_INDEX)
+#     await db_conn.execute_query(CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER)
+#     await db_conn.execute_query(DROP_bot_customer_messages_TRIGGER)
+#     await db_conn.execute_query(CREATE_bot_customer_messages_TRIGGER)
+#     await db_conn.execute_query(CREATE_uq_bot_customer_messages_idempotency_INDEX)
 
     
-# #     # 7) Остальные таблицы (контакты и т.д.)
-# #     await db_conn.execute_query(CREATE_contacts_TABLE)
-# #     await db_conn.execute_query(CREATE_contact_messages_TABLE)
+#     # 7) Остальные таблицы (контакты и т.д.)
+#     await db_conn.execute_query(CREATE_contacts_TABLE)
+#     await db_conn.execute_query(CREATE_contact_messages_TABLE)
