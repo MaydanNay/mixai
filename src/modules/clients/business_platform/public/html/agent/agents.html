@@ -143,7 +143,6 @@
                                     <div class="main-badge" aria-hidden="true">Главный агент</div>
                                     <div class="agent-role"></div>
                                 </div>
-                                <!-- не показываем кнопки/меню для главного агента -->
                             </div>
                         </div>
                     {% endif %}
@@ -463,7 +462,6 @@
 
     // initial hydration from data-agent-channels attribute (при загрузке страницы)
     document.addEventListener('DOMContentLoaded', function(){
-        // document.querySelectorAll('.agent-item').forEach(function(item){
         document.querySelectorAll('.agent-item:not(.main-agent-card)').forEach(function(item){
             const ch = item.dataset.agentChannels;
             if (!ch) return;
