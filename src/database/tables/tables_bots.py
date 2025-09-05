@@ -222,9 +222,11 @@ CREATE_bot_customers_TABLE = '''
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         
         CONSTRAINT bot_users_agent_id_fkey FOREIGN KEY (agent_id)
-            REFERENCES bots.agent_configs(agent_id) ON DELETE CASCADE,
+            REFERENCES bots.agent_configs(agent_id) 
+                ON DELETE CASCADE,
         CONSTRAINT bot_users_business_fkey FOREIGN KEY (business_id)
-            REFERENCES role.businesses(business_id) ON DELETE CASCADE
+            REFERENCES role.businesses(business_id) 
+                ON DELETE CASCADE
     );
 '''
 CREATE_bot_customers_INDEX ='''
@@ -307,7 +309,7 @@ async def setup_tables_bots(db_conn):
     await db_conn.execute_query(DROP_update_agent_instructions_updated_at_FUNCTION)
     await db_conn.execute_query(CREATE_update_agent_instructions_updated_at_FUNCTION)
 
-    # 2) Создаём основную таблицу агентов (agent_configs) первой - т.к. другие таблицы ссылаются на неё
+    # 2) Создаём основную таблицу агентов (agent_configs), другие таблицы ссылаются на неё
     await db_conn.execute_query(CREATE_agent_configs_TABLE)
     await db_conn.execute_query(CREATE_agent_configs_INDEX)
     await db_conn.execute_query(CREATE_agent_configs_COMPOSITE_INDEX)

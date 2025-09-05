@@ -20,9 +20,18 @@ class QueriesBotDatabase:
             
             await self.db.execute_query('''
                 INSERT INTO bots.bot_customers(
-                    business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message
+                    business_id, agent_id, service, access_token, 
+                    customer_id, customer_name, customer_avatar, customer_message
                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-                ON CONFLICT (business_id, customer_id);
+                ON CONFLICT (business_id, customer_id)
+                DO UPDATE 
+                    SET agent_id = EXCLUDED.agent_id,
+                        service = EXCLUDED.service,
+                        access_token = EXCLUDED.access_token,
+                        customer_name = EXCLUDED.customer_name,
+                        customer_avatar = EXCLUDED.customer_avatar,
+                        customer_message = EXCLUDED.customer_message,
+                        updated_at = NOW();
             ''', params=(business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message_json))
         except Exception as e:
             logging.exception(f"Ошибка при вставке данных в bot_customers: {e}")
@@ -31,7 +40,9 @@ class QueriesBotDatabase:
     async def get_bot_customers(self, agent_id: str) -> list[dict]:
         """Извлекает список customer_id и customer_name для данного agent_id"""
         rows = await self.db.execute_query('''
-            SELECT business_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message, assistant_response, updated_at
+            SELECT business_id, service, access_token, 
+                customer_id, customer_name, customer_avatar, customer_message, 
+                assistant_response, updated_at
             FROM bots.bot_customers
             WHERE agent_id = $1
         ''', params=(agent_id,), fetch=True)
