@@ -504,6 +504,8 @@
     <script src="/business/js/openAuthPopup.js"></script>
     <script>
         const AGENT_ID = "{{ agent.agent_id }}";
+        console.log("agentId:", AGENT_ID);
+
         const AGENT_NAME = "{{ agent.agent_name | e }}";
         const AGENT_ROLE_KEY = "{{ agent.agent_role_key | e }}";
         const AGENT_STYLE_VAL = "{{ agent.agent_style_key | e }}";
