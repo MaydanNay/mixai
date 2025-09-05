@@ -506,7 +506,12 @@
         const openBtn = document.getElementById('open-knowledge');
         if (openBtn) {
             openBtn.addEventListener('click', async () => {
-                const agentId = "{{ agent.agent_id }}";
+                const agentId = "{{ agent.agent_id | e}}";
+                console.log("select agentId ->", agentId);
+                if (!agentId) {
+                    window.location.href = '/business/agents';
+                    return;
+                }
                 try {
                     const resp = await fetch('/business/agent/select', {
                         method: 'POST',
