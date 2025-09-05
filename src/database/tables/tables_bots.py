@@ -2,7 +2,7 @@ CREATE_agent_knowledge_TABLE = """
     CREATE TABLE IF NOT EXISTS bots.agent_knowledge (
         business_id UUID NOT NULL,
         agent_id UUID NOT NULL,
-        source_id text PRIMARY KEY,
+        source_id text NOT NULL,
         type text,
         uri text,
         title text,
@@ -11,13 +11,10 @@ CREATE_agent_knowledge_TABLE = """
         metadata jsonb,
         
         created_at timestamptz DEFAULT now(),
-        updated_at timestamptz DEFAULT now()
+        updated_at timestamptz DEFAULT now(),
+        PRIMARY KEY (business_id, agent_id, source_id)
     );
 """
-#         source_id text NOT NULL,
-
-#         PRIMARY KEY (business_id, agent_id, source_id)
-
 CREATE_agent_knowledge_INDEX = """
     CREATE INDEX IF NOT EXISTS agent_knowledge_business_agent_idx
         ON bots.agent_knowledge (business_id, agent_id);
@@ -37,7 +34,8 @@ CREATE_agent_skills_agent_id_INDEX = """
     CREATE INDEX IF NOT EXISTS idx_agent_skills_agent_id ON bots.agent_skills (agent_id);
 """
 CREATE_agent_skills_business_id_INDEX = """
-    CREATE INDEX IF NOT EXISTS idx_agent_skills_business_id ON bots.agent_skills (business_id);
+    CREATE INDEX IF NOT EXISTS idx_agent_skills_business_id 
+        ON bots.agent_skills (business_id);
 """
 
 
@@ -222,11 +220,9 @@ CREATE_bot_customers_TABLE = '''
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         
         CONSTRAINT bot_users_agent_id_fkey FOREIGN KEY (agent_id)
-            REFERENCES bots.agent_configs(agent_id) 
-                ON DELETE CASCADE,
+            REFERENCES bots.agent_configs(agent_id) ON DELETE CASCADE,
         CONSTRAINT bot_users_business_fkey FOREIGN KEY (business_id)
-            REFERENCES role.businesses(business_id) 
-                ON DELETE CASCADE
+            REFERENCES role.businesses(business_id) ON DELETE CASCADE
     );
 '''
 CREATE_bot_customers_INDEX ='''
