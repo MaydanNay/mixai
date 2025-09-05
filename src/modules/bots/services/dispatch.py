@@ -115,7 +115,7 @@ class Dispatch():
                     # Попробуем корректно остановить эвиктнутый агент в фоне
                     loop = asyncio.get_running_loop()
 
-                    # если agent.stop возвращает coroutine - запустим её
+                    # Если agent.stop возвращает coroutine - запустим её
                     stop_coro = None
                     for name in ("stop", "shutdown", "close"):
                         if hasattr(evicted_agent, name):
@@ -195,8 +195,8 @@ class Dispatch():
         if isinstance(ai, AI_consultant) and not ai._initialized:
             await ai.agents_setup()
 
-        # Вызываем нужный метод агента с таймаутом и обрабатываем timeout отдельно
         try:
+            # Вызываем нужный метод агента
             if self.agent_name == "AI_assistant":
                 assistant_response = await asyncio.wait_for(
                     ai.invoke(
@@ -248,9 +248,9 @@ class Dispatch():
         logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
 
         # Отправка с попытками
-        MAX_RETRIES = 3
         for assistant_message in assistant_messages:
             RETRIES = 0
+            MAX_RETRIES = 3
             while RETRIES < MAX_RETRIES:
                 try:
                     image_request = ""
@@ -264,7 +264,7 @@ class Dispatch():
 
                     is_test = getattr(self, "test_mode", False)
 
-                    # подготовка attachments / images
+                    # Подготовка attachments / images
                     assistant_images = []
                     img = assistant_message.get("image_response") or image_request
                     if img:

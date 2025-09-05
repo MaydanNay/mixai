@@ -255,6 +255,7 @@
         {% if agent.is_main %}
             <span class="main-badge">Главный агент</span>
         {% endif %}
+        
         <h2>{{ agent.agent_name }}</h2>
 
         <div class="tariff-description">
@@ -347,8 +348,10 @@
             </div>
         {% endif %}
 
-        <div class="buttons" style="margin-top:16px;">
-            <button class="edit-ai-button" onclick="location.href='/business/agent/knowledge'">
+
+        <!-- Кнопки действий -->
+        <div class="buttons" style="margin-top: 16px;">
+            <button class="edit-ai-button" id="open-knowledge" title="База знаний AI-агента">
                 Знания
                 <span class="right-icon">
                     <img src="/common/images/arrow.svg">
@@ -430,8 +433,10 @@
         </div>
     </div>
 
+
+
     <!-- agent-edit modal -->
-    <div id="agent-edit-modal" class="modal-backdrop" style="display:none;">
+    <div id="agent-edit-modal" class="modal-backdrop" style="display: none;">
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="agent-edit-title">
             <span class="close-x" id="agent-edit-close">✕</span>
             <h3 id="agent-edit-title">Редактировать агента</h3>
@@ -477,9 +482,9 @@
                         </ul>
                     </div>
 
-                    <div style="display:flex;gap:8px;margin-top:8px;">
-                    <button type="submit" class="small-action primary">Сохранить</button>
-                    <button type="button" id="agent-edit-cancel" class="small-action neutral">Отмена</button>
+                    <div style="display: flex; gap: 8px; margin-top: 8px;">
+                        <button type="submit" class="small-action primary">Сохранить</button>
+                        <button type="button" id="agent-edit-cancel" class="small-action neutral">Отмена</button>
                     </div>
 
                     <div id="agent-edit-msg" style="color:var(--muted);font-size:13px;"></div>
@@ -488,16 +493,39 @@
         </div>
     </div>
 
-
     <!-- channels popover (reused) -->
     <div id="channel-popover" class="popover" style="display: none;">
         <div class="p-title">Канал</div>
-        <div id="popover-body">Loading…</div>
+        <div id="popover-body">Loading</div>
     </div>
 {% endblock %}
 
 {% block extra_js %}
     <script src="/business/js/openAuthPopup.js"></script>
+    <script>
+        const openBtn = document.getElementById('open-knowledge');
+        if (openBtn) {
+            openBtn.addEventListener('click', async () => {
+                const agentId = "{{ agent.agent_id }}";
+                try {
+                    const resp = await fetch('/business/agent/select', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
+                        body: JSON.stringify({agent_id: agentId})
+                    });
+                    const j = await resp.json().catch(() => ({ok:false}));
+                    if (j && j.ok) {
+                        window.location.href = (j.redirect || '/business/agent/knowledge');
+                    } else {
+                        window.location.href = '/business/agents';
+                    }
+                } catch (e) {
+                    window.location.href = '/business/agent/knowledge';
+                }
+            });
+        }
+    </script>
     <script>
         const AGENT_ID = "{{ agent.agent_id }}";
         const AGENT_NAME = "{{ agent.agent_name | e }}";
