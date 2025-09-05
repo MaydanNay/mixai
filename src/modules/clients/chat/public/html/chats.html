@@ -88,8 +88,8 @@
     <div id="mainHeader" class="header">
         <div class="header-title">Чаты</div>
         <div class="header-right">
-            <button class="notification-button" id="notification-button" onclick="window.location.href='/notifications'">
-                <img src="/common/images/notification.svg" alt="Уведомления" />
+            <button id="notification-button" class="notification-button" aria-label="Уведомления">
+                <img src="/common/images/notification.svg" alt="Уведомления">
             </button>
             <button type="button" class="menu-button" id="menu-button">
                 <img src="/common/images/menu.svg" alt="Меню"/>
@@ -255,6 +255,7 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script src="/notifications/js/notificationtsURL.js"></script>
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
     <script id="initial-data" type="application/json">
         {{ {'chats': chats, 'role': role, 'businessId': business_id} | tojson | safe }}

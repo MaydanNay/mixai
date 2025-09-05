@@ -1,20 +1,35 @@
 import json
 import logging
+from urllib.parse import quote, urlparse
 from fastapi.encoders import jsonable_encoder
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi import APIRouter, Depends, Request, Body, HTTPException
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
+def is_safe_return(path: str) -> bool:
+    if not path:
+        return False
+    try:
+        p = urlparse(path)
+        if p.scheme or p.netloc:
+            return False
+        return path.startswith('/') and '//' not in path
+    except:
+        return False
+    
 def bussiness_notifications(notifications_router: APIRouter, templates: Jinja2Templates):
     @notifications_router.get("/business/notifications", response_class=HTMLResponse)
     async def page(request: Request, current_user: dict = Depends(get_current_entity)):
+        return_to = request.query_params.get('return_to')
         if not current_user or not current_user.get("mxr"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        return templates.TemplateResponse("business-notifications.html", {"request": request})
+        
+        ctx = {"request": request, "return_to": return_to if is_safe_return(return_to) else None}
+        return templates.TemplateResponse("business-notifications.html", ctx)
 
 
     @notifications_router.get("/business/notifications/list")

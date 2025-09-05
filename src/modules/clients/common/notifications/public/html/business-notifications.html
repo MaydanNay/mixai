@@ -15,7 +15,10 @@
             <span id="unread-count" class="unread-badge" aria-hidden="true" style="display:none"></span>
         </div>
         <div class="header-right">
-            <button type="button" class="close-button" id="close-button" onclick="window.location.href='/business/agents'">
+            <!-- <button type="button" class="close-button" id="close-button" onclick="window.location.href='/business/agents'">
+                <img src="/common/images/close_button.svg" alt="Закрыть" />
+            </button> -->
+            <button type="button" class="close-button" id="close-button">
                 <img src="/common/images/close_button.svg" alt="Закрыть" />
             </button>
         </div>
@@ -32,5 +35,19 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script>
+        (function(){
+            const returnTo = {{ return_to | default(None) | tojson }};
+            const fallback = "/business";
+            const stored = (typeof sessionStorage !== 'undefined') ? sessionStorage.getItem('notifications_return_to') : null;
+            const dest = (returnTo && returnTo.length) ? returnTo : (stored || fallback);
+
+            document.getElementById('close-button').addEventListener('click', () => {
+                try { sessionStorage.removeItem('notifications_return_to'); } catch(e){}
+                window.location.href = dest;
+            });
+        })();
+    </script>
+
     <script type="module" src="/notifications/js/notificationsMain.js"></script>
 {% endblock %}
