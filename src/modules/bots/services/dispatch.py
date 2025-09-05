@@ -33,10 +33,11 @@ async def insert_bot_customers(
             INSERT INTO bots.bot_customers(
                 business_id, business_name, agent_id, thread_id, customer_id, assistant_response
             ) VALUES ($1, $2, $3, $4, $5, $6::jsonb)
-            ON CONFLICT (business_id, agent_id, thread_id)
+            ON CONFLICT (business_id, customer_id)
             DO UPDATE
                 SET business_name = EXCLUDED.business_name,
-                    customer_id = EXCLUDED.customer_id,
+                    agent_id = EXCLUDED.agent_id,
+                    thread_id = EXCLUDED.thread_id,
                     assistant_response = EXCLUDED.assistant_response,
                     updated_at = CURRENT_TIMESTAMP
         ''', params=(business_id, business_name, agent_id, thread_id, customer_id, assistant_response_json))
@@ -425,7 +426,7 @@ class Dispatch():
                             INSERT INTO bots.bot_customers (
                                 business_id, customer_id, last_read_at, created_at, updated_at
                             ) VALUES ($1::uuid, $2::text, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                            ON CONFLICT (business_id, agent_id, thread_id)
+                            ON CONFLICT (business_id, customer_id)
                             DO UPDATE 
                                 SET last_read_at = CURRENT_TIMESTAMP, 
                                     updated_at = CURRENT_TIMESTAMP
