@@ -137,21 +137,35 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="/business/login", status_code=303)
 
         business_id = str(current_user.get("business_id"))
-
-        # Пробуем прочитать из form или json
         agent_id = None
+
+        # Определяем тип тела и парсим корректно — безопасно, без двойного чтения body
+        ct = (request.headers.get("content-type") or "").lower()
         try:
-            form = await request.form()
-            agent_id = form.get("agent_id")
-        except Exception:
-            try:
+            if "application/json" in ct:
                 body = await request.json()
                 agent_id = body.get("agent_id")
-            except Exception:
-                agent_id = None
+            elif "application/x-www-form-urlencoded" in ct or "multipart/form-data" in ct:
+                form = await request.form()
+                agent_id = form.get("agent_id")
+            else:
+                raw = await request.body()
+                if raw:
+                    try:
+                        parsed = json.loads(raw)
+                        agent_id = parsed.get("agent_id")
+                    except Exception:
+                        from urllib.parse import parse_qs
+                        try:
+                            qs = parse_qs(raw.decode())
+                            agent_id = qs.get("agent_id", [None])[0]
+                        except Exception:
+                            agent_id = None
+        except Exception:
+            logging.exception("Failed to parse incoming body for /business/agent/select")
+            agent_id = None
                 
         logging.info(f"agent_id: {agent_id}")
-
         if not agent_id:
             request.session["error"] = "agent_id missing"
             return RedirectResponse(url="/business/agents", status_code=303)
