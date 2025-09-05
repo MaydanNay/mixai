@@ -14,7 +14,7 @@ def bussiness_notifications(notifications_router: APIRouter, templates: Jinja2Te
         if not current_user or not current_user.get("mxr"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        return templates.TemplateResponse("notifications/business-notifications.html", {"request": request})
+        return templates.TemplateResponse("business-notifications.html", {"request": request})
 
 
     @notifications_router.get("/business/notifications/list")

@@ -66,7 +66,7 @@ async def init_routes(app: FastAPI):
 
     # Инициализация notifications
     app.include_router(notifications_router)
-    app.mount("/notifications", StaticFiles(directory="src/modules/clients/common/notifications/public"), name="mixlink")
+    app.mount("/notifications", StaticFiles(directory="src/modules/clients/common/notifications/public"), name="notifications")
 
     # Инициализация для хранения изображений профиля
     app.mount("/uploads_business", StaticFiles(directory=".uploads/business"), name="uploads_business")
