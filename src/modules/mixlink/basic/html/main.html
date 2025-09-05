@@ -228,6 +228,7 @@
                     <!-- Блоки -->
                     {% if blocks %}
                         {% for block in blocks %}
+
                             {% if block.type == "text" %}
                                 <div class="widget text-preview-public {{ block.size }} align-{{ block.align }}"
                                     data-type="text"
@@ -240,6 +241,7 @@
                                     <div class="text-title-public">{{ block.title }}</div>
                                     <div class="text-description-public">{{ block.description }}</div>
                                 </div>
+
                             {% elif block.type == "gallery" %}
                                 <div class="widget {{ block.size }} gallery-preview"
                                     data-type="gallery"
@@ -249,6 +251,7 @@
                                     data-show-title="{{ '1' if block.title else '0' }}">
                                     <span class="drag-handle">⋮⋮</span>
                                 </div>
+
                             {% elif block.type == "youtube" %}
                                 <div class="widget youtube-widget"
                                     data-type="youtube"
@@ -272,6 +275,7 @@
                                         <div class="youtube-placeholder-widget">Видео не задано</div>
                                     {% endif %}
                                 </div>
+
                             {% elif block.type == "link" %}
                                 <div class="widget link-preview-public {{ block.size }}"
                                     data-type="link"
@@ -286,7 +290,9 @@
                                     <span class="drag-handle">⋮⋮</span>
                                     <img src="/mixlink/widgets/images/link.png" alt="Link" class="block-link-icon"/>
                                 </div>
+
                             {% elif block.type == "shop" %}
+
                             {% else %}
                                 <div class="widget {{ block.size }}"
                                         data-id="{{ block.id }}"
@@ -386,17 +392,18 @@
     <script type="module" src="/mixlink/widgets/gallery/gallery.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const ordersBtn = document.getElementById('ordersBtn');
+            const ordersBtn = document.getElementById('ordersBtnWrapper');
             if (ordersBtn) {
-                ordersBtn.addEventListener('click', function() {
+                ordersBtn.addEventListener('click', () => {
                     window.location.href = '/business/orders';
                 });
+                ordersBtn.style.cursor = 'pointer';
             }
         
             const container = document.querySelector('.widget-container');
             const orderField = document.getElementById('blocks-order-field');
             if (!container || !orderField) return;
-            
+
             // Запускаем Sortable
             const sortable = Sortable.create(container, {
                 animation: 300,
