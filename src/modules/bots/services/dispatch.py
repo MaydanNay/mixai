@@ -36,8 +36,7 @@ async def insert_bot_customers(
             ON CONFLICT (business_id, agent_id, thread_id)
             DO UPDATE
                 SET business_name = EXCLUDED.business_name,
-                    agent_id = EXCLUDED.agent_id,
-                    thread_id = EXCLUDED.thread_id,
+                    customer_id = EXCLUDED.customer_id,
                     assistant_response = EXCLUDED.assistant_response,
                     updated_at = CURRENT_TIMESTAMP
         ''', params=(business_id, business_name, agent_id, thread_id, customer_id, assistant_response_json))
