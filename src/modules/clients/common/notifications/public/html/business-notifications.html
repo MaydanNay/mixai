@@ -3,7 +3,7 @@
 {% block title %}Уведомления бизнеса | MixNet{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="/business/css/notification.css">
+    <link rel="stylesheet" href="/notifications/css/notifications.css">
     <link rel="stylesheet" href="/business/css/business-profile/profile-image.css">
     <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
 {% endblock %}
@@ -15,7 +15,7 @@
             <span id="unread-count" class="unread-badge" aria-hidden="true" style="display:none"></span>
         </div>
         <div class="header-right">
-            <button type="button" class="close-button" id="close-button" onclick="history.back()">
+            <button type="button" class="close-button" id="close-button" onclick="window.location.href='/business/agents'">
                 <img src="/common/images/close_button.svg" alt="Закрыть" />
             </button>
         </div>
