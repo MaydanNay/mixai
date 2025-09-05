@@ -31,7 +31,7 @@
     </div>
 {% endblock %}
 
-{% block extra_js %}
+<!-- {% block extra_js %}
     <script>
         (async function(){
             const LIST_URL = '/business/notifications/list';
@@ -152,4 +152,183 @@
             setInterval(refresh, POLL_MS);
         })();
     </script>
-{% endblock %}
+{% endblock %} -->
+
+
+<script>
+(async function(){
+    const LIST_URL = '/business/notifications/list';
+    const MARK_URL = '/business/notifications/mark_read';
+    const POLL_MS = 10000;
+
+    function el(tag, attrs={}, children=[]){
+        const e = document.createElement(tag);
+        Object.entries(attrs).forEach(([k,v]) => {
+            if (k === 'class') e.className = v;
+            else if (k === 'html') e.innerHTML = v;
+            else e.setAttribute(k, v);
+        });
+        (Array.isArray(children)?children:[children]).forEach(c => {
+            if (!c) return;
+            if (typeof c === 'string') e.appendChild(document.createTextNode(c));
+            else e.appendChild(c);
+        });
+        return e;
+    }
+
+    function formatDate(dt){
+        try { const d = new Date(dt); return d.toLocaleString(); } catch(e){ return dt; }
+    }
+
+    // Отдельный рендер для обычного уведомления (не заказа)
+    function renderNotificationItem(n){
+        const wrapper = el('div', {class: 'notification-item', 'data-id': n.id});
+        const header = el('div', {class: 'notification-item-header'});
+        const meta = el('div', {class: 'notification-item-meta'}, [
+            el('div', {class: 'notification-item-type'}, n.type || 'notice'),
+            el('div', {class: 'notification-item-date'}, formatDate(n.created_at))
+        ]);
+        header.appendChild(meta);
+        header.appendChild(el('div', {class: 'notification-item-title'}, n.type || 'Уведомление'));
+
+        const body = el('div', {class: 'notification-item-body'});
+        const payload = (typeof n.payload === 'string') ? JSON.parse(n.payload) : (n.payload || {});
+        body.appendChild(el('div', {class: 'notification-text'}, (payload && payload.text) || 'Новое уведомление'));
+
+        wrapper.appendChild(header);
+        wrapper.appendChild(body);
+        if (n.is_read) wrapper.classList.add('read'); else wrapper.classList.add('unread');
+        return wrapper;
+    }
+
+    // Рендер блока "Заказы" — единый блок с числом и превью
+    function renderOrdersBlock(orderNotifications){
+        const wrapper = el('div', {class: 'notification-item orders-summary', 'aria-label': 'Заказы'});
+        const header = el('div', {class: 'notification-item-header'});
+        const meta = el('div', {class: 'notification-item-meta'}, [
+            el('div', {class: 'notification-item-type'}, 'orders'),
+            el('div', {class: 'notification-item-date'}, formatDate(orderNotifications[0]?.created_at))
+        ]);
+        header.appendChild(meta);
+        header.appendChild(el('div', {class: 'notification-item-title'}, `Заказы (${orderNotifications.length})`));
+        wrapper.appendChild(header);
+
+        const body = el('div', {class: 'notification-item-body'});
+        // Показываем несколько последних заказов (до 5) как превью
+        const list = el('div', {class: 'orders-preview'});
+        orderNotifications.slice(0,5).forEach(n => {
+            const payload = (typeof n.payload === 'string') ? JSON.parse(n.payload) : (n.payload || {});
+            const first = (payload && payload.cart && payload.cart[0]) || {};
+            const row = el('div', {class: 'order-preview-row', 'data-id': n.id}, [
+                el('div', {class: 'order-preview-left'}, [
+                    first.image ? el('img', {src: first.image, class: 'notification-thumb', alt: first.name || 'Товар'}) : el('div', {class: 'notification-thumb-placeholder'})
+                ]),
+                el('div', {class: 'order-preview-info'}, [
+                    el('div', {class: 'order-preview-title'}, first.name || `Заказ #${payload.order_id || n.id}`),
+                    el('div', {class: 'order-preview-meta'}, `${formatDate(n.created_at)} · ${((payload && payload.cart && payload.cart.length) || 0)} шт.`)
+                ])
+            ]);
+            list.appendChild(row);
+        });
+        body.appendChild(list);
+
+        // Действия: открыть все и отметить заказы прочитанными
+        const actions = el('div', {class: 'notification-item-actions'});
+        const openBtn = el('button', {class: 'checkout-submit-btn'}, 'Открыть все заказы');
+        openBtn.addEventListener('click', () => window.location.href = '/business/orders');
+
+        const markOrdersBtn = el('button', {class: 'checkout-submit-btn'}, 'Отметить все заказы прочитанными');
+        markOrdersBtn.addEventListener('click', async () => {
+            const ids = orderNotifications.map(x => x.id).filter(Boolean);
+            if (!ids.length) return;
+            const ok = await markRead(ids);
+            if (ok) {
+                // удалим блок из UI и обновим список
+                wrapper.remove();
+            }
+        });
+
+        actions.appendChild(openBtn);
+        actions.appendChild(markOrdersBtn);
+        wrapper.appendChild(body);
+        wrapper.appendChild(actions);
+
+        return wrapper;
+    }
+
+    async function fetchList(){
+        try {
+            const r = await fetch(LIST_URL, { credentials: 'same-origin' });
+            if (!r.ok) throw new Error('fetch failed');
+            const data = await r.json();
+            return data;
+        } catch(e){
+            console.error('fetch notifications error', e);
+            return [];
+        }
+    }
+
+    async function markRead(ids){
+        try {
+            const r = await fetch(MARK_URL, {
+                method: 'POST',
+                headers: {'Content-Type':'application/json'},
+                credentials: 'same-origin',
+                body: JSON.stringify({ ids })
+            });
+            if (!r.ok) throw new Error('mark failed');
+            return true;
+        } catch(e){
+            console.error('mark read error', e);
+            return false;
+        }
+    }
+
+    async function refresh(){
+        const list = await fetchList();
+        const container = document.getElementById('notifications-list');
+        const empty = document.getElementById('notifications-empty');
+        container.innerHTML = '';
+
+        if (!list || list.length === 0){
+            if (empty) empty.textContent = 'У вас нет новых уведомлений :(';
+            return;
+        } else {
+            if (empty) empty.style.display = 'none';
+        }
+
+        // разделяем уведомления: order и остальные
+        const orders = [];
+        const others = [];
+        list.forEach(n => {
+            try {
+                // безопасный парсинг payload
+                if (typeof n.payload === 'string') n.payload = JSON.parse(n.payload);
+            } catch(e){ /* ignore */ }
+            if (n.type === 'order') orders.push(n); else others.push(n);
+        });
+
+        // 1) Если есть заказы — вставляем единый блок "Заказы" в начало
+        if (orders.length) {
+            container.appendChild(renderOrdersBlock(orders));
+        }
+
+        // 2) Рендер остальных уведомлений (не order)
+        others.forEach(n => container.appendChild(renderNotificationItem(n)));
+    }
+
+    // init
+    document.getElementById('mark-all-read')?.addEventListener('click', async () => {
+        // собираем все id видимых уведомлений и также все order ids (если нужно)
+        const rows = Array.from(document.querySelectorAll('#notifications-list .notification-item'));
+        const ids = rows.map(r => Number(r.dataset.id)).filter(Boolean);
+        if (ids.length === 0) return;
+        await markRead(ids);
+        rows.forEach(r => r.remove());
+        document.getElementById('notifications-empty').textContent = 'У вас нет новых уведомлений :(';
+    });
+
+    await refresh();
+    setInterval(refresh, POLL_MS);
+})();
+</script>
