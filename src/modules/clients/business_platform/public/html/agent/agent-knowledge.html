@@ -27,16 +27,16 @@
 
         <!-- top block toggles -->
         <div class="block-toggle" id="block-toggle">
-            <button data-block="file" class="active">Файл</button>
-            <button data-block="site">Ссылка сайта</button>
             <button data-block="text">Текст</button>
+            <button data-block="file" class="active">Файл</button>
+            <!-- <button data-block="site">Ссылка сайта</button> -->
         </div>
 
         <div class="add-source">
             <!-- FILE BLOCK -->
             <div id="block-file">
                 <div class="add-row" id="file-upload-row" style="margin-top: 8px;">
-                    <input id="src-file" type="file" accept=".pdf,.docx,.txt" />
+                    <input id="src-file" type="file" accept=".pdf,.docx,.txt" style="display:none;"/>
                     <div class="file-chooser" style="display: flex;">
                         <button type="button" id="choose-file" class="btn-ghost">
                             Выбрать файл
@@ -231,18 +231,9 @@
             blockToggle.addEventListener('click', (ev)=>{
                 const btn = ev.target.closest('button[data-block]');
                 if (!btn) return;
-                Array.from(blockToggle.querySelectorAll('button')).forEach(b=>b.classList.remove('active'));
+                Array.from(blockToggle.querySelectorAll('button')).forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
                 setBlock(btn.dataset.block);
-
-                // если пользователь нажал вкладку "Файл" - сразу открываем диалог выбора файла
-                if (btn.dataset.block === 'file') {
-                    try {
-                        fileInput.click();
-                    } catch (e) {
-                        console.warn('file dialog open failed', e);
-                    }
-                }
             });
 
             function setBlock(b){
