@@ -23,15 +23,14 @@
     height: 150px;
     min-height: 150px;
 }
-.widget.large {
-    width: 100%;
-    border: none;
-}
-.widget.small {
-    width: calc(50% - 5px);
-}
+/* .widget.large { */
+    /* width: 100%; */
+    /* border: none; */
+/* } */
+/* .widget.small { */
+    /* width: calc(50% - 5px); */
+/* } */
 .widget:hover {
-    /* background-color: #2F2F2F; */
     transform: scale(1.02);
 }
 

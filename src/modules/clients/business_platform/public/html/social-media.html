@@ -39,12 +39,12 @@
             {% endif %}
 
             {% if whatsapp_connected %}
-                <button class="small-button" onclick="window.location.href='/business/whatsapp'">
+                <button class="large-button" onclick="window.location.href='/business/whatsapp'">
                     <img class="button-background" src="/common/images/whatsapp_on.svg" alt="Войти в соцсети">
                     <span class="button-text">WhatsApp<br>подключен</span>
                 </button>
             {% else %}
-                <button class="small-button" onclick="window.location.href='/wa/connect/{{ user_id }}'">
+                <button class="large-button" onclick="window.location.href='/wa/connect/{{ user_id }}'">
                     <img class="button-background" src="/common/images/whatsapp_off.svg" alt="Войти в соцсети">
                     <span class="button-text">Войти в<br>WhatsApp</span>
                 </button>

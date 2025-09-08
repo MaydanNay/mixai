@@ -2,13 +2,21 @@ import os
 import asyncpg
 import asyncio
 import logging
+from pathlib import Path
 from dotenv import load_dotenv
 from typing import Optional, Tuple, Any
 
 # Загрузка переменных окружения
 load_dotenv("src/config/.env.development", override=False)
+
 ENV = os.getenv("ENV", "development")
-load_dotenv(f"src/config/.env.{ENV}", override=True)
+env_path = f"src/config/.env.{ENV}"
+
+# Если DB_HOST (или PGHOST) уже присутствует в окружении (docker-compose), не перезаписываем его
+if not os.getenv("DB_HOST") and Path(env_path).exists():
+    load_dotenv(env_path, override=False)
+else:
+    pass
 
 class Database:
     def __init__(self, prefix: str = ""):

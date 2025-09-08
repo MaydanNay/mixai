@@ -12,19 +12,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.clients.business_platform.controllers.agent_knowledge import serialize_record
-
-ROLE_LABELS = {
-    "main": "Главный AI-агент",
-    "consultant": "AI-консультант",
-    "salesperson": "AI-продавец",
-    "recruiter": "AI-рекрутер",
-}
-STYLE_LABELS = {
-    "nonformal": "Не формальный",
-    "formal": "Формальный",
-    "personal": "Персональный"
-}
-STYLE_LABELS_REVERSE = {v: k for k, v in STYLE_LABELS.items()}
+from src.modules.clients.business_platform.controllers.agent_utils import ROLE_LABELS, STYLE_LABELS, STYLE_LABELS_REVERSE
 
 
 async def _ensure_agent_belongs_to_business(business_id: str, agent_id: str) -> dict | None:

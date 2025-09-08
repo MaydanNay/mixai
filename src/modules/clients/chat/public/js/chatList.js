@@ -30,7 +30,7 @@ function createEmptyStateNode() {
                         fill="#4B4C4E"/> 
                 </svg>
             </div>
-            <div style="font-size:16px;margin-bottom:10px;">У вас еще нет ни одного чата</div>
+            <div style="font-size:16px;margin-bottom:10px;">У вас нет ни одного чата</div>
         </div>
     `;
     return el;

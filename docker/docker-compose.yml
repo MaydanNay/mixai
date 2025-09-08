@@ -1,6 +1,7 @@
 services:
     db:
         image: postgres:16
+        container_name: db
         ports:
             - "5432:5432"
         environment:
@@ -17,6 +18,7 @@ services:
 
     qdrant:
         image: qdrant/qdrant:latest
+        container_name: qdrant
         ports:
             - "6333:6333"
         volumes:
@@ -26,6 +28,7 @@ services:
 
     app:
         image: mix_dev_app:latest 
+        container_name: app
         build:
             context: ..
             dockerfile: docker/DockerfileDEV
@@ -34,18 +37,33 @@ services:
         env_file:
             - ../src/config/.env.docker
         environment:
-            - ENV=docker
-        command: bash -lc "./wait-for-pg.sh db 5432 30 -- uvicorn src.app:app --host 0.0.0.0 --port 8080 --reload --reload-dir /app/src"
+            - PGHOST=db
+            - PGPORT=5432
+            - PGUSER=maydan
+            - PGPASSWORD=maydan2000223
+            - PGDATABASE=central_db
+        command: 
+            - "./wait-for-pg.sh" 
+            - "db" 
+            - "5432" 
+            - "30" 
+            - "--" 
+            - "uvicorn" 
+            - "src.app:app" 
+            - "--host" 
+            - "0.0.0.0" 
+            - "--port" 
+            - "8080"
         volumes:
             - ../src/:/app/src:rw
             - ../.venv-cache:/root/.cache/pip
         depends_on:
             - db
             - qdrant
-        restart: unless-stopped
-        healthcheck:
-            test: ["CMD-SHELL","curl -f http://localhost:8080/health || exit 1"]
-            interval: 10s
-            retries: 5
+        # restart: unless-stopped
+        # healthcheck:
+            # test: ["CMD-SHELL","curl -f http://localhost:8080/health || exit 1"]
+            # interval: 10s
+            # retries: 5
 volumes:
     postgres_data:

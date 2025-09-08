@@ -1,41 +1,23 @@
-import asyncio
 import os
 import re
 import json
 import uuid
+import asyncio
 import logging
-import datetime
-from uuid import UUID
-from pydantic import BaseModel
+import tempfile
+from pathlib import Path
 from fastapi.templating import Jinja2Templates
+from fastapi import File, UploadFile, BackgroundTasks
 from fastapi import APIRouter, Depends, Form, Path, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
-from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
-from src.modules.clients.business_platform.controllers.agent_knowledge import serialize_record
-
-ROLE_LABELS = {
-    "main": "Главный AI-агент",
-    "consultant": "AI-консультант",
-    "salesperson": "AI-продавец",
-    "recruiter": "AI-рекрутер",
-}
-STYLE_LABELS = {
-    "nonformal": "Не формальный",
-    "formal": "Формальный",
-    "personal": "Персональный"
-}
-STYLE_LABELS_REVERSE = {v: k for k, v in STYLE_LABELS.items()}
-
-# Вверху файла (добавьте импорт)
-import tempfile
-from fastapi import File, UploadFile, BackgroundTasks
-from pathlib import Path
-
-# импортируем ваш парсер и функцию отправки (подправьте путь, если нужно)
 from src.modules.bots.utils.parse_file import parse_document
 from src.modules.auth.whatsapp.whatsapp import send_whatsapp_message
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
+from src.modules.clients.business_platform.controllers.agent_knowledge import serialize_record
+from src.modules.clients.business_platform.controllers.agent_utils import ROLE_LABELS, STYLE_LABELS, STYLE_LABELS_REVERSE
+
 
 async def schedule_whatsapp_send_async(batch, business_id_local, phone_number_id_local):
     """Фоновая отправка пачки сообщений.
@@ -47,7 +29,6 @@ async def schedule_whatsapp_send_async(batch, business_id_local, phone_number_id
         except Exception as e:
             logging.exception("Ошибка при отправке сообщения на %s: %s", m.get("phone"), e)
         await asyncio.sleep(0.1)
-
 
 # регулярка для извлечения номеров (гибкая)
 PHONE_FIND_RE = re.compile(r'(\+?\d[\d\-\s\(\)]{6,}\d)')
@@ -62,13 +43,10 @@ def extract_phones_from_text(text: str) -> list:
         if s.startswith('00'):
             s = '+' + s[2:]
         if not s.startswith('+'):
-            # если длина >=8, добавляем +
             if len(s) >= 8:
                 s = '+' + s
-        # простая валидация длины
         if len(re.sub(r'\D', '', s)) >= 8 and len(re.sub(r'\D', '', s)) <= 15:
             normalized.append(s)
-    # dedupe and keep order
     return list(dict.fromkeys(normalized))
 
 
@@ -204,9 +182,6 @@ def agent_skills(agent_router: APIRouter, templates: Jinja2Templates):
         except Exception:
             ch = []
         agent_row["agent_channels"] = ch
-        # agent_row["agent_role"] = ROLE_LABELS.get(agent_row.get("agent_role"), agent_row.get("agent_role"))
-        # agent_row["agent_role_key"] = agent_row.get("agent_role_key") or ""
-
         agent_row["agent_role"] = ROLE_LABELS.get(agent_row.get("agent_role_key"), agent_row.get("agent_role"))
         agent_row["agent_role_key"] = agent_row.get("agent_role_key") or ""
         raw_style = agent_row.get("agent_style") or ""
@@ -368,13 +343,11 @@ def agent_skills(agent_router: APIRouter, templates: Jinja2Templates):
 
                 # создаём фоновые задачи через FastAPI BackgroundTasks (надёжнее than asyncio.create_task)
                 for b in batches:
-                    # background_tasks приходит в аргументах функции
                     background_tasks.add_task(schedule_whatsapp_send_async, b, business_id, phone_number_id)
 
                 request.session['success'] = f"Запущена авто-отправка WhatsApp для {len(messages)} контактов."
                 return RedirectResponse(url="/business/agent/mailing", status_code=303)
             else:
                 return JSONResponse({"error": f"Канал {channel} пока не поддерживается"}, status_code=400)
-
 
         return JSONResponse({"error":"Неизвестная комбинация параметров"}, status_code=400)

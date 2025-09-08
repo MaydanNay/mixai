@@ -5,7 +5,6 @@
     const cancelBtn = document.getElementById('agent-edit-cancel');
     const form = document.getElementById('agent-edit-form');
     const msg = document.getElementById('agent-edit-msg');
-
     const nameInput = document.getElementById('agent_name');
     const botTypeHidden = document.getElementById('bot_type');
     const botTypeBtn = document.getElementById('bot_type_btn');

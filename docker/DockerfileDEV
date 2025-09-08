@@ -1,8 +1,15 @@
 FROM python:3.13-slim-bookworm
 
-ENV DEBIAN_FRONTEND=noninteractive
-
 WORKDIR /app
+
+# Устанавливаем системные зависимости, включая postgresql-client для pg_isready
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       ca-certificates \
+       gcc \
+       libpq-dev \
+       postgresql-client \
+    && rm -rf /var/lib/apt/lists/*
 
 # Копируем зависимости и скрипт ожидания БД
 COPY requirements.txt wait-for-pg.sh ./
@@ -17,4 +24,4 @@ COPY src/ src/
 
 EXPOSE 8080
 
-CMD ["bash","-lc","./wait-for-pg.sh db 5432 30 -- uvicorn src.app:app --host 0.0.0.0 --port 8080"]
+CMD ["./wait-for-pg.sh", "db", "5432", "30", "--", "uvicorn", "src.app:app", "--host", "0.0.0.0", "--port", "8080"]

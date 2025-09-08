@@ -72,7 +72,7 @@ async def lifespan(app: FastAPI):
         await periodic_token_refresh()
 
         # Инициализируем сессии WhatsApp
-        asyncio.create_task(init_wa_sessions(db_conn))
+        # asyncio.create_task(init_wa_sessions(db_conn))
 
         # Запускаем планировщик при старте приложения
         scheduler.start()

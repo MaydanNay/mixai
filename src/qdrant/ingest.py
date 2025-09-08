@@ -54,7 +54,10 @@ async def embed_texts(texts: list[str]) -> list[list[float]]:
 
 # Загрузка данных в векторную БД
 async def insert_qdrant(
-    agent_id: str, source: Union[str, list[dict[str, str]]], collection_name: str, chunk_min_words: int = 20
+    agent_id: str, 
+    source: Union[str, list[dict[str, str]]], 
+    collection_name: str, 
+    chunk_min_words: int = 20
 ):
     logging.info(f"[ingest.py] source {source}")
 

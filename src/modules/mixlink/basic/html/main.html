@@ -106,7 +106,152 @@
             overflow: auto;
             max-height: 90vh;
         }
+
+        .bg-placeholder {
+            background-color: #f4f4f6;
+            opacity: 0.6;
+            transition: opacity .28s ease, transform .28s ease;
+        }
+        .bg-loaded {
+            opacity: 1;
+            transform: none;
+            transition: opacity .28s ease, transform .28s ease;
+        }
+        .bg-error {
+            background-color: #eee;
+            background-image: none !important;
+        }
+
+        /* Add content button + collapsible panel */
+        .add-content-wrapper { margin: 16px 0; }
+
+        /* кнопка */
+        #add-content-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: #111;
+            color: #fff;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        #add-content-btn .chev {
+            display:inline-block;
+            transition: transform .22s ease;
+        }
+
+        /* панель, скрытая по умолчанию — используем max-height для плавного раскрытия */
+        .add-content-panel {
+            overflow: hidden;
+            max-height: 0;
+            transition: max-height .32s ease, opacity .28s ease;
+            opacity: 0;
+            margin-top: 10px;
+        }
+
+        /* когда раскрыта */
+        .add-content-panel.expanded {
+            max-height: 1200px;
+            opacity: 1;
+        }
+
+        .add-content-panel .widget {
+            margin: 6px;
+        }
+
+        /* повернуть стрелку при раскрытии */
+        .add-content-panel.expanded + /* not used */ {}
+        #add-content-btn[aria-expanded="true"] .chev {
+            transform: rotate(90deg);
+        }
+
+        content-control {
+            width: 100%;
+        }
+        /* --- Кнопка "Добавить контент" на всю ширину и центрирование содержимого --- */
+.add-content-wrapper {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding: 0; /* если нужно, можно изменить внешние отступы */
+}
+
+/* кнопка занимает всю ширину viewport, содержимое по центру */
+#add-content-btn {
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100vw;           /* занимает всю ширину экрана */
+  max-width: 100vw;
+  box-sizing: border-box;
+  padding: 14px 20px;
+  border-radius: 10px;
+  background: #111;
+  color: #fff;
+  border: none;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  justify-content: center; /* центрируем внутренности */
+  align-items: center;
+  gap: 10px;
+  z-index: 30;
+}
+
+/* стрелка поворачивается */
+#add-content-btn[aria-expanded="true"] .chev {
+  transform: rotate(90deg);
+}
+
+/* --- Сетка виджетов: 2 в ряд на десктопе, 1 в ряд на мобилке --- */
+.add-content-panel .widgets-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* 2 колонки одинаковой ширины */
+  gap: 12px;
+  align-items: start;
+}
+
+/* large занимает всю ширину (перекрывает 2 колонки) */
+.add-content-panel .widgets-grid .widget.large {
+  grid-column: 1 / -1;
+  width: calc(100% - 10px);
+  min-height: 140px;
+}
+
+/* small — растягиваемся по колонке (убираем старую width: calc(...)) */
+.add-content-panel .widgets-grid .widget.small {
+  width: calc(100% - 10px);
+  min-height: 140px;
+}
+
+/* responsive: на узких экранах — 1 колонка, кнопка не использует translateX */
+@media (max-width: 640px) {
+  .add-content-panel .widgets-grid {
+    grid-template-columns: 1fr;
+  }
+  /* делаем кнопку безопасно полноширинной без трансформаций (чтобы не было горизонтального скролла) */
+  #add-content-btn {
+    left: 0;
+    transform: none;
+    width: 100%;
+    border-radius: 8px;
+  }
+}
     </style>
+
+    <link rel="preload" as="image" href="/mixlink/basic/images/chat_widget.svg">
+    <link rel="preload" as="image" href="/mixlink/basic/images/ссылки.svg">
+    <link rel="preload" as="image" href="/mixlink/basic/images/фото.svg">
+    <link rel="preload" as="image" href="/mixlink/basic/images/текст.svg">
+    <link rel="preload" as="image" href="/mixlink/basic/images/gallery.svg">
+    <link rel="preload" as="image" href="/mixlink/basic/images/youtube.svg">
+    <link rel="preload" as="image" href="/mixlink/basic/images/plus_white.svg">
+    <link rel="preload" as="image" href="/mixlink/basic/images/plus_black.svg">
+    <link rel="preload" as="image" href="/common/images/notification.svg">
+    <link rel="preload" as="image" href="/common/images/menu.svg">
 {% endblock %}
 
 {% block content %}
@@ -153,7 +298,7 @@
 
             <div class="avatar-container">
                 <label for="avatar-upload" class="avatar-wrapper">
-                    <img loading="lazy" src="{{ avatar_image or '/common/images/default-avatar.svg' }}" alt="Avatar" class="avatar">
+                    <img loading="eager" src="{{ avatar_image or '/common/images/default-avatar.svg' }}" alt="Avatar" class="avatar">
                     <input type="file" id="avatar-upload" name="avatar_image" accept="image/*" style="display: none;">
                 </label>
                 {% if avatar_image %}
@@ -314,41 +459,73 @@
                         {% endfor %}
                     {% endif %}
 
-                    <h3 class="content-divider">Добавить контент</h3>
+                    <!-- <h3 class="content-divider">Добавить контент</h3> -->
+                    <div class="content-control">
+                        <div class="add-content-wrapper">
+                            <button id="add-content-btn" type="button" aria-expanded="false" aria-controls="add-content-panel">
+                                Добавить контент <span class="chev">▶</span>
+                            </button>
+                        </div>
 
-                    {% if role == 'business' %}
-                        <button class="widget large" style="background-image: url('/mixlink/basic/images/chat_widget.svg');"
-                            data-type="ai" data-title="Чат-виджет"
-                            onclick="window.location.href='/business/agents'">
-                            <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
-                        </button>
-                    {% endif %}
+                        <div id="add-content-panel" class="add-content-panel" role="region" aria-hidden="true">
+                        <div class="widgets-grid">
+                            {% if role == 'business' %}
+                            <button type="button" class="widget large" data-bg="/mixlink/basic/images/chat_widget.svg"
+                                    data-type="ai" data-title="Чат-виджет" aria-label="Чат-виджет"
+                                    onclick="window.location.href='/business/agents'">
+                                <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
+                            </button>
+                            {% endif %}
 
-                    <div class="widget small" style="background-image: url('/mixlink/basic/images/ссылки.svg');"
-                        data-type="link" data-title="Ссылка" 
-                        data-content="Описание для виджета 'Ссылка'">
+                            <div class="widget small" data-bg="/mixlink/basic/images/ссылки.svg"
+                                data-type="link" data-title="Ссылка" data-content="Описание для виджета 'Ссылка'">
+                                <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
+                            </div>
+
+                            <div class="widget small" data-bg="/mixlink/basic/images/фото.svg"
+                                data-type="image" data-title="Изображение" data-content="Описание для виджета 'Блок'">
+                                <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
+                            </div>
+
+                            <div class="widget small" data-bg="/mixlink/basic/images/текст.svg"
+                                data-type="text" data-title="Текст" data-content="Описание для виджета 'Текст'.">
+                                <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
+                            </div>
+
+                            <div class="widget small" data-bg="/mixlink/basic/images/gallery.svg"
+                                data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'.">
+                                <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
+                            </div>
+
+                            <div class="widget small" data-bg="/mixlink/basic/images/youtube.svg"
+                                data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'.">
+                                <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+
+                    <!-- <div class="widget small" data-bg="/mixlink/basic/images/ссылки.svg"
+                        data-type="link" data-title="Ссылка" data-content="Описание для виджета 'Ссылка'">
                         <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
                     </div>
-                    <div class="widget small" style="background-image: url('/mixlink/basic/images/фото.svg');"
-                        data-type="image" data-title="Изображение" 
-                        data-content="Описание для виджета 'Блок'">
+                    <div class="widget small" data-bg="/mixlink/basic/images/фото.svg"
+                        data-type="image" data-title="Изображение" data-content="Описание для виджета 'Блок'">
                         <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
                     </div>
-                    <div class="widget small" style="background-image: url('/mixlink/basic/images/текст.svg');" 
-                        data-type="text" data-title="Текст" 
-                        data-content="Описание для виджета 'Текст'.">
+                    <div class="widget small" data-bg="/mixlink/basic/images/текст.svg"
+                        data-type="text" data-title="Текст" data-content="Описание для виджета 'Текст'.">
                         <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
                     </div>
-                    <div class="widget small" style="background-image: url('/mixlink/basic/images/gallery.svg');" 
-                        data-type="gallery" data-title="Галерея" 
-                        data-content="Описание для виджета 'Галерея'.">
+                    <div class="widget small" data-bg="/mixlink/basic/images/gallery.svg"
+                        data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'.">
                         <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
                     </div>
-                    <div class="widget small" style="background-image: url('/mixlink/basic/images/youtube.svg');" 
-                        data-type="youtube" data-title="YouTube" 
-                        data-content="Описание для виджета 'YouTube'.">
+                    <div class="widget small" data-bg="/mixlink/basic/images/youtube.svg"
+                        data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'.">
                         <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
-                    </div>
+                    </div> -->
+
                     <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/spotify.webp');" data-type="spotify" data-title="Spotify" data-content="Описание для виджета 'Spotify'."></div> -->
                 </div>
             </div>
@@ -393,6 +570,38 @@
 
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
     <script type="module" src="/mixlink/widgets/gallery/gallery.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const btn = document.getElementById('add-content-btn');
+            const panel = document.getElementById('add-content-panel');
+            if (!btn || !panel) return;
+
+            btn.addEventListener('click', (e) => {
+                const expanded = btn.getAttribute('aria-expanded') === 'true';
+                if (expanded) {
+                    btn.setAttribute('aria-expanded', 'false');
+                    panel.classList.remove('expanded');
+                    panel.setAttribute('aria-hidden', 'true');
+                } else {
+                    btn.setAttribute('aria-expanded', 'true');
+                    panel.classList.add('expanded');
+                    panel.setAttribute('aria-hidden', 'false');
+                    const firstWidget = panel.querySelector('.widget');
+                    if (firstWidget) firstWidget.focus?.();
+                }
+            });
+
+            // Поддержка клавиш (Enter/Space)
+            btn.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    btn.click();
+                }
+            });
+        });
+    </script>
+
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const ordersBtn = document.getElementById('ordersBtnWrapper');
@@ -418,7 +627,7 @@
                 onEnd: saveBlocksOrder,
             });
 
-            // 2) Функция сохранения порядка
+            // Функция сохранения порядка
             function saveBlocksOrder() {
                 const ids = Array.from(container.querySelectorAll('.widget[data-id]'))
                     .map(w => w.dataset.id)
@@ -457,6 +666,66 @@
 
             // Запускаем первый таймер при загрузке
             resetTimer();
+        });
+    </script>
+
+    <!-- Ленивая загрузка фонов -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const nodes = Array.from(document.querySelectorAll('.widget[data-bg]'));
+            if (!nodes.length) return;
+
+            const map = new Map();
+            nodes.forEach(el => {
+                let url = el.getAttribute('data-bg');
+                if (!url) return;
+                try {
+                    const u = new URL(url, window.location.origin);
+                    url = u.href;
+                } catch (e) {}
+                if (!map.has(url)) map.set(url, []);
+                map.get(url).push(el);
+                el.classList.add('bg-placeholder');
+            });
+
+            const concurrency = 4;
+            const urls = Array.from(map.keys());
+            let idx = 0;
+
+            function loadNext() {
+                if (idx >= urls.length) return Promise.resolve();
+                const url = urls[idx++];
+                return preloadImage(url)
+                .then(() => {
+                    (map.get(url) || []).forEach(el => {
+                        const safeUrl = url.replace(/'/g, "\\'");
+                        el.style.backgroundImage = `url('${safeUrl}')`;
+                        el.classList.add('bg-loaded');
+                        el.classList.remove('bg-placeholder');
+                    });
+                })
+                .catch(() => {
+                    (map.get(url) || []).forEach(el => {
+                    el.classList.remove('bg-placeholder');
+                    el.classList.add('bg-error');
+                    });
+                })
+                .then(() => loadNext());
+            }
+
+            const workers = [];
+            for (let i = 0; i < Math.min(concurrency, urls.length); i++) {
+                workers.push(loadNext());
+            }
+
+            function preloadImage(url) {
+                return new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.onload = () => resolve(url);
+                    img.onerror = () => reject(url);
+                    img.src = url;
+                });
+            }
         });
     </script>
 {% endblock %}

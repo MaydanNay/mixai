@@ -21,19 +21,120 @@ from src.database.db_connection import db_conn
 from src.modules.bots.utils.parse_file import parse_document
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
-ROLE_LABELS = {
-    "main": "Главный AI-агент",
-    "consultant": "AI-консультант",
-    "salesperson": "AI-продавец",
-    "recruiter": "AI-рекрутер",
-}
+from openai import AsyncOpenAI
+from qdrant_client import AsyncQdrantClient
+from qdrant_client import models as q_models
 
 MAX_PREVIEW_CHARS = 200_000
+
+async def delete_qdrant_points_for_source(agent_id: str, source_id: str, qdrant_client: AsyncQdrantClient, collection: str):
+    """Удаляет из Qdrant все точки для заданного agent_id и source_id."""
+    if not source_id:
+        logging.debug("delete_qdrant_points_for_source called with empty source_id; skip")
+        return
+    try:
+        f = q_models.Filter(must=[
+            q_models.FieldCondition(key="agent_id", match=q_models.MatchValue(value=str(agent_id))),
+            q_models.FieldCondition(key="source_id", match=q_models.MatchValue(value=str(source_id))),
+        ])
+        await qdrant_client.delete(collection_name=collection, filter=f)
+        logging.info("Deleted qdrant points for agent=%s source=%s", agent_id, source_id)
+    except Exception:
+        logging.exception("Failed to delete existing qdrant points for %s/%s", agent_id, source_id)
+
+
+async def delete_qdrant_points_for_agent(agent_id: str, qdrant_client: AsyncQdrantClient, collection: str):
+    """Удаляет из Qdrant все точки для заданного agent_id (всё агента)"""
+    try:
+        f = q_models.Filter(must=[
+            q_models.FieldCondition(key="agent_id", match=q_models.MatchValue(value=str(agent_id)))
+        ])
+        await qdrant_client.delete(collection_name=collection, filter=f)
+        logging.info("Deleted all qdrant points for agent=%s", agent_id)
+    except Exception:
+        logging.exception("Failed to delete existing qdrant points for agent %s", agent_id)
+
+
+async def index_chunks_to_qdrant(
+    qdrant_client: AsyncQdrantClient, collection: str,
+    agent_id: str, source_id: str, title: str, text: str,
+    openai_client: AsyncOpenAI, chunk_size_chars: int = 3000,
+    overlap_chars: int = 300, emb_batch: int = 16, upsert_batch: int = 128
+):
+    """Разбивает текст на чанки, получает эмбеддинги 
+    и кладёт в Qdrant (батчами)."""
+    if not text:
+        logging.debug("index_chunks_to_qdrant: empty text, skip")
+        return
+
+    # chunking
+    chunks = []
+    i = 0
+    L = len(text)
+    while i < L:
+        end = min(L, i + chunk_size_chars)
+        chunk = text[i:end]
+        chunks.append((i, chunk))
+        if end >= L:
+            break
+        i = max(0, end - overlap_chars)
+
+    if not chunks:
+        logging.debug("index_chunks_to_qdrant: no chunks generated, skip")
+        return
+
+    logging.info("[index_chunks_to_qdrant] %d chunks generated for source=%s", len(chunks), source_id)
+
+    # batch embeddings
+    embeddings = []
+    for start in range(0, len(chunks), emb_batch):
+        batch_texts = [c[1] for c in chunks[start:start + emb_batch]]
+        try:
+            resp = await openai_client.embeddings.create(model="text-embedding-3-small", input=batch_texts)
+            embeddings.extend([d.embedding for d in resp.data])
+        except Exception:
+            logging.exception("[index_chunks_to_qdrant] embeddings.create failed for batch start=%d", start)
+            for _ in batch_texts:
+                embeddings.append([])
+
+    if len(embeddings) != len(chunks):
+        logging.warning("[index_chunks_to_qdrant] embeddings count (%d) != chunks count (%d)", len(embeddings), len(chunks))
+
+    # Формируем точки и upsert в Qdrant
+    points = []
+    for idx, ((offset, chunk_text), emb) in enumerate(zip(chunks, embeddings)):
+        if not emb:
+            logging.debug("Skipping chunk idx %d due to empty embedding", idx)
+            continue
+        payload = {
+            "text": chunk_text,
+            "source_id": str(source_id),
+            "title": title,
+            "agent_id": str(agent_id),
+            "offset": offset
+        }
+        point_id = f"{agent_id}___{source_id}___{idx}"
+        points.append(q_models.PointStruct(id=point_id, vector=emb, payload=payload))
+
+        if len(points) >= upsert_batch:
+            try:
+                await qdrant_client.upsert(collection_name=collection, points=points)
+                logging.debug("[index_chunks_to_qdrant] upserted %d points", len(points))
+            except Exception:
+                logging.exception("[index_chunks_to_qdrant] upsert failed for batch")
+            points = []
+    if points:
+        try:
+            await qdrant_client.upsert(collection_name=collection, points=points)
+            logging.debug("[index_chunks_to_qdrant] upserted final %d points", len(points))
+        except Exception:
+            logging.exception("[index_chunks_to_qdrant] final upsert failed")
 
 
 async def process_and_update_metadata(business_id, agent_id, source_id, saved_path, title):
     try:
         loop = asyncio.get_running_loop()
+        text = None
         try:
             text = await loop.run_in_executor(None, parse_document, saved_path)
         except Exception as exc:
@@ -41,14 +142,36 @@ async def process_and_update_metadata(business_id, agent_id, source_id, saved_pa
             text = None
 
         meta = {"saved_path": saved_path}
+        status = 'pending'
+        progress = 0
+
         if text:
             meta["extracted_text"] = text[:MAX_PREVIEW_CHARS]
             status = 'ready'
             progress = 100
+
+            try:
+                # Индексируем в Qdrant
+                qdrant_client = AsyncQdrantClient(
+                    url=os.getenv("QDRANT_URL"), 
+                    api_key=os.getenv("QDRANT_API_KEY", None)
+                )
+                openai_key = os.getenv("OPENAI_KEY")
+                if not openai_key:
+                    logging.warning("OPENAI_KEY not set - skipping qdrant indexing")
+                else:
+                    openai_client = AsyncOpenAI(api_key=openai_key)
+                    collection = "agent_knowledge"
+
+                # Удалить старые точки для source_id
+                await delete_qdrant_points_for_source(agent_id, source_id, qdrant_client, collection)
+
+                # Индексируем батчами
+                await index_chunks_to_qdrant(qdrant_client, collection, agent_id, source_id, title, text, openai_client)
+            except Exception:
+                logging.exception("[process_and_update_metadata] indexing to qdrant failed")
         else:
             meta["tried_parse"] = True
-            status = 'pending'
-            progress = 0
 
         await db_conn.execute_query("""
             UPDATE bots.agent_knowledge
@@ -57,7 +180,8 @@ async def process_and_update_metadata(business_id, agent_id, source_id, saved_pa
                     progress = $6, 
                     updated_at = $7
             WHERE business_id = $1 AND agent_id = $2 AND source_id = $3
-        """, params=(business_id, agent_id, source_id, json.dumps(meta), status, progress, datetime.datetime.now(datetime.timezone.utc)), fetch=False)
+        """, params=(business_id, agent_id, source_id, json.dumps(meta), 
+            status, progress, datetime.datetime.now(datetime.timezone.utc)), fetch=False)
     except Exception:
         logging.exception("process_and_update_metadata failed for %s/%s", agent_id, source_id)
 
@@ -97,9 +221,7 @@ def serialize_record(rec):
 def safe_filename(orig_name, maxlen=200):
     name = os.path.basename(orig_name or "uploaded")
     name = unicodedata.normalize('NFKC', name)
-    # заменить запрещённые символы (control chars + / \ : * ? " < > |) на подчёркивание
     name = re.sub(r'[\x00-\x1f<>:"/\\|?*]', '_', name)
-    # свести множественные пробелы к одному и обрезать
     name = re.sub(r'\s+', ' ', name).strip()
     if len(name) > maxlen:
         name = name[:maxlen]
@@ -441,8 +563,22 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
 
         source_id = body.get("source_id")
         all_flag = bool(body.get("all"))
-
         now = datetime.datetime.now(datetime.timezone.utc)
+
+        try:
+            # удаление точек Qdrant: только в зависимости от параметров
+            qdrant_client = AsyncQdrantClient(
+                url=os.getenv("QDRANT_URL"), 
+                api_key=os.getenv("QDRANT_API_KEY", None)
+            )
+            collection = "agent_knowledge"
+            if all_flag:
+                await delete_qdrant_points_for_agent(agent_id, qdrant_client, collection)
+            elif source_id:
+                await delete_qdrant_points_for_source(agent_id, source_id, qdrant_client, collection)
+        except Exception:
+            logging.exception("Failed to delete qdrant points for reindex %s/%s", agent_id, source_id)
+
         try:
             if all_flag:
                 await db_conn.execute_query("""
@@ -493,6 +629,16 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
         source_id = body.get("source_id")
         if not source_id:
             return JSONResponse({"ok": False, "error": "missing_source_id"}, status_code=400)
+
+        try:
+            qdrant_client = AsyncQdrantClient(
+                url=os.getenv("QDRANT_URL"), 
+                api_key=os.getenv("QDRANT_API_KEY", None)
+            )
+            collection = "agent_knowledge"
+            await delete_qdrant_points_for_source(agent_id, source_id, qdrant_client, collection)
+        except Exception:
+            logging.exception("Failed to delete qdrant points for %s/%s", agent_id, source_id)
 
         try:
             await db_conn.execute_query("""
