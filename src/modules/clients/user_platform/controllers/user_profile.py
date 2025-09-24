@@ -31,7 +31,9 @@ class SwitchPayload(BaseModel):
     id: uuid.UUID
 
 async def delete_user_account_logic(
-    response: Response, current_user: dict, refresh_token: str
+    response: Response, 
+    current_user: dict, 
+    refresh_token: str
 ):
     # Проверка и удаление самого личного аккаунта
     main_user = current_user["accounts"]["main_user"]
@@ -170,17 +172,18 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=302)
             
-        # Получаем JTI из refresh_token
         try:
+            # Получаем JTI из refresh_token
             payload = jwt.decode(refresh_token or "", os.getenv("SECRET_KEY"), algorithms=[os.getenv("ALGORITHM")])
             jti = payload.get("jti")
         except Exception:
             jti = None
 
-        # Если есть JTI - отзываем его сразу
         if jti:
+            # Если есть JTI - отзываем его сразу
             await revoke_refresh_token(jti)
         else:
+            # Если нет JTI - просто чистим куки и редиректим на логин
             redirect_response = RedirectResponse(url="/login", status_code=302)
             redirect_response.delete_cookie("access_token")
             redirect_response.delete_cookie("refresh_token")
@@ -209,7 +212,8 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
                     SELECT account_type, account_id
                     FROM auth.user_accounts
                     WHERE session_jti = $1
-                    ORDER BY created_at ASC
+                    ORDER BY 
+                        created_at ASC
                     LIMIT 1
                 """, jti)
     

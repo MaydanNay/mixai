@@ -20,7 +20,7 @@
 
     /* Стили для контента модалки */
     #agent-create.modal-content {
-        padding: 20px;
+        padding: 0px 20px;
         width: 100%;
         position: relative;
         box-sizing: border-box;

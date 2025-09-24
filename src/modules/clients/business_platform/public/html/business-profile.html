@@ -63,6 +63,27 @@
             max-width: 400px;
             width: calc(100% - 40px);
         }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            margin-left: 8px;
+            border-radius: 12px;
+            font-size: 0.875em;
+            font-weight: 500;
+            line-height: 1;
+            white-space: nowrap;
+            margin-bottom: 15px;
+        }
+        .status-badge .status-icon {
+            width: 16px;
+            height: 16px;
+            margin-right: 4px;
+        }
+        .status-badge .status-text {
+            display: inline-block;
+        }
     </style>
 {% endblock %}
 
@@ -169,7 +190,17 @@
         </div>
 
         <div class="profile-info">
-            <h2 class="business_name"> {{ business_name|default('Ник не указан', boolean=true) }}</h2>
+            <h2 class="business_name"> {{ business_name | default('Ник не указан', boolean=true) }}</h2>
+
+            <!-- {% if status_name %}
+                <span class="status-badge"
+                    style="background-color: {{ status_bg_color }}; color: {{ status_text_color }};">
+                    {% if status_icon_url %}
+                        <img class="status-icon" src="{{ status_icon_url }}" alt="{{ status_name }}">
+                    {% endif %}
+                    <span class="status-text">{{ status_name }}</span>
+                </span>
+            {% endif %} -->
 
             <!-- <h3>Данные бизнеса</h3> -->
             <div class="profile-field">
@@ -238,12 +269,12 @@
                         <button class="modal-close" id="delete-close-btn">&times;</button>
 
                         <h3 class="h3-confirmation" id="delete-modal-header">
-                            Мы отправили код на вашу почту, ждем...
+                            Мы отправили код на вашу почту
                         </h3>
                         <p class="message">После подтверждения кодом ваш аккаунт будет безвозвратно удалён.</p>
 
-                        <div id="code-section" style="display:none;">
-                            <p id="delete-error" style="color:red; display:none;"></p>
+                        <div id="code-section" style="display: none;">
+                            <p id="delete-error" style="color: red; display: none;"></p>
                             <input type="text" id="delete-code-input" maxlength="6" placeholder="Введите 6-значный код">
                             <button class="action-button" id="confirm-delete-btn" disabled>Подтвердить</button>
                         </div>
@@ -258,20 +289,20 @@
     </div>
 
     {% if not has_business_owner %}
-            <div id="owner-widget" class="widget-overlay" style="display:none;">
-                <section class="add-user-section">
-                    <form id="add-owner-form" action="/business/users/add-owner" method="post">
-                        <label for="owner-name">ФИО владельца</label>
-                        <input type="text" id="owner-name" name="owner_name" placeholder="Найманов Майдан Алмазович" required>
+        <div id="owner-widget" class="widget-overlay" style="display: none;">
+            <section class="add-user-section">
+                <form id="add-owner-form" action="/business/users/add-owner" method="post">
+                    <label for="owner-name">ФИО владельца</label>
+                    <input type="text" id="owner-name" name="owner_name" placeholder="Найманов Майдан Алмазович" required>
 
-                        <label for="owner-phone">Номер телефона владельца</label>
-                        <input type="text" id="owner-phone" name="owner_phone" placeholder="+77024383624" minlength="12" maxlength="12" pattern="^\+\d{11}$" required>
-                        
-                        <button type="submit">Назначить</button>
-                    </form>
-                    <button id="btn-close-owner-widget" class="close-widget">Отмена</button>
-                </section>
-            </div>
+                    <label for="owner-phone">Номер телефона владельца</label>
+                    <input type="text" id="owner-phone" name="owner_phone" placeholder="+77024383624" minlength="12" maxlength="12" pattern="^\+\d{11}$" required>
+                    
+                    <button type="submit">Назначить</button>
+                </form>
+                <button id="btn-close-owner-widget" class="close-widget">Отмена</button>
+            </section>
+        </div>
     {% endif %}
 
     {% if is_owner %}

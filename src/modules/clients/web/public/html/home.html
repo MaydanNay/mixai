@@ -5,13 +5,17 @@
     <title>MixNet</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+
     <!-- Скрываем контент, пока шрифты не загрузятся -->
-    <style>html { visibility: hidden; }</style>
+    <style>
+        html { visibility: hidden; }
+    </style>
+
 
     <!-- Скрипт ждёт загрузки всех шрифтов -->
     <script>
         document.fonts.ready.then(() => {
-        document.documentElement.style.visibility = 'visible';
+            document.documentElement.style.visibility = 'visible';
         });
     </script>
 

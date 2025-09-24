@@ -28,10 +28,10 @@
   }
   
   /* Кнопка закрытия (иконка крестика) */
-  .close-button {
+  /* .close-button {
     position: absolute;
-    top: 5px;    /* Отступ от верхнего края */
-    right: 5px;  /* Отступ от правого края */
+    top: 5px;
+    right: 5px;
     background: none;
     cursor: pointer;
     border: none;
@@ -47,7 +47,7 @@
     width: 50px;
     height: 50px;
     object-fit: cover;
-  }
+  } */
   
   /* Заголовок внутри модального окна */
   .modal-title {

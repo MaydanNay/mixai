@@ -4,6 +4,7 @@
     gap: 10px;
     padding: 25px 15px 20px 15px;
     background-color: #101010;
+    margin-top: 15px;
     margin-bottom: 50px;
 }
 
@@ -23,13 +24,13 @@
     height: 150px;
     min-height: 150px;
 }
-/* .widget.large { */
-    /* width: 100%; */
-    /* border: none; */
-/* } */
-/* .widget.small { */
-    /* width: calc(50% - 5px); */
-/* } */
+.widget.large {
+    width: 100%;
+    border: none;
+}
+.widget.small {
+    width: calc(50% - 5px);
+}
 .widget:hover {
     transform: scale(1.02);
 }

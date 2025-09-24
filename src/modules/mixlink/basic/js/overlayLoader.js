@@ -1,3 +1,5 @@
+// /mixlink/basic/js/overlayLoader.js
+
 const LoadingOverlay = (function() {
     // Класс для оверлея и спиннера
     const OVERLAY_CLASS = 'loading-overlay';

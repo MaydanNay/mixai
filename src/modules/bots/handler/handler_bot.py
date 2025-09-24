@@ -1,21 +1,59 @@
+# src/modules/bots/handler/handler_bot.py
+
 import json
 import logging
 import asyncio
 from uuid import UUID
 from typing import Optional
+from collections import OrderedDict
 
 from src.database.db_connection import db_conn
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, default_process_callback
 
-_bot_handlers: dict[str, UserMessageHandler] = {}
+# _bot_handlers: dict[str, UserMessageHandler] = {}
+_bot_handlers: OrderedDict[str, UserMessageHandler] = OrderedDict()
 _bot_handlers_lock: Optional[asyncio.Lock] = None
+
+# Максимум хендлеров в памяти
+MAX_HANDLERS = 200
+
+# ключ: предпочитаем thread_id, затем project_id, иначе agent-global
+def _handler_key(agent_id, thread_id=None, project_id=None):
+    a = str(agent_id)
+    t = str(thread_id) if thread_id else ""
+    p = str(project_id) if project_id else ""
+    if t and p:
+        return f"{a}::thread::{t}::proj::{p}"
+    if t:
+        return f"{a}::thread::{t}"
+    if p:
+        return f"{a}::proj::{p}"
+    return f"{a}::global"
+
 
 def _ensure_bot_handlers_lock() -> asyncio.Lock:
     global _bot_handlers_lock
     if _bot_handlers_lock is None:
         _bot_handlers_lock = asyncio.Lock()
-
     return _bot_handlers_lock
+
+async def _evict_if_needed():
+    """Evict LRU handlers if we exceed MAX_HANDLERS. Stop evicted handlers."""
+    while len(_bot_handlers) > MAX_HANDLERS:
+        evicted_key, evicted_handler = _bot_handlers.popitem(last=False)
+        logging.info("Evicting handler %s due to cache limit (LRU).", evicted_key)
+        try:
+            # безопасно остановим в background (не блокируя caller)
+            loop = asyncio.get_running_loop()
+            if asyncio.iscoroutinefunction(evicted_handler.stop):
+                loop.create_task(evicted_handler.stop())
+            else:
+                try:
+                    evicted_handler.stop()
+                except Exception:
+                    logging.exception("Error while stopping evicted handler sync")
+        except Exception:
+            logging.exception("Failed to schedule evicted handler.stop()")
 
 
 async def get_bot_handler(
@@ -30,7 +68,8 @@ async def get_bot_handler(
     
     agent_id: Optional[str | UUID] = None,
     agent_name: Optional[str] = None,
-    test_mode: bool = False
+    test_mode: bool = False,
+    project_id: str | UUID = None
 ) -> UserMessageHandler:
     """Универсальная функция: выбирает AI-агента по каналу связи 
     и создаёт один безопасный для конкурентного доступа экземпляр UserMessageHandler на agent_id.
@@ -60,15 +99,48 @@ async def get_bot_handler(
             logging.exception("Error while selecting agent for business = %s channel = %s", business_id, channel)
             return None
 
-    # Если уже есть handler - вернуть его
-    if agent_id in _bot_handlers:
-        return _bot_handlers[agent_id]
+    # Проверяем наличие агента
+    if not agent_id:
+        logging.error("get_bot_handler: agent_id is not provided")
+        return None
     
+    # Определяем ключ
+    key = _handler_key(str(agent_id), thread_id=str(thread_id) if thread_id else None, project_id=str(project_id) if project_id else None)
+    handler = _bot_handlers.get(key)
+    if handler:
+        try:
+            # Пометить как "самый новый"
+            try:
+                _bot_handlers.move_to_end(key)
+            except Exception:
+                pass
+
+            if thread_id and getattr(handler, "thread_id", None) != str(thread_id):
+                handler.thread_id = str(thread_id)
+                handler.dispatcher.thread_id = str(thread_id)
+                # if hasattr(handler, "dispatcher"):
+                #     try: 
+                #         handler.dispatcher.thread_id = str(thread_id)
+                #     except Exception: 
+                #         pass
+            if project_id and getattr(handler, "project_id", None) != str(project_id):
+                handler.project_id = str(project_id)
+                handler.dispatcher.project_id = str(project_id)
+                # if hasattr(handler, "dispatcher"):
+                #     try: 
+                #         handler.dispatcher.project_id = str(project_id)
+                #     except Exception: 
+                #         pass
+        except Exception:
+            logging.exception("Failed to update handler metadata on reuse")
+        return handler
+
     # Создаём новый handler под lock
     lock = _ensure_bot_handlers_lock()
     async with lock:
-        if agent_id in _bot_handlers:
-            return _bot_handlers[agent_id]
+        existing = _bot_handlers.get(key)
+        if existing:
+            return existing
         
         try:
             handler = UserMessageHandler(
@@ -83,10 +155,27 @@ async def get_bot_handler(
                 phone_number_id = phone_number_id,
                 process_callback = default_process_callback,
                 test_mode = test_mode,
+                project_id = project_id,
+                thread_id = thread_id
             )
             await handler.start()    
-            _bot_handlers[agent_id] = handler
+            handler.project_id = project_id
+            handler.thread_id = thread_id
 
+            # Синхронизируем dispatcher если нужно
+            if hasattr(handler, "dispatcher"):
+                try:
+                    handler.dispatcher.project_id = project_id
+                    handler.dispatcher.thread_id = thread_id
+                except Exception:
+                    pass
+
+            _bot_handlers[key] = handler
+            try:
+                loop = asyncio.get_running_loop()
+                loop.create_task(_evict_if_needed())
+            except Exception:
+                logging.exception("Failed to schedule _evict_if_needed")
             return handler
         except Exception:
             logging.exception("Failed to create/start handler for agent %s", agent_id)

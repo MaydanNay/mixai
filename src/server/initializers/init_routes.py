@@ -13,7 +13,9 @@ from src.routers.mixlink_router import mixlink_router
 from src.routers.calendar_router import calendar_router
 from src.routers.business_router import business_router
 from src.routers.agent_router import agent_router
+from src.routers.project_router import project_router
 from src.routers.notifications_router import notifications_router
+from src.routers.knowledge_router import knowledge_router
 
 
 async def init_routes(app: FastAPI):
@@ -59,6 +61,12 @@ async def init_routes(app: FastAPI):
     app.include_router(manager_router)
     app.mount("/manager", StaticFiles(directory="src/modules/clients/manager_platform/public"), name="manager")
     
+    app.include_router(project_router)
+    app.mount("/project", StaticFiles(directory="src/modules/clients/project/public"), name="project")
+
+    app.include_router(knowledge_router)
+    app.mount("/knowledge", StaticFiles(directory="src/modules/base/public"), name="knowledge")
+
     # Инициализация bussiness и agent
     app.include_router(business_router)
     app.include_router(agent_router)

@@ -57,9 +57,9 @@
         <form id="mailing-form" action="/send_whatsapp_message" method="post" enctype="multipart/form-data">
             <div class="form-group">
                 <label> Контакты, которым нужно отправить</label>
-                <div style="display: flex; gap: 12px; margin-bottom: 8px;">
-                    <label><input type="radio" name="recipients_mode" value="text" checked> Ввести текстом</label>
-                    <label><input type="radio" name="recipients_mode" value="file"> Загрузить файл</label>
+                <div class="message-sending-button">
+                    <button type="button" class="mode-btn selected" data-mode="text">Ввести текстом</button>
+                    <button type="button" class="mode-btn" data-mode="file">Загрузить файл</button>
                 </div>
             </div>
 
@@ -136,190 +136,209 @@
 {% endblock %}
 
 {% block extra_js %}
-    <script>
-        // channel selector
-        document.querySelectorAll('#channel-list .channel-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('#channel-list .channel-btn').forEach(b => b.classList.remove('selected'));
-                btn.classList.add('selected');
-                document.getElementById('channel').value = btn.dataset.channel;
-            });
+<script>
+    // channel selector
+    document.querySelectorAll('#channel-list .channel-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+        document.querySelectorAll('#channel-list .channel-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        document.getElementById('channel').value = btn.dataset.channel;
         });
+    });
 
-        // UI: показать имя файла
-        const uploadInput = document.getElementById('document-upload');
-        const docList = document.getElementById('document-list');
-        const fileNameSpan = document.getElementById('file-name');
-        const deleteBtn = document.getElementById('delete-file-btn');
+    // элементы загрузки файла
+    const uploadInput = document.getElementById('document-upload');
+    const docList = document.getElementById('document-list');
+    const fileNameSpan = document.getElementById('file-name');
+    const deleteBtn = document.getElementById('delete-file-btn');
 
-        // переключение текст/файл
-        const modeRadios = document.querySelectorAll('input[name="recipients_mode"]');
-        const textBlock = document.getElementById('recipients-text-block');
-        const fileBlock = document.getElementById('recipients-file-block');
+    // переключение текст/файл через кнопки (замена radio)
+    const modeBtns = document.querySelectorAll('.mode-btn');
+    let hiddenModeInput = document.getElementById('recipients_mode');
+    // если скрытого поля нет (на всякий случай) — создаём
+    if (!hiddenModeInput) {
+        hiddenModeInput = document.createElement('input');
+        hiddenModeInput.type = 'hidden';
+        hiddenModeInput.name = 'recipients_mode';
+        hiddenModeInput.id = 'recipients_mode';
+        hiddenModeInput.value = 'text';
+        const mailingFormEl = document.getElementById('mailing-form');
+        if (mailingFormEl) mailingFormEl.appendChild(hiddenModeInput);
+    }
 
-        function updateRecipientsMode() {
-            const val = document.querySelector('input[name="recipients_mode"]:checked').value;
-            if (val === 'text') {
-                textBlock.classList.remove('hidden');
-                fileBlock.classList.add('hidden');
-                // очистить выбранный файл, чтобы FormData не отправляла его случайно
-                if (uploadInput) {
-                    uploadInput.value = '';
-                    if (docList) docList.style.display = 'none';
-                    if (fileNameSpan) fileNameSpan.textContent = '';
-                }
-            } else {
-                textBlock.classList.add('hidden');
-                fileBlock.classList.remove('hidden');
-            }
-        }
-        modeRadios.forEach(r => r.addEventListener('change', updateRecipientsMode));
-        updateRecipientsMode();
+    const textBlock = document.getElementById('recipients-text-block');
+    const fileBlock = document.getElementById('recipients-file-block');
 
-        uploadInput && uploadInput.addEventListener('change', (e) => {
-            const f = e.target.files[0];
-            if (f) {
-                if (fileNameSpan) fileNameSpan.textContent = f.name;
-                if (docList) docList.style.display = 'block';
-            } else {
-                if (docList) docList.style.display = 'none';
-            }
+    function setMode(mode) {
+        modeBtns.forEach(btn => {
+        const is = btn.dataset.mode === mode;
+        btn.classList.toggle('selected', is);
+        btn.setAttribute('aria-checked', is ? 'true' : 'false');
         });
-
-        deleteBtn && deleteBtn.addEventListener('click', () => {
-            if (uploadInput) uploadInput.value = '';
+        hiddenModeInput.value = mode;
+        if (mode === 'text') {
+        textBlock.classList.remove('hidden');
+        fileBlock.classList.add('hidden');
+        // очистить выбранный файл, чтобы FormData не отправляла его случайно
+        if (uploadInput) {
+            uploadInput.value = '';
             if (docList) docList.style.display = 'none';
             if (fileNameSpan) fileNameSpan.textContent = '';
-        });
+        }
+        } else {
+        textBlock.classList.add('hidden');
+        fileBlock.classList.remove('hidden');
+        }
+    }
 
-        function escapeHtml(unsafe) {
-            return String(unsafe || '')
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#039;");
+    // навесить обработчики и обеспечить клавиатурную доступность
+    modeBtns.forEach(btn => {
+        btn.addEventListener('click', () => setMode(btn.dataset.mode));
+        btn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setMode(btn.dataset.mode);
+        }
+        });
+    });
+
+    // инициализация состояния из скрытого поля (или default 'text')
+    setMode(hiddenModeInput.value || 'text');
+
+    // UI: показать имя файла
+    uploadInput && uploadInput.addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (f) {
+        if (fileNameSpan) fileNameSpan.textContent = f.name;
+        if (docList) docList.style.display = 'block';
+        } else {
+        if (docList) docList.style.display = 'none';
+        }
+    });
+
+    deleteBtn && deleteBtn.addEventListener('click', () => {
+        if (uploadInput) uploadInput.value = '';
+        if (docList) docList.style.display = 'none';
+        if (fileNameSpan) fileNameSpan.textContent = '';
+    });
+
+    function escapeHtml(unsafe) {
+        return String(unsafe || '')
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // ---------- PREVIEW (modal) ----------
+    const previewBtn = document.getElementById('preview-btn');
+    const previewModal = document.getElementById('preview-modal');
+    const previewListModal = document.getElementById('preview-list-modal');
+    const previewCancel = document.getElementById('preview-cancel');
+    const previewSend = document.getElementById('preview-send');
+    const mailingForm = document.getElementById('mailing-form');
+
+    previewBtn && previewBtn.addEventListener('click', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(mailingForm);
+        fd.set('preview', '1');
+
+        try {
+        const resp = await fetch('/send_whatsapp_message', { method: 'POST', body: fd, credentials: 'same-origin' });
+        if (!resp.ok) {
+            const txt = await resp.text();
+            showNotification('Ошибка при получении превью: ' + txt);
+            return;
+        }
+        const data = await resp.json();
+        if (!data.preview || !data.preview.length) {
+            showNotification('Нет валидных номеров для предпросмотра.');
+            return;
         }
 
-        // ---------- PREVIEW (modal) ----------
-        const previewBtn = document.getElementById('preview-btn');
-        const previewModal = document.getElementById('preview-modal');
-        const previewListModal = document.getElementById('preview-list-modal');
-        const previewCancel = document.getElementById('preview-cancel');
-        const previewSend = document.getElementById('preview-send');
-        const mailingForm = document.getElementById('mailing-form');
-
-        previewBtn.addEventListener('click', async (ev) => {
-            ev.preventDefault();
-            const fd = new FormData(mailingForm);
-            fd.set('preview', '1');
-
-            // Если выбран режим file - убедимся, что файл передаётся (FormData делает это автоматически)
-            try {
-                const resp = await fetch('/send_whatsapp_message', { method: 'POST', body: fd, credentials: 'same-origin' });
-                if (!resp.ok) {
-                    const txt = await resp.text();
-                    showNotification('Ошибка при получении превью: ' + txt);
-                    return;
-                }
-                const data = await resp.json();
-                if (!data.preview || !data.preview.length) {
-                    showNotification('Нет валидных номеров для предпросмотра.');
-                    return;
-                }
-
-                // наполняем модал
-                previewListModal.innerHTML = '';
-                data.preview.slice(0, 200).forEach(item => {
-                    const div = document.createElement('div');
-                    div.className = 'preview-list-item';
-                    div.innerHTML = `
-                        <div class="phone">${escapeHtml(item.phone)}</div>
-                        <div class="message" style="flex:1; white-space:pre-wrap;">${escapeHtml(item.message)}</div>
-                    `;
-                    previewListModal.appendChild(div);
-                });
-                previewModal.style.display = 'flex';
-                previewModal.setAttribute('aria-hidden', 'false');
-
-                // сохраняем preview в modal для потенциального использования
-                previewModal._previewPayload = data.preview;
-            } catch (e) {
-                console.error(e);
-                showNotification('Ошибка при запросе превью: ' + e.message);
-            }
+        previewListModal.innerHTML = '';
+        data.preview.slice(0, 200).forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'preview-list-item';
+            div.innerHTML = `
+            <div class="phone">${escapeHtml(item.phone)}</div>
+            <div class="message" style="flex:1; white-space:pre-wrap;">${escapeHtml(item.message)}</div>
+            `;
+            previewListModal.appendChild(div);
         });
+        previewModal.style.display = 'flex';
+        previewModal.setAttribute('aria-hidden', 'false');
+        previewModal._previewPayload = data.preview;
+        } catch (e) {
+        console.error(e);
+        showNotification('Ошибка при запросе превью: ' + e.message);
+        }
+    });
 
-        previewCancel.addEventListener('click', () => {
+    previewCancel && previewCancel.addEventListener('click', () => {
+        previewModal.style.display = 'none';
+        previewModal.setAttribute('aria-hidden', 'true');
+        previewModal._previewPayload = null;
+    });
+
+    previewSend && previewSend.addEventListener('click', async () => {
+        previewSend.disabled = true;
+        previewSend.textContent = 'Отправка...';
+        try {
+        const fd = new FormData(mailingForm);
+        fd.set('send_mode', 'auto');
+        const resp = await fetch('/send_whatsapp_message', { method: 'POST', body: fd, credentials: 'same-origin' });
+        if (resp.redirected) {
+            window.location.href = resp.url;
+            return;
+        }
+        if (!resp.ok) {
+            const txt = await resp.text();
+            showNotification('Ошибка при запуске рассылки: ' + txt);
+            previewSend.disabled = false;
+            previewSend.textContent = 'Подтвердить и отправить';
+            return;
+        }
+        try {
+            const data = await resp.json();
+            if (data.status === 'ok' || data.count || data.preview) {
+            showNotification('Рассылка запущена.');
             previewModal.style.display = 'none';
             previewModal.setAttribute('aria-hidden', 'true');
-            previewModal._previewPayload = null;
-        });
-
-        // При подтверждении отправки — посылаем POST с send_mode=auto (в фоне через fetch)
-        previewSend.addEventListener('click', async () => {
-            previewSend.disabled = true;
-            previewSend.textContent = 'Отправка...';
-
-            try {
-                const fd = new FormData(mailingForm);
-                fd.set('send_mode', 'auto');
-                // не ставим preview
-                const resp = await fetch('/send_whatsapp_message', { method: 'POST', body: fd, credentials: 'same-origin' });
-                if (resp.redirected) {
-                    window.location.href = resp.url;
-                    return;
-                }
-                if (!resp.ok) {
-                    const txt = await resp.text();
-                    showNotification('Ошибка при запуске рассылки: ' + txt);
-                    previewSend.disabled = false;
-                    previewSend.textContent = 'Подтвердить и отправить';
-                    return;
-                }
-                // ожидаем JSON (если сервер отвечает JSON с подтверждением)
-                try {
-                    const data = await resp.json();
-                    // если success — покажем сообщение и закроем модал
-                    if (data.status === 'ok' || data.count || data.preview) {
-                        showNotification('Рассылка запущена.');
-                        previewModal.style.display = 'none';
-                        previewModal.setAttribute('aria-hidden', 'true');
-                        // можно перенаправить на страницу рассылок/показать toast
-                        window.location.reload();
-                        return;
-                    }
-                } catch (_) {
-                    // если JSON не вернулся — просто reload
-                    window.location.reload();
-                }
-            } catch (e) {
-                console.error(e);
-                showNotification('Ошибка при запуске рассылки: ' + e.message);
-            } finally {
-                previewSend.disabled = false;
-                previewSend.textContent = 'Подтвердить и отправить';
+            window.location.reload();
+            return;
             }
-        });
+        } catch (_) {
+            window.location.reload();
+        }
+        } catch (e) {
+        console.error(e);
+        showNotification('Ошибка при запуске рассылки: ' + e.message);
+        } finally {
+        previewSend.disabled = false;
+        previewSend.textContent = 'Подтвердить и отправить';
+        }
+    });
 
-        // Если пользователь нажал обычный submit (без предварительного preview), форма отправится обычным способом (send_mode=auto скрыто)
-        mailingForm.addEventListener('submit', (ev) => {
-            const mode = document.querySelector('input[name="recipients_mode"]:checked').value;
-            if (mode === 'text') {
-                const text = document.getElementById('recipients').value.trim();
-                if (!text) {
-                    ev.preventDefault();
-                    showNotification('Введите номера получателей или загрузите файл.');
-                    return;
-                }
-            } else {
-                const f = document.getElementById('document-upload').files[0];
-                if (!f) {
-                    ev.preventDefault();
-                    showNotification('Загрузите файл с контактами или переключитесь на ввод вручную.');
-                    return;
-                }
-            }
-        });
-    </script>
+    // Проверка перед submit (используем скрытое поле)
+    mailingForm && mailingForm.addEventListener('submit', (ev) => {
+        const mode = document.getElementById('recipients_mode').value;
+        if (mode === 'text') {
+        const text = document.getElementById('recipients').value.trim();
+        if (!text) {
+            ev.preventDefault();
+            showNotification('Введите номера получателей или загрузите файл.');
+            return;
+        }
+        } else {
+        const f = document.getElementById('document-upload').files[0];
+        if (!f) {
+            ev.preventDefault();
+            showNotification('Загрузите файл с контактами или переключитесь на ввод вручную.');
+            return;
+        }
+        }
+    });
+</script>
 {% endblock %}

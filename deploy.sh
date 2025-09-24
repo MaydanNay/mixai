@@ -1,4 +1,3 @@
-cat > deploy.sh << 'EOF'
 
 set -euo pipefail
 
@@ -34,4 +33,3 @@ done
 echo
     echo "=== 6. Просмотр логов приложения ==="
 docker compose -f "$COMPOSE_FILE" logs -f
-EOF

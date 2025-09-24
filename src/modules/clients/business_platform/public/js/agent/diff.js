@@ -99,6 +99,6 @@
         const doBtn = U.q('do-diff'); if (doBtn) doBtn.addEventListener('click', function(e){ e.preventDefault(); doDiff(); });
         const closeBtn = U.q('diff-close'); if (closeBtn) closeBtn.addEventListener('click', function(){ const m = U.q('diff-modal'); if (m) m.style.display = 'none'; });
         // prepopulate
-        try { populateDiffSelects(); } catch(e){}
+        try { populateDiffSelects(); } catch(e) {}
     });
 })();

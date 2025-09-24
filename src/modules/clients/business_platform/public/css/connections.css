@@ -24,7 +24,7 @@
     padding: 10px;
 }
 
-.connect-social-media, 
+/* .connect-social-media, 
 .connect-srm {
     position: relative;
     width: 100%;
@@ -40,7 +40,7 @@
     align-items: center;    
     justify-content: center;
     margin-top: 10px;
-}
+} */
 .connect-social-media:hover,
 .connect-srm:hover {
     background-color: #2F2F2F;

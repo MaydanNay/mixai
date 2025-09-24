@@ -127,7 +127,7 @@
         let resizeTimer;
         window.addEventListener('resize', ()=> {
             clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(()=> { try { drawMainChart(); } catch(e){} }, 120);
+            resizeTimer = setTimeout(()=> { try { drawMainChart(); } catch(e) {} }, 120);
         });
     }
 

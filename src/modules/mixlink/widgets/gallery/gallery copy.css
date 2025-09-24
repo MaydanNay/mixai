@@ -135,6 +135,10 @@
   overflow: visible;
 }
 
+.gallery-title {
+  padding-bottom: 0PX;
+}
+
 .widget .gallery-track,
 .gallery-preview .gallery-track {
   display: flex;
@@ -153,6 +157,7 @@
   -webkit-user-select: none;
   -ms-user-select: none;
   cursor: grab;
+  padding-top: 0px;
 }
 
 /* стиль во время перетаскивания указателем */

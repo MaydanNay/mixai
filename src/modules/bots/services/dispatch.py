@@ -1,3 +1,5 @@
+# src/modules/bots/services/dispatch.py
+
 import json
 import time
 import logging
@@ -5,6 +7,7 @@ import asyncio
 from uuid import UUID
 from typing import Any, List
 from collections import OrderedDict
+from datetime import datetime, timezone
 
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
@@ -19,30 +22,78 @@ from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 
+from src.modules.base.services.knowledge_service import KnowledgeService
+
+# Попробуем получить qdrant client/openai wrapper, но если у вас другой способ - замените
+try:
+    from src.modules.qdrant.client import get_qdrant_client_from_request
+    qdrant_client = get_qdrant_client_from_request()
+except Exception:
+    qdrant_client = None
+
+try:
+    from src.modules.qdrant.client import get_openai_wrapper_from_request
+    openai_wrapper = get_openai_wrapper_from_request()
+except Exception:
+    openai_wrapper = None
+
+# где-нибудь вверху модуля dispatch.py
+TOOL_ICON_MAP = {
+    "gmail": "/chat/images/gmail-icon.png",
+    "knowledge": "/chat/images/knowledge-icon.png",
+    "mixlink": "/chat/images/mixlink-icon.png",
+    "calendar": "/chat/images/calendar-icon.png",
+    "notion": "/chat/images/notion-icon.png",
+    "obsidian": "/chat/images/obsidian-icon.png",
+    "omi": "/chat/images/omi-icon.png",
+}
+
 async def insert_bot_customers(
     business_id: str | UUID,
     business_name: str,
     agent_id: str | UUID,
     thread_id: str | UUID,
     customer_id: str, 
-    assistant_response: dict
+    assistant_response: dict,
+    project_id: str | UUID = None
 ):
     try:
         assistant_response_json = json.dumps(assistant_response, ensure_ascii=False)
+
+        # 1) Попытка UPDATE по уникальному ключу (business_id, agent_id, thread_id)
+        rows = await db_conn.execute_query('''
+            UPDATE bots.bot_customers
+            SET business_name = $1,
+                agent_id = $2,
+                thread_id = $3,
+                project_id = $4,
+                assistant_response = $5::jsonb,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE business_id = $6 AND agent_id = $7 AND thread_id = $8
+            RETURNING customer_id
+        ''', params=(business_name, agent_id, thread_id, project_id, assistant_response_json, business_id, agent_id, thread_id), fetch=True)
+
+        if rows and len(rows) > 0:
+            # Обновили существующую запись — всё OK
+            return
+
+        # 2) Если UPDATE ничего не тронул — пробуем INSERT с апсертом по customer_id
         await db_conn.execute_query('''
-            INSERT INTO bots.bot_customers(
-                business_id, business_name, agent_id, thread_id, customer_id, assistant_response
-            ) VALUES ($1, $2, $3, $4, $5, $6::jsonb)
+            INSERT INTO bots.bot_customers (
+                business_id, business_name, agent_id, thread_id, project_id, customer_id, assistant_response
+            ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb)
             ON CONFLICT (business_id, customer_id)
-            DO UPDATE
-                SET business_name = EXCLUDED.business_name,
-                    agent_id = EXCLUDED.agent_id,
-                    thread_id = EXCLUDED.thread_id,
-                    assistant_response = EXCLUDED.assistant_response,
-                    updated_at = CURRENT_TIMESTAMP
-        ''', params=(business_id, business_name, agent_id, thread_id, customer_id, assistant_response_json))
-    except Exception as e:
-        logging.exception(f"[insert_bot_customers] {e}")
+            DO UPDATE SET
+                business_name = EXCLUDED.business_name,
+                agent_id = EXCLUDED.agent_id,
+                thread_id = EXCLUDED.thread_id,
+                project_id = EXCLUDED.project_id,
+                assistant_response = EXCLUDED.assistant_response,
+                updated_at = CURRENT_TIMESTAMP
+        ''', params=(business_id, business_name, agent_id, thread_id, project_id, customer_id, assistant_response_json))
+
+    except Exception:
+        logging.exception("[insert_bot_customers] unexpected error")
 
 
 class Dispatch():
@@ -59,7 +110,10 @@ class Dispatch():
         crm: str = None, 
         max_agents: int = 1000,
         cleanup_interval: int = 1800,
-        test_mode: bool = False
+
+        test_mode: bool = False,
+        project_id = None,
+        thread_id = None
     ):
         self.business_id = business_id
         self.business_name = business_name
@@ -80,6 +134,8 @@ class Dispatch():
         self.cleanup_interval = cleanup_interval
 
         self.test_mode = test_mode
+        self.project_id = project_id
+        self.thread_id = thread_id
 
     async def cleanup_agents(self):
         while True:
@@ -111,7 +167,6 @@ class Dispatch():
             if len(self._agents) >= self.max_agents:
                 evicted_cid, evicted_agent = self._agents.popitem(last=False)
                 self._last_used.pop(evicted_cid, None)
-                logging.info(f"LRU eviction: removed agent for {evicted_cid} id={id(evicted_agent)}")
 
                 try:
                     # Попробуем корректно остановить эвиктнутый агент в фоне
@@ -136,8 +191,6 @@ class Dispatch():
                         loop.create_task(stop_coro)
                 except Exception:
                     logging.exception("Failed to schedule evicted agent cleanup")
-
-            logging.info(f"\n=== [_get_agent] {self.agent_name}: {self.agent_id} ===\n")
 
             # Создаём новый агент и кладём в OrderedDict
             if self.agent_name == "AI_assistant":
@@ -182,11 +235,12 @@ class Dispatch():
     
 
     async def dispatch_user_message(self, 
-        thread_id: str | UUID, 
+        thread_id: str | UUID,
         customer_id: str, 
         content: str, 
         images: List[str] = None, 
-        files: List[str] = None
+        files: List[str] = None,
+        project_id: str | UUID = None
     ):
         """Отправляет ответ AI-агента пользователю
         session_id определяет, какой экземпляр агента использовать.
@@ -198,6 +252,53 @@ class Dispatch():
         # Инициализируем агента, если он еще не готов
         if isinstance(ai, AI_consultant) and not ai._initialized:
             await ai.agents_setup()
+
+        # --- BEGIN: build knowledge options per project/meta (dispatch) ---
+        ptools = []
+        knowledge_options = None
+        try:
+            project_meta = {}
+            if project_id:
+                rows_meta = await db_conn.execute_query("""
+                    SELECT meta 
+                    FROM bots.projects 
+                    WHERE business_id = $1 AND project_id = $2 
+                    LIMIT 1
+                """, params=(str(self.business_id), str(project_id)), fetch=True)
+                if rows_meta:
+                    project_meta = rows_meta[0].get("meta") or {}
+                    if isinstance(project_meta, str):
+                        try:
+                            project_meta = json.loads(project_meta)
+                        except Exception:
+                            project_meta = {}
+
+            # policy: mode ∈ {"pinned","selected","all"}
+            kmode = (project_meta or {}).get("knowledge_mode", "pinned")
+            kselected = (project_meta or {}).get("knowledge_active") or []
+            if isinstance(kselected, str):
+                try:
+                    kselected = json.loads(kselected)
+                except Exception:
+                    kselected = [kselected]
+
+            # Инструменты проекта
+            ptools = project_meta.get("tools") or []
+            if isinstance(ptools, str):
+                try:
+                    ptools = json.loads(ptools)
+                except Exception:
+                    ptools = [ptools] if ptools else []
+
+            knowledge_options = {
+                "mode": kmode,
+                "selected_ids": list(kselected) if isinstance(kselected, (list,tuple)) else [],
+                "top_k": 5,
+                "tools_available": ptools
+            }
+        except Exception:
+            logging.exception("Failed to build knowledge_options; continuing without it")
+            knowledge_options = None
 
         try:
             # Вызываем нужный метод агента
@@ -218,7 +319,8 @@ class Dispatch():
                         thread_id = thread_id,
                         customer_id = customer_id, 
                         attachments = images, 
-                        files_meta = files
+                        files_meta = files,
+                        knowledge_options = knowledge_options
                     ), timeout=60
                 )
         except asyncio.TimeoutError:
@@ -228,14 +330,18 @@ class Dispatch():
             except Exception:
                 logging.exception("Failed to inc AI_INVOKE_TIMEOUTS")
             try:
-                # Отправим пользователю дружелюбный fallback
+                # Если вышла ошибка - отправим пользователю дружелюбный fallback
                 fallback_text = "Извините, временные проблемы с ассистентом - попробуйте чуть позже."
                 if self.channel == "ws" and self.manager:
                     await self.manager.send_agent_message(
-                        access_token = self.access_token,
-                        customer_id = customer_id,
-                        assistant_text = fallback_text,
-                        assistant_image = None
+                        agent_id = str(self.agent_id),
+                        payload = {
+                            "type": "ai_response",
+                            "message": {"text_response": fallback_text, "attachments": []},
+                            "created_at": datetime.now(timezone.utc).isoformat(),
+                            "thread_id": str(thread_id) if thread_id else None,
+                            "project_id": str(project_id) if project_id else None
+                        }
                     )
             except Exception:
                 logging.exception("Failed to send fallback message after timeout")
@@ -274,22 +380,70 @@ class Dispatch():
                     if img:
                         assistant_images = [img] if isinstance(img, str) else list(img)
 
+                    tools = []
+                    try:
+                        used = getattr(ai, "_last_tools_used", []) or []
+                        for u in used:
+                            try:
+                                tool_name = (u.get("tool") or "").strip()
+                                icon = u.get("icon") or TOOL_ICON_MAP.get(tool_name.lower(), TOOL_ICON_MAP.get(tool_name.replace('-', '').lower(), "/chat/images/tool-icon.png"))
+                                tools.append({
+                                    "id": u.get("id") or f"t_{len(tools)+1}",
+                                    "tool": tool_name,
+                                    "icon": icon,
+                                    "title": u.get("title") or tool_name,
+                                    "text": u.get("text") or ""
+                                })
+                            except Exception:
+                                logging.exception("failed mapping used tool entry")
+                    except Exception:
+                        logging.exception("failed to read ai._last_tools_used")
+
+                    # fallback: если агент не использовал инструменты, но проект имеет ptools — показать их
+                    if not tools:
+                        try:
+                            ptools_local = ptools or []
+                            if isinstance(ptools_local, str):
+                                try:
+                                    ptools_local = json.loads(ptools_local)
+                                except Exception:
+                                    ptools_local = [ptools_local] if ptools_local else []
+                            for t in (ptools_local or []):
+                                if t == "gmail":
+                                    tools.append({
+                                        "id":"g1",
+                                        "tool":"Gmail",
+                                        "icon":"/chat/images/gmail-icon.png",
+                                        "title":"[IMPORTANT] AI'preneurs",
+                                        "text":"Письмо: важное приглашение"
+                                    })
+                        except Exception:
+                            logging.exception("fallback ptools -> tools failed")
+
                     # Отправка в WebSocket
                     if self.channel in ("ws", "ws_test"):
                         try:
                             await self.manager.send_agent_message(
-                                access_token = self.access_token, 
-                                customer_id = self.agent_id,
-                                assistant_text = response_text, 
-                                assistant_image = assistant_images
+                                agent_id = str(self.agent_id),
+                                payload = {
+                                    "type": "ai_response",
+                                    "project_id": str(project_id) if project_id else None,
+                                    "thread_id": str(thread_id) if thread_id else None,
+                                    "message": {
+                                        "text_response": response_text or "",
+                                        "attachments": assistant_images or [],
+                                        "tools": tools
+                                    },
+                                    "created_at": datetime.now(timezone.utc).isoformat()
+                                }
                             )
-
                             if not is_test:
                                 await insert_bot_customers(
                                     business_id = self.business_id,
                                     business_name = self.business_name,
                                     agent_id = self.agent_id, 
-                                    thread_id = thread_id, 
+                                    thread_id = thread_id,
+                                    project_id = project_id,
                                     customer_id = str(customer_id), 
                                     assistant_response = response_text or attachments
                                 )
@@ -300,7 +454,8 @@ class Dispatch():
                                     thread_id = thread_id,
                                     customer_id = str(customer_id),
                                     assistant_response = {"role": "assistant", "content": response_text or attachments},
-                                    business_response = None
+                                    business_response = None,
+                                    project_id = project_id
                                 )
                             else:
                                 try:

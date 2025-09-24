@@ -105,7 +105,13 @@ def chat_user(mixs_router: APIRouter, templates):
         logging.info(f"Chats fetched: {ready}")
 
         return templates.TemplateResponse("chats.html", {
-            "request": request, "role": role, "chats": ready, "is_owner": is_owner, "is_manager": is_manager, "is_business": is_business
+            "request": request, 
+            "role": role, 
+            "chats": ready, 
+            "is_owner": is_owner,
+            "is_manager": is_manager, 
+            "is_business": is_business,
+            "business_id": None
         })
 
 

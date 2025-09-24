@@ -124,6 +124,7 @@ p#modal-product-description {
     align-items: start;
     justify-items: center;
     justify-content: center;
+    margin-top: 15px;
     margin-bottom: 50px;
 }
 

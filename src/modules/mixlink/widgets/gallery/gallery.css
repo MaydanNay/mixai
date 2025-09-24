@@ -24,13 +24,25 @@
 }
 
 .gallery-item {
-  border-radius: 6px;
+  border-radius: 15px;
   overflow: hidden;
   border: 1px solid #3a3a3a;
   display: flex;
   flex-direction: column;
   position: relative;
   box-sizing: border-box;
+  order: 2;
+}
+
+button.save-button.small {
+  background: #1b1b1b;
+  border-radius: 15px;
+  cursor: pointer;
+  align-items: center;
+  border: 1px solid #3a3a3a;
+  width: 100%;
+  height: 100%;
+  margin: 0px;
 }
 
 /* маленькое превью внутри элемента */
@@ -75,7 +87,7 @@
 /* Кнопки управления на карточке */
 .item-actions {
   position: absolute;
-  top: 15px;
+  top: 6px;
   right: 6px;
   display: flex;
   gap: 6px;
@@ -172,22 +184,6 @@
   
 }
 
-/* .widget .gallery-track,
-.gallery-preview .gallery-track {
-  display: flex;
-  gap: var(--gallery-track-gap);
-  align-items: center;
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: 6px;
-  padding-top: 8px;
-  box-sizing: border-box;
-  user-select: none;
-  -ms-user-select: none;
-  cursor: grab;
-} */
-
 .widget .gallery-track,
 .gallery-preview .gallery-track {
   display: flex;
@@ -206,7 +202,9 @@
   -webkit-user-select: none;
   -ms-user-select: none;
   cursor: grab;
+  padding-top: 0px;
 }
+
 
 .widget .gallery-track.is-dragging,
 .gallery-preview .gallery-track.is-dragging { cursor: grabbing; }

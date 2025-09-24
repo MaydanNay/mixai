@@ -20,7 +20,7 @@ bouquets_recipes_images
 bouquets_showcase_images
 items_catalog_images
 .ui/
-src/modules/auth/whatsapp/node_modules
+.tests
 
 # Игнорируем дополнительные файлы
 support.txt

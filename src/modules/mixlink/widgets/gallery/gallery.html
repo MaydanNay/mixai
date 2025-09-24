@@ -18,9 +18,28 @@
                         <input type="text" class="gallery-title-input-inline" placeholder="Заголовок (необязательно)" />
                     </div>
 
-                    <div class="gallery-uploader">
+                    <!-- <div class="gallery-uploader">
                         <div class="uploader-controls">
                             <button type="button" id="gallery-add-files" class="save-button">Добавить фото</button>
+                            <input type="file" id="gallery-files-input" name="images" accept="image/*" multiple hidden>
+                        </div>
+
+                        <div id="gallery-previews" class="gallery-previews" aria-live="polite" aria-atomic="true">
+                            <div class="uploader-controls">
+                                <button type="button" id="gallery-add-files" class="save-button">Добавить фото</button>
+                                <input type="file" id="gallery-files-input" name="images" accept="image/*" multiple hidden>
+                            </div>
+                        </div>
+
+                        <div id="gallery-progress" style="display: none; margin-top: 10px;">
+                            <progress id="gallery-progress-bar" value="0" max="100" style="width: 100%"></progress>
+                            <div id="gallery-progress-text" style="text-align:center; font-size: 13px; margin-top: 6px;"></div>
+                        </div>
+                    </div> -->
+
+                    <div class="gallery-uploader">
+                        <div class="uploader-controls">
+                            <!-- <button type="button" id="gallery-add-files" class="save-button">Добавить фото</button> -->
                             <input type="file" id="gallery-files-input" name="images" accept="image/*" multiple hidden>
                         </div>
 
@@ -31,6 +50,7 @@
                             <div id="gallery-progress-text" style="text-align:center; font-size: 13px; margin-top: 6px;"></div>
                         </div>
                     </div>
+
 
                     <div class="button-container">
                         <button type="button" id="delete-gallery-button" class="delete-block-btn" style="display: none;">Удалить</button>

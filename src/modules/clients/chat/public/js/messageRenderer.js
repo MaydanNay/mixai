@@ -1,15 +1,19 @@
+// src/modules/clients/chat/public/js/messageRenderer.js
+
 import { openMediaModal } from '/chat/js/media.js';
 import { fileIcons } from '/chat/js/fileIcons.js';
 
 let currentAudio = null;
 let currentImgElem = null;
 let chatMessages = null;
+
 function getChatMessagesEl() {
-    if (!chatMessages) chatMessages = document.getElementById('chat-messages');
+    if (!chatMessages || !document.contains(chatMessages)) {
+        chatMessages = document.getElementById('chat-messages');
+    }
     return chatMessages;
 }
 
-// helper внутри appendMessage
 function inferTypeFromUrl(url = '') {
     const ext = (url || '').split('.').pop().toLowerCase();
     if (['jpg','jpeg','png','gif','webp'].includes(ext)) return 'image';
@@ -17,6 +21,7 @@ function inferTypeFromUrl(url = '') {
     if (['mp3','wav','ogg','m4a'].includes(ext)) return 'audio';
     return 'file';
 }
+
 function normalizeAttachment(a) {
     if (!a) return null;
     if (typeof a === 'string') {
@@ -29,22 +34,224 @@ function normalizeAttachment(a) {
     return { type: a.type || inferTypeFromUrl(a.url), url: a.url, name: a.name };
 }
 
+export function isNearBottom(el, threshold = 120) {
+    return (el.scrollHeight - el.clientHeight - el.scrollTop) < threshold;
+}
+
+
+
+
+// В начало/конец файла (вставь после всех helper функций, перед export appendMessage или в конце файла)
+
+function escapeHtml(s='') {
+  return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+const PIN_STORAGE_PREFIX = 'mixnet_pinned_tools:';
+
+// получить список закрепленных инструментов для project
+export function getPinnedToolsForProject(projectId = 'global') {
+  try {
+    const raw = localStorage.getItem(PIN_STORAGE_PREFIX + projectId);
+    return raw ? JSON.parse(raw) : [];
+  } catch(e) { return []; }
+}
+export function savePinnedToolsForProject(projectId = 'global', arr = []) {
+  try { localStorage.setItem(PIN_STORAGE_PREFIX + projectId, JSON.stringify(arr)); } catch(e){ console.warn(e); }
+}
+
+// отрисовать список закреплённых в правой колонке
+export function renderPinnedToolsList(projectId = 'global') {
+  try {
+    const right = document.getElementById('projectBody') || document.querySelector('#chatModal .panel .right');
+    if (!right) return;
+    // очистка старого
+    let list = right.querySelector('.pinned-tools-list');
+    if (list) list.remove();
+    const arr = getPinnedToolsForProject(projectId);
+    if (!arr.length) return;
+    list = document.createElement('div');
+    list.className = 'pinned-tools-list';
+    arr.forEach(tool => {
+      const el = document.createElement('div');
+      el.className = 'pinned-tool';
+      el.setAttribute('data-pinned-key', tool.id || (tool.tool + '|' + (tool.title||'')).replace(/\s+/g,'_'));
+      el.innerHTML = `
+        <img src="${tool.icon || '/chat/images/default-tool.png'}" class="pt-icon" alt="">
+        <div style="flex:1;min-width:0">
+          <div class="pt-title">${escapeHtml(tool.title || tool.tool)}</div>
+          <div class="pt-text">${escapeHtml(tool.text || '')}</div>
+        </div>
+        <button class="pt-remove" title="Удалить">✕</button>
+      `;
+      el.querySelector('.pt-remove').addEventListener('click', () => {
+        const newArr = getPinnedToolsForProject(projectId).filter(t => (t.id || t.tool)!== (tool.id || tool.tool));
+        savePinnedToolsForProject(projectId, newArr);
+        renderPinnedToolsList(projectId);
+      });
+      list.appendChild(el);
+    });
+    right.appendChild(list);
+  } catch(e){ console.warn('renderPinnedToolsList failed', e); }
+}
+
+
+
+// helper: удаляет связанные тул-блоки (если нужно)
+export function removeRelatedToolBlocksById(relatedId) {
+    try {
+        if (!relatedId) return;
+        const nodes = Array.from(document.querySelectorAll(`.tool-block[data-related-id="${relatedId}"]`));
+        nodes.forEach(n => n.remove());
+    } catch(e){ 
+        console.warn('removeRelatedToolBlocksById', e); 
+    }
+}
+
+// рендерит тулблок под сообщением (вставляет after the message element)
+// options: { autoPin: false, temp: false }
+export function renderToolBlockUnderMessage(msgEl, tools = [], projectId = 'global', options = {}) {
+    try {
+        if (!tools || !tools.length || !msgEl) return;
+        const { autoPin = false, temp = false } = options;
+
+        // determine related id (prefer idempotency / server id)
+        const relatedId = (msgEl.getAttribute && (msgEl.getAttribute('data-idempotency') || msgEl.getAttribute('data-server-id'))) || (msgEl.__msg && (msgEl.__msg.idempotency_key || msgEl.__msg.id)) || null;
+
+        // если уже есть тул-блоки для этого relatedId - удалим (обновим)
+        if (relatedId) removeRelatedToolBlocksById(relatedId);
+
+        const tb = document.createElement('div');
+        tb.className = 'tool-block';
+        if (relatedId) tb.setAttribute('data-related-id', relatedId);
+        if (temp) tb.classList.add('temp-tool');
+
+        let didAutoPin = false;
+        tools.forEach(tool => {
+            const c = document.createElement('div');
+            c.className = 'tool-card-inline';
+            c.innerHTML = `
+                <img src="${tool.icon || '/chat/images/default-tool.png'}" class="tool-icon-small" alt="">
+                <div class="tool-body">
+                    <div class="tool-title">${escapeHtml(tool.title || tool.tool || 'Tool')}</div>
+                    <div class="tool-text">${escapeHtml(tool.text || '')}</div>
+                </div>
+            `;
+            tb.appendChild(c);
+
+            // Автодобавление в правую часть
+            if (autoPin || tool.auto_pin) {
+                try { 
+                    pinToolToRight(tool, projectId); didAutoPin = true; 
+                } catch(e) { 
+                    console.warn('auto pin failed', e); 
+                }
+            }
+        });
+
+        // вставляем после сообщения
+        if (msgEl.parentNode) {
+        try {
+            if (msgEl.nextSibling) msgEl.parentNode.insertBefore(tb, msgEl.nextSibling);
+            else msgEl.parentNode.appendChild(tb);
+        } catch(e){
+            const container = document.getElementById('chat-messages') || document.querySelector('#chatModal .panel .left .chat-messages');
+            if (container) container.appendChild(tb);
+        }
+        } else {
+        const container = document.getElementById('chat-messages') || document.querySelector('#chatModal .panel .left .chat-messages');
+        if (container) container.appendChild(tb);
+        }
+
+        // если автозакрепление произошло — обновим правую панель
+        if (didAutoPin) {
+        try { renderPinnedToolsList(projectId); } catch(e){ console.warn('renderPinnedToolsList after autopin failed', e); }
+        }
+
+        return tb;
+    } catch(e){ console.warn('renderToolBlockUnderMessage failed', e); }
+}
+
+
+// pin в localStorage (оставляем как есть, но экспортируем)
+export function pinToolToRight(tool = {}, projectId = 'global') {
+  try {
+    if (!tool) return;
+    const arr = getPinnedToolsForProject(projectId);
+    const key = tool.id || (tool.tool + '|' + (tool.title||'')).replace(/\s+/g,'_');
+    if (arr.some(t => (t.id || (t.tool + '|' + (t.title||''))) === (tool.id || (tool.tool + '|' + (tool.title||''))))) return;
+    arr.unshift(tool);
+    savePinnedToolsForProject(projectId, arr.slice(0, 30)); // лимит 30
+  } catch(e){ console.warn('pinToolToRight failed', e); }
+}
+
+
+// helper: determine whether assistant payload is empty (no text, no attachments, no tools)
+export function isEmptyAssistantMessage(msg) {
+    const text = String((msg && (msg.text_response ?? msg.text)) || '').trim();
+    const attachments = Array.isArray(msg.attachments) ? msg.attachments : [];
+    const tools = Array.isArray(msg.tools) ? msg.tools : [];
+    return !text && attachments.length === 0 && tools.length === 0;
+}
 
 // Функция для отрисовки и вставки одного сообщения в чат
-export function appendMessage(message, role, created_at = null) {
+export function appendMessage(message, role, created_at = Date.now(), __local = false, idempotencyKey = null) {
     if (!message || (typeof message !== 'object' && typeof message !== 'string')) {
         console.error('appendMessage called with invalid message:', message, 'role:', role, 'created_at:', created_at);
         return;
     }
 
+    // если message передан как строка — приводим к объекту
+    if (typeof message === 'string') message = { text_response: message };
+
+    // guard: не добавляем пустые ответы ассистента
+    const maybeText = String(message.text_response ?? message.text ?? '').trim();
+    const atts = Array.isArray(message.attachments) ? message.attachments : [];
+    const toolsArr = Array.isArray(message.tools) ? message.tools : [];
+    if (role === 'assistant' && isEmptyAssistantMessage(message)) {
+        console.info('appendMessage: skipping empty assistant message', message);
+        return null;
+    }
+
     // нормализованная галерея для этого сообщения
     const galleryArr = (message.attachments && Array.isArray(message.attachments)) 
-        ? message.attachments.map(normalizeAttachment).filter(Boolean) 
-        : [];
+        ? message.attachments.map(normalizeAttachment).filter(Boolean) : [];
+
+    // --- попытка определить айди сообщения (idempotency / server id) для дедупа ---
+    const _idempot = idempotencyKey || message?.idempotencyKey || message?.idempotency_key || message?.idempotency || null;
+    const _serverId = message?.id || message?.message_id || message?.uuid || message?.server_id || null;
+
+    // Если контейнер уже содержит элемент с таким idempotency или server id — не дублируем
+    const container = getChatMessagesEl();
+    if (container) {
+        if (_idempot && container.querySelector(`.chat-message[data-idempotency="${_idempot}"]`)) {
+            console.info('Skipping append — idempotency exists', _idempot);
+            return;
+        }
+        if (_serverId && container.querySelector(`.chat-message[data-server-id="${_serverId}"]`)) {
+            console.info('Skipping append — server id exists', _serverId);
+            return;
+        }
+    }
 
     const wrapper = document.createElement("div");
     wrapper.className = `chat-message ${role}`;
     wrapper.__msg = message;
+    if (_idempot) wrapper.setAttribute('data-idempotency', _idempot);
+    if (_serverId) wrapper.setAttribute('data-server-id', _serverId);
+
+    // --- локальный флаг: аргумент __local или поле в message ---
+    const isLocal = !!(__local || message?.__local);
+    if (isLocal) {
+        wrapper.setAttribute('data-local', '1');
+        wrapper.classList.add('local','pending');
+    }
+
+    // --- thread / project метки (полезно в мультипроектной архитектуре) ---
+    const threadId = message?.thread_id || message?.threadId || message?.thread || null;
+    const projectId = message?.project_id || message?.projectId || message?.project || null;
+    if (threadId) wrapper.setAttribute('data-thread-id', threadId);
+    if (projectId) wrapper.setAttribute('data-project-id', projectId);
 
     const contentDiv = document.createElement("div");
     contentDiv.className = "message-content";
@@ -60,7 +267,7 @@ export function appendMessage(message, role, created_at = null) {
                 if (['jpg', 'jpeg', 'png'].includes(ext)) {
                     hasOnlyOneImage = true;
                 }
-            } else if (typeof attachment === 'object' && attachment.type === 'image') {
+            } else if (typeof attachment === 'object' && (attachment.type === 'image' || inferTypeFromUrl(attachment.url) === 'image')) {
                 hasOnlyOneImage = true;
             }
         }
@@ -91,8 +298,8 @@ export function appendMessage(message, role, created_at = null) {
                     const progress = 0; // Можно обновлять при воспроизведении
 
                     // Создаём контейнер для аудио
-                    mediaEl = document.createElement('div');
-                    mediaEl.className = `audio-message`;
+                    // mediaEl = document.createElement('div');
+                    // mediaEl.className = `audio-message`;
 
                     // Выбираем иконку Play в зависимости от отправителя
                     const isUserSender = (sender === 'customer' || sender === 'user');
@@ -100,27 +307,68 @@ export function appendMessage(message, role, created_at = null) {
                     const pauseIcon = isUserSender ? 'gray-pause.svg' : 'white-pause.svg';
 
                     // Вставляем HTML-структуру, соответствующую audio.css
-                    mediaEl.innerHTML = `
-                        <div class="audio-container">
-                            <div class="audio-top">
-                                <button class="play-button" data-audio="${audioUrl}">
-                                    <img src="/mixlink/basic/images/${playIcon}" alt="Play">
-                                </button>
-                                <div class="waveform-container">
-                                    <div class="waveform">
-                                        <div class="waveform-progress" style="width: ${progress}%"></div>
-                                    </div>
-                                    <span class="audio-duration">${duration}</span>
-                                </div>
-                            </div>
-                            <span class="message-time">${time}</span>
-                        </div>
-                    `;
+                    // mediaEl.innerHTML = `
+                    //     <div class="audio-container">
+                    //         <div class="audio-top">
+                    //             <button class="play-button" data-audio="${audioUrl}">
+                    //                 <img src="/mixlink/basic/images/${playIcon}" alt="Play">
+                    //             </button>
+                    //             <div class="waveform-container">
+                    //                 <div class="waveform">
+                    //                     <div class="waveform-progress" style="width: ${progress}%"></div>
+                    //                 </div>
+                    //                 <span class="audio-duration">${duration}</span>
+                    //             </div>
+                    //         </div>
+                    //         <span class="message-time">${time}</span>
+                    //     </div>
+                    // `;
+                    const outer = document.createElement('div');
+                    outer.className = 'audio-message';
 
-                    // Сразу сохраняем в дата-атрибутах иконки для этой кнопки:
-                    const playButton = mediaEl.querySelector('.play-button');
-                    const img = playButton.querySelector('img');
-                    playButton.dataset.playIcon  = playIcon;
+                    const audioContainer = document.createElement('div');
+                    audioContainer.className = 'audio-container';
+
+                    const audioTop = document.createElement('div');
+                    audioTop.className = 'audio-top';
+
+                    const playButton = document.createElement('button');
+                    playButton.className = 'play-button';
+                    playButton.setAttribute('data-audio', audioUrl);
+                    playButton.setAttribute('type', 'button');
+
+                    const imgEl = document.createElement('img');
+                    imgEl.src = `/mixlink/basic/images/${playIcon}`;
+                    imgEl.alt = 'Play';
+
+                    playButton.appendChild(imgEl);
+                    audioTop.appendChild(playButton);
+
+                    const waveformContainer = document.createElement('div');
+                    waveformContainer.className = 'waveform-container';
+                    const waveform = document.createElement('div');
+                    waveform.className = 'waveform';
+                    const waveformProgress = document.createElement('div');
+                    waveformProgress.className = 'waveform-progress';
+                    waveformProgress.style.width = `${progress}%`;
+                    waveform.appendChild(waveformProgress);
+                    waveformContainer.appendChild(waveform);
+
+                    const durationSpan = document.createElement('span');
+                    durationSpan.className = 'audio-duration';
+                    durationSpan.textContent = duration;
+                    waveformContainer.appendChild(durationSpan);
+
+                    audioTop.appendChild(waveformContainer);
+                    audioContainer.appendChild(audioTop);
+
+                    const timeSpanEl = document.createElement('span');
+                    timeSpanEl.className = 'message-time';
+                    timeSpanEl.textContent = time;
+                    audioContainer.appendChild(timeSpanEl);
+
+                    // сохранить иконки в дата-атрибутах
+                    playButton.dataset.playIcon = playIcon;
                     playButton.dataset.pauseIcon = pauseIcon;
 
                     let audio = null;
@@ -129,11 +377,11 @@ export function appendMessage(message, role, created_at = null) {
                     // Обработчик для кнопки воспроизведения
                     playButton.addEventListener('click', () => {
                         if (currentAudio && currentAudio !== audio) {
-                            currentAudio.pause();
+                            try { currentAudio.pause(); } catch(e) {}
                             if (currentImgElem) {
                                 const oldPlay = currentImgElem.closest('button').dataset.playIcon;
-                                currentImgElem.src = `/mixlink/basic/images/${oldPlay}`;
-                                currentImgElem.closest('button').classList.remove('playing');
+                                if (oldPlay) currentImgElem.src = `/mixlink/basic/images/${oldPlay}`;
+                                currentImgElem.closest('button')?.classList.remove('playing');
                             }
                         }
 
@@ -142,27 +390,28 @@ export function appendMessage(message, role, created_at = null) {
                             audio = new Audio(audioUrl);
                             audio.addEventListener('ended', () => {
                                 isPlaying = false;
-                                img.src = `/mixlink/basic/images/${playButton.dataset.playIcon}`;
+                                imgEl.src = `/mixlink/basic/images/${playButton.dataset.playIcon}`;
                                 playButton.classList.remove('playing');
                             });
                         }
                         if (isPlaying) {
                             audio.pause();
-                            img.src = `/mixlink/basic/images/${playButton.dataset.playIcon}`;
+                            imgEl.src = `/mixlink/basic/images/${playButton.dataset.playIcon}`;
                             playButton.classList.remove('playing');
                             isPlaying = false;
                             currentAudio = null;
                             currentImgElem = null;
                         } else {
                             audio.play();
-                            img.src = `/mixlink/basic/images/${playButton.dataset.pauseIcon}`;
+                            imgEl.src = `/mixlink/basic/images/${playButton.dataset.pauseIcon}`;
                             playButton.classList.add('playing');
                             isPlaying = true;
                             currentAudio = audio;
-                            currentImgElem = img;
+                            currentImgElem = imgEl;
                         }
                     });
-                    contentDiv.appendChild(mediaEl);
+                    outer.appendChild(audioContainer);
+                    mediaEl = outer;
                 } else {
                     mediaEl = document.createElement("div");
                     mediaEl.className = "file-block";
@@ -237,7 +486,9 @@ export function appendMessage(message, role, created_at = null) {
                 console.error("Некорректный формат attachment:", attachment);
                 return;
             }
-            contentDiv.appendChild(mediaEl);
+            if (mediaEl instanceof Node) {
+                contentDiv.appendChild(mediaEl);
+            }
         });
     } else if (message.attachments) {
         console.error("attachments не является массивом:", message.attachments);
@@ -255,6 +506,7 @@ export function appendMessage(message, role, created_at = null) {
         textSpan.textContent = message.text_response;
         contentDiv.appendChild(textSpan);
     }
+
     wrapper.appendChild(contentDiv);
 
     // Добавление единой временной метки
@@ -265,12 +517,45 @@ export function appendMessage(message, role, created_at = null) {
 
     const frag = document.createDocumentFragment();
     frag.appendChild(wrapper);
-
-    const container = getChatMessagesEl();
+    // const container = getChatMessagesEl();
     if (!container) {
         console.warn('chat-messages element not found - skipping appendMessage');
         return;
     }
+    
+    // решаем автоскролл в момент вставки
+    const shouldAutoScroll = isNearBottom(container);
     container.appendChild(frag);
-    wrapper.scrollIntoView({ behavior: "smooth" });
+    if (shouldAutoScroll) container.scrollTop = container.scrollHeight;
+
+    //     // wrapper.scrollIntoView({ behavior: "smooth" });
+    //     if (container) {
+    //         requestAnimationFrame(() => {
+    //             container.scrollTop = container.scrollHeight;
+    //         });
+    //     }
+
+    // }
+
+    // если есть изображения — подстраховка: после загрузки картинок ещё раз прокрутить
+    const imgs = wrapper.querySelectorAll('img');
+    if (imgs.length) {
+        let loaded = 0;
+        imgs.forEach(img => {
+            if (img.complete) {
+                loaded++;
+            } else {
+                img.addEventListener('load', () => {
+                    loaded++;
+                    if (loaded === imgs.length && shouldAutoScroll) container.scrollTop = container.scrollHeight;
+                }, { once: true });
+                img.addEventListener('error', () => {
+                    loaded++;
+                    if (loaded === imgs.length && shouldAutoScroll) container.scrollTop = container.scrollHeight;
+                }, { once: true });
+            }
+        });
+        if (loaded === imgs.length && shouldAutoScroll) container.scrollTop = container.scrollHeight;
+    }
+    return wrapper;
 }

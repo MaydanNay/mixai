@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Form, Path, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
-from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity, get_optional_entity
 from src.modules.clients.business_platform.controllers.agent_knowledge import serialize_record
 from src.modules.clients.business_platform.controllers.agent_utils import ROLE_LABELS, STYLE_LABELS, STYLE_LABELS_REVERSE
 
@@ -87,8 +87,8 @@ def agent(agent_router: APIRouter, templates: Jinja2Templates):
             # Вставляем агента с is_main = FALSE (по умолчанию считаем, что он не основной)
             await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs (
-                    business_id, agent_id, agent_role_key, agent_role, agent_name, agent_style, is_main, created_at) 
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                    business_id, agent_id, agent_role_key, agent_role, agent_name, agent_style, is_main, created_at
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
             """, params=(business_id, agent_id, agent_role_key, agent_role_label, agent_name, agent_style, False, created_at), fetch=False,)
         except Exception as e:
             logging.error(f"Ошибка при вставке agent_configs для business_id={business_id}: {e}", exc_info=True)
@@ -98,7 +98,8 @@ def agent(agent_router: APIRouter, templates: Jinja2Templates):
             # Если это первый агент - делаем его primary в role.businesses
             res = await db_conn.execute_query("""
                 UPDATE role.businesses
-                    SET agent_id = $2, agent_name = $3
+                    SET agent_id = $2, 
+                        agent_name = $3
                 WHERE business_id = $1 AND agent_id IS NULL
                 RETURNING agent_id
             """, params=(business_id, agent_id, agent_name), fetch=True)
@@ -291,7 +292,6 @@ def agent(agent_router: APIRouter, templates: Jinja2Templates):
             style_key = STYLE_LABELS_REVERSE.get(raw_style, "")
         agent_row["agent_style_key"] = style_key
         agent_row["agent_style"] = STYLE_LABELS.get(style_key, raw_style)
-
 
         return templates.TemplateResponse("agent/agent.html", {"request": request, "agent": agent_row})
     

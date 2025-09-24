@@ -2,6 +2,7 @@ import json
 import logging
 from uuid import UUID
 from datetime import datetime, timezone
+import uuid
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Request, HTTPException, Query
 
@@ -111,6 +112,10 @@ def chat_agent(mixs_router: APIRouter, templates):
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = current_user.get("business_id")
         
+        agent_name = ""
+        thread_id = None
+        messages = []
+
         # если пришёл agent_id - проверяем право владения
         if agent_id:
             rows = await db_conn.execute_query("""
@@ -133,15 +138,21 @@ def chat_agent(mixs_router: APIRouter, templates):
         ''', params=(business_id, agent_id), fetch=True)
         if rows_thread:
             thread_id = str(rows_thread[0]["thread_id"])
+        else:
+            thread_id = str(uuid.uuid4())
 
         if test:
             # Получаем историю из буфера
-            buf = WSCONN_AGENT.get_buffer(agent_id)
+            buf = WSCONN_AGENT.get_buffer(str(agent_id))
             return buf
         else:
             # Читаем историю из БД
-            messages = []
-            rows = await get_bot_customer_messages(business_id, agent_id, thread_id)
+            try:
+                rows = await get_bot_customer_messages(business_id, agent_id, thread_id)
+            except Exception as e:
+                logging.exception("get_history: error fetching history for business_id=%r agent_id=%r thread_id=%r: %s", business_id, agent_id, thread_id, e)
+                rows = []
+                
             for r in rows:
                 created_dt = None
                 created_at_raw = r.get("created_at")
@@ -192,14 +203,16 @@ def chat_agent(mixs_router: APIRouter, templates):
         
         # Проверяем agent_id если передан
         if agent_id:
-            result = await db_conn.execute_query("""
+            rows = await db_conn.execute_query("""
                 SELECT agent_id 
                 FROM bots.agent_configs
                 WHERE business_id = $1 AND agent_id = $2
-            """, params=(business_id, agent_id))
-            if not result:
-                agent_id = result[0]["agent_id"]
+            """, params=(business_id, agent_id), fetch=True)
+            if not rows:
                 raise HTTPException(status_code=403, detail="Нет доступа к этому агенту")
+            agent_id = str(rows[0]['agent_id'])
+        else:
+            agent_id = None
 
         # Удаляем из БД
         await delete_bot_customer_history(business_id, agent_id, customer_id)

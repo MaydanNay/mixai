@@ -2,24 +2,25 @@ FROM python:3.13-slim-bookworm
 
 WORKDIR /app
 
-# Устанавливаем системные зависимости, включая postgresql-client для pg_isready
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-       ca-certificates \
-       gcc \
-       libpq-dev \
-       postgresql-client \
-    && rm -rf /var/lib/apt/lists/*
+# Устанавливаем системные зависимости, включая libreoffice
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    gcc \
+    libpq-dev \
+    postgresql-client \
+    libreoffice \
+    build-essential \
+    gfortran \
+    libopenblas-dev \
+    liblapack-dev \
+&& rm -rf /var/lib/apt/lists/*
 
-# Копируем зависимости и скрипт ожидания БД
 COPY requirements.txt wait-for-pg.sh ./
-
 RUN chmod +x wait-for-pg.sh \
     && python -m pip install --upgrade pip setuptools wheel \
     && python -m pip install -r requirements.txt \
-    && mkdir -p .uploads/business .uploads/manager .download
+&& mkdir -p .uploads/business .uploads/manager .download
 
-# Копируем исходники
 COPY src/ src/
 
 EXPOSE 8080

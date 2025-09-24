@@ -39,7 +39,8 @@
                                 {% endif %}
                             </span>
                             <span class="user-phone">{{ u.fullname }}</span>
-                            <form class="remove-user-form" action="/business/users/remove" method="post" onsubmit="return confirm('Удалить пользователя {{ u.phone }}?');">
+                            <form class="remove-user-form" action="/business/users/remove" method="post" 
+                                onsubmit="return confirm('Удалить пользователя {{ u.phone }}?');">
                                 <input type="hidden" name="user_id" value="{{ u.user_id }}">
                             </form>
                         </li>
@@ -75,6 +76,48 @@
         </div>
     </div>
 
+    <!-- ADD USER BUTTON -->
+    <!-- <button type="button" class="add-user-button" id="add-user-button"> -->
+    <button type="button" class="action-button" id="add-user-button">
+        Добавить пользователя
+        <span class="right-icon">
+            <img src="/mixlink/basic/images/plus_black.svg" alt="Добавить пользователя">
+        </span>
+    </button>
+
+    <!-- Модальное окно: Добавить пользователя -->
+    <div id="add-user-modal" class="modal" aria-hidden="true" role="dialog" aria-modal="true">
+        <div class="modal-content small-modal" role="document">
+            <button type="button" class="modal-close" aria-label="Закрыть">&times;</button>
+            <h3>Добавить пользователя</h3>
+
+            <form id="add-user-form" action="/business/users/add" method="post" autocomplete="off">
+                <div class="form-row">
+                    <label for="fullname">ФИО</label>
+                    <input id="fullname" name="fullname" type="text" required maxlength="200" />
+                </div>
+
+                <div class="form-row">
+                    <label for="role">Роль</label>
+                    <select id="role" name="role" required>
+                        <option value="employee">Сотрудник</option>
+                        <option value="manager">Менеджер</option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <label for="phone">Телефон</label>
+                    <input id="phone" name="phone" type="tel" required pattern="^[0-9+()\\-\\s]{6,30}$" placeholder="+77024383624" />
+                </div>
+
+                <div class="form-actions">
+                    <!-- <button type="button" class="secondary-btn modal-close" id="cancel-add-user">Отмена</button> -->
+                    <button type="submit" class="primary-btn" id="submit-add-user">Добавить</button>
+                </div>
+            </form>
+            <div id="add-user-error" class="form-error" style="display: none; color: #c00; margin-top: 8px;"></div>
+        </div>
+    </div>
 {% endblock %}
 
 {% block extra_js %}

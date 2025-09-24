@@ -58,7 +58,7 @@
     padding: 20px;
     z-index: 2; 
     box-sizing: border-box; 
-    margin-top: 210px; 
+    margin-top: 200px; 
 }
 
 .avatar-container {
@@ -155,10 +155,6 @@
 }
 .remove-avatar-btn:hover {
     background-color: #3B0D0D;
-}
-
-.mobile-container {
-    padding-top: 0px;
 }
 
 p {

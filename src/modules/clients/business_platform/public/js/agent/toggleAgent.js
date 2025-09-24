@@ -2,10 +2,12 @@
     'use strict';
     const U = window.AgentUtils;
     if (!U) return;
-    document.addEventListener('DOMContentLoaded', function(){
+
+    document.addEventListener('DOMContentLoaded', function() {
         const btn = U.q('toggle-agent-btn');
         const statusEl = U.q('agent-status');
         if (!btn) return;
+        
         if (btn.dataset.toggleInitialized === '1') return;
         btn.dataset.toggleInitialized = '1';
         const agentName = btn ? btn.dataset.agentName : 'агент';
@@ -24,7 +26,7 @@
             btn.classList.toggle('enable', !willBeActive);
             const textSpan = btn.querySelector('.btn-text');
             if (textSpan) textSpan.textContent = willBeActive ? 'Отключить AI-агента' : 'Включить AI-агента';
-            U.showNotification(`Агент «${agentName}» ${willBeActive ? 'включён' : 'отключён'} (локально)`);
+            showNotification(`Агент «${agentName}» ${willBeActive ? 'включён' : 'отключён'} (локально)`);
             setTimeout(()=> btn.disabled = false, 400);
         }
         btn.addEventListener('click', doToggle);

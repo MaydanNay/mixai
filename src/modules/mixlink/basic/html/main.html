@@ -1,7 +1,7 @@
 {% extends "basic/html/mixlink-base.html" %}
 
 {% block title %}
-    {{ business_name or "Редактирование странички" }}
+    Редактировать страницу {{ business_name }} | MixNet
 {% endblock %}
 
 {% block extra_css %}
@@ -81,7 +81,6 @@
             cursor: not-allowed; 
         }
 
-        /* Стили для модалок */
         .modal-wrapper {
             display: none;
             position: fixed;
@@ -121,29 +120,6 @@
             background-color: #eee;
             background-image: none !important;
         }
-
-        /* Add content button + collapsible panel */
-        .add-content-wrapper { margin: 16px 0; }
-
-        /* кнопка */
-        #add-content-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 14px;
-            border-radius: 10px;
-            background: #111;
-            color: #fff;
-            border: none;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        #add-content-btn .chev {
-            display:inline-block;
-            transition: transform .22s ease;
-        }
-
-        /* панель, скрытая по умолчанию — используем max-height для плавного раскрытия */
         .add-content-panel {
             overflow: hidden;
             max-height: 0;
@@ -152,7 +128,6 @@
             margin-top: 10px;
         }
 
-        /* когда раскрыта */
         .add-content-panel.expanded {
             max-height: 1200px;
             opacity: 1;
@@ -162,84 +137,84 @@
             margin: 6px;
         }
 
-        /* повернуть стрелку при раскрытии */
-        .add-content-panel.expanded + /* not used */ {}
+        .add-content-panel.expanded + {}
         #add-content-btn[aria-expanded="true"] .chev {
             transform: rotate(90deg);
         }
 
-        content-control {
-            width: 100%;
-        }
-        /* --- Кнопка "Добавить контент" на всю ширину и центрирование содержимого --- */
+        .content-control { width: 100%; }
+
 .add-content-wrapper {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  padding: 0; /* если нужно, можно изменить внешние отступы */
+    display: flex;
 }
-
-/* кнопка занимает всю ширину viewport, содержимое по центру */
 #add-content-btn {
-  position: relative;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100vw;           /* занимает всю ширину экрана */
-  max-width: 100vw;
-  box-sizing: border-box;
-  padding: 14px 20px;
-  border-radius: 10px;
-  background: #111;
-  color: #fff;
-  border: none;
-  font-weight: 600;
-  cursor: pointer;
-  display: inline-flex;
-  justify-content: center; /* центрируем внутренности */
-  align-items: center;
-  gap: 10px;
-  z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-inline: 20px;
+    background-color: #CFCFCF;
+    color: #1C1C1C;
+    border: none;
+    border-radius: 30px;
+    padding: 10px 10px 10px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: background-color 0.3s, color 0.3s;
+    position: relative;
+    width: 100%;
+    margin: 0px;
 }
 
-/* стрелка поворачивается */
-#add-content-btn[aria-expanded="true"] .chev {
-  transform: rotate(90deg);
+#add-content-btn:hover {
+    background-color: #1C1C1C;
+    color: #949494;
 }
 
-/* --- Сетка виджетов: 2 в ряд на десктопе, 1 в ряд на мобилке --- */
+#add-content-btn::after {
+    content: "";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background-color: #1C1C1C;
+    background-image: url("/common/images/vector_white.svg");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 15px 15px;
+    transition: transform 0.3s ease;
+    margin-left: 10px;
+}
+
+#add-content-btn[aria-expanded="true"]::after {
+    transform: rotate(-180deg);
+}
+
+#add-content-btn:hover::after {
+    background-color: #ccc;
+    background-image: url("/common/images/vector.svg");
+}
+
 .add-content-panel .widgets-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)); /* 2 колонки одинаковой ширины */
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); 
   align-items: start;
 }
 
-/* large занимает всю ширину (перекрывает 2 колонки) */
 .add-content-panel .widgets-grid .widget.large {
   grid-column: 1 / -1;
   width: calc(100% - 10px);
-  min-height: 140px;
+  min-height: 150px;
 }
 
-/* small — растягиваемся по колонке (убираем старую width: calc(...)) */
 .add-content-panel .widgets-grid .widget.small {
   width: calc(100% - 10px);
-  min-height: 140px;
+  min-height: 150px;
 }
 
-/* responsive: на узких экранах — 1 колонка, кнопка не использует translateX */
-@media (max-width: 640px) {
-  .add-content-panel .widgets-grid {
-    grid-template-columns: 1fr;
-  }
-  /* делаем кнопку безопасно полноширинной без трансформаций (чтобы не было горизонтального скролла) */
-  #add-content-btn {
-    left: 0;
-    transform: none;
-    width: 100%;
-    border-radius: 8px;
-  }
-}
     </style>
 
     <link rel="preload" as="image" href="/mixlink/basic/images/chat_widget.svg">
@@ -463,7 +438,7 @@
                     <div class="content-control">
                         <div class="add-content-wrapper">
                             <button id="add-content-btn" type="button" aria-expanded="false" aria-controls="add-content-panel">
-                                Добавить контент <span class="chev">▶</span>
+                                Добавить контент
                             </button>
                         </div>
 

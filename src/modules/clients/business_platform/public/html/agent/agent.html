@@ -1,19 +1,19 @@
 {% extends "business-base.html" %}
 
 {% block title %}
-    AI-агент {{ agent.agent_name }} | MixNet
+    AI-агент {{ agent_name }} | MixNet
 {% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="/business/css/ai-settings.css">
     <link rel="stylesheet" href="/business/css/connections.css">
     <link rel="stylesheet" href="/business/css/tariff-description.css">
     <link rel="stylesheet" href="/business/css/agent.css">
+    <link rel="stylesheet" href="/common/css/root.css">
 {% endblock %}
 
 {% block content %}
     <div class="header">
-        <div class="header-title">AI-агент {{ agent.agent_name }}</div>
+        <div class="header-title">AI-агент {{ agent_name }}</div>
         <div class="header-right">
             <button class="notification-button" id="notification-button" onclick="window.location.href='/business/notifications'">
                 <img src="/common/images/notification.svg" alt="Уведомления" />
@@ -28,63 +28,54 @@
         {% if agent.is_main %}
             <span class="main-badge">Главный агент</span>
         {% endif %}
-        
-        <h2>{{ agent.agent_name }}</h2>
+        <div class="ai-agent">
 
-        <div class="tariff-description">
-            {% if not agent.agent_role_key == "main" %}
-                <div class="tariff-field">
-                    <div class="tariff-label">Статус</div>
-                    <div class="tariff-status">
-                        <span id="agent-status" class="agent-status {% if agent.agent_active %}active{% else %}inactive{% endif %}">
-                            {% if agent.agent_active %}
-                                Активен
-                            {% else %}
-                                Неактивен
-                            {% endif %}
-                        </span>
+            <div class="agent-description">
+                {% if not agent.agent_role_key == "main" %}
+                    <div class="agent-field">
+                        <div class="agent-value">{{ agent.agent_role }}</div>
                     </div>
-                </div>
-                <div class="tariff-field">
-                    <div class="tariff-label">Роль</div>
-                    <div class="tariff-value">{{ agent.agent_role }}</div>
-                </div>
-            {% endif %}
 
-            <div class="tariff-field">
-                <div class="tariff-label">Стиль общения</div>
-                <div class="tariff-value">{{ agent.agent_style }}</div>
+                    <h3>{{ agent.agent_name }}</h3>
+
+                    <div class="agent-field">
+                        <div class="agent-value">{{ agent.agent_style }}</div>
+                    </div>
+                {% endif %}
             </div>
 
-            <button id="edit-agent-btn" class="small-action">Редактировать</button>
+            <div class="agent-field">
+                <div class="agent-status">
+                    <label class="switch">
+                        <input type="checkbox" id="agent-toggle" 
+                            {% if agent.agent_active %}checked{% endif %}
+                            data-agent-id="{{ agent.agent_id }}"
+                            data-agent-name="{{ agent.agent_name | e }}">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
         </div>
-
-        <!-- Каналы связи -->
         {% if not agent.agent_role_key == "main" %}
             <div id="agent-channels-panel" class="channels-panel">
-                <div class="channels-header">
-                    <div class="channels-title">Каналы связей</div>
-                    <div class="channels-actions">
-                        <button type="button" id="edit-channels-btn" class="small-btn">
-                            <span id="edit-channels-text">Изменить</span>
-                        </button>
-                    </div>
-                </div>
-
+                <div class="section">Каналы связей</div>
                 <div id="channels-display" class="channels-body" style="position:relative;">
                     {% set channels = agent.agent_channels or [] %}
                     {% if channels and channels | length > 0 %}
                         <div class="channels-list">
+                            <button type="button" id="edit-channels-btn" class="small-btn">
+                                <img src="/common/images/plus_white.svg">
+                            </button>
                             {% for ch in channels %}
                                 <span class="channel-badge" data-channel="{{ ch }}" tabindex="0">
                                     {% if ch == 'waba' %}
-                                        WABA
+                                        <img src="/common/images/card_waba.svg" alt="WABA">
                                     {% elif ch == 'whatsapp' %}
-                                        WhatsApp
+                                        <img src="/common/images/card_whatsapp.svg" alt="WhatsApp">
                                     {% elif ch == 'instagram' %}
-                                        Instagram
+                                        <img src="/common/images/card_instagram.svg" alt="Instagram">
                                     {% elif ch == 'telegram' %}
-                                        Telegram
+                                        <img src="/common/images/card_telegram.svg" alt="Telegram">
                                     {% else %}
                                         {{ ch }}
                                     {% endif %}
@@ -92,123 +83,62 @@
                             {% endfor %}
                         </div>
                     {% else %}
-                        <div class="no-channels">Ни один канал не указан</div>
+                            <div class="channels-list">
+                                <button type="button" id="edit-channels-btn" class="small-btn">
+                                    <img src="/common/images/plus_white.svg">
+                                </button>
+                                <div class="no-channels">Ни один канал не указан</div>
+                            </div>
                     {% endif %}
-                </div>
-
-                <!-- Редактор каналов (скрыт по умолчанию) -->
-                <div id="channels-editor" class="channels-editor" style="display: none;">
-                    <div id="channels-wrapper" class="channels-wrapper"></div>
-
-                    <div class="channels-editor-actions">
-                        <button type="button" id="add-channel-btn" class="small-btn outline">Добавить канал</button>
-                        <button type="button" id="save-channels-btn" class="small-btn primary">Сохранить</button>
-                        <button type="button" id="cancel-channels-btn" class="small-btn neutral">Отмена</button>
-                    </div>
-
-                    <template id="channel-select-template">
-                        <div class="channel-row">
-                            <select name="agent_channel" class="agent-channel-select" required>
-                                <option value="instagram">Instagram</option>
-                                <option value="telegram">Telegram</option>
-                                <option value="whatsapp">WhatsApp</option>
-                                <!-- <option value="waba">WABA (WhatsApp Business)</option> -->
-                            </select>
-                            <button type="button" class="remove-channel-btn" title="Удалить">✕</button>
-                        </div>
-                    </template>
                 </div>
             </div>
         {% endif %}
 
-
-        <!-- Кнопки действий -->
-        <div class="buttons" style="margin-top: 16px;">
-            <button class="edit-ai-button" id="open-knowledge" title="База знаний AI-агента">
+        <div class="section">Настройки</div>
+        <div class="buttons">
+            <button class="edit-ai-button"
+                    onclick="location.href='/business/agent/knowledge?agent_id={{ agent.agent_id }}'">
+                <img src="/common/images/logo_knowladge.svg" alt="Знания">
                 Знания
-                <span class="right-icon">
-                    <img src="/common/images/arrow.svg">
-                </span>
-            </button>
-
-            <button class="edit-ai-button" title="Инструкция AI-агента" id="open-instructions-btn">
-                Инструкция AI-агента
-                <span class="right-icon">
-                    <img src="/common/images/arrow.svg">
-                </span>
             </button>
 
             <button class="edit-ai-button" id="flows-info-btn" title="Flows - диалоговые потоки">
+                <img src="/common/images/logo_funnel.svg" alt="Воронка">
                 Воронка
-                <span class="right-icon">
-                    <img src="/common/images/arrow.svg">
-                </span>
             </button>
 
             {% if not agent.agent_role_key == "main" %}
                 {% if agent.agent_role_key == "salesperson" %}
-                    <button class="edit-ai-button" title="Скрипты-продаж"
-                        onclick="location.href='/business/agent/scripts'">
+                    <button class="edit-ai-button" onclick="location.href='/business/agent/scripts'">
                         Скрипты-продаж
-                        <span class="right-icon">
-                            <img src="/common/images/arrow.svg">
-                        </span>
                     </button>
                 {% endif %}
 
-                <button class="edit-ai-button" onclick="location.href='/business/agent/skills?agent_id={{ agent.agent_id }}'">
+                <button class="edit-ai-button" 
+                    onclick="location.href='/business/agent/skills?agent_id={{ agent.agent_id }}'">
+                    <img src="/common/images/plus_white_small.svg" alt="Знания">
                     Умения
-                    <span class="right-icon">
-                        <img src="/common/images/arrow.svg">
-                    </span>
                 </button>
 
-                <button class="test-ai-button" title="Чат для тестирования AI-агента"
-                    onclick="location.href='/chat?agent_id={{ agent.agent_id }}&test=1'">
-                    Протестировать
-                    <span class="right-icon">
-                        <img src="/common/images/arrow.svg">
-                    </span>
+                <button class="test-ai-button" onclick="location.href='/chat?agent_id={{ agent.agent_id }}&test=1'">
+                    <img src="/common/images/logo_check.svg" alt="Знания">
+                    Проверить
                 </button>
             {% endif %}
 
             {% if agent.agent_role_key == "main" %}
-                <button class="test-ai-button" title="Чат с главным AI-агентом"
-                    onclick="location.href='/chat?agent_id={{ agent.agent_id }}'">
+                <button class="test-ai-button" onclick="location.href='/chat?agent_id={{ agent.agent_id }}'">
                     Перейти в чат
-                    <span class="right-icon">
-                        <img src="/common/images/arrow.svg">
-                    </span>
                 </button>
             {% endif %}
 
             {% if not agent.agent_role_key == "main" %}
-                <button type="button" id="toggle-agent-btn" 
-                    class="toggle-agent {% if agent.agent_active %}disable{% else %}enable{% endif %}" 
-                        data-agent-id="{{ agent.agent_id }}"
-                        data-agent-name="{{ agent.agent_name | e }}">
-                    <span class="btn-text">
-                        {% if agent.agent_active %}
-                            Отключить AI-агента
-                        {% else %}
-                            Включить AI-агента
-                        {% endif %}
-                    </span>
-                    <span class="right-icon">
-                        {% if agent.agent_active %}
-                            <img src="/common/images/logout.svg" alt="logout">
-                        {% else %}
-                            <img src="/common/images/selected-account.svg" alt="selected">
-                        {% endif %}
-                    </span>
-                </button>
-
                 <form class="delete-agent-form" method="post" action="/business/agent/{{ agent.agent_id }}/delete"
-                    onsubmit="return confirm('Вы уверены, что хотите удалить AI-агента?');">
+                    onsubmit="return confirm('Вы уверены, что хотите удалить AI-агента? Это действие будет необратимым.');">
                     <button type="submit" class="delete-agent">
                         Удалить AI-агента
                         <span class="right-icon">
-                            <img src="/common/images/logout.svg">
+                            <img src="/common/images/delete.svg">
                         </span>
                     </button>
                 </form>
@@ -216,24 +146,21 @@
         </div>
     </div>
 
-
-
-    <!-- agent-edit modal -->
-    <div id="agent-edit-modal" class="modal-backdrop" style="display: none;">
+    <div id="agent-edit-modal" class="modal-backdrop" style="display:none;">
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="agent-edit-title">
             <span class="close-x" id="agent-edit-close">✕</span>
             <h3 id="agent-edit-title">Редактировать агента</h3>
 
             <form id="agent-edit-form" style="margin-top: 12px;">
                 <div style="display: flex; flex-direction: column; gap: 8px;">
-                    <label for="agent_name" class="visible-label">Имя</label>
+                    <label for="agent_name" class="visible-label">Имя AI‑агента</label>
                     <input type="text" id="agent_name" name="agent_name" required
                         placeholder="Введите имя" required>
 
-                    <label for="bot_style" class="visible-label">Роль</label>
+                    <label for="bot_style" class="visible-label">Тип AI-агента</label>
                     <div class="input-dropdown-type">
                         <button type="button" id="bot_type_btn" class="dropdown-btn">
-                            <span class="btn-text-type">Выберите роль AI-агента</span>
+                            <span class="btn-text-type">Выберите тип AI-агента</span>
                             <span class="arrow">
                                 <img src="/common/images/vector.svg" alt="arrow"/>
                             </span>
@@ -247,10 +174,10 @@
                         </ul>
                     </div>
 
-                    <label for="bot_style" class="visible-label">Стиль общения</label>
+                    <label for="bot_style" class="visible-label">Выберите стиль общения</label>
                     <div class="input-dropdown-style">
                         <button type="button" id="bot_style_btn" class="dropdown-btn">
-                            <span class="btn-text">Выберите стиль общения</span>
+                            <span class="btn-text">Стиль общения</span>
                             <span class="arrow">
                                 <img src="/common/images/vector.svg" alt="arrow" />
                             </span>
@@ -265,27 +192,65 @@
                         </ul>
                     </div>
 
-                    <div style="display: flex; gap: 8px; margin-top: 8px;">
-                        <button type="submit" class="small-action primary">Сохранить</button>
-                        <button type="button" id="agent-edit-cancel" class="small-action neutral">Отмена</button>
+                    <div style="display:flex;gap:8px;margin-top:8px;">
+                    <button type="submit" class="small-action primary">Сохранить</button>
+                    <button type="button" id="agent-edit-cancel" class="small-action neutral">Отмена</button>
                     </div>
 
-                    <div id="agent-edit-msg" style="color: var(--muted); font-size: 13px;"></div>
+                    <div id="agent-edit-msg" style="color:var(--muted);font-size:13px;"></div>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- channels popover (reused) -->
+
     <div id="channel-popover" class="popover" style="display: none;">
         <div class="p-title">Канал</div>
         <div id="popover-body"></div>
+    </div>
+
+    <div id="channels-add-popover" class="channels-add-popover" style="display:none;">
+        <div class="items">
+
+        </div>
+    </div>
+
+    <div id="channel-confirm-modal" class="modal-backdrop" style="display:none;">
+        <div class="confirm-modal" role="dialog" aria-modal="true">
+            <button class="close-x" id="channel-confirm-close">
+                <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
+            </button>
+            <div class="confirm-title" id="channel-confirm-title">Добавить канал?</div>
+            <div class="confirm-body" id="channel-confirm-body"></div>
+            <div class="confirm-actions">
+            <button type="button" id="channel-confirm-primary" class="small-action primary">Добавить</button>
+            <button type="button" id="channel-confirm-cancel" class="small-action neutral">Отмена</button>
+            </div>
+        </div>
     </div>
 {% endblock %}
 
 {% block extra_js %}
     <script src="/business/js/openAuthPopup.js"></script>
     <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const toggle = document.getElementById("agent-toggle");
+            const agentCard = document.querySelector(".ai-agent");
+
+            function updateAgentStatus(isActive) {
+                agentCard.classList.toggle("active", isActive);
+                agentCard.classList.toggle("inactive", !isActive);
+            }
+
+            // при загрузке
+            updateAgentStatus(toggle.checked);
+
+            // при клике
+            toggle.addEventListener("change", function () {
+                updateAgentStatus(this.checked);
+            });
+        });
+
         const AGENT_ID = "{{ agent.agent_id }}";
         const AGENT_NAME = "{{ agent.agent_name | e }}";
         const AGENT_ROLE_KEY = "{{ agent.agent_role_key | e }}";
@@ -296,58 +261,6 @@
         const AGENT_CONV_RATE = {{ agent.conv_rate | default(None) | tojson }};
         const AGENT_CSAT = {{ agent.csat | default(None) | tojson }};
         const AGENT_LAST_ACTIVITY = {{ agent.last_activity | default(None) | tojson }};
-
-        const openBtn = document.getElementById('open-knowledge');
-        if (openBtn) {
-            openBtn.addEventListener('click', async () => {
-                if (!AGENT_ID) {
-                    window.location.href = '/business/agents';
-                    return;
-                }
-                try {
-                    const resp = await fetch('/business/agent/select', {
-                        method: 'POST',
-                        credentials: 'same-origin',
-                        headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
-                        body: JSON.stringify({agent_id: AGENT_ID, next: "/business/agent/knowledge"})
-                    });
-                    const j = await resp.json().catch(() => ({ok: false}));
-                    if (j && j.ok) {
-                        window.location.href = (j.redirect);
-                    } else {
-                        window.location.href = '/business/agents';
-                    }
-                } catch (e) {
-                    window.location.href = '/business/agent/knowledge';
-                }
-            });
-        }
-    </script>
-    <script>
-        document.getElementById('open-instructions-btn')?.addEventListener('click', async () => {
-            if (!AGENT_ID) { 
-                window.location.href = '/business/agents'; 
-                return; 
-            }
-
-            try {
-                const resp = await fetch('/business/agent/select', {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
-                    body: JSON.stringify({ agent_id: AGENT_ID,  next: '/business/agent/instructions' })
-                });
-                const j = await resp.json().catch(() => ({ok:false}));
-                if (j && j.ok) {
-                    window.location.href = j.redirect;
-                } else {
-                    window.location.href = '/business/agents';
-                }
-            } catch (err) {
-                console.error(err);
-                window.location.href = '/business/agent/instructions';
-            }
-        });
     </script>
     <script src="/business/js/agent/agentUtils.js"></script>
     <script src="/business/js/agent/agentEdit.js"></script>

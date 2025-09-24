@@ -2,8 +2,9 @@ import re
 import json
 import uuid
 import logging
-from fastapi import APIRouter, Form, Request, Depends
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.encoders import jsonable_encoder
+from fastapi import APIRouter, Form, HTTPException, Request, Depends
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
@@ -36,22 +37,27 @@ def manager_dashboard(manager_router: APIRouter, templates):
         # Количество бизнесов - это длина списка rows
         businesses_count = len(rows)
 
-        # Взять тариф первого бизнеса (если есть)
+        # Взять тариф первого бизнеса
         businesses_tariff = rows[0].get("business_tariff") if rows else None
 
-        # Пример расчёта прибыли (если тариф 'Spark' -> 35000)
+        # Пример расчёта прибыли
         businesses_profit = 0
         if businesses_tariff == 'Spark':
             businesses_profit = 35000
 
-        # Если нужно суммировать по всем тарифам (пример):
-        # tariff_to_profit = {'Spark': 35000, 'Lite': 15000}
-        # businesses_profit = sum(tariff_to_profit.get(r.get('business_tariff'), 0) for r in rows)
+        # Если нужно суммировать по всем тарифам
+        tariff_to_profit = {'Spark': 35000, 'Lite': 15000}
+        businesses_profit = sum(tariff_to_profit.get(r.get('business_tariff'), 0) for r in rows)
 
         return templates.TemplateResponse("manager-dashboard.html", {
-            "request": request, "user": current_user, "avatar_image": avatar_image, 
-            "is_owner": is_owner, "businesses_count": businesses_count, "businesses_profit": businesses_profit
+            "request": request, 
+            "user": current_user, 
+            "avatar_image": avatar_image, 
+            "is_owner": is_owner, 
+            "businesses_count": businesses_count, 
+            "businesses_profit": businesses_profit
         })
+    
     
     @manager_router.get("/manager/businesses", response_class=HTMLResponse)
     async def get_manager_businesses(request: Request, current_user: dict = Depends(get_current_entity)):
@@ -73,12 +79,11 @@ def manager_dashboard(manager_router: APIRouter, templates):
         """, params=(manager_id,))
 
         records = rows or []
-        # raw = rows[0] if rows else []
 
         # Логируем структуру на всякий случай
-        logging.debug(f"[get_manager_businesses] rows type: {type(records)}, len: {len(records)}")
+        logging.info(f"[get_manager_businesses] rows type: {type(records)}, len: {len(records)}")
         if len(records) > 0:
-            logging.debug(f"[get_manager_businesses] first row: {records[0]!r}")
+            logging.info(f"[get_manager_businesses] first row: {records[0]!r}")
 
         # Преобразуем каждый элемент в объект для шаблона
         businesses = []
@@ -95,7 +100,7 @@ def manager_dashboard(manager_router: APIRouter, templates):
                 "business_cover": b.get("business_profile_cover_image"),
             })
 
-        # вычислить businesses_profit (простой пример по тарифу первого бизнеса)
+        # Вычислить businesses_profit
         businesses_profit = 0
         if records:
             first_tariff = records[0].get("business_tariff")
@@ -103,12 +108,13 @@ def manager_dashboard(manager_router: APIRouter, templates):
                 businesses_profit = 35000
             elif first_tariff == "Lite":
                 businesses_profit = 15000
-            # либо суммируй по всем записям:
-            # tariff_map = {"Spark": 35000, "Lite": 15000}
-            # businesses_profit = sum(tariff_map.get(r.get("business_tariff"), 0) for r in records)
             
         return templates.TemplateResponse("manager-businesses.html", {
-            "request": request, "businesses": businesses, "user": current_user, "is_owner": is_owner,  "businesses_profit": businesses_profit
+            "request": request, 
+            "businesses": businesses, 
+            "user": current_user, 
+            "is_owner": is_owner,  
+            "businesses_profit": businesses_profit
         })
     
 
@@ -126,6 +132,7 @@ def manager_dashboard(manager_router: APIRouter, templates):
         return templates.TemplateResponse("manager-application.html", {
             "request": request, "user": current_user
         })
+
 
     @manager_router.post("/manager/apply")
     async def post_manager_apply(
@@ -152,7 +159,8 @@ def manager_dashboard(manager_router: APIRouter, templates):
             return RedirectResponse(url="/manager/apply", status_code=303)
 
         rows = await db_conn.execute_query("""
-            SELECT 1 FROM role.manager_applications WHERE user_id = $1 AND status = 'pending'
+            SELECT 1 FROM role.manager_applications 
+            WHERE user_id = $1 AND status = 'pending'
         """, params=(str(current_user["user_id"]),))
         if rows:
             request.session["error"] = "У вас уже есть незавершённая заявка"
@@ -160,9 +168,9 @@ def manager_dashboard(manager_router: APIRouter, templates):
 
         try:
             await db_conn.execute_query("""
-                INSERT INTO role.manager_applications
-                    (user_id, full_name, user_phone, email, comment, status, created_at)
-                VALUES ($1, $2, $3, $4, $5, 'pending', NOW())
+                INSERT INTO role.manager_applications (
+                    user_id, full_name, user_phone, email, comment, status, created_at
+                ) VALUES ($1, $2, $3, $4, $5, 'pending', NOW())
             """, params=(str(current_user["user_id"]), full_name, phone, email, comment))
         except Exception as e:
             logging.error(f"Ошибка сохранения заявки: {e}")
@@ -190,7 +198,9 @@ def manager_dashboard(manager_router: APIRouter, templates):
 
     @manager_router.post("/admin/manager/assign")
     async def assign_manager(
-        request: Request, phone: str = Form(...), current_user: dict = Depends(get_current_entity)
+        request: Request, 
+        phone: str = Form(...), 
+        current_user: dict = Depends(get_current_entity)
     ):
         if current_user is None or current_user.get("is_admin") is False:
             request.session["error"] = "Недостаточно прав"
@@ -201,7 +211,8 @@ def manager_dashboard(manager_router: APIRouter, templates):
         # Обновляем запись в БД
         await db_conn.execute_query("""
             UPDATE role.users
-            SET is_manager = TRUE, manager_id = $2
+                SET is_manager = TRUE, 
+                    manager_id = $2
             WHERE user_phone = $1
         """, params=(phone, manager_id))
 
@@ -210,7 +221,9 @@ def manager_dashboard(manager_router: APIRouter, templates):
     
     @manager_router.post("/admin/manager/remove")
     async def remove_manager(
-        request: Request, phone: str = Form(...), current_user: dict = Depends(get_current_entity)
+        request: Request, 
+        phone: str = Form(...),
+        current_user: dict = Depends(get_current_entity)
     ):
         if current_user is None or not current_user.get("is_admin"):
             request.session["error"] = "Недостаточно прав"
@@ -218,9 +231,48 @@ def manager_dashboard(manager_router: APIRouter, templates):
 
         await db_conn.execute_query("""
             UPDATE role.users
-            SET is_manager = FALSE, manager_id = NULL
+                SET is_manager = FALSE, 
+                    manager_id = NULL
             WHERE user_phone = $1
         """, params=(phone,))
 
         request.session["success"] = f"У пользователя {phone} снят статус менеджера"
         return RedirectResponse(url="/admin/manager/assign", status_code=303)
+    
+
+
+    @manager_router.get("/manager/businesses/{business_id}/json")
+    async def get_manager_business_json(
+        business_id: str,
+        current_user: dict = Depends(get_current_entity)
+    ):
+        if current_user is None or not current_user.get("is_manager"):
+            raise HTTPException(status_code=403, detail="Нет доступа")
+
+        manager_id = str(current_user.get("manager_id"))
+
+        rows = await db_conn.execute_query("""
+            SELECT * FROM role.businesses
+            WHERE manager_id = $1 
+                AND business_id = $2
+            LIMIT 1
+        """, params=(manager_id, business_id))
+        if not rows:
+            return JSONResponse({"detail": "not found"}, status_code=404)
+
+        b = rows[0]
+
+        payload = {
+            "business_id": b.get("business_id"),
+            "business_name": b.get("business_name") or "",
+            "business_niche": b.get("business_niche") or "",
+            "business_phone": b.get("business_phone") or "",
+            "business_email": b.get("business_email") or "",
+            "business_city": b.get("business_city") or "",
+            "business_owner_name": b.get("business_owner_name") or "",
+            "business_avatar": b.get("business_profile_avatar_image") or "/chat/images/defaultavatar.png",
+            "business_cover": b.get("business_profile_cover_image") or "",
+            "business_tariff": b.get("business_tariff") or "",
+        }
+
+        return JSONResponse(content=jsonable_encoder(payload))

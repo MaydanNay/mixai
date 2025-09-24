@@ -6,7 +6,6 @@ body {
     padding: 0;
     display: flex;
     justify-content: center;
-    /* align-items: flex-start; */
     align-items: center;
     min-height: 100vh;
     font-family: 'Montserrat', sans-serif;
@@ -23,10 +22,10 @@ body {
 }
 
 body {
-    background-size: cover; /* Заполняет весь экран */
-    background-position: center; /* Центрирует фон */
-    background-repeat: no-repeat; /* Отключает повторение */
-    min-height: 100vh; /* Минимальная высота 100% экрана */
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    min-height: 100vh;
 }
 
 /* Общий фон */
@@ -42,9 +41,6 @@ body {
 
 /* Мобильный контейнер (имитация "экрана" мобильного устройства) */
 .mobile-container {
-    margin: 0 auto;
-}
-.mobile-container {
     width: 100%;
     max-width: 420px;
     background-color: #101010;
@@ -58,7 +54,6 @@ body {
     box-sizing: border-box;
     min-height: 100vh;
     padding-bottom: 30px;
-    padding-top: 60px;
     z-index: 1;
 }
 
@@ -73,6 +68,10 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover {
     background: #717171; 
+}
+
+.hidden {
+    display: none;
 }
 
 h3 {

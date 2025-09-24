@@ -4,7 +4,7 @@
 
   btn.addEventListener('click', () => {
     // сохранение в sessionStorage как страховка (работает при редиректах)
-    try { sessionStorage.setItem('notifications_return_to', location.pathname + location.search); } catch(e){}
+    try { sessionStorage.setItem('notifications_return_to', location.pathname + location.search); } catch(e) {}
 
     // защита от двойного клика
     btn.disabled = true;

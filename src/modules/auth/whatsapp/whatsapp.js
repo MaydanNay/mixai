@@ -317,7 +317,7 @@ const attachPageListeners = async (client, userId, state) => {
                          if (url.includes('web.whatsapp.com') && resp.status() >= 400) {
                               logger.warn(`[${userId}] whatsapp page response ${resp.status()} for ${url}`);
                          }
-                    } catch(e){}
+                    } catch(e) {}
                });
                page.on('framenavigated', frame => {
                     logger.info(`[${userId}] frame navigated: ${frame.url()}`);
@@ -710,7 +710,7 @@ async function getOrCreateClient(userId) {
           setTimeout(() => { 
                try { 
                     attachPageListeners(client, userId, state); 
-               } catch(e){} 
+               } catch(e) {} 
           }, 1000);
      }
      return clients.get(userId);

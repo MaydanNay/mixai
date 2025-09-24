@@ -133,6 +133,13 @@ export function openMediaModal(gallery, currentIndex) {
     modal.onclick = () => modal.style.display = "none";
 }
 
+// Очистка массива прикреплённых файлов
+export function clearAttachedPreviews() {
+    try { attachedFiles.length = 0; } catch(e) {}
+    const container = document.getElementById("attached-media-container");
+    if (container) container.innerHTML = "";
+}
+
 // Превью прикреплённых файлов
 export function renderAttachedPreviews() {
     const container = document.getElementById("attached-media-container");

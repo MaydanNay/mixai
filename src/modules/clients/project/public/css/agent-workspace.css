@@ -1,0 +1,1051 @@
+/* src/modules/clients/project/public/css/agent-workspace.css */
+
+:root{
+    --bg: #050505;
+    --card: #0f0f10;
+    --muted: #9aa0a6;
+    --accent: #ef476f;
+    --pill: #1b1b1c;
+    --glass:  rgba(255,255,255,0.02);
+    --radius: 12px;
+    --sidebar-w: 260px;
+    font-family: Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+}
+
+html,body{
+    height: 100%;
+    margin: 0;
+    background: var(--bg);
+    color: #eee;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 20px;
+  align-items: flex-start;
+}
+
+/* layout */
+.app {
+    display: flex;
+    min-height: 100vh;
+    gap: 24px;
+}
+
+/* sidebar */
+.sidebar {
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-right: 1px solid rgba(255,255,255,0.03);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: linear-gradient(135deg,#6a5bd6,#ef476f);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: white;
+    font-size: 16px;
+}
+.brand h1 {
+    font-size: 15px;
+    margin: 0;
+}
+.new-chat {
+    margin-top: 6px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.chat-item{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  padding:10px;
+  border-radius:10px;
+  cursor:pointer;
+}
+.chat-item:hover{background:var(--glass);}
+.chat-thumb{
+  width:40px;height:40px;border-radius:8px;background:#111;
+}
+.chat-title{font-size:14px;}
+.chat-sub{font-size:12px;color:var(--muted);margin-top:4px;}
+
+.center-card{
+width:760px;
+max-width:calc(100% - 40px);
+background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+border-radius:16px;
+padding:26px;
+box-sizing:border-box;
+border:1px solid rgba(255,255,255,0.03);
+box-shadow:0 10px 30px rgba(0,0,0,0.6);
+}
+
+.title{
+text-align:center;
+margin:6px 0 18px 0;
+font-size:28px;
+font-weight:600;
+}
+
+form.search-form{
+display:flex;
+flex-direction:column;
+gap:14px;
+}
+
+.input-row{
+display:flex;
+gap:12px;
+align-items:center;
+}
+
+.search-input {
+flex:1;
+display:flex;
+align-items:center;
+gap:12px;
+background:var(--card);
+padding:14px 16px;
+border-radius:12px;
+border:1px solid rgba(255,255,255,0.03);
+}
+
+.search-input input{
+background:transparent;
+border:0;
+outline:0;
+color: #eee;
+font-size:16px;
+width:100%;
+}
+
+.hint-esc{
+color:var(--muted);
+font-size:13px;
+min-width:70px;
+text-align:right;
+}
+
+.sources{
+display:flex;
+gap:8px;
+align-items:center;
+flex-wrap:wrap;
+margin-top:8px;
+}
+.sources .label{color:var(--muted);font-size:13px;margin-right:8px;}
+
+.pill{
+  padding:8px 12px;
+  border-radius:999px;
+  background:var(--pill);
+  border:1px solid rgba(255,255,255,0.02);
+  display:inline-flex;
+  gap:8px;
+  align-items:center;
+  cursor:pointer;
+  font-size:13px;
+}
+
+.pill img{width:18px;height:18px;border-radius:4px;object-fit:cover;}
+
+.controls{
+  margin-left:auto;
+  display:flex;
+  gap:8px;
+}
+.btn {
+  padding:9px 14px;
+  border-radius:10px;
+  border:1px solid rgba(255,255,255,0.04);
+  background:transparent;
+  color:#ddd;
+  cursor:pointer;
+  font-weight:600;
+}
+.btn.primary{
+  background:#262626;
+  border:1px solid rgba(255,255,255,0.03);
+}
+
+.suggestions {
+margin-top:16px;
+padding:14px;
+border-radius:10px;
+background:transparent;
+border:1px solid rgba(255,255,255,0.02);
+}
+.suggestions h4{margin:0 0 10px 0;color:var(--muted);font-weight:600;font-size:13px;}
+.suggest-list{display:flex;flex-direction:column;gap:10px;}
+.suggest-item{
+display:flex;
+gap:12px;
+align-items:center;
+padding:8px 10px;
+border-radius:8px;
+cursor:pointer;
+}
+.suggest-item:hover{background:var(--glass);}
+.clock{
+width:28px;height:28px;border-radius:50%;background:#111;display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:var(--muted)
+}
+.suggest-text{font-size:15px;color:#e9e9e9;}
+
+/* header: mobile hamburger */
+.topbar {
+position:fixed;
+left:0;right:0;
+top:12px;
+display:flex;
+justify-content:center;
+pointer-events:none;
+}
+.topbar .center{
+pointer-events:auto;
+background:rgba(255,255,255,0.02);
+padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);
+display:flex;gap:8px;align-items:center;
+}
+.hamburger{
+display:none;
+background:transparent;border:0;color:#ddd;font-size:18px;padding:8px;border-radius:8px;
+}
+
+/* small screens */
+@media (max-width: 880px){
+.sidebar{ position:fixed;left:0;top:0;bottom:0;z-index:30; transform:translateX(0); transition:transform .22s ease; }
+.sidebar.hidden{ transform:translateX(-120%);}
+.topbar .center{ display:flex; }
+.hamburger{ display:inline-flex; }
+.app{ padding-left:0; }
+.center-card{ width:100%; max-width:760px; margin:0 auto; }
+}
+
+@media (max-width: 600px){
+.center-card{ padding:16px; border-radius:12px; }
+.search-input{padding:12px;}
+.title{font-size:20px}
+.search-input input{font-size:15px;}
+.pill{padding:7px 10px;font-size:13px;}
+.sidebar{ width:220px; }
+.hint-esc{ display:none; }
+.controls{display:none;}
+}
+
+/* scrollbar small */
+.chats::-webkit-scrollbar, .chats ::-webkit-scrollbar { height:6px; width:6px; }
+.chats::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.03); border-radius:4px; }
+
+
+
+
+
+:root{
+  --sidebar-collapsed-w:72px;
+  --transition-speed:220ms;
+}
+
+/* плавные переходы для сайдбара */
+.sidebar{
+  transition: width var(--transition-speed) ease,
+              min-width var(--transition-speed) ease,
+              max-width var(--transition-speed) ease,
+              padding var(--transition-speed) ease;
+  position:relative; /* нужно для абсолютной кнопки */
+}
+
+/* свёрнутое состояние */
+.sidebar.collapsed{
+  width: var(--sidebar-collapsed-w);
+  min-width: var(--sidebar-collapsed-w);
+  max-width: var(--sidebar-collapsed-w);
+  padding-left:12px;
+  padding-right:12px;
+}
+
+/* прячем лишние элементы при сворачивании */
+.sidebar.collapsed .brand > div,
+.sidebar.collapsed .new-chat,
+.sidebar.collapsed .chat-title,
+.sidebar.collapsed .chat-sub,
+.sidebar.collapsed .sources,
+.sidebar.collapsed .suggestions{
+  display:none;
+}
+
+/* подгонка лого/элементов */
+.sidebar.collapsed .logo{
+  width:44px;
+  height:44px;
+  font-size:16px;
+}
+.sidebar.collapsed .chat-thumb{
+  width:40px;
+  height:40px;
+}
+
+/* кнопка сворачивания (справа от сайдбара) */
+.collapse-btn{
+  position:absolute;
+  right:-9px;
+  top:20px;
+  width:28px;
+  height:28px;
+  border-radius:8px;
+  border:1px solid rgba(255,255,255,0.06);
+  background:linear-gradient(180deg, rgb(19 19 19), rgb(13 13 13));
+  color:#fff;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  box-shadow:0 6px 18px rgba(0,0,0,0.45);
+  transition: transform var(--transition-speed) ease, right var(--transition-speed) ease;
+  z-index:40;
+}
+
+/* вращение стрелки в collapsed */
+.sidebar.collapsed .collapse-btn{
+  /* transform: rotate(180deg); */
+  right:-14px;
+}
+
+/* mobile: overlay behaviour, hide collapse button */
+@media (max-width: 880px){
+  .sidebar{
+    transform:translateX(-120%);
+    transition: transform 200ms ease;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+    z-index:120;
+    position:fixed;
+    left:0; top:0; bottom:0;
+  }
+  .sidebar.visible{ transform:translateX(0); }
+  .collapse-btn{ display:none; }
+}
+
+/* если требуется, можно уменьшить padding центра при свернутой панели */
+.sidebar.collapsed ~ .main { padding-left: 28px; transition: padding var(--transition-speed) ease; }
+
+
+
+
+
+    .mobile-container{ 
+        margin: 0px;
+        padding: 0px;
+        max-width: 10000px; 
+    }
+  @media (max-width:420px){ .collapse-btn{ display:none } }
+    .sidebar { z-index: 12100; }
+
+    #chatModal{
+        display:none;
+        position:fixed;
+        inset:0;
+        z-index:12000;
+        align-items:flex-start;
+        justify-content:flex-end;
+        pointer-events:none;
+    }
+    #chatModal.visible{ display:flex; }
+
+    /* backdrop покрывает основную область main, но не сайдбар */
+    #chatModal .backdrop{
+        position:absolute;
+        top:0;
+        bottom:0;
+        left:var(--sidebar-w);
+        right:0;
+        background:rgba(0,0,0,0.25);
+        backdrop-filter: blur(2px);
+        pointer-events: auto;
+    }
+
+    /* док-панель — занимает всю правую область, рядом с сайдбаром */
+    #chatModal .panel{
+        position:fixed;
+        top:0;
+        bottom:0;
+        right:0;
+        width: calc(100% - var(--sidebar-w));
+        max-width: none;
+        height:100vh;
+        margin:0;
+        border-radius:0;
+        background:var(--panel,#071424);
+        overflow:hidden;
+        display:flex;
+        flex-direction:column;
+        box-shadow: -20px 0 40px rgba(0,0,0,0.6);
+        transition: transform .22s ease;
+        transform: translateX(100%);
+        pointer-events: auto;
+    }
+
+    /* когда открыт — сдвигаем в видимую область */
+    #chatModal.open .panel{ transform: translateX(0); }
+
+    /* compact desktop left column inside panel (project meta) */
+    #chatModal .panel .content{ 
+        display:flex; 
+        flex:1; 
+        overflow:hidden; 
+        background: #101010;
+    }
+    #chatModal .panel .right{ 
+        width:340px; 
+        min-width:260px;
+        border-right:1px solid rgba(255,255,255,0.02); 
+        overflow:auto; 
+        padding:12px;
+        background: #131313;
+        scrollbar-gutter: stable;
+    }
+    #chatModal .panel .left{ 
+        flex:1; 
+        display:flex; 
+        flex-direction:column; 
+    }
+
+    /* mobile: fallback fullscreen modal */
+    @media (max-width:880px){
+        #chatModal .backdrop{ left:0; }
+        #chatModal .panel{
+            left:0;
+            width:100%;
+            transform: translateY(20%);
+            border-radius:12px;
+            bottom:12px;
+            right:12px;
+            top:12px;
+        }
+        #chatModal.open .panel{ transform: translateY(0); }
+    }
+
+    #chatModal .panel{
+        transition: left var(--transition-speed) ease, transform .22s ease;
+    }
+    #chatModal .backdrop{
+        transition: left var(--transition-speed) ease;
+    }
+
+
+/* выделение выбранных инструментов */
+.sources .pill {
+  transition: box-shadow .15s ease, background .15s ease, transform .12s ease;
+  user-select: none;
+}
+.sources .pill.selected {
+  background: rgba(239,71,111,0.07);
+  border: 1px solid rgba(239,71,111,0.18);
+  box-shadow: 0 6px 18px rgba(239,71,111,0.06);
+  transform: translateY(-1px);
+}
+/* стиль для самой pill-кнопки "Все инструменты" */
+#openToolsBtn.pill,
+.pill#openToolsBtn {
+  background: #CFCFCF;
+  color: var(--pill);
+}
+
+/* "Все инструменты" modal (простая заглушка) */
+.tools-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 12200;
+  align-items: center;
+  justify-content: center;
+}
+.tools-modal.visible { display:flex; }
+.tools-modal .tools-backdrop {
+  position:absolute; inset:0; background:rgba(0,0,0,0.36); backdrop-filter: blur(2px);
+}
+.tools-modal .tools-panel {
+  position:relative; 
+  z-index:1; 
+  width:720px; 
+  max-width:95%; 
+  height: 500px; 
+  border-radius:12px;
+  background: linear-gradient(180deg, rgb(3 3 3), rgb(5 5 5));
+  padding:18px; box-shadow: 0 18px 60px rgba(0,0,0,0.6);
+}
+.tools-modal .tools-header { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.tools-modal .tools-body{ 
+    margin-top: 12px; 
+    display: grid; 
+    gap: 10px; 
+}
+.tools-modal .tool-item{
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.02);
+  text-align: center; 
+  cursor: default;
+  font-size: 14px;
+}
+.tools-modal .tools-close { background:transparent;border:0;color:var(--muted);cursor:pointer;font-weight:600;padding:8px 10px;border-radius:8px; }
+
+
+
+
+
+
+
+/* tools modal: карточки */
+.tools-body {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+/* карточка инструмента */
+.tool-card{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:16px;
+  border-radius:12px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+  border: 1px solid rgba(255,255,255,0.03);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+  cursor: pointer;
+  min-height:84px;
+}
+
+/* левый блок: иконка + тексты */
+.tool-left { display:flex; align-items:center; gap:14px; min-width:0; }
+.tool-icon {
+  width:44px;
+  height:44px;
+  border-radius:8px;
+  object-fit:cover;
+  background:#111;
+  flex-shrink:0;
+}
+.tool-title{ font-weight:700; font-size:16px; color: #fff; white-space:nowrap; }
+.tool-desc { color: var(--muted); font-size:13px; margin-top:4px; max-width: 360px; overflow:hidden; text-overflow:ellipsis; }
+
+/* CTA справа */
+.tool-cta {
+  background: var(--pill);
+  color: #eee;
+  border: 1px solid rgba(255,255,255,0.03);
+  padding:10px 14px;
+  border-radius:10px;
+  cursor:pointer;
+  font-weight:700;
+  flex-shrink:0;
+}
+
+/* hover / focus */
+.tool-card:hover, .tool-card:focus {
+  transform: translateY(-6px);
+  box-shadow: 0 18px 50px rgba(0,0,0,0.6);
+  outline: none;
+}
+.tool-card:focus { box-shadow: 0 18px 50px rgba(0,0,0,0.65), 0 0 0 3px rgba(239,71,111,0.06); }
+
+/* responsive: одна колонка на мобильных */
+@media (max-width: 880px){
+  .tools-body{ grid-template-columns: 1fr; padding: 8px; }
+  .tool-card{ min-height:72px; }
+  .tool-title{ font-size:15px; }
+  .tool-desc{ font-size:13px; }
+}
+
+/* анимация смены заголовка */
+.center-card .title {
+  /* display: inline-block; */
+  transition: opacity .33s ease, transform .33s ease;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* состояния для анимации */
+.center-card .title.fade-out {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.center-card .title.fade-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+
+/* важное: позволить колонкам корректно обрезаться в flex-контейнере */
+#chatModal .panel .content > .left,
+#chatModal .panel .content > .right {
+  min-height: 0;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* чат: сообщения и диалог находятся в левой колонке */
+#chatModal .panel .left .chat-dialog {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+#chatModal .panel .left .chat-messages {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 12px;
+  scrollbar-gutter: stable;
+}
+
+/* поле ввода — sticky внизу панели, фиксируем высоту через CSS-переменную */
+#chatModal .panel .left .chat-input-container{
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  background: inherit;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--chat-input-height);
+  height: auto;
+  padding: 10px;
+}
+
+/* 1) Панель модалки: фиксируем высоту относительно viewport, чтобы внутренние flex работали */
+#chatModal .panel {
+  position: fixed;            /* оставляем panel над остальным */
+  left: var(--sidebar-w, 260px);
+  right: 40px;
+  bottom: 6vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-bg, #0f0f10);
+  border-radius: 10px;
+  overflow: hidden;          /* важно, чтобы внутренний блок скроллился, а панель нет */
+  z-index: 9999;
+}
+
+/* 2) Контент: диалог растягивается по высоте панели */
+#chatModal .panel .content {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;             /* КРИТИЧНО для корректного flex overflow поведения */
+}
+
+/* 3) Левая колонка / chat dialog — колонка с фиксированным input внизу */
+.chat-dialog {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;             /* важно */
+}
+
+/* 4) Список сообщений: растёт и скроллится сам по себе */
+.chat-messages {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;             /* очень важно для flex контейнера */
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+/* Если хочешь — сделать input sticky (всегда внизу), но flex:0 уже обычно хватает */
+.chat-input-container.sticky {
+  position: sticky;
+  bottom: 0;
+}
+
+/* Резерв для изображений, чтобы не дергать layout */
+.chat-message .message-image {
+  display:block;
+  width:100%;
+  max-width:100%;
+  height:auto;
+  aspect-ratio: 16/9;
+  object-fit:cover;
+}
+
+
+/* выделение активного проекта в сайдбаре */
+.chat-item.selected {
+  background: rgba(255,255,255,0.03);
+  border-left: 3px solid var(--accent, #6ee7b7);
+  padding-left: calc(12px - 3px); /* чтобы не смещать текст при бордере */
+}
+.chat-item .chat-title { font-weight: 600; }
+
+
+
+
+/* tool blocks under assistant message */
+.tool-block {
+  margin-top:10px;
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.tool-card-inline{
+  display:flex;
+  gap:10px;
+  align-items:flex-start;
+  background: rgb(16 16 16);
+  border:1px solid rgba(255,255,255,0.03);
+  padding:8px 10px;
+  border-radius:10px;
+  min-height: 100px;
+  min-width:150px;
+  max-width:300px;
+}
+.tool-icon-small{
+  width:36px;height:36px;border-radius:8px;background:#111;flex-shrink:0;object-fit:cover;
+}
+.tool-card-inline .tool-body{ overflow:hidden; }
+.tool-card-inline .tool-title{ font-weight:700; font-size:13px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.tool-card-inline .tool-text{ font-size:13px; color:var(--muted); margin-top:4px; max-height:3.6em; overflow:hidden; }
+
+/* pinned tools list on the right column */
+.pinned-tools-list{ display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+.pinned-tool{
+  display:flex; gap:10px; align-items:flex-start;
+  padding:10px; border-radius:10px;
+  background: rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.03);
+}
+.pinned-tool .pt-icon{ width:40px;height:40px;border-radius:8px; object-fit:cover; }
+.pinned-tool .pt-title{ font-weight:700; font-size:14px; }
+.pinned-tool .pt-text{ color:var(--muted); font-size:13px; margin-top:4px; }
+.pinned-tool .pt-remove{ margin-left:auto; background:transparent;border:0;color:var(--muted);cursor:pointer; }
+
+
+/* tool block под сообщением */
+.tool-block {
+  margin: 8px 0 12px 0;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px;
+  border-radius: 10px;
+}
+.tool-card-inline {
+  display:flex;
+  gap:10px;
+  align-items:center;
+  background:transparent;
+  padding:8px;
+  border-radius:8px;
+}
+.tool-icon-small{ width:36px; height:36px; border-radius:6px; object-fit:cover; }
+.tool-body{ min-width:0; overflow:hidden; }
+.tool-title{ font-weight:700; font-size:13px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.tool-text{ color: #9aa0a6; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tool-block.temp-tool { opacity: .85; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+
+/* CTA состояние подключено */
+.tool-cta.connected {
+  background: linear-gradient(180deg, rgba(46,204,113,0.12), rgba(46,204,113,0.08));
+  border: 1px solid rgba(46,204,113,0.18);
+  color: #2ee471;
+  cursor: default;
+  box-shadow: 0 6px 18px rgba(46,204,113,0.04);
+}
+/* визуально отключённая кнопка */
+.tool-cta[disabled] {
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.project-tools { margin-top: 8px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.project-tools .tool-pill { padding:4px 8px; border-radius:999px; font-size:12px; background:rgba(255,255,255,0.03); color:inherit; }
+#projectToolsStatus { transition: opacity 160ms ease; opacity: 1; min-width: 140px; }
+.project-tools-temp-status { opacity: 0.9; color: var(--muted); font-size: 12px; }
+#editProjectToolsBtn[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+
+
+:root{
+  --chat-input-height: 96px; /* начальное значение, будет подстраиваться скриптом */
+}
+
+/* контейнер сообщений — flex column, с spacer ::before, и стабильным местом под input */
+#chatModal .panel .left .chat-messages{
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
+  padding: 12px;
+  scrollbar-gutter: stable;
+}
+
+/* spacer чтобы сообщения при малом количестве прижимались к низу */
+#chatModal .panel .left .chat-messages::before{
+  content: "";
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  order: -1; /* гарантированно перед сообщениями */
+}
+
+.chat-item { position: relative; display:flex; justify-content:space-between; align-items:center; padding:8px 10px; gap:8px; }
+.chat-left { flex:1 1 auto; min-width:0; }
+.chat-title { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.chat-sub { font-size:12px; color:var(--muted); }
+
+.project-actions { position:relative; flex:0 0 auto; }
+.menu-btn { background:transparent; border:none; font-size:18px; padding:6px; cursor:pointer; border-radius:6px; color:inherit; }
+.menu-btn:focus { outline:2px solid rgba(255,255,255,0.06); }
+
+.menu-dropdown { position:absolute; right:0; top:calc(100% + 6px); min-width:150px; display:none; flex-direction:column; background:var(--sidebar-bg,#0f1113); border:1px solid rgba(255,255,255,0.03); border-radius:8px; box-shadow:0 8px 20px rgba(0,0,0,0.6); padding:6px; z-index:200; }
+.menu-dropdown[aria-hidden="false"] { display:flex; }
+.menu-item { background:transparent; border:none; text-align:left; padding:8px 10px; cursor:pointer; border-radius:6px; font-size:13px; color:inherit; }
+.menu-item:hover, .menu-item:focus { background:rgba(255,255,255,0.02); }
+
+/* inline rename input */
+.inline-rename-input {
+  font-size: 14px;
+  color: inherit;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.04);
+  padding: 6px 8px;
+  border-radius: 6px;
+  outline: none;
+}
+.inline-rename-input:focus {
+  box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+  border-color: rgba(239,71,111,0.25);
+}
+
+/* действия справа: меню + pin */
+.project-actions {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* кнопка pin справа от меню */
+.pin-btn {
+  background: transparent;
+  border: none;
+  font-size: 15px;
+  padding: 6px;
+  cursor: pointer;
+  border-radius: 6px;
+  color: inherit;
+  transition: transform .12s ease, color .12s ease, background .12s ease;
+}
+
+.pin-btn:focus {
+  outline: 2px solid rgba(255,255,255,0.06);
+}
+
+/* визуал для pinned */
+.chat-item.pinned .pin-btn {
+  color: var(--accent);      /* акцентный цвет для pinned */
+  transform: translateY(-1px);
+}
+
+/* подсказка при hover */
+.pin-btn:hover { background: rgba(255,255,255,0.02); }
+
+/* оставляем меню-дропдаун как раньше */
+.menu-btn { background:transparent; border:none; font-size:18px; padding:6px; cursor:pointer; border-radius:6px; color:inherit; }
+.menu-dropdown { position:absolute; right:0; top:calc(100% + 6px); min-width:150px; display:none; flex-direction:column; background:var(--sidebar-bg,#0f1113); border:1px solid rgba(255,255,255,0.03); border-radius:8px; box-shadow:0 8px 20px rgba(0,0,0,0.6); padding:6px; z-index:200; }
+.menu-dropdown[aria-hidden="false"] { display:flex; }
+.menu-item { background:transparent; border:none; text-align:left; padding:8px 10px; cursor:pointer; border-radius:6px; font-size:13px; color:inherit; }
+.menu-item.delete { color:#ef476f; font-weight:700; }
+
+
+/* modal-selected-tools: сделать как project-tools (inline над полем ввода) */
+.modal-selected-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid rgba(255,255,255,0.03);
+  background: transparent;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 50px;
+  max-height: 80px;
+  overflow: hidden;
+}
+
+/* используем те же стили для пиллов */
+.modal-selected-tools .tool-pill,
+.modal-selected-tools .modal-tool-pill {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: rgba(255,255,255,0.03);
+  color: inherit;
+  white-space: nowrap;
+}
+
+/* строка "Инструменты:" */
+.modal-selected-tools > div:first-child {
+  margin-right: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* кнопка «Все инструменты» справа */
+.modal-selected-tools .modal-open-tools-btn {
+  margin-left: auto;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+
+/* --- Sidebar: ограничиваем высоту и делаем внутренний скролл --- */
+.app {
+  /* гарантируем, что дети могут занимать всю высоту viewport,
+     и при этом main остаётся вертикально центрированным внутри себя */
+  display: flex;
+  min-height: 100vh;
+  gap: 24px;
+  align-items: stretch; /* важно: позволить сайдбару растянуться на 100vh */
+}
+
+/* небольшая косметика: показывать скроллбар внутри, если нужно */
+.sidebar::-webkit-scrollbar { width: 10px; }
+.sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.03); border-radius: 6px; }
+
+/* Подстраховка: main остаётся центрированным по вертикали внутри своей колонки */
+.main {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;     /* вертикальное центрирование содержимого main */
+  justify-content: center;
+  padding: 40px;
+  box-sizing: border-box;
+  min-height: 0;           /* важно: позволяет дочернему .center-card не ломать flex-скролл */
+}
+
+/* ------------------------------------------------------------------
+   Sidebar: фиксируем ширину, убираем horizontal scroll и делаем его
+   поверх всего. Подстраивай gap (24px) если у тебя другой отступ.
+   ------------------------------------------------------------------ */
+
+/* 1) Сделать sidebar fixed и запретить горизонтальную прокрутку */
+.sidebar {
+  height: 100vh;        /* всегда высота экрана */
+  position: fixed;             /* выводим сайдбар поверх потока */
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  max-width: var(--sidebar-w);
+  box-sizing: border-box;
+  overflow-y: auto;            /* вертикальный скролл внутри */
+  overflow-x: hidden;          /* запрет горизонтального скролла */
+  -webkit-overflow-scrolling: touch;
+  z-index: 13000;              /* выше, чем содержание страницы */
+  /* сохраняем визуальные свойства (фон/бордер/паддинги) */
+}
+
+/* 2) Поддержать корректную ширину при свернутом состоянии */
+.sidebar.collapsed {
+  height: 100vh;
+  width: var(--sidebar-collapsed-w);
+  min-width: var(--sidebar-collapsed-w);
+  max-width: var(--sidebar-collapsed-w);
+  overflow-x: hidden;
+}
+
+/* 3) Список чатов не должен ломать горизонтальную прокрутку */
+.chats {
+  padding-bottom: 150px;
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
+  overflow-y: auto;
+  margin-right: -10px;
+  max-height: calc(100vh - 160px); /* подкорректируй под header/new-chat высоту */
+}
+
+/* 4) Отодвигаем main, потому что sidebar теперь fixed (чтобы контент не был под ним)
+   + учитываем gap между колонками (у тебя везде используется 24px) */
+.main {
+  margin-left: calc(var(--sidebar-w) + 24px);
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  box-sizing: border-box;
+  min-height: 0;
+}
+
+/* когда сайдбар свернут — main отодвигается меньше */
+.sidebar.collapsed ~ .main,
+.sidebar.collapsed + .main {
+  margin-left: calc(var(--sidebar-collapsed-w) + 24px);
+}
+
+/* при малых экранах у тебя отдельное поведение — сохраняем его (не трогаем),
+   медиа-правила уже есть в файле и будут применяться как раньше */
+
+/* 5) Кнопка collapse: обязательно над всем и подровнена к краю сайдбара.
+   Используем fixed, чтобы всегда быть поверх (и при любых внешних z-index). */
+.collapse-btn {
+  position: fixed;
+  left: calc(var(--sidebar-w) - 14px); /* визуально справа от сайдбара */
+  top: 20px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  z-index: 14000;        /* выше, чем .sidebar */
+  box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+  transition: transform var(--transition-speed) ease, left var(--transition-speed) ease;
+}
+
+/* когда сайдбар свернут — смещаем кнопку поближе */
+.sidebar.collapsed ~ .collapse-btn,
+.sidebar.collapsed + .collapse-btn {
+  left: calc(var(--sidebar-collapsed-w) - 14px);
+}
+
+/* Mobile: если в медиа-правилах у тебя скрывается .collapse-btn — ничего не ломаем.
+   Твоя существующая @media (max-width:880px) уже прячет кнопку, оставляем это. */
+
+/* 6) Защитные мелочи */
+html, body {
+  overflow-x: hidden; /* чтобы случайные элементы не давали глобальный горизонтальный скролл */
+}
+
+/* если хочешь видеть тонкий scrollbar именно внутри сайдбара */
+.sidebar::-webkit-scrollbar { width: 8px; }
+.sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.03); border-radius: 6px; }

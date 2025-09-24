@@ -7,7 +7,7 @@
     function loadMessages(){
         try { const raw = localStorage.getItem(MSG_KEY); return raw ? JSON.parse(raw) : []; } catch(e){ return []; }
     }
-    function saveMessages(arr){ try { localStorage.setItem(MSG_KEY, JSON.stringify(arr)); } catch(e){} }
+    function saveMessages(arr){ try { localStorage.setItem(MSG_KEY, JSON.stringify(arr)); } catch(e) {} }
 
     function renderMessagesList(){
         const listEl = U.q('messages-list');

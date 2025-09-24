@@ -14,6 +14,21 @@
     <link rel="stylesheet" href="/chat/css/social-icon.css">
     <link rel="stylesheet" href="/mixlink/basic/css/ai-toggle.css">
     <style>
+        .business-client-name {
+            font-size: 13px;
+            font-weight: bold;
+            color: #C0C0C0;
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: calc(100% - 50px);
+        }
+        .business-client-niche {
+            margin: 5px 0;
+            font-size: 13px;
+            color: #CFCFCF;
+        }
         .chat-item {
             position: relative;
             padding-right: 96px;
@@ -21,9 +36,7 @@
             align-items: center;
             gap: 12px;
         }
-
-        /* бейдж с прибылью справа, по центру по вертикали */
-        .chat-profit {
+        .business-client-profit {
             position: absolute;
             right: 16px;
             top: 50%;
@@ -35,6 +48,38 @@
             white-space: nowrap;
         }
     </style>
+    <style>
+        .modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            padding: 20px;
+        }
+        .modal.show { display:flex; }
+        .modal .modal-content {
+            width: 420px;
+            max-width: 100%;
+            background: #1C1C1C;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 12px 36px rgba(0,0,0,0.6);
+        }
+        .modal .modal-close{
+            position:absolute; right:12px; top:8px;
+            background:none; border:none; color:#CFCFCF; font-size:20px; cursor:pointer; z-index:10;
+        }
+        .primary-btn {
+            background:#0b74ff; color:#fff; border:none; padding:8px 14px; border-radius:8px; cursor:pointer;
+        }
+        .secondary-btn {
+            background:transparent; border:1px solid #444; color:#CFCFCF; padding:8px 12px; border-radius:8px; cursor:pointer;
+        }
+    </style>
+
 {% endblock %}
 
 {% block content %}
@@ -87,18 +132,46 @@
                     <img src="{{ biz.business_avatar or '/chat/images/defaultavatar.png' }}" class="chat-avatar">
                 </div>
                 <div class="chat-details">
-                    <p class="chat-name">{{ biz.business_name }}</p>
-                    <p class="chat-message">{{ biz.business_phone }}</p>
+                    <p class="business-client-name">{{ biz.business_name }}</p>
+                    <p class="business-client-niche">{{ biz.business_niche }}</p>
                 </div>
-                <div class="chat-profit">+{{ businesses_profit or 0 }}&nbsp;₸</div>
+                <div class="business-client-profit">+{{ businesses_profit or 0 }}&nbsp;₸</div>
             </div>
         {% else %}
             <p>Бизнесы не найдены</p>
         {% endfor %}
+    </div>
+
+    <!-- Модалка бизнес-клиента -->
+    <div id="business-modal" class="modal" aria-hidden="true" role="dialog" aria-modal="true">
+        <div class="modal-content" role="document">
+            <button type="button" class="modal-close" aria-label="Закрыть">&times;</button>
+
+            <div class="business-cover" id="biz-cover" style="background-size:cover;background-position:center;height:120px;border-radius:8px 8px 0 0;"></div>
+
+            <div class="business-body" style="padding:16px;">
+            <h3 id="biz-name" style="margin:0 0 6px 0;font-size:16px;color:#CFCFCF;"></h3>
+            <p id="biz-niche" style="margin:0 0 12px;color:#AFAFAF;font-size:14px;"></p>
+
+            <div style="display:flex;gap:10px;flex-direction:column;">
+                <div><strong>Владелец:</strong> <span id="biz-owner"></span></div>
+                <div><strong>Телефон:</strong> <span id="biz-phone"></span></div>
+                <div><strong>Email:</strong> <span id="biz-email"></span></div>
+                <div><strong>Город:</strong> <span id="biz-city"></span></div>
+                <div><strong>Тариф:</strong> <span id="biz-tariff"></span></div>
+            </div>
+
+            <div class="modal-actions" style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+                <button type="button" id="biz-open" class="primary-btn">Открыть</button>
+                <button type="button" class="secondary-btn modal-close">Закрыть</button>
+            </div>
+            </div>
+        </div>
     </div>
 {% endblock %}
 
 {% block extra_js %}
     <script type="module" src="/manager/js/filter.js"></script>
     <!-- <script type="module" src="/chat/js/search.js"></script> -->
+    <script src="/manager/js/managerBusinesses.js"></script>
 {% endblock %}

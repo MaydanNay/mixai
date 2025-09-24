@@ -1,8 +1,8 @@
 import os
-import logging
 import jwt
-from jwt import ExpiredSignatureError, PyJWTError
+import logging
 from fastapi import Request, HTTPException
+from jwt import ExpiredSignatureError, PyJWTError
 
 from src.modules.auth.auth_mixai.utils.unified_verification import _do_refresh
 

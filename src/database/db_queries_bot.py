@@ -11,28 +11,36 @@ class QueriesBotDatabase:
     
     
     async def insert_bot_customers(self, 
-        business_id: str, agent_id: str, service: str, access_token: str, 
-        customer_id: str, customer_name: str, customer_message: str, customer_avatar: str
-    ) -> None:
+        business_id: str, 
+        agent_id: str,
+        service: str, 
+        access_token: str, 
+        customer_id: str, 
+        customer_name: str, 
+        customer_message: str, 
+        customer_avatar: str,
+        thread_id: str | UUID = None
+    ):
         """Добавляет данные в таблицу bot_customers"""
         try:
             customer_message_json = json.dumps({"role": "user", "content": customer_message})
             
             await self.db.execute_query('''
                 INSERT INTO bots.bot_customers(
-                    business_id, agent_id, service, access_token, 
+                    business_id, agent_id, thread_id, service, access_token, 
                     customer_id, customer_name, customer_avatar, customer_message
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
                 ON CONFLICT (business_id, customer_id)
                 DO UPDATE 
                     SET agent_id = EXCLUDED.agent_id,
                         service = EXCLUDED.service,
+                        thread_id = EXCLUDED.thread_id,
                         access_token = EXCLUDED.access_token,
                         customer_name = EXCLUDED.customer_name,
                         customer_avatar = EXCLUDED.customer_avatar,
                         customer_message = EXCLUDED.customer_message,
                         updated_at = NOW();
-            ''', params=(business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message_json))
+            ''', params=(business_id, agent_id, thread_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message_json))
         except Exception as e:
             logging.exception(f"Ошибка при вставке данных в bot_customers: {e}")
 
@@ -56,7 +64,8 @@ class QueriesBotDatabase:
         thread_id: str | UUID,
         customer_id: str, 
         assistant_response: Any = None, 
-        business_response: Any = None
+        business_response: Any = None,
+        project_id: str | UUID = None
     ):
         """Добавляет данные в таблицу bot_customer_messages"""
         try:
@@ -67,9 +76,11 @@ class QueriesBotDatabase:
 
             await self.db.execute_query('''
                 INSERT INTO bots.bot_customer_messages (
-                    business_id, business_name, agent_id, thread_id, customer_id, assistant_response, business_response
-                ) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb);
-            ''', params=(business_id, business_name, agent_id, thread_id, customer_id, assistant_response, business_response))
+                    business_id, business_name, agent_id, 
+                    thread_id, project_id, customer_id, assistant_response, business_response
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb);
+            ''', params=(business_id, business_name, agent_id, 
+                thread_id, project_id, customer_id, assistant_response, business_response))
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 

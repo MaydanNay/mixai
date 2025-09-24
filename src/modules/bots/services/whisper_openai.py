@@ -13,8 +13,8 @@ class WhisperOpenAI:
         self.openai_key: str = os.getenv('OPENAI_KEY')
         self.client: AsyncOpenAI = AsyncOpenAI(api_key=self.openai_key)
 
-    # Транскрибирует аудиофайл, используя модель Whisper от OpenAI.
     async def transcribe_audio(self, audio_path: str) -> str:
+        """Транскрибирует аудиофайл используя модель Whisper от OpenAI"""
         try:
             with open(audio_path, "rb") as audio_file:
                 transcript = await retry_async(

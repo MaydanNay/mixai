@@ -16,6 +16,21 @@
     <link rel="stylesheet" href="/calendar/css/task-status.css">
     <link rel="stylesheet" href="https://unpkg.com/rolldate/dist/rolldate.css" />
     <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
+    <style>
+        .right-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            margin-left: 10px;
+        }
+        .right-icon img {
+            width: 35px;
+            height: 35px;
+            object-fit: cover;
+        }
+    </style>
 {% endblock %}
 
 {% block content %}
@@ -81,7 +96,9 @@
 
     <button class="add-task-button" onclick="openAddTaskModal()">
         Добавить задачу
-        <img class="add-task" src="/mixlink/basic/images/add.svg" alt="Добавить задачу">
+        <span class="right-icon">
+            <img src="/mixlink/basic/images/plus_black.svg" alt="Добавить задачу">
+        </span>
     </button>
 
     <!-- ============ МОДАЛКА: Создание новой задачи ============ -->

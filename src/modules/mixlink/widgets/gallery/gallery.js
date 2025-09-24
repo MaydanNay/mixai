@@ -30,17 +30,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let metaEditingTempId = null;
     let ignoreModalClick = false;
     const IGNORE_MODAL_CLICK_MS = 300;
-    
-
-
-
-
 
     const modalContentEl = modal.querySelector('.modal-content');
     if (modalContentEl) {
-        modalContentEl.addEventListener('click', (e) => {
-            e.stopPropagation();
-        });
+        modalContentEl.addEventListener('click', (e) => e.stopPropagation());
         modalContentEl.addEventListener('keydown', (e) => {
             const tag = (e.target && e.target.tagName || '').toLowerCase();
             const isEditable = tag === 'input' || tag === 'textarea' || e.target?.isContentEditable;
@@ -49,14 +42,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-
-
-
-
-    // helper: generate id
     function uid(prefix = 'id') { return `${prefix}_${Math.random().toString(36).slice(2,9)}`; }
 
-    // Создаёт объект-плейсхолдер (default big image)
     function createDefaultPlaceholder() {
         return {
             tempId: uid('default'),
@@ -69,12 +56,10 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
-    // Обновляет dataset + визуальную подпись внутри виджета на странице
     function updateWidgetTitleElement(widgetEl, title) {
         if (!widgetEl || widgetEl.classList?.contains('template')) return;
         widgetEl.dataset.title = title || '';
 
-        // видимый текст (если нет - создаём)
         let textEl = widgetEl.querySelector('.gallery-title');
         if (!textEl) {
             textEl = document.createElement('div');
@@ -85,13 +70,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         textEl.textContent = title || '';
 
-        // синхронизируем inline-input внутри блока (если он там есть)
         const inlineInput = widgetEl.querySelector('.gallery-title-input-inline');
         if (inlineInput && inlineInput.value !== (title || '')) inlineInput.value = title || '';
     }
 
-    // Привязывает слушатель к inline-inside-widget input (чтобы правка на странице
-    // обновляла dataset и - при открытой модалке - синхронизировала её)
     function attachInlineTitleListenersToWidget(widgetEl) {
         if (!widgetEl) return;
         const inline = widgetEl.querySelector('.gallery-title-input-inline');
@@ -100,26 +82,23 @@ document.addEventListener('DOMContentLoaded', () => {
         inline.__titleListenerAttached = true;
 
         inline.addEventListener('input', (e) => {
-        const val = e.target.value || '';
-        updateWidgetTitleElement(widgetEl, val);
+            const val = e.target.value || '';
+            updateWidgetTitleElement(widgetEl, val);
 
-        // если эта галерея сейчас открыта в модалке - синхронизируем модалку
-        const blockId = widgetEl.dataset.id;
-        if (blockId && blockIdInput.value === blockId) {
-            if (titleInput) titleInput.value = val;
-            updateGalleryTitleInPreview();
-        }
+            const blockId = widgetEl.dataset.id;
+            if (blockId && blockIdInput.value === blockId) {
+                if (titleInput) titleInput.value = val;
+                updateGalleryTitleInPreview();
+            }
         });
     }
 
-    // Показывает/скрывает wrapper с инпутом заголовка в модалке и синхронизирует value
     function setTitleWrapperVisible(visible) {
         if (!titleWrapper) return;
         titleWrapper.style.display = visible ? '' : 'none';
         titleWrapper.setAttribute('aria-hidden', visible ? 'false' : 'true');
     }
 
-    // Обновляет заголовок в превью модалки (widgetPreview)
     function updateGalleryTitleInPreview() {
         if (!widgetPreview) return;
         const hasRealImages = images.some(i => !i.isPlaceholder);
@@ -145,8 +124,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (titleInput) {
         titleInput.addEventListener('input', () => {
             updateGalleryTitleInPreview();
-
-            // также синхронизируем title на странице при редактировании
             const blockId = blockIdInput.value;
             if (blockId) {
                 const widgetOnPage = container.querySelector(`.widget[data-id="${blockId}"]`);
@@ -155,43 +132,30 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ---------- Meta modal (caption + url) --------------------
+    // meta modal
     function createMetaModal() {
         if (metaModal) return metaModal;
-        // const wrap = document.createElement('div');
-        // wrap.className = 'inline-meta-modal';
-        // wrap.style.position = 'fixed';
-        // wrap.style.left = '0';
-        // wrap.style.top = '0';
-        // wrap.style.width = '100%';
-        // wrap.style.height = '100%';
-        // wrap.style.display = 'none';
-        // wrap.style.alignItems = 'center';
-        // wrap.style.justifyContent = 'center';
-        // wrap.style.zIndex = 2000;
-        // wrap.innerHTML = `
-        // <div class="meta-modal-card" role="dialog" aria-modal="true" style="background:#fff; padding:14px; border-radius:8px; width:340px; box-shadow:0 6px 30px rgba(0,0,0,0.18);">
-        //     <h3 style="margin:0 0 8px 0; font-size:16px;">Редактировать изображение</h3>
-        //     <label style="font-size:12px;display:block;margin-bottom:6px;">Подпись</label>
-        //     <input id="meta-caption-input" type="text" style="width:100%;padding:8px;margin-bottom:8px;border:1px solid #e6e6e6;border-radius:6px;" />
-        //     <label style="font-size:12px;display:block;margin-bottom:6px;">URL (опционально)</label>
-        //     <input id="meta-url-input" type="text" style="width:100%;padding:8px;margin-bottom:12px;border:1px solid #e6e6e6;border-radius:6px;" />
-        //     <div style="text-align:right;">
-        //     <button id="meta-cancel" type="button" style="margin-right:8px;padding:8px 10px;border-radius:6px;border:none;background:#eee;">Отмена</button>
-        //     <button id="meta-save" type="button" style="padding:8px 12px;border-radius:6px;border:none;background:#2f7bed;color:#fff;">Сохранить</button>
-        //     </div>
-        // </div>
-        // `;
+        const wrap = document.createElement('div');
+        wrap.className = 'inline-meta-modal';
+        wrap.style.position = 'fixed';
+        wrap.style.left = '0';
+        wrap.style.top = '0';
+        wrap.style.width = '100%';
+        wrap.style.height = '100%';
+        wrap.style.display = 'none';
+        wrap.style.alignItems = 'center';
+        wrap.style.justifyContent = 'center';
+        wrap.style.zIndex = 2000;
         wrap.innerHTML = `
-            <div class="meta-modal-card" role="dialog" aria-modal="true">
-                <h3>Редактировать изображение</h3>
-                <label>Подпись</label>
-                <input id="meta-caption-input" type="text"/>
-                <label>URL (опционально)</label>
-                <input id="meta-url-input" type="text"/>
-                <div>
-                    <button id="meta-cancel" type="button">Отмена</button>
-                    <button id="meta-save" type="button">Сохранить</button>
+            <div class="meta-modal-card" role="dialog" aria-modal="true" style="background:#fff; padding:14px; border-radius:8px; width:340px; box-shadow:0 6px 30px rgba(0,0,0,0.18);">
+                <h3 style="margin:0 0 8px 0; font-size:16px;">Редактировать изображение</h3>
+                <label style="font-size:12px;display:block;margin-bottom:6px;">Подпись</label>
+                <input id="meta-caption-input" type="text" style="width:100%;padding:8px;margin-bottom:8px;border:1px solid #e6e6e6;border-radius:6px;" />
+                <label style="font-size:12px;display:block;margin-bottom:6px;">URL (опционально)</label>
+                <input id="meta-url-input" type="text" style="width:100%;padding:8px;margin-bottom:12px;border:1px solid #e6e6e6;border-radius:6px;" />
+                <div style="text-align:right;">
+                <button id="meta-cancel" type="button" style="margin-right:8px;padding:8px 10px;border-radius:6px;border:none;background:#eee;">Отмена</button>
+                <button id="meta-save" type="button" style="padding:8px 12px;border-radius:6px;border:none;background:#2f7bed;color:#fff;">Сохранить</button>
                 </div>
             </div>
         `;
@@ -222,6 +186,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function showMetaModalFor(item) {
         createMetaModal();
         metaEditingTempId = item.tempId;
+        metaModal.style.display = 'flex';
         metaModal.classList.add('active');
         metaModal.querySelector('#meta-caption-input').value = item.caption || '';
         metaModal.querySelector('#meta-url-input').value = item.url || item.orig_url || '';
@@ -229,12 +194,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function hideMetaModal() {
         if (!metaModal) return;
+        metaModal.style.display = 'none';
         metaModal.classList.remove('active');
-        // metaModal.style.display = 'none';
         metaEditingTempId = null;
     }
 
-    // ---------- Визуализация preview внутри widget (на странице) ----------
+    // preview on page
     function buildGalleryPreview(widgetEl, imagesArr = []) {
         const dragHandle = widgetEl.querySelector('.drag-handle');
         widgetEl.innerHTML = '';
@@ -247,7 +212,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const t = document.createElement('div');
             t.className = 'gallery-title';
             t.textContent = widgetTitle;
-            // t.style.marginBottom = '8px'; // если что тут удалим
             t.style.fontWeight = '600';
             t.style.fontSize = '16px';
             widgetEl.appendChild(t);
@@ -297,7 +261,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (imagesArr.length === 0) widgetEl.classList.remove('has-images'); else widgetEl.classList.add('has-images');
 
-        // Простая логика для активации dot по скроллу
         let ticking = false;
         function updateActive() {
             if (!track.firstElementChild) return;
@@ -322,11 +285,10 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => updateActive(), 120);
     }
 
-    // ---------- PREVIEWS (в модалке) ---------------------------------------
+    // modal placeholders and cards
     function buildImagePlaceholderInModal(widgetEl, placeholder) {
         widgetEl.innerHTML = '';
 
-        // Заголовок (если есть)
         const title = (titleInput?.value || '');
         if (title) {
             const t = document.createElement('div');
@@ -369,7 +331,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         widgetEl.appendChild(ph);
 
-        // клик/enter/space открывает file input
         ph.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -385,13 +346,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Создаёт карточку превью для модалки
     function makePreviewCard(item) {
         const card = document.createElement('div');
         card.className = 'gallery-item';
         card.dataset.tempId = item.tempId;
 
-        const thumb = document.createElement('div'); 
+        const thumb = document.createElement('div');
         thumb.className = 'thumb';
         const img = document.createElement('img');
         img.alt = item.alt || '';
@@ -401,28 +361,26 @@ document.addEventListener('DOMContentLoaded', () => {
         thumb.appendChild(img);
         card.appendChild(thumb);
 
-        const drag = document.createElement('div'); 
-        drag.className = 'drag-handle'; 
+        const drag = document.createElement('div');
+        drag.className = 'drag-handle';
         drag.textContent = '⋮⋮';
         card.appendChild(drag);
 
-        const actions = document.createElement('div'); 
+        const actions = document.createElement('div');
         actions.className = 'item-actions';
-        const remove = document.createElement('button'); 
-        remove.type='button'; 
+        const remove = document.createElement('button');
+        remove.type='button';
         remove.title='Удалить';
         remove.classList.add('remove-btn');
         remove.innerHTML='✖';
         actions.appendChild(remove);
 
-        const edit = document.createElement('button'); 
-        edit.type='button'; 
-        edit.title='Редактировать'; 
+        const edit = document.createElement('button');
+        edit.type='button';
+        edit.title='Редактировать';
         edit.classList.add('edit-btn');
         edit.innerHTML = `
-            <svg xmlns="http://www.w3.org/2000/svg" 
-                width="16" height="16" viewBox="0 0 24 24" 
-                fill="white">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="white">
                 <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 
                         7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a1.003 
                         1.003 0 0 0-1.42 0l-1.83 1.83 3.75 
@@ -432,28 +390,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
         card.appendChild(actions);
 
-        const meta = document.createElement('div'); 
+        const meta = document.createElement('div');
         meta.className = 'meta';
 
-        // Показываем поле подписи если редактируем существующий блок либо картинка не новая
         if (editingExisting || !item.isNew) {
             const caption = document.createElement('input');
-            caption.type='text'; 
-            caption.placeholder='Подпись'; 
+            caption.type='text';
+            caption.placeholder='Подпись';
             caption.value = item.caption || '';
-            caption.addEventListener('input', (e) => { 
-                const it = images.find(x=>x.tempId===item.tempId); 
-                if (it) it.caption = e.target.value; 
+            caption.addEventListener('input', (e) => {
+                const it = images.find(x=>x.tempId===item.tempId);
+                if (it) it.caption = e.target.value;
             });
             meta.appendChild(caption);
         }
         card.appendChild(meta);
 
-        if (item.isNew) { 
-            const nb = document.createElement('div'); 
-            nb.className='new-badge'; 
-            nb.textContent='Новый'; 
-            card.appendChild(nb); 
+        if (item.isNew) {
+            const nb = document.createElement('div');
+            nb.className='new-badge';
+            nb.textContent='Новый';
+            card.appendChild(nb);
         }
 
         remove.addEventListener('click', () => {
@@ -479,17 +436,45 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Полный рендер превью в модалке (cards) + обновление widgetPreview
+    // добавляет кнопку внутрь previews
+    function appendAddButtonInsidePreviews() {
+        if (!previews) return;
+        const old = previews.querySelector('.uploader-controls.in-previews');
+        if (old) old.remove();
+
+        const addWrap = document.createElement('div');
+        addWrap.className = 'uploader-controls in-previews';
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'save-button small';
+        // addBtn.textContent = 'Добавить фото';
+
+        // вставляем картинку внутрь кнопки
+        const icon = document.createElement('img');
+        icon.src = '/mixlink/widgets/images/add-more.svg';
+        icon.alt = 'Загрузить еще';
+        icon.width = 36; // поправь под нужный размер
+        icon.height = 36;
+        icon.loading = 'lazy';
+        addBtn.appendChild(icon);
+        
+        addBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (fileInput && typeof fileInput.click === 'function') fileInput.click();
+        });
+
+        addWrap.appendChild(addBtn);
+        previews.appendChild(addWrap);
+    }
+
     function renderPreviews() {
         previews.innerHTML = '';
 
-        // Если единственный элемент - плейсхолдер, показываем большой placeholder
         if (images.length === 1 && images[0].isPlaceholder) {
-            if (sortableInstance) { 
-                try { 
-                    sortableInstance.destroy(); 
-                } catch (e) {} 
-                sortableInstance = null; 
+            if (sortableInstance) {
+                try { sortableInstance.destroy(); } catch (e) {}
+                sortableInstance = null;
             }
             if (widgetPreview) buildImagePlaceholderInModal(widgetPreview, images[0]);
             previews.style.display = 'none';
@@ -498,12 +483,13 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Обычный режим: показываем карточки превью
         previews.style.display = '';
         if (addFilesBtn) addFilesBtn.style.display = '';
 
         images.forEach(item => previews.appendChild(makePreviewCard(item)));
         ensureSortable();
+
+        appendAddButtonInsidePreviews();
 
         if (widgetPreview) {
             if (images.length === 0) { widgetPreview.innerHTML = ''; widgetPreview.classList.remove('has-images'); }
@@ -515,12 +501,10 @@ document.addEventListener('DOMContentLoaded', () => {
         updateGalleryTitleInPreview();
     }
 
-    // ---------- Reset / populate -------------------------------------------
     function resetForm() {
         try { controller.abort(); } catch (e) {}
         controller = new AbortController();
 
-        // clean up object URLs
         images.forEach(it => { if (it._objectUrl) try { URL.revokeObjectURL(it._objectUrl); } catch (e) {} });
 
         images = [];
@@ -535,12 +519,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (addFilesBtn) addFilesBtn.style.display = '';
         if (titleInput) titleInput.value = '';
         setTitleWrapperVisible(false);
-        if (widgetPreview) { widgetPreview.innerHTML = ''; 
-            widgetPreview.classList.remove('has-images'); 
-        }
-        if (sortableInstance) { 
-            try { sortableInstance.destroy(); } catch (e) {} 
-            sortableInstance = null; 
+        if (widgetPreview) { widgetPreview.innerHTML = ''; widgetPreview.classList.remove('has-images'); }
+        if (sortableInstance) {
+            try { sortableInstance.destroy(); } catch (e) {}
+            sortableInstance = null;
         }
     }
 
@@ -550,27 +532,19 @@ document.addEventListener('DOMContentLoaded', () => {
         editingExisting = !!widget.dataset.id;
         deleteBtn.style.display = widget.dataset.id ? 'block' : 'none';
 
-        // Заголовок
         const currentBlockTitle = widget.dataset.title || '';
         if (titleInput) titleInput.value = currentBlockTitle;
         updateGalleryTitleInPreview();
 
-        // также обновим inline input внутри самого виджета на странице (если есть)
         const inlineOnPage = widget.querySelector('.gallery-title-input-inline');
         if (inlineOnPage) inlineOnPage.value = currentBlockTitle;
 
-        // — также обновим inline input (если он есть) на странице
-        const inlineInputOnPage = widget.querySelector('.gallery-title-input-inline');
-        if (inlineInputOnPage) inlineInputOnPage.value = currentBlockTitle;
-
-
-        // парсим существующие картинки
         let existing = [];
         if (widget.dataset.images) {
-            try { 
-                existing = JSON.parse(widget.dataset.images); 
-            } catch (e) { 
-                existing = []; console.warn('gallery: invalid dataset.images JSON', e); 
+            try {
+                existing = JSON.parse(widget.dataset.images);
+            } catch (e) {
+                existing = []; console.warn('gallery: invalid dataset.images JSON', e);
             }
         }
 
@@ -595,13 +569,11 @@ document.addEventListener('DOMContentLoaded', () => {
         openModal(modal);
     }
 
-    // ---------- EVENTS -----------------------------------------------
-    // Открытие модалки при клике на виджете в контейнере
     container.addEventListener('click', (e) => {
         const widget = e.target.closest('.widget[data-type="gallery"]');
         if (!widget) return;
 
-        e.preventDefault(); 
+        e.preventDefault();
         e.stopPropagation();
 
         const opened = document.querySelector('.modal-wrapper.active');
@@ -614,7 +586,6 @@ document.addEventListener('DOMContentLoaded', () => {
             images.push(createDefaultPlaceholder());
             renderPreviews();
 
-            // Блокируем первый клик по плейсхолдеру (защита от click-through)
             ignoreModalClick = true;
             setTimeout(() => { ignoreModalClick = false; }, IGNORE_MODAL_CLICK_MS);
 
@@ -622,39 +593,35 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Хендлеры закрытия модалки - используем registerModalCloseHandlers
-    // ВАЖНО: ожидается, что registerModalCloseHandlers сделает close/cleanup при закрытии.
     registerModalCloseHandlers(modal, resetForm, controller);
 
-    // Кнопка "Добавить файлы"
     if (addFilesBtn) addFilesBtn.addEventListener('click', () => fileInput.click());
 
     fileInput.addEventListener('change', () => {
         const files = Array.from(fileInput.files || []);
         if (files.length === 0) return;
 
-        // если единственный элемент - плейсхолдер, убираем его при добавлении реальных файлов
         if (images.length === 1 && images[0].isPlaceholder) images = [];
 
         files.forEach(f => {
             const tempId = uid('new');
             const objectUrl = URL.createObjectURL(f);
-            images.push({ 
-                tempId, 
-                file: f, 
-                url: objectUrl, 
-                _objectUrl: objectUrl, 
-                isNew: true, 
-                isCover: images.length === 0, 
-                caption: '', 
-                alt: '' 
+            images.push({
+                tempId,
+                file: f,
+                url: objectUrl,
+                _objectUrl: objectUrl,
+                isNew: true,
+                isCover: images.length === 0,
+                caption: '',
+                alt: ''
             });
-            renderPreviews();
         });
+
+        renderPreviews();
         fileInput.value = '';
     });
 
-    // Сохранение (submit формы)
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (isSaving) return;
@@ -667,14 +634,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const chosenSize = 'large';
 
-        // optimistic UI: вставляем временный виджет
         let optimisticWidget = null;
         try {
             const template = container.querySelector('.widget.template[data-type="gallery"]') || container.querySelector('.widget.template[data-type="image"]');
             if (template) {
                 optimisticWidget = template.cloneNode(true);
-
-                // базовая настройка клона как реального виджета
                 optimisticWidget.classList.remove('template');
                 optimisticWidget.style.display = '';
                 optimisticWidget.classList.remove('small','large');
@@ -683,12 +647,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 optimisticWidget.dataset.optimistic = '1';
                 optimisticWidget.dataset.temp = '1';
 
-                // вставляем в DOM
                 const divider = container.querySelector('.content-divider');
                 if (divider) container.insertBefore(optimisticWidget, divider);
                 else container.appendChild(optimisticWidget);
 
-                // --- подготовим данные в той же форме, как вернёт сервер ---
                 const placeholderArr = images.filter(i => !i.isPlaceholder)
                     .map((it, idx) => ({
                         id: it.id || null,
@@ -700,61 +662,50 @@ document.addEventListener('DOMContentLoaded', () => {
                     })
                 );
 
-                // --- синхронизируем optimistic widget со server-like формой ---
                 optimisticWidget.dataset.type = 'gallery';
-                optimisticWidget.classList.add('gallery-preview'); // как серверный блок
+                optimisticWidget.classList.add('gallery-preview');
                 optimisticWidget.dataset.images = JSON.stringify(placeholderArr);
                 optimisticWidget.dataset.title = titleInput ? (titleInput.value || '') : '';
                 optimisticWidget.dataset.showTitle = (optimisticWidget.dataset.title ? '1' : '0');
-                // optimisticWidget.dataset.size = chosenSize; // чтобы CSS применялся корректно
 
-                // удаляем шаблонные плейсхолдеры из шаблона (если остались)
                 const tplPlaceholder = optimisticWidget.querySelector('.gallery-template-placeholder, .gallery-thumb-placeholder, .block-preview-img');
                 if (tplPlaceholder) tplPlaceholder.remove();
 
-                // Привяжем inline слушатель чтобы правка заголовка на странице работала сразу
-                attachInlineTitleListenersToWidget(optimisticWidget)
-                
-                // рендер превью через ту же функцию, что и сервер
+                attachInlineTitleListenersToWidget(optimisticWidget);
+
                 try {
                     buildGalleryPreview(optimisticWidget, placeholderArr);
                 } catch (err) {
                     console.warn('optimistic preview build failed', err);
                 }
-                
-                // Подстраховка: подождём загрузки картинок и "пересчитаем" индикаторы/скролл,
-                // чтобы dots/центрирование выглядели так же, как после реальной загрузки.
+
                 (function recalcAfterImagesLoad() {
-                const track = optimisticWidget.querySelector('.gallery-track');
-                const imgs = optimisticWidget.querySelectorAll('.gallery-slide img');
-                if (!track || imgs.length === 0) {
-                    // всё равно триггерим обновление через короткую задержку
-                    setTimeout(() => { if (track) track.dispatchEvent(new Event('scroll')); }, 80);
-                    return;
-                }
-
-                let loaded = 0;
-                const onOneLoaded = () => {
-                    loaded++;
-                    if (loaded >= imgs.length) {
-                    // даём браузеру немного времени на layout, затем триггерим scroll -> updateActive
-                    setTimeout(() => { track.dispatchEvent(new Event('scroll')); }, 60);
+                    const track = optimisticWidget.querySelector('.gallery-track');
+                    const imgs = optimisticWidget.querySelectorAll('.gallery-slide img');
+                    if (!track || imgs.length === 0) {
+                        setTimeout(() => { if (track) track.dispatchEvent(new Event('scroll')); }, 80);
+                        return;
                     }
-                };
 
-                imgs.forEach(img => {
-                    if (img.complete) onOneLoaded();
-                    else img.addEventListener('load', onOneLoaded, { once: true });
-                    // если картинка упала - всё равно считаем её как загруженную (чтобы не вешать forever)
-                    img.addEventListener('error', onOneLoaded, { once: true });
-                });
+                    let loaded = 0;
+                    const onOneLoaded = () => {
+                        loaded++;
+                        if (loaded >= imgs.length) {
+                            setTimeout(() => { track.dispatchEvent(new Event('scroll')); }, 60);
+                        }
+                    };
+
+                    imgs.forEach(img => {
+                        if (img.complete) onOneLoaded();
+                        else img.addEventListener('load', onOneLoaded, { once: true });
+                        img.addEventListener('error', onOneLoaded, { once: true });
+                    });
                 })();
             }
-        } catch (err) { 
-            console.warn('optimistic widget error', err); 
+        } catch (err) {
+            console.warn('optimistic widget error', err);
         }
 
-        // формируем payload
         const fd = new FormData();
         const blockId = blockIdInput.value;
         if (blockId) fd.append('block_id', blockId);
@@ -770,7 +721,6 @@ document.addEventListener('DOMContentLoaded', () => {
         fd.append('order', JSON.stringify(images.filter(i=>!i.isPlaceholder).map(i => i.id || null)));
         fd.append('cover_index', '0');
 
-        // progress UI
         progressWrap.style.display = 'block';
         progressBar.value = 0;
         progressText.textContent = 'Подготовка...';
@@ -782,7 +732,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 progressText.textContent = `Загружено ${pct}%`;
             });
 
-            // найдём существующий элемент и обновим/создадим его
             let widgetEl = container.querySelector(`.widget[data-id=\"${block.id}\"]`);
             const template = container.querySelector('.widget.template[data-type="gallery"]') || container.querySelector('.widget.template[data-type="image"]');
 
@@ -806,7 +755,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (oldPlace) oldPlace.remove();
             }
 
-            // update dataset + visual
             widgetEl.dataset.id = block.id;
             widgetEl.dataset.type = 'gallery';
             widgetEl.dataset.images = JSON.stringify(block.images || []);
@@ -835,7 +783,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Удаление блока
     deleteBtn.addEventListener('click', async () => {
         const blockId = blockIdInput.value;
         if (!blockId) return;
@@ -853,7 +800,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // ---------- INITIALIZATION (единственный проход) -----------------------
     function initExistingWidgets() {
         const widgets = document.querySelectorAll('.widget[data-type="gallery"][data-id]');
         widgets.forEach(w => {
@@ -867,7 +813,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Вызовы и начальное состояние
     initExistingWidgets();
     resetForm();
 });

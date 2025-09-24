@@ -13,7 +13,7 @@ from qdrant_client.models import Filter, FieldCondition, MatchValue, FilterSelec
 from fastapi import APIRouter, Body, File, Form, Request, HTTPException, UploadFile, Depends
 
 from src.database.db_connection import db_conn
-# from src.qdrant.ingest import insert_qdrant, qdrant
+# from src.modules.qdrant.ingest import insert_qdrant, qdrant
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
 url_images = os.getenv("URL_IMAGES")

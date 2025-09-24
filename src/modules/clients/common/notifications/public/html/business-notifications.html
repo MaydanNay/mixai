@@ -40,7 +40,7 @@
             const dest = (returnTo && returnTo.length) ? returnTo : (stored || fallback);
 
             document.getElementById('close-button').addEventListener('click', () => {
-                try { sessionStorage.removeItem('notifications_return_to'); } catch(e){}
+                try { sessionStorage.removeItem('notifications_return_to'); } catch(e) {}
                 window.location.href = dest;
             });
         })();

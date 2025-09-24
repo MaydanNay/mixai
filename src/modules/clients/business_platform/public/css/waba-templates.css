@@ -106,7 +106,7 @@ button[type="button"]:hover {
     color: #949494;
 }
 
-.action-button .right-icon {
+/* .action-button .right-icon {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -119,7 +119,7 @@ button[type="button"]:hover {
     width: 16px;
     height: 16px;
     object-fit: contain;
-}
+} */
 
 #buttons_container {
     display: flex;
@@ -131,8 +131,4 @@ button[type="button"]:hover {
     display: flex;
     flex-direction: column;
     gap: 8px; /* Расстояние между полями в одной кнопке */
-}
-
-.mobile-container {
-    padding-top: 0px;
 }

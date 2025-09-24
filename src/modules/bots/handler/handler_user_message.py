@@ -1,3 +1,5 @@
+# src/modules/bots/handler/handler_user_message.py
+
 import time
 import asyncio
 import logging
@@ -27,6 +29,7 @@ async def default_process_callback(
     customer_name: str,
     agent_name: str,
     phone_number_id: str,
+    project_id: str | UUID = None
 ):
     rk_timezone = timezone(timedelta(hours=5))
     now = datetime.now(rk_timezone)
@@ -57,7 +60,8 @@ async def default_process_callback(
         customer_id = user_id, 
         content = texts, 
         images = images, 
-        files = files
+        files = files,
+        project_id = project_id
     )
 
 
@@ -113,7 +117,10 @@ class UserMessageHandler:
         batch_timeout: int = 5,
         max_concurrent_workers: int = 80,
         max_queue_size: int = 500,
-        test_mode: bool = False
+        test_mode: bool = False,
+
+        project_id: str | UUID = None,
+        thread_id: str | UUID = None
     ):
         self.business_id = business_id
         self.business_name = business_name
@@ -138,7 +145,9 @@ class UserMessageHandler:
             customer_name = self.customer_name, 
             phone_number_id = self.phone_number_id,
             crm = "Pasiflora",
-            test_mode = self.test_mode
+            test_mode = self.test_mode,
+            project_id = project_id,
+            thread_id = thread_id
         )
         # Пул для ограничения параллельной обработки пользователей
         self.global_semaphore = asyncio.Semaphore(max_concurrent_workers)
@@ -185,7 +194,8 @@ class UserMessageHandler:
     async def process_batch(self, 
         user_id: str, 
         batch: UserBatch, 
-        thread_id: str | UUID = None
+        thread_id: str | UUID = None,
+        project_id: str | UUID = None
     ):
         """Обёртка чтобы использовать глобальный семафор и process_callback.
         """
@@ -204,7 +214,8 @@ class UserMessageHandler:
                         manager = self.manager, 
                         customer_name = self.customer_name, 
                         agent_name = self.agent_name, 
-                        phone_number_id = self.phone_number_id
+                        phone_number_id = self.phone_number_id,
+                        project_id = project_id
                     )
                 else:
                     logging.info(f"[{user_id}] Нет callback для обработки пакета.")
@@ -214,11 +225,12 @@ class UserMessageHandler:
     async def _process_user_batch_now(self, 
         user_id: str, 
         batch: UserBatch,
-        thread_id: str | UUID = None
+        thread_id: str | UUID = None,
+        project_id: str | UUID = None
     ):
         """Простая обёртка, использует глобальный семафор и одинаковую логику.
         """
-        await self.process_batch(user_id, batch, thread_id)
+        await self.process_batch(user_id, batch, thread_id, project_id)
 
         # Внутренняя метрика
         self.metrics["messages_processed"] += 1
@@ -253,7 +265,8 @@ class UserMessageHandler:
                         await self._process_user_batch_now(
                             user_id = info.get("user_id"), 
                             batch = batch, 
-                            thread_id = info.get("thread_id")
+                            thread_id = info.get("thread_id"),
+                            project_id = info.get("project_id")
                         )
                         batch = {"messages": [], "images": [], "files": []}
                     break
@@ -278,7 +291,8 @@ class UserMessageHandler:
                                 await self._process_user_batch_now(
                                     user_id = info.get("user_id"), 
                                     batch = batch,
-                                    thread_id = info.get("thread_id")
+                                    thread_id = info.get("thread_id"),
+                                    project_id = info.get("project_id")
                                 )
                                 batch = {"messages": [], "images": [], "files": []}
                             break
@@ -293,7 +307,8 @@ class UserMessageHandler:
                         await self._process_user_batch_now(        
                             user_id = info.get("user_id"), 
                             batch = batch,
-                            thread_id = info.get("thread_id")
+                            thread_id = info.get("thread_id"),
+                            project_id = info.get("project_id")
                         )
                         batch = {"messages": [], "images": [], "files": []}
 
@@ -312,7 +327,8 @@ class UserMessageHandler:
                         await self._process_user_batch_now(        
                             user_id = info.get("user_id"), 
                             batch = batch,
-                            thread_id = info.get("thread_id")
+                            thread_id = info.get("thread_id"),
+                            project_id = info.get("project_id")
                         )
                         batch = {"messages": [], "images": [], "files": []}
         except asyncio.CancelledError:
@@ -336,6 +352,7 @@ class UserMessageHandler:
     async def add_message(self, 
         user_id: str,
         thread_id: str | UUID = None,
+        project_id: str | UUID = None,
         user_text_message: Optional[str] = None, 
         user_audio_transcription: str = None,
         user_url_image: Optional[List[str]] = None, 
@@ -353,7 +370,7 @@ class UserMessageHandler:
         if await is_manual_response(self.agent_id, user_id):
             return
 
-        session_key = thread_id if thread_id else user_id
+        session_key = str(thread_id) if thread_id else str(user_id)
         if session_key not in self.user_queues:
             if len(self.user_queues) >= self.max_total_queues:
                 self.metrics["messages_dropped"] += 1
@@ -367,11 +384,11 @@ class UserMessageHandler:
                 "task": None, 
                 "last": time.time(),
                 "user_id": user_id,
-                "thread_id": thread_id
+                "thread_id": thread_id,
+                "project_id": project_id
             }
             task = asyncio.create_task(self._user_worker(session_key))
             self.user_queues[session_key]["task"] = task
-            logging.info(f"[{session_key}] Created queue and worker (user_id = {user_id}, thread_id = {thread_id}).")
 
             try:
                 # Обновим метрику активных очередей

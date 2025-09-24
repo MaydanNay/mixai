@@ -37,23 +37,12 @@
     text-overflow: ellipsis;
     width: calc(100% - 50px);
 }
-/* .chat-name {
-    font-size: 13px;
-    font-weight: 550;
-    color: #CFCFCF;
-    margin: 0;
-    padding-left: 9px;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    text-align: left;
-} */
 .chat-status {
     font-size: 11px;
     color: #5D5D5D;
     margin: 0;
     padding-left: 9px;
 }
-
 
 .dialog-avatar {
     width: 50px;
@@ -67,7 +56,7 @@
 /* Область сообщений – прокручивается */
 .chat-messages {
     flex: 1 1 auto;
-    display: flex; /*это я закоментил чтобы починить чат агента */
+    display: flex;
     flex-direction: column;
     overflow-y: auto;
     padding: 15px;
@@ -75,10 +64,10 @@
     border-top: 1px solid #1C1C1C;
 }
 /* Псевдоэлемент, занимающий всё свободное пространство сверху */
-.chat-messages::before {
+/* .chat-messages::before {
     content: "";
     flex: 1;
-}
+} */
 /* Базовый стиль сообщения */
 .chat-message {
     display: flex;
@@ -99,7 +88,7 @@
 
 
 /* Фиксированная область ввода сообщения */
-.chat-input-container {
+/* .chat-input-container {
     flex: 0 0 auto;
     display: flex;
     align-items: center;
@@ -107,7 +96,7 @@
     background-color: #101010;
     border-top: 1px solid #1C1C1C;
     z-index: 20;
-}
+} */
 .chat-input-container textarea {
     flex: 1;
     resize: none;
@@ -290,8 +279,6 @@
     html, body {
         overflow: auto;
     }
-    /* .chat-dialog-header {
-        margin: 15px;
-        max-width: 350px;
-    } */
 }
+
+

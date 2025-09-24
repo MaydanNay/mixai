@@ -19,6 +19,7 @@
     visibility: visible;
     opacity: 1;
     transform: scale(1);
+        background: transparent;
 }
 
 /* Превью */
@@ -168,6 +169,7 @@
 .size-button.active {
     border-color: #CFCFCF;
     color:#CFCFCF;
+    background: transparent;
 }
 
 .text-preview-public.large {

@@ -1,0 +1,121 @@
+<!-- src/modules/base/public/html/knowledge.html -->
+
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Знания | MixNet</title>
+
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Montserrat:300,400,500,600,700,800,900">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900&display=swap">
+    <link rel="icon" type="image/x-icon" href="/common/favicons/favicon.ico">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="/mixlink/basic/css/notification.css">
+    <link rel="stylesheet" href="/knowledge/css/knowledge.css">
+</head>
+<body>
+    <header class="header">
+        <div class="header-title">Знания - база данных и источники</div>
+        <div class="header-right">
+            <div class="top-actions">
+                <button id="add-knowledge-btn">➕ Добавить знания</button>
+                <button id="reindex-all-btn" class="btn-ghost">Переиндексировать всё</button>
+                <button id="export-knowledge-btn" class="btn-ghost">Экспорт</button>
+            </div>
+            <button class="btn-ghost" onclick="window.location.href='/business/notifications'">
+                <img src="/common/images/notification.svg" alt="Уведомления" style="width:16px;height:16px">
+            </button>
+            <button class="btn-ghost" onclick="history.back()">
+                <img src="/common/images/close_button.svg" alt="Закрыть" style="width:16px;height:16px">
+            </button>
+        </div>
+    </header>
+
+    <main class="ai-settings" role="main">
+        <h2>Блоки знаний</h2>
+        <div class="info-line small-muted"></div>
+
+        <div id="sources-section" style="margin-top:8px;">
+        <div id="sources-loading" class="small-muted" style="display:none;">Загрузка…</div>
+            <div class="note-grid" id="source-list" aria-live="polite">
+                <div class="small-muted">Источники не загружены</div>
+            </div>
+        </div>
+    </main>
+
+    <!-- viewer modal -->
+    <div class="viewer-backdrop" id="viewer-backdrop" role="dialog" aria-modal="true">
+        <div class="viewer" id="viewer">
+            <div class="v-header">
+                <div id="viewer-title" style="font-weight:700">Просмотр источника</div>
+                <div>
+                    <!-- download dropdown moved to header -->
+                    <div id="viewer-download-wrap" style="margin-right:8px; display:none; position:relative;">
+                        <button id="viewer-download-btn" class="btn-ghost" type="button" aria-haspopup="true" aria-expanded="false">Скачать</button>
+                        <div id="viewer-download-menu" class="download-menu" role="menu"
+                            style="display:none; position:absolute; top:100%; right:0; min-width:160px; box-shadow:0 6px 18px rgba(0,0,0,0.18); background:var(--card); border-radius:8px; padding:6px; z-index:1000;">
+                        </div>
+                    </div>
+                    <button id="viewer-close" class="btn-ghost">Закрыть</button>
+                </div>
+            </div>
+            <div class="v-body" id="viewer-body"></div>
+        </div>
+    </div>
+
+    <!-- add modal (kept for parity) -->
+    <div class="add-modal" id="add-modal" aria-hidden="true">
+        <div class="add-backdrop" id="add-backdrop"></div>
+        <div class="add-panel" role="dialog" aria-modal="true" aria-labelledby="add-modal-title">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+                <h3 id="add-modal-title" style="margin:0; font-size:18px;">Добавить блок знаний</h3>
+                <button class="close-modal" id="add-modal-close">✕</button>
+            </div>
+            <div class="add-tabs" id="add-tabs">
+                <button data-tab="text" class="active">Текст</button>
+                <button data-tab="file">Файл</button>
+                <button data-tab="site">Ссылка</button>
+            </div>
+            <div class="add-body">
+                <div data-tab-body="text" style="display:block;">
+                    <div class="tab-inner">
+                        <div style="margin-bottom:8px;">
+                            <input id="modal-text-title" placeholder="Краткий заголовок" style="width:100%; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.02); background:transparent; color:#eee;" />
+                        </div>
+                        <!-- <textarea id="modal-src-text" placeholder="Вставьте текст..." style="width:100%; height:220px; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.02); background:transparent; color:#eee;"></textarea> -->
+                        <textarea id="modal-src-text" class="modal-textarea" placeholder="Вставьте текст..."></textarea>
+                    </div>
+                </div>
+
+                <div data-tab-body="file" style="display:none;">
+                    <div class="tab-inner">
+                        <div class="add-row" style="margin-bottom:8px;">
+                            <input id="modal-src-file" type="file" style="display:none;" />
+                            <button id="modal-choose-file" class="btn-ghost">Выбрать файл</button>
+                            <div id="modal-chosen-filename" style="color:var(--muted);"></div>
+                        </div>
+                        <div class="center-vert" style="flex:1"></div>
+                    </div>
+                </div>
+
+                <div data-tab-body="site" style="display:none;">
+                    <div class="tab-inner">
+                        <input id="modal-site-url" placeholder="https://example.com/page" style="width:100%; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.02); background:transparent; color:#eee;" />
+                        <div style="flex:1"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="add-modal-cancel" class="close-modal">Отмена</button>
+                <button id="add-modal-submit" class="btn-ghost" disabled>Добавить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- подключаем модульный JS -->
+    <script src="/mixlink/basic/js/notification.js"></script>
+    <script type="module" src="/knowledge/js/main.js"></script>
+</body>
+</html>

@@ -13,7 +13,8 @@ def user_dashboard(user_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="/login", status_code=302)
             
         is_owner = bool(current_user.get("mxr"))
+        is_manager = bool(current_user.get("is_manager"))
 
         return templates.TemplateResponse("/user-dashboard.html", {
-            "request": request, "is_owner": is_owner
+            "request": request, "is_owner": is_owner, "is_manager": is_manager,
         })

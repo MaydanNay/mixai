@@ -47,7 +47,7 @@
     width: 100%;
 }
 
-.action-button {
+/* .action-button {
     width: 100%;
     max-width: 320px;
     padding: 18px 20px;
@@ -62,12 +62,12 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    }
-
-    .action-button:hover {
-        background-color: #1C1C1C;
-        color: #949494;;
 }
+
+.action-button:hover {
+    background-color: #1C1C1C;
+    color: #949494;
+} */
 
 #contracts-button {
     max-width: 383px;

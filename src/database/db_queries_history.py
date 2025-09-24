@@ -97,15 +97,16 @@ async def insert_bot_customers(
     customer_id: str, 
     customer_name: str, 
     customer_message: dict, 
-    customer_avatar: str
+    customer_avatar: str,
+    project_id: str | UUID = None
 ):
     try:
         customer_message_json = json.dumps(customer_message, ensure_ascii=False)
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers(
                 business_id, business_name, agent_id, agent_name, service, access_token, 
-                phone_id, thread_id, customer_id, customer_name, customer_avatar, customer_message
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+                phone_id, thread_id, project_id, customer_id, customer_name, customer_avatar, customer_message
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
             ON CONFLICT (business_id, customer_id)
             DO UPDATE 
                 SET agent_id = EXCLUDED.agent_id,
@@ -114,12 +115,13 @@ async def insert_bot_customers(
                     access_token = EXCLUDED.access_token,
                     phone_id = EXCLUDED.phone_id,
                     thread_id = EXCLUDED.thread_id,
+                    project_id = EXCLUDED.project_id,
                     customer_name = EXCLUDED.customer_name,
                     customer_avatar = EXCLUDED.customer_avatar,
                     customer_message = EXCLUDED.customer_message,
                     updated_at = CURRENT_TIMESTAMP
         ''', params=(business_id, business_name, agent_id, agent_name, service, access_token, 
-            phone_id, thread_id, customer_id, customer_name, customer_avatar, customer_message_json))
+            phone_id, thread_id, project_id, customer_id, customer_name, customer_avatar, customer_message_json))
     except (TypeError, ValueError) as e:
         logging.error(f"[insert_bot_customers] Ошибка сериализации JSON: {e}")
     except Exception:
@@ -134,9 +136,33 @@ async def insert_bot_customer_messages(
     service: str, 
     thread_id: str | UUID, 
     customer_id: str, 
-    customer_message: dict
+    customer_message: dict,
+    assistant_response: dict = None,
+    business_response: dict = None,
+    project_id: str | UUID = None
 ):
     try:
+        if not isinstance(customer_message, dict):
+            try:
+                if isinstance(customer_message, list):
+                    if len(customer_message) == 0:
+                        customer_message = {"role": "user", "content": ""}
+                    else:
+                        first = customer_message[0]
+                        if isinstance(first, dict):
+                            customer_message = first
+                        else:
+                            customer_message = {"role": "user", "content": str(first)}
+                else:
+                    customer_message = {"role": "user", "content": str(customer_message) if customer_message is not None else ""}
+            except Exception:
+                customer_message = {"role": "user", "content": ""}
+
+        logging.info("[insert_bot_customer_messages] agent_id=%s project_id=%s customer_id=%s customer_message=%s",
+            agent_id, project_id, customer_id, json.dumps(customer_message, ensure_ascii=False)
+        )
+
+
         if isinstance(customer_message, dict):
             atts = customer_message.get("attachments")
             if atts:
@@ -145,9 +171,14 @@ async def insert_bot_customer_messages(
         customer_message_json = json.dumps(customer_message, ensure_ascii=False)
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customer_messages (
-                business_id, business_name, agent_id, agent_name, service, thread_id, customer_id, customer_message
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
-        ''', params=(business_id, business_name, agent_id, agent_name, service, thread_id, customer_id, customer_message_json))
+                business_id, business_name, agent_id, agent_name, service, 
+                thread_id, project_id, customer_id, customer_message
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9);
+        ''', params=(business_id, business_name, agent_id, agent_name, service, 
+            thread_id, project_id, customer_id, customer_message_json))
+
+        logging.info("insert_bot_customer_messages: inserted OK for customer_id=%s project_id=%r", customer_id, project_id)
+
     except (TypeError, ValueError) as e:
         logging.error(f"[insert_bot_customer_messages] Ошибка сериализации JSON: {e}")
     except Exception:
@@ -158,18 +189,32 @@ async def get_bot_customer_messages(
     business_id: str | UUID, 
     agent_id: str | UUID, 
     thread_id: str | UUID,
+    project_id: str | UUID = None,
     customer_id: str = None
 ) -> list[dict]:
     """Извлекает данные из таблицы bot_customer_messages"""
-    if not agent_id:
-        return [] 
-
     try:
-        rows = await db_conn.execute_query('''
-            SELECT customer_id, customer_message, assistant_response, business_response, created_at
-            FROM bots.bot_customer_messages
-            WHERE business_id = $1 AND agent_id = $2 AND thread_id = $3
-        ''', params=(business_id, agent_id, thread_id,), fetch=True)
+        # Нужно иметь либо project_id, либо оба agent_id + thread_id
+        if not (project_id or (agent_id and thread_id)):
+            return []
+
+        if project_id:
+            # Возвращаем сообщения конкретного проекта
+            rows = await db_conn.execute_query('''
+                SELECT customer_id, customer_message, assistant_response, business_response, created_at, project_id, thread_id
+                FROM bots.bot_customer_messages
+                WHERE business_id = $1 AND project_id = $2
+                ORDER BY 
+                    created_at ASC
+            ''', params=(business_id, project_id), fetch=True)
+        else:
+            rows = await db_conn.execute_query('''
+                SELECT customer_id, customer_message, assistant_response, business_response, created_at, project_id, thread_id
+                FROM bots.bot_customer_messages
+                WHERE business_id = $1 AND agent_id = $2 AND thread_id = $3
+                ORDER BY 
+                    created_at ASC
+            ''', params=(business_id, agent_id, thread_id), fetch=True)
 
         out = []
         for row in rows:
@@ -180,15 +225,12 @@ async def get_bot_customer_messages(
                     norm = _normalize_to_role_content(raw)
                     r[field] = json.dumps(norm, ensure_ascii=False)
                 except Exception as e:
-                    logging.exception("[get_bot_customer_messages] normalize error for %s: %s", field, e)
                     r[field] = json.dumps({"role": "assistant", "content": ""}, ensure_ascii=False)
             out.append(r)
-
         return out or []
     except Exception as e:
         logging.error(f"[get_bot_customer_messages] Ошибка при чтении из БД: {e}")
         return []
-
 
 
 async def db_history(
@@ -312,26 +354,37 @@ async def db_history(
 
 async def delete_bot_customer_history(
     business_id: str | UUID, 
-    agent_id: str | UUID, 
-    thread_id: str | UUID
+    agent_id: str | UUID = None, 
+    thread_id: str | UUID = None,
+    project_id: str | UUID = None
 ):
     """Удаляет все записи о диалоге с данным пользователем:
         - из bots.bot_customer_messages
         - из bots.bot_customers
     """
     try:
-        # Удаляем из истории сообщений
-        await db_conn.execute_query('''
-            DELETE FROM bots.bot_customer_messages
-            WHERE business_id = $1 AND agent_id = $2 AND thread_id = $3
-        ''', params=(business_id, agent_id, thread_id))
+        if project_id:
+            await db_conn.execute_query('''
+                DELETE FROM bots.bot_customer_messages
+                WHERE business_id = $1 AND project_id = $2
+            ''', params=(business_id, project_id))
 
-        # Удаляем запись о самом пользователе
-        await db_conn.execute_query('''
-            DELETE FROM bots.bot_customers
-            WHERE business_id = $1 AND agent_id = $2 AND thread_id = $3
-        ''', params=(business_id, agent_id, thread_id))
-        logging.info(f"История диалога удалена для business_id={business_id}, agent_id={agent_id}, thread_id={thread_id}")
+            await db_conn.execute_query('''
+                DELETE FROM bots.bot_customers
+                WHERE business_id = $1 AND project_id = $2
+            ''', params=(business_id, project_id))
+        else:
+            await db_conn.execute_query('''
+                DELETE FROM bots.bot_customer_messages
+                WHERE business_id = $1 AND agent_id = $2 AND thread_id = $3
+            ''', params=(business_id, agent_id, thread_id))
+
+            await db_conn.execute_query('''
+                DELETE FROM bots.bot_customers
+                WHERE business_id = $1 AND agent_id = $2 AND thread_id = $3
+            ''', params=(business_id, agent_id, thread_id))
+
+            logging.info(f"История диалога удалена для business_id={business_id}, agent_id={agent_id}, thread_id={thread_id}")
     except Exception as e:
         logging.error(f"[delete_bot_customer_history] Ошибка при удалении истории: {e}")
         raise

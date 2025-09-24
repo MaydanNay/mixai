@@ -130,7 +130,7 @@ async function refresh(){
 
     const orders = [], others = [];
     list.forEach(n => {
-        try { if (typeof n.payload === 'string') n.payload = JSON.parse(n.payload); } catch(e){}
+        try { if (typeof n.payload === 'string') n.payload = JSON.parse(n.payload); } catch(e) {}
         if (n.type === 'order') orders.push(n); else others.push(n);
     });
 

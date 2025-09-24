@@ -21,6 +21,38 @@ label {
     padding-left: 10px;
 }
 
+.message-sending-button {
+    display: flex;
+    gap: 10px;
+}
+
+/* .message-sending-button { display:flex; gap:10px; } */
+
+.message-sending-button .mode-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1c1c1c;
+  font-size: 15px;
+  cursor: pointer;
+  gap: 10px;
+  font-weight: 600;
+  color: #5D5D5D;
+  border-radius: 999px;
+  height: 50px;
+  width: 186px;
+  border: 1px solid #3a3a3a;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  padding: 0 16px;
+}
+
+.message-sending-button .mode-btn.selected {
+  border-color: #CFCFCF; 
+  color: #CFCFCF;
+  background: transparent;
+}
+
+
 textarea,
 input[type="file"],
 select {
@@ -165,7 +197,7 @@ button[type="submit"]:hover {
     color: #949494;
 }
 
-.action-button {
+/* .action-button {
     width: 100%;
     padding: 18px 20px;
     background-color: #CFCFCF;
@@ -179,15 +211,15 @@ button[type="submit"]:hover {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    box-sizing: border-box; /* Ensure padding doesn't affect width */
+    box-sizing: border-box;
 }
 
 .action-button:hover {
     background-color: #1C1C1C;
     color: #949494;
-}
+} */
 
-.action-button .right-icon {
+/* .action-button .right-icon {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -200,4 +232,4 @@ button[type="submit"]:hover {
     width: 35px;
     height: 35px;
     object-fit: contain;
-}
+} */

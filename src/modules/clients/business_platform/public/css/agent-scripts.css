@@ -1,7 +1,3 @@
-.mobile-container {
-    padding-top: 0px;
-}
-
 /* Контейнер для скриптов */
 .scripts-wrapper {
     width: calc(100% - 40px);

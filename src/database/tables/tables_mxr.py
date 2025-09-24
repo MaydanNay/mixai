@@ -125,3 +125,24 @@ async def setup_tables_mixlink(db_conn):
         CREATE INDEX IF NOT EXISTS idx_orders_status 
             ON mxr.orders (status);
     """)
+
+    await db_conn.execute_query("""
+        CREATE TABLE IF NOT EXISTS mxr.knowledge (
+            owner_id UUID NOT NULL,
+            source_id text NOT NULL,
+            type text,
+            uri text,
+            title text,
+            status text,
+            progress int,
+            metadata jsonb,
+            
+            created_at timestamptz DEFAULT now(),
+            updated_at timestamptz DEFAULT now(),
+            PRIMARY KEY (owner_id, source_id)
+        );
+    """)
+    await db_conn.execute_query("""
+        CREATE INDEX IF NOT EXISTS idx_mxr_knowledge_owner_created 
+            ON mxr.knowledge(owner_id, created_at DESC);
+    """)

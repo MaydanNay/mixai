@@ -1,0 +1,39 @@
+/* src/modules/clients/project/public/css/scroll-top.css */
+
+.chat-scroll-bottom-btn {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 155px;
+    z-index: 40;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    border: none;
+    background: rgb(192 192 192);
+    color: #101010;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    transition: transform .18s ease, opacity .18s ease;
+    opacity: 0;
+}
+
+.chat-scroll-bottom-btn.show {
+    display: flex;
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.chat-scroll-bottom-btn.hidden {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px);
+}
+
+.chat-scroll-bottom-btn svg { 
+    width: 18px; 
+    height: 18px; 
+    pointer-events: none; 
+}
