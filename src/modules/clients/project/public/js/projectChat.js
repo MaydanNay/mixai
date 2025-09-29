@@ -700,20 +700,40 @@ export function wireSendHandler() {
             //     if (localEl) localEl.classList.add('failed');
             //     return;
             // }
+
+            // helper: ждём, пока window.__lastSocket станет OPEN
+            async function waitForSocketOpen(timeout = 2000) {
+                const start = Date.now();
+                while (Date.now() - start < timeout) {
+                    try {
+                        const s = window.__lastSocket;
+                        if (s && s.readyState === WebSocket.OPEN) return true;
+                    } catch (_) {}
+                    await new Promise(r => setTimeout(r, 50));
+                }
+                return false;
+            }
+
             const connState = getConnectionState ? getConnectionState() : null;
-            if (!connState || connState.projectId !== projectIdToUse || (threadId && connState.threadId !== threadId)) {
+            // строгая проверка (учитываем и null)
+            if (!connState || String(connState.projectId || '') !== String(projectIdToUse || '') || String(connState.threadId || '') !== String(threadId || '')) {
                 console.info('Connection mismatch detected. Forcing reconnect to:', projectIdToUse, threadId);
                 try {
-                    // форсим чистое подключение и ждём
                     await connectWebSocket(connectedAgentId, true, projectIdToUse, threadId);
-                    // небольшая пауза, чтобы socket успел установить подписку на сервере
-                    await new Promise(r => setTimeout(r, 120));
+                    const ok = await waitForSocketOpen(2000);
+                    if (!ok) {
+                        console.warn('Socket did not become OPEN after forced connect');
+                        throw new Error('socket_open_timeout');
+                    }
+                    // короткая стабилизация
+                    await new Promise(r => setTimeout(r, 80));
                 } catch (e) {
                     console.warn('Forced reconnect before send failed', e);
                     alert('Не удалось подключиться к WebSocket перед отправкой. Попробуйте ещё раз.');
                     return;
                 }
             }
+
             console.info('ABOUT TO SEND: projectIdToUse=', projectIdToUse, 'threadId=', threadId, 'connectedAgentId=', connectedAgentId, 'idempotency=', idKey);
 
             try {

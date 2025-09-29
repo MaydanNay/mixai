@@ -5,7 +5,6 @@ import uuid
 import json
 import asyncio
 import logging
-import datetime
 from cryptography.fernet import Fernet
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
@@ -251,29 +250,34 @@ def ws_socket(ws_router: APIRouter):
 
                     # Если subscribe - обновляем клиента
                     if data.get("type") == "subscribe":
+                        req_id = data.get("req_id")
+                        new_proj = data.get("project_id") or None
+                        new_thread = data.get("thread_id") or None
                         try:
-                            new_proj = data.get("project_id") or None
-                            new_thread = data.get("thread_id") or None
                             await WSCONN_AGENT.update_subscription(
                                 agent_id = agent_id, 
                                 websocket = websocket, 
                                 project_id = new_proj, 
                                 thread_id = new_thread
                             )
-                            logging.info("Subscription updated for agent=%s websocket project=%s thread=%s", agent_id, new_proj, new_thread)
-
+                            await websocket.send_json({
+                                "type": "subscribed",
+                                "req_id": req_id,
+                                "ok": True,
+                                "project_id": new_proj,
+                                "thread_id": new_thread
+                            })
+                        except Exception as ex:
+                            logging.exception("Failed to update subscription")
                             try:
-                                # Подтверждаем, что подписка установлена
                                 await websocket.send_json({
-                                    "type": "subscribed",
-                                    "project_id": new_proj,
-                                    "thread_id": new_thread
+                                    "type": "subscribe_error",
+                                    "req_id": req_id,
+                                    "ok": False,
+                                    "error": str(ex)
                                 })
                             except Exception:
-                                logging.warning("Failed to send subscribe confirmation to client")
-
-                        except Exception:
-                            logging.exception("Failed to update subscription for agent %s", agent_id)
+                                logging.warning("Failed to send subscribe_error")
                         continue
                 except WebSocketDisconnect as e:
                     logging.info("WS disconnect: %s", e)

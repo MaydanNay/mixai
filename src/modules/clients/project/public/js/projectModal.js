@@ -202,7 +202,7 @@ export async function renderModalTools(projectId) {
         container.innerHTML = '';
 
         const label = document.createElement('div');
-        label.textContent = 'Работаем с:';
+        label.textContent = 'Работаем с';
         label.style.fontSize = '13px';
         label.style.color = 'var(--muted)';
         container.appendChild(label);

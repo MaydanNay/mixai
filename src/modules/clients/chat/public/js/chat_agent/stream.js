@@ -8,6 +8,7 @@ const MAX_PENDING = 500;              // максимум сообщений в 
 const MAX_INCOMING_PER_KEY = 500;     // максимум сообщений в буфере одного thread/project
 const MAX_INCOMING_KEYS = 500;        // сколько разных ключей (thread:*, project:*) держим
 const MAX_ACKS = 1000
+
 const incomingBuffer = new Map();
 const incomingIndex = new Map();
 const RECENT_MSG_TTL = 60 * 1000;
@@ -36,11 +37,149 @@ let _connectedProjectId = null;
 let _connectedThreadId = null;
 let ackCallbacks = new Map();
 let queuedAckPlaceholders = new Map();
+let _lastConnectRequestTs = 0;
+let _requestedAgent = null;
+let _requestedProject = null;
+let _requestedThread = null;
+let _closingWaitPromise = null;
+let _closingWaitResolve = null;
+let _currentOpeningId = null;
+let _connectDebounceMs = 2000;
 
 window.__wsOpenCount = window.__wsOpenCount || 0;
 
+const streamingBuffers = new Map();
+const STREAM_INACTIVITY_TIMEOUT = 30 * 1000;
+
+// add near other maps
+const pendingSubscribes = new Map();
+const SUBSCRIBE_TIMEOUT_MS = 9000;
+
+function _sendSubscribeAndWait(sock, project_id, thread_id, timeoutMs = SUBSCRIBE_TIMEOUT_MS) {
+    let reqId = null;
+    let timeoutId = null;
+    return new Promise((resolve, reject) => {
+        try {
+            if (!sock || sock.readyState !== WebSocket.OPEN) return reject(new Error('socket_not_open'));
+            do { reqId = makeIdempotencyKey(); } while (pendingSubscribes.has(reqId));
+            const payload = { type: 'subscribe', req_id: reqId, project_id: project_id || null, thread_id: thread_id || null };
+            const connId = sock.__connectId || null;
+
+            // Регистрируем ожидание
+            const timeoutId = setTimeout(() => {
+                const entry = pendingSubscribes.get(reqId);
+                if (entry) pendingSubscribes.delete(reqId);
+                reject(new Error('subscribe_timeout'));
+            }, timeoutMs);
+            pendingSubscribes.set(reqId, { resolve, reject, timeoutId, connId });
+
+            // Отправляем подписку
+            sock.send(JSON.stringify(payload));
+            console.info('subscribe sent, awaiting subscribed ack', payload);
+        } catch (e) {
+            if (timeoutId) clearTimeout(timeoutId);
+            if (reqId) pendingSubscribes.delete(reqId);
+            return reject(e);
+        }
+    });
+}
 
 
+// helper: render/update streaming assistant message
+function _streamKeyFor(payload) {
+    return payload.idempotency_key || payload.message_id || (payload.thread_id ? `thread:${payload.thread_id}` : `project:${payload.project_id}`) || Math.random().toString(36).slice(2);
+}
+
+function _createOrUpdateStreamMessage(payload) {
+    const key = _streamKeyFor(payload);
+    let buf = streamingBuffers.get(key);
+    const delta = (payload.delta || payload.message?.delta || '') || '';
+    const hasDelta = !!delta;
+    const explicitPartial = payload.partial === true;
+    const explicitFinal = payload.complete === true;
+
+    const isFinal = explicitFinal;
+    const isPartial = explicitPartial || (hasDelta && !explicitFinal);
+
+    if (!buf) {
+        // создаём DOM-плейсхолдер оптимистично
+        const msg = {
+            text_response: '',
+            tools: payload.tools || [],
+            project_id: payload.project_id || payload.message?.project_id || null,
+            thread_id: payload.thread_id || payload.message?.thread_id || null,
+            idempotency_key: payload.idempotency_key || null,
+            __streaming: true,
+        };
+        // сразу добавляем в UI (локально) — appendMessage вернёт DOM элемент
+        const createdAt = payload.created_at || Date.now();
+        const el = appendMessage(msg, 'assistant', createdAt);
+        // сохраняем ссылку на элемент, чтобы обновлять
+        buf = { text: '', el, lastUpdate: Date.now(), timeoutId: null };
+        streamingBuffers.set(key, buf);
+    }
+
+    // обновляем буфер и UI
+    try {
+        buf.text += delta;
+        buf.lastUpdate = Date.now();
+
+        // обновляем DOM элемент (быстрое частичное обновление)
+        if (buf.el) {
+            try {
+                const content = buf.el.querySelector('.message-text') || buf.el.querySelector('.message-content') || buf.el;
+                if (content) {
+                    // безопасно обновляем либо заменяем текстовый узел
+                    let textNode = content.querySelector('.message-text') || null;
+                    if (!textNode) {
+                        const sp = document.createElement('span');
+                        sp.className = 'message-text';
+                        sp.textContent = buf.text;
+                        content.insertBefore(sp, content.firstChild);
+                    } else {
+                        textNode.textContent = buf.text;
+                    }
+                }
+            } catch(e) { 
+                console.warn('stream partial DOM update failed', e); 
+            }
+        }
+
+        // если финал — завершить, заменить temp состояние, отрисовать tools и удалить буфер
+        if (isFinal) {
+            try {
+                // при final можно заменить атрибуты и рендерить tools
+                const serverText = buf.text;
+                // пометим как окончательное
+                if (buf.el) {
+                    buf.el.classList.remove('pending','local');
+                    buf.el.setAttribute('data-server-id', payload.message_id || '');
+                    // обновим time, attachments и т.д.
+                    const timeSpan = buf.el.querySelector('.message-time');
+                    if (timeSpan) timeSpan.textContent = new Date(payload.created_at || Date.now()).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+                }
+                // если пришли инструменты — отрисовать
+                if (Array.isArray(payload.tools) && payload.tools.length) {
+                    try { renderToolBlockUnderMessage(buf.el, payload.tools, payload.project_id || 'global', { autoPin: true, temp: false }); }
+                    catch(e){ console.warn('render tools after stream final failed', e); }
+                }
+            } catch(e) { 
+                console.warn('stream finalize failed', e); 
+            }
+            // cleanup
+            if (buf.timeoutId) clearTimeout(buf.timeoutId);
+            streamingBuffers.delete(key);
+        } else {
+            // продлим таймер очистки "зависшего" стрима
+            if (buf.timeoutId) clearTimeout(buf.timeoutId);
+            buf.timeoutId = setTimeout(() => {
+                try { streamingBuffers.delete(key); } catch(e) {}
+            }, STREAM_INACTIVITY_TIMEOUT);
+        }
+    } catch(e) {
+        console.warn('createOrUpdateStreamMessage failed', e);
+    }
+}
 
 // уменьшение ложных missed_pongs при сворачивании вкладки
 try {
@@ -239,9 +378,29 @@ export async function closeSocket() {
     } catch (e) {
         console.warn('closeSocket error', e);
     } finally {
+        try {
+            for (const [k, buf] of streamingBuffers.entries()) {
+                try {
+                    if (buf.timeoutId) clearTimeout(buf.timeoutId);
+                    if (buf.el) {
+                        buf.el.classList.remove('pending');
+                        buf.el.classList.add('failed');
+                    }
+                } catch(e) {}
+            }
+            streamingBuffers.clear();
+        } catch(e) { 
+            console.warn('cleanup streamingBuffers failed', e); 
+        }
+
         if (socket) clearSocketHeartbeat(socket);
         try { socket = null; } catch(e) {}
         try { window.__lastSocket = null; } catch(e) {}
+
+        for (const [k, ph] of queuedAckPlaceholders.entries()) {
+            try { ph.reject(new Error('socket_closed')); } catch(_) {}
+        }
+        queuedAckPlaceholders.clear();
 
         for (const [k, cb] of ackCallbacks.entries()) {
             try {
@@ -343,29 +502,30 @@ export async function sendMessage(text, attachments = [], agentId = null, custom
         // отправлено немедленно — создаём таймер и переносим в ackCallbacks
         const cb = queuedAckPlaceholders.get(idempotencyKey);
         const connId = socket && socket.__connectId ? socket.__connectId : null;
-        const to = setTimeout(() => {
+        if (!cb) {
+            console.warn('sendMessage: placeholder missing for', idempotencyKey);
+            const to = setTimeout(() => {
+                const existing = ackCallbacks.get(idempotencyKey);
+                if (existing && existing.connId === connId) {
+                    ackCallbacks.delete(idempotencyKey);
+                    try { existing.reject(new Error('ack_timeout')); } catch(e) {}
+                }
+            }, timeoutMs);
+            ackCallbacks.set(idempotencyKey, { resolve: ackResolve, reject: ackReject, timeoutId: to, connId });
+        } else {
+            const to = setTimeout(() => {
             const cb2 = ackCallbacks.get(idempotencyKey);
             if (cb2 && cb2.connId === connId) {
                 ackCallbacks.delete(idempotencyKey);
                 try { cb2.reject(new Error('ack_timeout')); } catch(e) {}
             }
-        }, timeoutMs);
-        ackCallbacks.set(idempotencyKey, { resolve: cb.resolve, reject: cb.reject, timeoutId: to, connId });
-        queuedAckPlaceholders.delete(idempotencyKey);
+            }, timeoutMs);
+            ackCallbacks.set(idempotencyKey, { resolve: cb.resolve, reject: cb.reject, timeoutId: to, connId });
+            queuedAckPlaceholders.delete(idempotencyKey);
+        }
     }
     return ackPromise;
 }
-
-
-let _lastConnectRequestTs = 0;
-let _requestedAgent = null;
-let _requestedProject = null;
-let _requestedThread = null;
-
-let _closingWaitPromise = null;
-let _closingWaitResolve = null;
-let _currentOpeningId = null;
-let _connectDebounceMs = 2000;
 
 
 // graceful close helper
@@ -405,6 +565,7 @@ async function connectWebSocket(agentId, testMode = false, projectId = null, thr
             return openPromise || Promise.resolve(socket && socket.readyState === WebSocket.OPEN);
         }
     }
+
     _lastConnectRequestTs = now;
     _requestedAgent = reqAgent; 
     _requestedProject = reqProject; 
@@ -425,19 +586,9 @@ async function connectWebSocket(agentId, testMode = false, projectId = null, thr
             }
 
             try {
-                const subscribePayload = { type: 'subscribe', agent_id: reqAgent || null, project_id: reqProject || null, thread_id: reqThread || null };
-                socket.send(JSON.stringify(subscribePayload));
-
-                // синхронизируем локальные переменные состояния
-                _connectedAgentId = reqAgent;
-                _connectedProjectId = reqProject;
-                _connectedThreadId = reqThread;
-
-                // если что-то буферизовано для этих ids — доставим
-                if (_connectedThreadId) deliverBufferedMessagesFor(_connectedThreadId);
-                else if (_connectedProjectId) deliverBufferedMessagesFor(_connectedProjectId);
-
-                return openPromise || Promise.resolve(true);
+                // отправляем subscribe и ждём server ack (`subscribed`), _sendSubscribeAndWait привяжет запрос к connId
+                const subPayload = await _sendSubscribeAndWait(socket, reqProject, reqThread);
+                return openPromise || Promise.resolve(subPayload || true);
             } catch (e) {
                 console.warn('reuse-subscribe failed, will create new socket', e);
             }
@@ -450,14 +601,12 @@ async function connectWebSocket(agentId, testMode = false, projectId = null, thr
         return openPromise;
     }
 
-    // сбрасываем флаг manualClose — мы инициируем новое подключение
+    // сбрасываем флаг manualClose - инициируем новое подключение
     _manualClose = false;
 
     // если есть незавершённый openPromise - отбросим/пересоздадим
     if (openPromise) {
-        try { 
-            openReject && openReject(new Error('reconnecting')); 
-        } catch(e) {}
+        try { openReject && openReject(new Error('reconnecting')); } catch(e) {}
         openPromise = openResolve = openReject = null;
     }
 
@@ -512,14 +661,11 @@ async function connectWebSocket(agentId, testMode = false, projectId = null, thr
         const activeTid = document.querySelector('#chat-app')?.dataset.threadId || null;
         if ((reqProject && !activePid) || (reqThread && !activeTid)) {
             const ready = await waitForUiProjectReady(reqProject, reqThread, 2500, 150);
-            if (!ready) {
-                console.info('connectWebSocket: project/thread not ready after wait, proceeding anyway');
-            }
+            if (!ready) console.info('connectWebSocket: project/thread not ready after wait, proceeding anyway');
         }
     } catch(e) {
         console.warn('waitForUiProjectReady failed', e);
     }
-
 
     // --- создаём новый socket, с привязкой id (чтобы игнорировать старые callbacks) ---
     const protocol = location.protocol === 'https:' ? 'wss://' : 'ws://';
@@ -533,13 +679,12 @@ async function connectWebSocket(agentId, testMode = false, projectId = null, thr
         _connectLock = false;
         console.error('WebSocket constructor failed', e);
 
-        // отклоняем обещание открытия, если оно есть
+        // Отклоняем обещание открытия, если оно есть
         if (openReject) {
             try { openReject(e); } catch(_) {}
             openResolve = openReject = null;
             openPromise = null;
         }
-        // вернуть/отклонить - чтобы вызывающий код знал о неудаче
         return Promise.reject(e);
     }
 
@@ -556,85 +701,87 @@ async function connectWebSocket(agentId, testMode = false, projectId = null, thr
     }
 
     socket.onopen = function () {
-        if (isStale(this)) {
-            console.warn('stale onopen ignored', myConnectId);
-            return;
-        }
-        _connectLock = false;
+        if (isStale(this)) return;
 
+        _connectLock = false;
+        reconnectAttempts = 0;
         window.__wsOpenCount++;
+        try { window.__lastSocket = socket; } catch(e) {}
         console.info('WS opened, total opens:', window.__wsOpenCount, 'agent=', _lastAgentId, 'proj=', _lastProjectId, 'thread=', _lastThreadId);
 
-        reconnectAttempts = 0;
-        try { window.__lastSocket = socket; } catch(e) {}
-        
-        // Отправляем queued (восстанавливаем snapshot если есть)
-        while (pendingQueue.length) {
-            try {
-                const item = pendingQueue.shift();
-                if (!item) continue;
-
-                // Восстанавливаем snapshot
-                if (!item.project_id && item.__snapshot_project_id) item.project_id = item.__snapshot_project_id;
-                if (!item.thread_id && item.__snapshot_thread_id) item.thread_id = item.__snapshot_thread_id;
-                
-                // Определяем idempotency_key
-                const key = item.message?.idempotency_key || item.idempotency_key || (item.message && item.message.idempotency_key);
-                if (key && queuedAckPlaceholders.has(key)) {
-                    const cb = queuedAckPlaceholders.get(key);
-                    const connId = socket && socket.__connectId ? socket.__connectId : myConnectId;
-                    const to = setTimeout(() => {
-                        queuedAckPlaceholders.delete(key);
-                        try { cb.reject(new Error('ack_timeout')); } catch(e) {}
-                        ackCallbacks.delete(key);
-                    }, cb.timeoutMs || 25000);
-                    ackCallbacks.set(key, { resolve: cb.resolve, reject: cb.reject, timeoutId: to, connId });
-                    queuedAckPlaceholders.delete(key);
-                }
-
-                // отправляем "чистый" объект, но сохраняем все поля
-                try {
-                    const clean = Object.assign({}, item);
-                    delete clean.__snapshot_project_id;
-                    delete clean.__snapshot_thread_id;
-                    sendRaw(clean);
-                } catch(e){ 
-                    console.warn('drain failed', e); 
-                }
-            } catch(e){ 
-                console.warn('drain failed', e); 
-            }
-        }
-
-        // безопасный вариант: захватим локальную ссылку на этот экземпляр
         const mySocket = this;
         setTimeout(() => startSocketHeartbeat(mySocket), 250);
 
-        _connectedAgentId = _lastAgentId;
-        _connectedProjectId = _lastProjectId;
-        _connectedThreadId = _lastThreadId;
+        // per-open subscribe result container
+        let subscribeResultForOpen = null;
 
-        try {
-            if (_connectedThreadId) deliverBufferedMessagesFor(_connectedThreadId);
-            else if (_connectedProjectId) deliverBufferedMessagesFor(_connectedProjectId);
-        } catch(e) {
-            console.warn('deliverBufferedMessagesFor on open failed', e);
-        }
+        // after starting heartbeat and draining queue
+        (async () => {
+            try {
+                // посылка subscribe с ожиданием ack (используем _lastProjectId/_lastThreadId)
+                if (_lastProjectId || _lastThreadId) {
+                    try {
+                        subscribeResultForOpen = await _sendSubscribeAndWait(socket, _lastProjectId, _lastThreadId);
+                    } catch(subErr) {
+                        console.warn('subscribe ack not received on open, fallback to local state', subErr);
+                    }
+                }
+                
+                // Drain pendingQueue: после subscribe (или если subscribe failed we still may want to send queued items)
+                while (pendingQueue.length) {
+                    const item = pendingQueue.shift();
+                    if (!item) continue;
 
-        // Resolve only if this is the opening connection we expect
-        if (openResolve && _currentOpeningId === myConnectId) {
-            try { openResolve(true); } catch(e) {}
-            openResolve = openReject = null;
-            openPromise = null;
-            _currentOpeningId = null;
-        }
+                    // восстановление snapshot
+                    if (!item.project_id && item.__snapshot_project_id) item.project_id = item.__snapshot_project_id;
+                    if (!item.thread_id && item.__snapshot_thread_id) item.thread_id = item.__snapshot_thread_id;
+                    
+                    // Определяем idempotency_key
+                    const key = item.message?.idempotency_key || item.idempotency_key || (item.message && item.message.idempotency_key);
+                    if (key && queuedAckPlaceholders.has(key)) {
+                        const cb = queuedAckPlaceholders.get(key);
+                        if (cb) {
+                            queuedAckPlaceholders.delete(key);
+
+                            const connId = (socket && socket.__connectId) ? socket.__connectId : myConnectId;
+                            const timeoutMsLocal = (cb && cb.timeoutMs) ? cb.timeoutMs : 25000;
+                            const to = setTimeout(() => {
+                                const existing = ackCallbacks.get(key);
+                                if (existing && existing.connId === connId) {
+                                    ackCallbacks.delete(key);
+                                    try { existing.reject(new Error('ack_timeout')); } catch (e) {}
+                                }
+                            }, timeoutMsLocal);
+
+                            // устанавливаем ожидание ACK
+                            ackCallbacks.set(key, { resolve: cb.resolve, reject: cb.reject, timeoutId: to, connId });
+                        }
+                    }
+
+                    try {
+                        const clean = Object.assign({}, item);
+                        delete clean.__snapshot_project_id;
+                        delete clean.__snapshot_thread_id;
+                        sendRaw(clean);
+                    } catch(e) { 
+                        console.warn('drain failed', e); 
+                    }
+                }
+            } catch(e) {
+                console.warn('post-open subscribe flow failed', e);
+            } finally {
+                if (openResolve && _currentOpeningId === myConnectId) {
+                    try { openResolve(subscribeResultForOpen || true); } catch(e) {}
+                    openResolve = openReject = null;
+                    openPromise = null;
+                    _currentOpeningId = null;
+                }
+            }
+        })();
     };
 
     socket.onmessage = function(event) {
-        if (isStale(this)) {
-            console.warn('stale onmessage ignored', myConnectId);
-            return;
-        }
+        if (isStale(this)) return;
 
         // reset heartbeat state for this connection
         try {
@@ -654,9 +801,64 @@ async function connectWebSocket(agentId, testMode = false, projectId = null, thr
         const activePid = document.querySelector('#chat-app')?.dataset.projectId || null;
         const activeThread = document.querySelector('#chat-app')?.dataset.threadId || null;
 
+        // сразу после parse payload && before handling 'pong' etc:
+        if (payload.type === 'subscribed' || payload.type === 'subscribe_error') {
+            const reqId = payload.req_id;
+            if (reqId && pendingSubscribes.has(reqId)) {
+                const waiter = pendingSubscribes.get(reqId);
+                if (waiter.connId && waiter.connId !== this.__connectId) {
+                    console.info('subscribed ack for stale connection, ignoring', payload);
+                    pendingSubscribes.delete(reqId);
+                    clearTimeout(waiter.timeoutId);
+                    return;
+                }
+
+                clearTimeout(waiter.timeoutId);
+                pendingSubscribes.delete(reqId);
+
+                if (payload.type === 'subscribed' && payload.ok) {
+                    try {
+                        // отметим подписку - УСТАНОВИТЬ _connectedProjectId/_connectedThreadId ТОЛЬКО ЗДЕСЬ!
+                        _connectedAgentId = (payload.agent_id !== undefined) ? payload.agent_id : (_lastAgentId || _connectedAgentId);
+                        _connectedProjectId = payload.project_id || _connectedProjectId;
+                        _connectedThreadId = payload.thread_id || _connectedThreadId;
+
+                        // доставим отложенные сообщения
+                        try {
+                            if (_connectedThreadId) deliverBufferedMessagesFor(_connectedThreadId);
+                            else if (_connectedProjectId) deliverBufferedMessagesFor(_connectedProjectId);
+                        } catch(e) { 
+                            console.warn('deliverBufferedMessagesFor after subscribed failed', e); 
+                        }
+
+                        // оповестим ожидание (resolve)
+                        waiter.resolve(payload);
+                        console.info('subscribe ack received', payload);
+                    } catch(e) {
+                        try { waiter.reject(e); } catch(_) {}
+                    }
+                } else {
+                    try { waiter.reject(new Error(payload.error || 'subscribe_rejected')); } catch(e) {}
+                }
+            } else {
+                console.info('Received subscribed/subscribe_error with unknown req_id', payload);
+            }
+            return;
+        }
+
         if (payload.type === 'pong') {
             console.info('pong received for', this.__connectId, Date.now());
             return;
+        }
+
+        const aiHasDelta = !!(payload.delta || payload.message?.delta);
+        const aiExplicitPartial = payload.partial === true;
+        const aiExplicitFinal = payload.complete === true;
+        const aiIsPartial = aiExplicitPartial || (aiHasDelta && !aiExplicitFinal);
+
+        if (payload.type === 'ai_response' && (aiIsPartial || aiExplicitFinal || aiHasDelta)) {
+            _createOrUpdateStreamMessage(payload);
+            if (aiIsPartial && !aiExplicitFinal) return;
         }
 
         if (payload.error) { 
@@ -954,12 +1156,48 @@ async function connectWebSocket(agentId, testMode = false, projectId = null, thr
         // only clear global socket if it's the same instance
         if (isCurrent) {
             try { window.__lastSocket = null; } catch(e) {}
+            try { clearSocketHeartbeat(this); } catch(e) { console.warn('clear heartbeat onclose failed', e); }
             socket = null;
         } else {
+            // still try to clean heartbeat for the stale conn (this)
+            try { clearSocketHeartbeat(this); } catch(e) {}
             console.warn('stale socket closed, not touching global socket', myConnectId);
         }
 
-        // Отклоняем все ожидания ACK — socket уже закрыт
+        // Очищаем streamingBuffers
+        try {
+            for (const [k, buf] of streamingBuffers.entries()) {
+                try {
+                    if (buf.timeoutId) clearTimeout(buf.timeoutId);
+                    if (buf.el) {
+                        buf.el.classList.remove('pending');
+                        buf.el.classList.add('failed');
+                    }
+                } catch(_) {}
+            }
+            streamingBuffers.clear();
+        } catch(e) { 
+            console.warn('clean streamingBuffers onclose failed', e); 
+        }
+
+
+        // reject pending subscribe waiters tied to this connection
+        for (const [rid, entry] of Array.from(pendingSubscribes.entries())) {
+            try {
+                if (!entry || !entry.connId || entry.connId !== myConnectId) continue;
+                clearTimeout(entry.timeoutId);
+                entry.reject(new Error('socket_closed'));
+                pendingSubscribes.delete(rid);
+            } catch(e) {}
+        }
+
+        // queuedAckPlaceholders
+        for (const [k, ph] of Array.from(queuedAckPlaceholders.entries())) {
+            try { ph.reject(new Error('socket_closed')); } catch(_) {}
+            queuedAckPlaceholders.delete(k);
+        }
+
+        // Отклоняем все ожидания ACK - socket уже закрыт
         for (const [k, cb] of Array.from(ackCallbacks.entries())) {
             if (cb && cb.connId === myConnectId) {
                 try {
@@ -969,7 +1207,6 @@ async function connectWebSocket(agentId, testMode = false, projectId = null, thr
                 ackCallbacks.delete(k);
             }
         }
-        if (socket) clearSocketHeartbeat(socket);
         if (_manualClose && isCurrent) return;
 
         // Серверный отказ/политика — не гоняемся за reconnect бесконечно (например код 1008 = policy)
