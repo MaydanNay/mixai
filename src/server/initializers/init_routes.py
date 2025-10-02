@@ -7,6 +7,7 @@ from src.routers.web_router import web_router
 from src.routers.user_router import user_router
 from src.routers.auth_router import auth_router
 from src.routers.chat_router import mixs_router
+from src.routers.google_router import google_router
 from src.routers.private_router import private_router
 from src.routers.manager_router import manager_router
 from src.routers.mixlink_router import mixlink_router
@@ -29,6 +30,9 @@ async def init_routes(app: FastAPI):
 
     # Инициализация private
     app.include_router(private_router)
+
+    # Инициализация google
+    app.include_router(google_router)
 
     # Инициализация notifications
     app.include_router(notifications_router)

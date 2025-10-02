@@ -1,0 +1,41 @@
+/* ---------- Показать заглушку на мобильных (CSS-only) ---------- */
+.mobile-placeholder{
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: var(--bg, #050505);
+    color: #fff;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    text-align: center;
+    box-sizing: border-box;
+    -webkit-font-smoothing: antialiased;
+    font-size: clamp(16px, 4vw, 20px);
+    line-height: 1.35;
+}
+
+/* на мобильных прячем весь UI и показываем заглушку */
+@media (max-width: 880px) {
+    .mobile-placeholder { display: flex !important; }
+    header, main, .viewer-backdrop, .add-modal, .top-actions, .header-right {
+        display: none !important;
+        pointer-events: none !important;
+    }
+    html, body { overflow: hidden; touch-action: none; }
+}
+
+/* На мобильных прячем весь UI и показываем заглушку */
+@media (max-width: 880px) {
+    /* прячем основное приложение (включая сайдбар/модалки/чат) */
+    .app, #chatModal, .sidebar, .tools-modal, .topbar {
+        display: none !important;
+        pointer-events: none !important;
+    }
+
+    /* показываем заглушку */
+    .mobile-placeholder { display: flex !important; }
+    /* запрещаем прокрутку фона */
+    html, body { overflow: hidden; touch-action: none; }
+}

@@ -9,6 +9,12 @@
     <link rel="stylesheet" href="/user/css/profile-info.css">
     <link rel="stylesheet" href="/common/css/notification.css">
     <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
+    <link rel="stylesheet" href="/business/css/ai-settings.css">
+    <link rel="stylesheet" href="/business/css/connections.css">
+    <link rel="stylesheet" href="/business/css/tariff-description.css">
+    <link rel="stylesheet" href="/business/css/form/edit-agent.css">
+    <link rel="stylesheet" href="/business/css/agents.css">
+    <link rel="stylesheet" href="/common/css/root.css">
 {% endblock %}
 
 {% block content %}
@@ -23,8 +29,8 @@
             </button>
         </div>
     </div>
-<!-- 
-    {% if is_manager %}
+
+    <!-- {% if is_manager %}
         <button class="action-button" id="manager-button" onclick="location.href='/manager/dashboard'">
             Перейти в кабинет менеджера
             <span class="right-icon">
@@ -32,6 +38,94 @@
             </span>
         </button>
     {% endif %} -->
+
+        <div class="ai-settings">
+        {% if main_agent %}
+            <div class="agents-container">
+                <div class="main-agent">
+                    <div class="agent-item main-agent-card" data-agent-id="{{ main_agent.agent_id }}" aria-hidden="true">
+                        <div class="blobs">
+                            <div class="blob blob1"></div>
+                            <div class="blob blob2"></div>
+                            <div class="blob blob3"></div>
+                            <div class="blob blob4"></div>
+                        </div>
+                        <div class="agent-body">
+                            <div class="agent-main">
+                                <div class="main-badge" aria-hidden="true">Ваш главный агент</div>
+                                <h3 class="agent-name">{{ main_agent.agent_name }}</h3>
+                                <div class="channel-icons">
+                                    {% for ch in (main_agent.agent_channels or []) %}
+                                        {% set key = ch | lower %}
+                                        {% if agent_service.get(key) %}
+                                            <img class="channel-icon" src="{{ agent_service[key] }}" alt="{{ key }}" title="{{ key }}">
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">Общие настройки</div>
+            <div class="buttons">
+                <button class="edit-ai-button" onclick="location.href='/knowledge'">
+                    <img src="/common/images/logo_data.svg" alt="База знаний">
+                    База знаний
+                </button>
+
+                <!-- <button class="edit-ai-button" onclick="location.href='/business/agent/access'">
+                    Предоставить доступ AI-агентам
+                    <span class="right-icon">
+                        <img src="/common/images/arrow.svg">
+                    </span>
+                </button> -->
+
+                <button class="connect-social-media" onclick="window.location.href='/business/social-media'">
+                    <img src="/common/images/logo_sn.svg" alt="Войти в социальные сети">
+                    Подключить соцсети
+                </button>
+            </div>
+        {% else %}
+            <div class="ai-settings">
+                <div class="connect-ai">
+                    <h2>Создайте<br>главного AI-агента</h2>
+                    <p>Который будет помогать вам в обслуживании клиентов</p>
+                    <div id="ai-modal-step4" class="modal">
+                        <div id="agent-create" class="modal-content">
+                            <form id="ai-style-form" action="/business/agent/create" method="post">
+                                <label for="agent_name" class="visible-label">Имя</label>
+                                <input type="text" id="agent_name" name="agent_name" placeholder="Введите имя" required>
+                                
+                                <input type="hidden" name="agent_role" value="main">
+                                
+                                <label for="bot_style" class="visible-label">Выберите стиль общения</label>
+                                <div class="input-dropdown-style">
+                                    <button type="button" id="bot_style_btn" class="dropdown-btn">
+                                        <span class="btn-text">Стиль общения</span>
+                                        <span class="arrow">
+                                            <img src="/common/images/vector.svg" alt="arrow" />
+                                        </span>
+                                    </button>
+                                    <input type="hidden" id="bot_style" name="agent_style" required>
+                                    <ul id="bot_style_list" class="dropdown-list">
+                                        <li data-value="nonformal">Не формальный (на ты)</li>
+                                        <li data-value="formal">Формальный (на вы)</li>
+                                        <li data-value="personal">Персональный (общается также, как и вы)</li>
+                                    </ul>
+                                </div>
+
+                                <div class="form-buttons">
+                                    <button type="submit" class="submit-btn">Создать</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
 
     {% if is_owner %}
         <div class="bottom-nav" id="bottomNav">

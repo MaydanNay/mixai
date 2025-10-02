@@ -21,6 +21,7 @@
         .order-items { margin-top:8px; display:flex; flex-direction:column; gap:8px; }
         .order-item-row { display:flex; gap:10px; align-items:center; background:#121212; padding:8px; border-radius:8px; }
         .order-item-thumb { width:56px; height:56px; object-fit:cover; border-radius:8px; }
+        #orders-empty { display:none; color:#CFCFCF; padding:12px; text-align:center; }
     </style>
 {% endblock %}
 
@@ -34,9 +35,10 @@
         </div>
     </div>
 
-    <div class="orders-list" id="orders-list">
-        <p id="orders-empty">Загрузка заказов...</p>
-    </div>
+    <div class="orders-list" id="orders-list"></div>
+    <p id="orders-empty" style="display:none;">
+        У вас пока нет ниодного заказа
+    </p>
 
     <!-- Модалка с детальной информацией о заказе -->
     <div id="order-modal" class="order-modal hidden">
@@ -121,7 +123,7 @@
                 try {
                     const d = await fetchDetail(o.id);
                     openModalWithDetail(d);
-                } catch(err){ console.error(err); alert('Ошибка при загрузке заказа'); }
+                } catch(err){ console.error(err); showNotification('Ошибка при загрузке заказа'); }
                 });
                 return row;
             }
@@ -155,10 +157,10 @@
                 const st = document.getElementById('order-status-select').value;
                 const ok = await updateStatus(d.id, st);
                 if (ok){
-                    alert('Статус обновлён');
+                    showNotification('Статус обновлён');
                     document.getElementById('order-modal').classList.add('hidden');
                     load(); // обновим список
-                } else alert('Ошибка при обновлении статуса');
+                } else showNotification('Ошибка при обновлении статуса');
                 };
             }
 
@@ -168,20 +170,22 @@
 
             async function load(){
                 const root = document.getElementById('orders-list');
-                root.innerHTML = '';
-                try {
-                const list = await fetchList();
-                if (!list || list.length === 0){
-                    document.getElementById('orders-empty').textContent = 'Нет заказов';
-                    root.appendChild(document.getElementById('orders-empty'));
-                    return;
-                }
-                list.forEach(o => root.appendChild(renderRow(o)));
-                } catch(e){
-                console.error(e);
                 const emptyEl = document.getElementById('orders-empty');
-                if (emptyEl) emptyEl.textContent = 'Ошибка загрузки';
-                root.appendChild(document.getElementById('orders-empty'));
+                root.innerHTML = '';
+                emptyEl.style.display = 'none';
+
+                try {
+                    const list = await fetchList();
+                    if (!list || list.length === 0) {
+                        emptyEl.textContent = 'У вас пока нет ниодного заказа';
+                        emptyEl.style.display = 'block';
+                        return;
+                    }
+                    list.forEach(o => root.appendChild(renderRow(o)));
+                } catch(e) {
+                    console.error(e);
+                    emptyEl.textContent = 'Ошибка загрузки';
+                    emptyEl.style.display = 'block';
                 }
             }
 

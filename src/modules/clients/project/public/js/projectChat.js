@@ -439,7 +439,7 @@ export function wireSendHandler() {
 
                     const pid = created?.project_id || null;
                     if (!created || !pid) {
-                        alert('Не удалось создать проект на сервере');
+                        showNotification('Не удалось создать проект на сервере');
                         creatingProject = false;
                         modalSendBtn.disabled = false;
                         return;
@@ -532,14 +532,14 @@ export function wireSendHandler() {
                                 el.remove();
                             } catch (err) { 
                                 console.error('delete failed', err); 
-                                alert('Не удалось удалить проект'); 
+                                showNotification('Не удалось удалить проект'); 
                             }
                         }
                     );
                     try { selectSidebarProject(activeProjectId, { scrollIntoView: false, persist: true }); } catch(e) {}
                 } catch (err) {
                     console.error('create project failed', err);
-                    alert('Не удалось создать проект: ' + (err.message || err));
+                    showNotification('Не удалось создать проект: ' + (err.message || err));
                     creatingProject = false;
                     modalSendBtn.disabled = false;
                     return;
@@ -588,14 +588,14 @@ export function wireSendHandler() {
                             console.warn('setLastThreadId failed', e); 
                         }
                     } else {
-                        alert('Ожидается thread_id проекта. Повторите отправку через секунду.');
+                        showNotification('Ожидается thread_id проекта. Повторите отправку через секунду.');
                         return;
                     }
                 }
             } catch (e) {
                 console.warn('thread_id fetch failed', e);
                 if (!threadId) { 
-                    alert('Ожидается thread_id проекта. Повторите отправку через секунду.'); 
+                    showNotification('Ожидается thread_id проекта. Повторите отправку через секунду.'); 
                     return; 
                 }
             }
@@ -636,7 +636,7 @@ export function wireSendHandler() {
                 }
             } catch (e) {
                 console.error('Failed to ensure websocket connection for target thread/project', e);
-                alert('Не удалось подключиться к WebSocket. Попробуйте ещё раз.');
+                showNotification('Не удалось подключиться к WebSocket. Попробуйте ещё раз.');
                 return;
             }
 
@@ -695,7 +695,7 @@ export function wireSendHandler() {
             //     }
             // } catch (err) {
             //     console.error('WS connect failed', err);
-            //     alert('Не удалось подключиться к WebSocket. Повторите попытку.');
+            //     showNotification('Не удалось подключиться к WebSocket. Повторите попытку.');
             //     const localEl = document.querySelector(`.chat-message.user[data-idempotency="${idKey}"]`);
             //     if (localEl) localEl.classList.add('failed');
             //     return;
@@ -729,7 +729,7 @@ export function wireSendHandler() {
                     await new Promise(r => setTimeout(r, 80));
                 } catch (e) {
                     console.warn('Forced reconnect before send failed', e);
-                    alert('Не удалось подключиться к WebSocket перед отправкой. Попробуйте ещё раз.');
+                    showNotification('Не удалось подключиться к WebSocket перед отправкой. Попробуйте ещё раз.');
                     return;
                 }
             }
@@ -762,7 +762,7 @@ export function wireSendHandler() {
             } catch (err) {
                 console.error('send or ack failed', err);
                 txtEl.value = txt
-                alert('Не удалось отправить сообщение. Попробуйте ещё раз.');
+                showNotification('Не удалось отправить сообщение. Попробуйте ещё раз.');
                 const localEl = document.querySelector(`.chat-message.user[data-idempotency="${idKey}"]`);
                 if (localEl) localEl.classList.add('failed');
                 return;

@@ -276,3 +276,182 @@ def manager_dashboard(manager_router: APIRouter, templates):
         }
 
         return JSONResponse(content=jsonable_encoder(payload))
+    
+
+
+
+
+
+
+
+
+
+
+
+    def normalize_phone(phone: str) -> str:
+        if not phone:
+            return phone
+        digits = re.sub(r'\D', '', phone)
+        if not digits:
+            return phone
+        if len(digits) == 10:
+            digits = '7' + digits
+        return f"+{digits}"
+
+
+    @manager_router.get("/admin", response_class=HTMLResponse)
+    async def get_admin(request: Request, current_user: dict = Depends(get_current_entity)):
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь как менеджер пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
+        
+        phone = current_user.get("business_phone") or current_user.get("user_phone")
+
+        return templates.TemplateResponse("admin-home.html", {
+            "request": request, "phone": phone,
+        })
+
+
+    @manager_router.get("/admin/dashboard", response_class=HTMLResponse)
+    async def get_admin_dashboard(request: Request, current_user: dict = Depends(get_current_entity)):
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь как менеджер пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
+
+
+        return templates.TemplateResponse("manager-dashboard.html", {
+            "request": request, "user": current_user
+        })
+
+
+    @manager_router.get("/admin/demo-access", response_class=HTMLResponse)
+    async def get_demo_access(request: Request, current_user: dict = Depends(get_current_entity)):
+        # проверка прав
+        is_admin = False
+        user_phone = current_user.get("user_phone") or current_user.get("business_phone")
+        if current_user and user_phone == "+77024383624":
+            is_admin = True
+
+        if current_user is None or not is_admin:
+            request.session["error"] = "Недостаточно прав"
+            return RedirectResponse(url="/profile", status_code=303)
+
+        # получаем список из БД
+        rows = await db_conn.execute_query("""
+            SELECT phone, name, allowed, added_by, added_at, note
+            FROM role.demo_access_numbers
+            ORDER BY added_at DESC;
+        """)
+
+        # rows — ожидается список dict/кортежей в зависимости от реализации db_conn
+        return templates.TemplateResponse("admin-demo-access.html", {
+            "request": request,
+            "user": current_user,
+            "numbers": rows or []
+        })
+
+
+    @manager_router.post("/admin/demo-access/add")
+    async def post_demo_access_add(
+        request: Request,
+        phone: str = Form(...),
+        name: str | None = Form(None),
+        note: str | None = Form(None),
+        current_user: dict = Depends(get_current_entity)
+    ):
+        # проверка прав
+        is_admin = current_user and current_user.get("is_admin")
+        user_phone = current_user.get("user_phone") or current_user.get("business_phone")
+        if current_user and user_phone == "+77024383624":
+            is_admin = True
+        if current_user is None or not is_admin:
+            request.session["error"] = "Недостаточно прав"
+            return RedirectResponse(url="/admin/demo-access", status_code=303)
+
+        normalized = normalize_phone(phone)
+
+        # upsert: вставить или обновить (включаем allowed = true)
+        try:
+            await db_conn.execute_query("""
+                INSERT INTO role.demo_access_numbers (phone, name, allowed, added_by, note)
+                VALUES ($1, $2, TRUE, $3, $4)
+                ON CONFLICT (phone) DO UPDATE
+                    SET name = EXCLUDED.name,
+                        allowed = TRUE,
+                        added_by = EXCLUDED.added_by,
+                        note = EXCLUDED.note,
+                        added_at = now();
+            """, params=(normalized, name, None, note))
+        except Exception as e:
+            logging.error(f"Ошибка добавления demo-access: {e}")
+            request.session["error"] = f"Ошибка при добавлении: {str(e)}"
+            return RedirectResponse(url="/admin/demo-access", status_code=303)
+
+        request.session["success"] = f"Номер {normalized} добавлен/обновлён"
+        return RedirectResponse(url="/admin/demo-access", status_code=303)
+
+
+    @manager_router.post("/admin/demo-access/toggle")
+    async def post_demo_access_toggle(
+        request: Request,
+        phone: str = Form(...),
+        action: str = Form(...),
+        current_user: dict = Depends(get_current_entity)
+    ):
+        # права
+        is_admin = current_user and current_user.get("is_admin")
+        user_phone = current_user.get("user_phone") or current_user.get("business_phone")
+        if current_user and user_phone == "+77024383624":
+            is_admin = True
+
+        if current_user is None or not is_admin:
+            request.session["error"] = "Недостаточно прав"
+            return RedirectResponse(url="/admin/demo-access", status_code=303)
+
+        normalized = normalize_phone(phone)
+        allowed = True if action == "enable" else False
+
+        try:
+            await db_conn.execute_query("""
+                UPDATE role.demo_access_numbers
+                SET allowed = $2
+                WHERE phone = $1;
+            """, params=(normalized, allowed))
+        except Exception as e:
+            logging.error(f"Ошибка toggle demo-access: {e}")
+            request.session["error"] = f"Ошибка: {str(e)}"
+            return RedirectResponse(url="/admin/demo-access", status_code=303)
+
+        msg = "включён" if allowed else "отключён"
+        request.session["success"] = f"Демо-доступ для {normalized} {msg}"
+        return RedirectResponse(url="/admin/demo-access", status_code=303)
+
+
+    @manager_router.post("/admin/demo-access/remove")
+    async def post_demo_access_remove(
+        request: Request,
+        phone: str = Form(...),
+        current_user: dict = Depends(get_current_entity)
+    ):
+        is_admin = False
+        user_phone = current_user.get("user_phone") or current_user.get("business_phone")
+        if current_user and user_phone == "+77024383624":
+            is_admin = True
+
+        if current_user is None or not is_admin:
+            request.session["error"] = "Недостаточно прав"
+            return RedirectResponse(url="/admin/demo-access", status_code=303)
+
+        normalized = normalize_phone(phone)
+        try:
+            await db_conn.execute_query("""
+                DELETE FROM role.demo_access_numbers 
+                WHERE phone = $1;
+            """, params=(normalized,))
+        except Exception as e:
+            logging.error(f"Ошибка удаления demo-access: {e}")
+            request.session["error"] = f"Ошибка: {str(e)}"
+            return RedirectResponse(url="/admin/demo-access", status_code=303)
+
+        request.session["success"] = f"Номер {normalized} удалён"
+        return RedirectResponse(url="/admin/demo-access", status_code=303)

@@ -3,7 +3,7 @@
   height: 20px;
   border-radius: 50%;
   border: 2px solid #ccc;
-  margin-top: 5px;
+  /* margin-top: 5px; */
   flex-shrink: 0;
   cursor: pointer;
   z-index: 1;

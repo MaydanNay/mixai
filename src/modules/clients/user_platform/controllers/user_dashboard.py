@@ -16,5 +16,5 @@ def user_dashboard(user_router: APIRouter, templates: Jinja2Templates):
         is_manager = bool(current_user.get("is_manager"))
 
         return templates.TemplateResponse("/user-dashboard.html", {
-            "request": request, "is_owner": is_owner, "is_manager": is_manager,
+            "request": request, "is_owner": is_owner, "main_agent": True, "is_manager": is_manager,
         })

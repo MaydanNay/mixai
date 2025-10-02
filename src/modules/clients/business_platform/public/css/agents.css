@@ -96,7 +96,7 @@
 
 .agents-list .edit-ai-button:hover{
   background-color: var(--color-button-bg-hover);
-  transform: translateY(-1px); 
+  cursor: pointer
 }
 
 
@@ -174,8 +174,10 @@
 }
 
 .menu-btn img { 
-  height: 15px; 
-  opacity: 0.85; }
+  height: 17px; 
+  opacity: 0.85;
+  margin-right: 15px;
+}
 
 .agent-status { 
   height: 8px;
@@ -212,10 +214,6 @@
   font-size:13px; 
   color:rgba(255,255,255,0.6); 
   min-width: 100px;
-}
-
-.menu-btn img { 
-  opacity: 0.85; 
 }
 
 .agent-item:last-child .agent-menu.show {

@@ -1,5 +1,7 @@
 import logging
 
+
+
 CREATE_users_TABLE = """
     CREATE TABLE IF NOT EXISTS role.users (
         id SERIAL PRIMARY KEY,
@@ -195,5 +197,17 @@ async def setup_tables_role(db_conn):
     await db_conn.execute_query("""
         CREATE UNIQUE INDEX IF NOT EXISTS business_users_unique
             ON role.business_users(user_id, business_id);
+    """)
+
+    await db_conn.execute_query("""
+        CREATE TABLE IF NOT EXISTS role.demo_access_numbers (
+            id SERIAL PRIMARY KEY,
+            phone TEXT NOT NULL UNIQUE,
+            name TEXT, 
+            allowed BOOLEAN NOT NULL DEFAULT TRUE,
+            added_by UUID,
+            added_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            note TEXT
+        );
     """)
     logging.debug(f'Все таблицы в схеме "role" успешно созданы.')

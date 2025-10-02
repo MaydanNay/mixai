@@ -1,0 +1,92 @@
+<!-- src/modules/clients/manager_platform/public/html/admin-home.html -->
+
+{% extends "manager-base.html" %}
+
+{% block title %}
+    Admin | MixNet
+{% endblock %}
+
+{% block extra_css %}
+    <style>
+        :root{
+            --bg:#f5f7fb;
+            --card:#ffffff;
+            --muted:#6b7280;
+            --accent:#0f172a; /* тёмный для кнопок */
+            --accent-2:#0ea5a0; /* вспомогательный */
+            font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+        }
+        .wrap{max-width:980px;margin:36px auto;padding:20px}
+        .head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+        .title{font-size:20px;font-weight:700; color:#CDCDCD}
+        .actions{display:flex;gap:12px;flex-wrap:wrap}
+        .big-btn{
+            display:inline-flex;
+            align-items:center;
+            gap:12px;
+            padding:14px 18px;
+            background:linear-gradient(180deg, #fff, #fbfdff);
+            border:1px solid #e6e9ef;
+            border-radius:12px;
+            min-width:220px;
+            cursor:pointer;
+            text-decoration:none;
+            color:var(--accent);
+            font-weight:600;
+            box-shadow:0 6px 18px rgba(12,15,30,0.04);
+            transition:transform .08s ease, box-shadow .08s ease;
+        }
+        .big-btn:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(12,15,30,0.07)}
+        .big-btn .ico{width:28px;height:28px;display:inline-grid;place-items:center;border-radius:8px;background:#f3f7fb;font-size:14px}
+        .danger{border-color:#f8d7da;background:linear-gradient(180deg,#fff7f7,#fff);color:#9b1c1c}
+        .positive{border-color:#e6ffef;background:linear-gradient(180deg,#f8fffb,#fff);color:#056a34}
+        .cols{display:grid;grid-template-columns:1fr 360px;gap:18px;align-items:start}
+        .muted{color:var(--muted);font-size:13px}
+        @media (max-width:880px) {
+            .cols{grid-template-columns:1fr; }
+            .actions{justify-content:center}
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="wrap">
+        <div class="panel">
+            <div class="head">
+                <div class="title">Панель администратора</div>
+                <div class="muted">Вы вошли как: {{ phone }}</div>
+            </div>
+
+            <div class="cols">
+                <div>
+                    <div class="actions" role="navigation" aria-label="admin-actions">
+                        <!-- Сделать менеджером -->
+                        <a class="big-btn" href="/admin/manager/assign">
+                            <span class="ico">👤</span>
+                            <span>Сделать менеджером</span>
+                        </a>
+
+                        <!-- Дашбоард -->
+                        <a class="big-btn" href="/admin/dashboard">
+                            <span class="ico">📊</span>
+                            <span>Дашбоард</span>
+                        </a>
+
+                        <!-- Добавить в вайтлист -->
+                        <a class="big-btn positive" href="/admin/demo-access">
+                            <span class="ico">✅</span>
+                            <span>Добавить в вайтлист</span>
+                        </a>
+
+                        <!-- Доп. кнопка: быстрый переход к странице менеджеров (опционально) -->
+                        <a class="big-btn" href="/admin/manager/list" style="display:none">
+                            <span class="ico">🧾</span>
+                            <span>Список менеджеров</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+

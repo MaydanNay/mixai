@@ -1,0 +1,154 @@
+<!-- src/modules/clients/business_platform/public/html/integrations.html -->
+
+{% extends "business-base.html" %}
+
+{% block title %}
+    Интеграции | MixNet
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/business/css/connections/social-media.css">
+    <style>
+        /* Gmail connect button */
+.integration-item { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid rgba(0,0,0,0.06); }
+.integration-item .left { display:flex; align-items:center; gap:12px; font-weight:600; }
+.integration-item .left img { width:36px; height:36px; }
+
+.gmail-btn {
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  padding:8px 14px;
+  font-size:14px;
+  font-weight:600;
+  border-radius:8px;
+  border:0;
+  cursor:pointer;
+  background:#d93025; /* Gmail red */
+  color:#fff;
+  box-shadow: 0 1px 0 rgba(0,0,0,0.04), inset 0 -2px 0 rgba(0,0,0,0.06);
+  transition: transform .08s ease, box-shadow .12s ease, background .12s ease;
+}
+.gmail-btn:hover { transform: translateY(-1px); background:#c6281b; }
+.gmail-btn:active { transform: translateY(0); box-shadow:none; }
+
+.gmail-btn[disabled] { opacity:0.6; cursor:not-allowed; transform:none; }
+
+.gmail-btn.connected {
+  background: #188038; /* green when connected */
+  color: #fff;
+}
+.gmail-btn.connected:hover { background: #157033; }
+
+.gmail-btn .gmail-icon {
+  width:18px; height:18px; display:inline-block; vertical-align:middle;
+  background-size:contain; background-repeat:no-repeat;
+}
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="header">
+        <div class="header-title">Интеграции</div>
+        <div class="header-right">
+            <button class="notification-button" id="notification-button" onclick="window.location.href='/business/notifications'">
+                <img src="/common/images/notification.svg" alt="Уведомления"/>
+            </button>
+            <button type="button" class="close-button" id="close-button" onclick="window.location.href='/business/agents'">
+                <img src="/common/images/close_button.svg" alt="Закрыть"/>
+            </button>
+        </div>
+    </div>
+
+    <div class="connect-social-media">
+        <div class="page-title">
+            <h2>Интегрируй и пользуйся</h2>
+        </div>
+        <div class="integration-item">
+            <div class="left">
+                <div>Gmail</div>
+            </div>
+            <div class="right">
+                <button id="integrationsConnectGmail" class="gmail-btn">
+                    <span class="gmail-icon" style="background-image:url('/project/images/gmail-icon.svg')"></span>
+                    <span class="gmail-label">Подключить Gmail</span>
+                </button>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js"></script>
+    <script src="/business/js/openAuthPopup.js"></script>
+    <script>
+        async function refreshGmailButton() {
+            const btn = document.getElementById('integrationsConnectGmail');
+            if (!btn) return;
+            btn.disabled = true;
+            try {
+                const resp = await fetch('/integrations/gmail/status', { credentials: 'same-origin' });
+                if (!resp.ok) {
+                    btn.textContent = 'Подключить Gmail';
+                    btn.dataset.connected = '0';
+                    btn.onclick = () => window.open('/oauth2/gmail/start', 'gmail_auth', 'width=900,height=700');
+                    return;
+                }
+                const js = await resp.json();
+                if (js && js.connected) {
+                    btn.textContent = 'Отключить Gmail';
+                    btn.dataset.connected = '1';
+                    btn.onclick = async () => {
+                        btn.disabled = true;
+                        try {
+                            const dresp = await fetch('/oauth2/gmail/disconnect', { 
+                                method: 'POST', 
+                                credentials: 'same-origin' 
+                            });
+                            if (dresp.ok) {
+                                showNotification('Gmail отключён');
+                                await refreshGmailButton();
+                            } else {
+                                showNotification('Не удалось отключить Gmail');
+                            }
+                        } catch (e) {
+                            console.warn('disconnect failed', e);
+                            showNotification('Ошибка при отключении');
+                        } finally {
+                            btn.disabled = false;
+                        }
+                    };
+                } else {
+                    btn.textContent = 'Подключить Gmail';
+                    btn.dataset.connected = '0';
+                    btn.onclick = () => {
+                        const w = window.open('/oauth2/gmail/start', 'gmail_auth', 'width=900,height=700');
+                        const onMsg = (ev) => {
+                            try {
+                                if (ev.origin !== window.location.origin) return;
+                                if (ev.data && ev.data.gmail_connected) {
+                                    window.removeEventListener('message', onMsg);
+                                    try { if (w && !w.closed) w.close(); } catch(_) {}
+                                    // перезагрузим состояние
+                                    setTimeout(() => refreshGmailButton(), 300);
+                                }
+                            } catch(e){}
+                        };
+                        window.addEventListener('message', onMsg);
+                    };
+                }
+            } catch (e) {
+                console.warn('refreshGmailButton error', e);
+                btn.textContent = 'Подключить Gmail';
+                btn.dataset.connected = '0';
+                btn.onclick = () => window.open('/oauth2/gmail/start', 'gmail_auth', 'width=900,height=700');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            refreshGmailButton();
+        });
+    </script>
+{% endblock %}

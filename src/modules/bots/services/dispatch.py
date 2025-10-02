@@ -39,13 +39,11 @@ except Exception:
 
 # где-нибудь вверху модуля dispatch.py
 TOOL_ICON_MAP = {
-    "gmail": "/chat/images/gmail-icon.png",
+    "gmail": "/project/images/gmail-icon.svg",
     "knowledge": "/chat/images/knowledge-icon.png",
-    "mixlink": "/chat/images/mixlink-icon.png",
-    "calendar": "/chat/images/calendar-icon.png",
-    "notion": "/chat/images/notion-icon.png",
-    "obsidian": "/chat/images/obsidian-icon.png",
-    "omi": "/chat/images/omi-icon.png",
+    "mixlink": "/project/images/mix-icon.webp",
+    "calendar": "/project/images/mix-icon.webp",
+    "notion": "/project/images/notion-icon.webp",
 }
 
 async def insert_bot_customers(
@@ -408,15 +406,6 @@ class Dispatch():
                                     ptools_local = json.loads(ptools_local)
                                 except Exception:
                                     ptools_local = [ptools_local] if ptools_local else []
-                            for t in (ptools_local or []):
-                                if t == "gmail":
-                                    tools.append({
-                                        "id":"g1",
-                                        "tool":"Gmail",
-                                        "icon":"/chat/images/gmail-icon.png",
-                                        "title":"[IMPORTANT] AI'preneurs",
-                                        "text":"Письмо: важное приглашение"
-                                    })
                         except Exception:
                             logging.exception("fallback ptools -> tools failed")
 

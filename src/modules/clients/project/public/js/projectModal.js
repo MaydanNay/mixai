@@ -127,7 +127,7 @@ export async function closeChatModalImpl(savedSearchParams=null) {
         chatModal.classList.remove('open','visible');
         chatModal.setAttribute('aria-hidden','true');
     }
-    try { history.replaceState(null, '', savedSearchParams || '/business/workspace'); } catch(e) {}
+    try { history.replaceState(null, '', savedSearchParams || '/workspace'); } catch(e) {}
     
     // Очистим поле ввода модалки (чтобы при следующем открытии не подхватывался старый текст)
     try { const mi = D.messageInput?.(); if (mi) mi.value = ''; } catch(e) {}

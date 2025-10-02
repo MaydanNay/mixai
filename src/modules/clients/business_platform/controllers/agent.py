@@ -1,3 +1,5 @@
+# src/modules/clients/business_platform/controllers/agent.py
+
 import re
 import json
 import uuid
@@ -6,7 +8,7 @@ import datetime
 from uuid import UUID
 from pydantic import BaseModel
 from fastapi.templating import Jinja2Templates
-from fastapi import APIRouter, Depends, Form, Path, HTTPException, Request
+from fastapi import APIRouter, Cookie, Depends, Form, Path, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
@@ -640,3 +642,47 @@ def agent(agent_router: APIRouter, templates: Jinja2Templates):
         """, params=(business_id, agent_id, new_val, datetime.datetime.now(datetime.timezone.utc)), fetch=False)
 
         return JSONResponse({"ok": True, "agent_id": agent_id, "agent_active": new_val})
+    
+
+
+
+
+
+
+
+    @agent_router.get("/integrations", response_class=HTMLResponse)
+    async def integrations_page(request: Request, role: str | None = Cookie(None), current_user: dict = Depends(get_optional_entity)):
+        if current_user is None:
+            return RedirectResponse(url="/business/login", status_code=303)
+        return templates.TemplateResponse("integrations.html", {"request": request, "current_user": current_user, "role": role})
+
+
+    @agent_router.get("/integrations/gmail/status")
+    async def integrations_gmail_status(current_user: dict = Depends(get_optional_entity)):
+        """Возвращает JSON: { connected: bool, email?: str, token_expires_at?: str }
+        """
+        if current_user is None:
+            return JSONResponse({"connected": False})
+
+        user_id = current_user.get("business_id") or current_user.get("user_id")
+        if not user_id:
+            return JSONResponse({"connected": False})
+
+        rows = await db_conn.execute_query("""
+            SELECT provider_user_id, token_expires_at
+            FROM auth.oauth_accounts
+            WHERE user_id = $1 AND provider = 'gmail'
+            LIMIT 1
+        """, params=(str(user_id),), fetch=True)
+
+        if not rows:
+            return JSONResponse({"connected": False})
+
+        r = rows[0]
+        te = r.get("token_expires_at")
+        try:
+            te_serialized = te.isoformat() if hasattr(te, "isoformat") else (str(te) if te is not None else None)
+        except Exception:
+            te_serialized = str(te) if te is not None else None
+
+        return JSONResponse({"connected": True, "email": r.get("provider_user_id"), "token_expires_at": te_serialized})

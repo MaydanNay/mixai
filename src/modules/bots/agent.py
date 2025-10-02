@@ -1,29 +1,28 @@
 # src/modules/bots/agent.py
 
-import asyncio
 import os
 import time
 import json
 import httpx
 import base64
 import logging
+import asyncio
+import inspect
 from uuid import UUID
+from openai import AsyncOpenAI
 from typing import Dict, List, Optional
+from qdrant_client import AsyncQdrantClient
 from agents import Agent, Runner, Tool, function_tool
 
-from openai import AsyncOpenAI
-from qdrant_client import AsyncQdrantClient, models as q_models
-
+from src.server.mcp.mcp_rag import RAGServer
 from src.database.db_connection import db_conn
-from src.modules.qdrant.search_utils import search_and_fetch_db
+from src.server.mcp.mcp_memory import MemoryServer
+from src.modules.base.utils.openai_client import OpenAIWrapper
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
 from src.modules.bots.tools.parse_tool import make_parse_document_tool
 from src.database.db_queries_history import _normalize_to_role_content
 from src.modules.clients.business_platform.controllers.agent_instructions import agent_instruction, get_business_product
-
-from src.server.mcp.mcp_rag import RAGServer
-from src.server.mcp.mcp_memory import MemoryServer
-from src.modules.base.utils.openai_client import OpenAIWrapper
+from src.modules.bots.agent_tools import _register_tool_use, knowledge_retriever, project_tools, calendar_create, calendar_delete, calendar_update, _normalize_uuid, send_email
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -48,22 +47,22 @@ class AI_consultant(OpenAIAgents):
         self._parse_tool_cached = None
         self._current_project_tools = []
         self._last_tools_used: List[dict] = []
+        self._call_context: dict = {}
 
         openai_key = os.getenv("OPENAI_KEY")
         if not openai_key:
             raise ValueError("[agent.py] OPENAI_KEY не найден в .env файле!")
         self.openai_client = AsyncOpenAI(api_key=openai_key)
 
-        # --- init reliable OpenAI wrapper ---
+        # init reliable OpenAI wrapper
         try:
-            openai_key = os.getenv("OPENAI_KEY")
             self.openai_wrapper = OpenAIWrapper(api_key=openai_key)
             logging.info("AI_consultant: OpenAIWrapper created")
         except Exception:
             logging.exception("AI_consultant: failed to create OpenAIWrapper")
             self.openai_wrapper = None
 
-        # --- init reliable qdrant client ---
+        # init reliable qdrant client
         try:
             qdrant_url = os.getenv("QDRANT_URL")
             if qdrant_url:
@@ -93,52 +92,121 @@ class AI_consultant(OpenAIAgents):
 
         self.collection = os.getenv("QDRANT_COLLECTION", "knowledge")
         self.vector_name = os.getenv("QDRANT_VECTOR_NAME", "text_dense")
-        # self.sparse_embedder = SparseTextEmbedding(model_name="prithivida/Splade_PP_en_v1")
 
-    # helper
-    def _register_tool_use(self, info: dict):
+    def _is_function_tool(self, obj) -> bool:
+        """Return True if obj looks like an Agents SDK FunctionTool/Tool."""
         try:
-            entry = {
-                "id": str(info.get("id")) if isinstance(info, dict) and info.get("id") is not None else f"tool_{len(self._last_tools_used)+1}",
-                "tool": info.get("tool") if isinstance(info, dict) else str(info),
-                "title": info.get("title", "") if isinstance(info, dict) else "",
-                "text": info.get("text", "") if isinstance(info, dict) else ""
-            }
-            # keep short list (avoid mem growth)
-            self._last_tools_used.append(entry)
-            if len(self._last_tools_used) > 20:
-                self._last_tools_used = self._last_tools_used[-20:]
+            # если obj - экземпляр Tool
+            if isinstance(obj, Tool):
+                return True
         except Exception:
-            logging.exception("_register_tool_use failed")
+            pass
 
-    def _wrap_and_register(self, fn, tool_name: str):
-        """Возвращает wrapper-функцию, декорированную function_tool, которая вызывает
-        оригинальную функцию и регистрирует краткий summary в self._last_tools_used.
-        """
+        # duck-typing: у FunctionTool часто есть on_invoke_tool, parameters, name/name_override
+        if getattr(obj, "on_invoke_tool", None) is not None:
+            return True
+        if getattr(obj, "parameters", None) is not None:
+            return True
+        if getattr(obj, "name", None) or getattr(obj, "name_override", None):
+            return True
+
+        return False
+
+
+    def _wrap_and_register(self, fn, tool_name: str, description_override: str | None = None, name_override: str | None = None):
+        if self._is_function_tool(fn):
+            logging.info("Tool %s already a FunctionTool — returning as-is", tool_name)
+            return fn
+
+        # precompute signature info of original fn
+        try:
+            orig_sig = inspect.signature(fn)
+            params = orig_sig.parameters
+            accepts_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+        except Exception:
+            params = {}
+            accepts_var_kw = True
+
         async def _callable(*args, **kwargs):
+            call_kwargs = {}
             try:
-                # вызвать оригинал (поддерживаем sync/async)
-                if asyncio.iscoroutinefunction(fn):
-                    res = await fn(*args, **kwargs)
+                bound = orig_sig.bind_partial(*args, **kwargs)
+                call_kwargs.update(bound.arguments)
+            except Exception:
+                call_kwargs.update(kwargs)
+
+            # prepare internal context values
+            internal_ctx = {
+                "mcp_rag": getattr(self, "mcp_rag", None),
+                "qdrant": getattr(self, "qdrant", None),
+                "openai_wrapper": getattr(self, "openai_wrapper", None),
+                "last_tools_used": self._last_tools_used,
+            }
+            for name, val in internal_ctx.items():
+                if name in params or accepts_var_kw:
+                    if name not in call_kwargs:
+                        call_kwargs[name] = val
                 else:
-                    res = fn(*args, **kwargs)
-                # сформировать читаемый текст (короткий)
+                    logging.debug("Tool %s: skipping injection of %s (not present in signature)", tool_name, name)
+
+            # ----- NEW: inject business_id/project_id defaults from per-call context if missing/invalid -----
+            try:
+                call_ctx = getattr(self, "_call_context", {}) or {}
+                # business_id
+                if ("business_id" in params) or accepts_var_kw:
+                    incoming_b = call_kwargs.get("business_id", None)
+                    if _normalize_uuid(incoming_b) is None:
+                        fallback_b = call_ctx.get("business_id") or (str(self.business_id) if getattr(self, "business_id", None) else None)
+                        if fallback_b:
+                            call_kwargs["business_id"] = fallback_b
+                            logging.debug("Injected business_id=%r into tool %s", fallback_b, tool_name)
+                # project_id
+                if ("project_id" in params) or accepts_var_kw:
+                    incoming_p = call_kwargs.get("project_id", None)
+                    if _normalize_uuid(incoming_p) is None:
+                        fallback_p = call_ctx.get("project_id") or None
+                        if fallback_p:
+                            call_kwargs["project_id"] = fallback_p
+                            logging.debug("Injected project_id=%r into tool %s", fallback_p, tool_name)
+            except Exception:
+                logging.exception("Failed to inject ids for tool %s", tool_name)
+
+
+            # call original function with prepared kwargs
+            try:
+                if asyncio.iscoroutinefunction(fn):
+                    res = await fn(**call_kwargs)
+                else:
+                    res = fn(**call_kwargs)
                 text = res if isinstance(res, str) else json.dumps(res, ensure_ascii=False)[:2000]
                 meta = {"id": f"{tool_name}_{int(time.time())}", "tool": tool_name, "title": getattr(fn, "__name__", tool_name), "text": text}
                 try:
-                    self._register_tool_use(meta)
+                    _register_tool_use(self._last_tools_used, meta)
                 except Exception:
                     logging.exception("failed to register tool use")
                 return res
             except Exception as e:
                 try:
-                    self._register_tool_use({"id": f"{tool_name}_err_{int(time.time())}", "tool": tool_name, "title": tool_name, "text": f"error: {e}"})
+                    _register_tool_use(self._last_tools_used, {"id": f"{tool_name}_err_{int(time.time())}", "tool": tool_name, "title": tool_name, "text": f"error: {e}"})
                 except Exception:
                     logging.exception("failed to register tool error")
                 raise
 
-        # вернуть уже задекорированный function_tool для Agent.tools
-        return function_tool(name_override=tool_name, description_override=f"wrapped {tool_name}")(_callable)
+        # build public signature (отфильтровать INTERNAL_PARAMS) — как у вас было ранее
+        try:
+            INTERNAL_PARAMS = {"mcp_rag", "qdrant", "openai_wrapper", "last_tools_used"}
+            public_params = [p for n, p in inspect.signature(fn).parameters.items() if n not in INTERNAL_PARAMS]
+            public_sig = inspect.Signature(parameters=public_params, return_annotation=inspect.signature(fn).return_annotation)
+            _callable.__signature__ = public_sig
+            _callable.__name__ = getattr(fn, "__name__", _callable.__name__)
+            _callable.__doc__ = getattr(fn, "__doc__", _callable.__doc__)
+        except Exception:
+            logging.exception("Failed to set public signature for tool %s", tool_name)
+
+        desc = description_override if description_override is not None else f"wrapped {tool_name}"
+        name = name_override if name_override is not None else tool_name
+
+        return function_tool(name_override=name, description_override=desc)(_callable)
 
 
     async def initialize(self):
@@ -176,142 +244,39 @@ class AI_consultant(OpenAIAgents):
                 "а потом включай полученный текст в ответ."
             )
 
-        # ---- Knowledge-Retriever tool ----
-        @function_tool(
-            name_override="Knowledge-Retriever",
-            description_override="Ищет релевантные фрагменты знаний агента и возвращает JSON со списком {source_id, title, text, score}")
-        async def knowledge_retriever(query: str, k: int = 5, selected_ids: Optional[str] = None) -> str:
-            logging.info(f"[Knowledge-Retriever] query={query!r} k={k} selected_ids={selected_ids!r}")
-            
-            # Нормализация selected_ids
-            allowed = None
-            if selected_ids:
-                if isinstance(selected_ids, (list, tuple)):
-                    allowed = [str(x) for x in selected_ids]
-                else:
-                    try:
-                        allowed = json.loads(selected_ids)
-                        if not isinstance(allowed, (list, tuple)):
-                            allowed = [str(allowed)]
-                        else:
-                            allowed = [str(x) for x in allowed]
-                    except Exception:
-                        allowed = [s.strip() for s in str(selected_ids).split(",") if s.strip()]
+        tools.append(self._wrap_and_register(
+            fn = knowledge_retriever,
+            tool_name = "Knowledge-Retriever",
+            description_override="Ищет релевантные фрагменты знаний в базе Qdrant и в MCP RAG. Возвращает JSON со списком источников."
+        ))
 
-            # 1) Try MCP server first (preferred)
-            try:
-                if getattr(self, "mcp_rag", None):
-                    logging.info(f"=== Используем MCP RAG ===")
-                    try:
-                        params = {"business_id": str(business_id), "query": query, "k": int(k)}
-                        if allowed:
-                            params["selected_ids"] = allowed
+        tools.append(self._wrap_and_register(
+            fn = project_tools,
+            tool_name = "Project-Tools",
+            description_override="Возвращает инструменты проекта из поля meta в БД (project_id)."
+        ))
 
-                        res = await self.mcp_rag.call_tool("Knowledge-Retriever", params)
-                        text = res.content[0].text if res and res.content else None
-                        if text:
-                            try:
-                                parsed = json.loads(text)
-                                return json.dumps(parsed, ensure_ascii=False)
-                            except Exception:
-                                return json.dumps({"ok": True, "sources": [], "text": text}, ensure_ascii=False)
-                    except Exception:
-                        logging.exception("[Knowledge-Retriever] MCP call failed, falling back to local search")
-            except Exception:
-                logging
+        tools.append(self._wrap_and_register(
+            fn = calendar_create,
+            tool_name = "Calendar-Create",
+            description_override = "Создаёт событие в календаре: title, start_date, start_time, [end_date,end_time,description,status]. Возвращает task_id."
+        ))
+        tools.append(self._wrap_and_register(
+            fn = calendar_delete,
+            tool_name = "Calendar-Delete",
+            description_override = "Удаляет событие в календаре по task_id: title, start_date, start_time, [end_date,end_time,description,status]. Возвращает task_id удаленной записи."
+        ))
+        tools.append(self._wrap_and_register(
+            fn = calendar_update,
+            tool_name = "Calendar-Update",
+            description_override = "Обновляет событие в календаре по task_id: title, start_date, start_time, [end_date,end_time,description,status]. Возвращает task обновленной записи."
+        ))
 
-            # 2) Fallback to local qdrant search
-            try:
-                if not self.qdrant or not self.openai_wrapper:
-                    logging.warning("[Knowledge-Retriever] missing qdrant or openai_wrapper: qdrant=%r openai_wrapper=%r", bool(self.qdrant), bool(self.openai_wrapper))
-                    chunks = []
-                else:
-                    raw_hits = await search_and_fetch_db(
-                        qdrant = self.qdrant,
-                        openai_wrapper = self.openai_wrapper,
-                        db = db_conn,
-                        owner_id = str(business_id),
-                        query = query,
-                        allowed_source_ids = allowed,
-                        topn = int(k)
-                    )
-                    logging.info(f"[Knowledge-Retriever] raw_hits count={len(raw_hits)}")
-                    
-                    # Преобразовать в формат, который ожидает остальной код: список {source_id, title, text, score}
-                    chunks = []
-                    for h in raw_hits:
-                        payload = h.get("payload") or {}
-                        dbrec = h.get("db")
-                        preview = h.get("text_preview") or (payload.get("text_preview") or "")
-                        title = ""
-                        if isinstance(dbrec, dict):
-                            title = dbrec.get("title") or ""
-                            title = title or payload.get("title") or ""
-
-                        chunks.append({
-                            "source_id": payload.get("source_id") or h.get("id"),
-                            "title": title,
-                            "text": preview,
-                            "score": float(h["score"]) if h.get("score") is not None else None,
-                            "payload": payload,
-                            "db": dbrec
-                        })
-            except Exception:
-                logging.exception("[Knowledge-Retriever] search failed")
-                chunks = []
-
-            try:
-                summary = {"id": f"kr_{int(time.time())}", "tool": "Knowledge-Retriever", "title": "Knowledge-Retriever", "text": f"query={query!r} k={k}"}
-                self._register_tool_use(summary)
-            except Exception:
-                logging.exception("failed to register knowledge_retriever use")
-
-            return json.dumps({"ok": True, "sources": chunks}, ensure_ascii=False)
-        
-
-        @function_tool(
-            name_override="Project-Tools",
-            description_override="Возвращает список доступных инструментов для текущего проекта (заглушка)"
-        )
-        async def project_tools(project_id: Optional[str] = None) -> str:
-            tools_list = []
-            try:
-                pid = project_id or None
-                if pid:
-                    rows = await db_conn.execute_query("""
-                        SELECT meta 
-                        FROM bots.projects 
-                        WHERE business_id = $1 AND project_id = $2 
-                        LIMIT 1
-                    """, params=(business_id, str(pid)), fetch=True)
-                    if rows:
-                        meta = rows[0].get("meta") or {}
-                        if isinstance(meta, str):
-                            try:
-                                meta = json.loads(meta)
-                            except Exception:
-                                meta = {}
-                        ptools = meta.get("tools") or []
-                        if isinstance(ptools, str):
-                            try:
-                                ptools = json.loads(ptools)
-                            except Exception:
-                                ptools = [ptools] if ptools else []
-                        tools_list = ptools
-            except Exception:
-                logging.exception("[Project-Tools] failed to read DB")
-                tools_list = []
-
-            # register call (stub)
-            try:
-                self._register_tool_use({"id": f"projtools_{int(time.time())}", "tool": "Project-Tools", "title": "Project Tools", "text": json.dumps(tools_list, ensure_ascii=False)})
-            except Exception:
-                logging.exception("failed to register project_tools use")
-
-            return json.dumps({"ok": True, "tools": tools_list}, ensure_ascii=False)
-        
-        tools.append(knowledge_retriever)
-        tools.append(project_tools)
+        tools.append(self._wrap_and_register(
+            fn = send_email,
+            tool_name = "Send-Email",
+            description_override = "Отправляет email от имени связанного Gmail аккаунта. Параметры: business_id, to, subject, body, html=False"
+        ))
 
         RAG = f"""\n{RAG_SHOP}\n"""
         RAG = """
@@ -469,7 +434,7 @@ class AI_consultant(OpenAIAgents):
         # Текущие изображения
         if attachments:
             imgs = []
-            async with httpx.AsyncClient() as client:
+            async with httpx.AsyncClient(timeout=15.0) as client:
                 for url in attachments:
                     try:
                         if isinstance(url, str) and url.startswith("data:"):
@@ -477,8 +442,11 @@ class AI_consultant(OpenAIAgents):
                             continue
 
                         # Обычный HTTP / HTTPS URL
-                        resp = await client.get(url)
+                        resp = await client.get(url, follow_redirects=True)
                         resp.raise_for_status()
+                        if int(resp.headers.get("content-length", 0)) > 5_000_000:
+                            raise ValueError("file too large")
+    
                         content = resp.content
 
                         # Попробуем определить mime
@@ -516,8 +484,18 @@ class AI_consultant(OpenAIAgents):
         if len(input_messages) > 250:
             input_messages = input_messages[-250:]
 
-        # Запускаем агента с заданными входными данными
-        result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
+        # перед вызовом Runner.run
+        self._call_context = {
+            "business_id": str(business_id) if business_id is not None else None,
+            "project_id": str(knowledge_options.get("project_id")) if knowledge_options and knowledge_options.get("project_id") else None
+        }
+
+        try:
+            # Запускаем агента с заданными входными данными
+            result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
+        finally:
+            # Сбрасываем контекст, чтобы следующий запрос не унаследовал значения
+            self._call_context = {}
 
         return result.final_output
     

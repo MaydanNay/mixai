@@ -1,5 +1,7 @@
-import logging
+# src/modules/clients/calendar/controllers/calendar.py
+
 import uuid
+import logging
 from uuid import UUID
 from fastapi import status
 from pydantic import BaseModel
@@ -12,6 +14,19 @@ from fastapi import APIRouter, Cookie, Request, Depends, HTTPException
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
+async def authorization_check(request: Request, role: str, current_user: dict):
+    if current_user is None:
+        login_map = {
+            "user": "/login",
+            "business": "/business/login", 
+        }
+        login_url = login_map.get(role or "", "/login")
+        request.session["error"] = {
+            "/login": "Авторизуйтесь пожалуйста",
+            "/business/login": "Авторизуйтесь как бизнес-аккаунт пожалуйста", 
+        }[login_url]
+        return RedirectResponse(url=login_url, status_code=303)
+        
 # Модель задачи для валидации данных
 class Task(BaseModel):
     title: str
@@ -25,7 +40,6 @@ class Task(BaseModel):
 def get_user_id(role: str, current_user: dict) -> str:
     key = {
         "business": "business_id",
-        "manager": "manager_id"
     }.get(role, "user_id")
 
     return str(current_user.get(key))
@@ -38,21 +52,10 @@ def calendar(calendar_router: APIRouter, templates):
         role: str | None = Cookie(None), 
         current_user: dict = Depends(get_current_entity)
     ):
-        if current_user is None:
-            login_map = {
-                "user": "/login",
-                "business": "/business/login", 
-            }
-            login_url = login_map.get(role or "", "/login")
-            request.session["error"] = {
-                "/login": "Авторизуйтесь пожалуйста",
-                "/business/login": "Авторизуйтесь как бизнес-аккаунт пожалуйста", 
-            }[login_url]
-            return RedirectResponse(url=login_url, status_code=303)
+        await authorization_check(request, role, current_user)
 
         is_manager = current_user.get("is_manager")
         is_business = current_user.get("is_business")
-
         is_owner = bool(current_user.get("mxr"))
         context = {"request": request, "role": role, "is_owner": is_owner, "is_manager": is_manager, "is_business": is_business}
 
@@ -89,20 +92,23 @@ def calendar(calendar_router: APIRouter, templates):
 
 
     @calendar_router.post("/calendar/tasks")
-    async def create_task(task: Task, current_user: dict = Depends(get_current_entity)):
-        """Создание задачи"""
-        if current_user is None:
-            raise HTTPException(status_code=401, detail="Unauthorized")
-
-        role = current_user.get("role")
+    async def create_task(
+        request: Request, 
+        task: Task, 
+        role: str | None = Cookie(None), 
+        current_user: dict = Depends(get_current_entity)
+    ):
+        """Создание задачи в календаре"""
+        await authorization_check(request, role, current_user)
         user_id = get_user_id(role, current_user)
         task_id = str(uuid.uuid4())
 
         try:
             result = await db_conn.execute_query("""
-                INSERT INTO mxr.calendar (user_id, role, task_id, title, description,
-                    start_date, end_date, start_time, end_time, status)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                INSERT INTO mxr.calendar (
+                    user_id, role, task_id, title, description,
+                    start_date, end_date, start_time, end_time, status
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
                 RETURNING *;
             """, params = (user_id, role, task_id, task.title, task.description, task.start_date, 
                 task.end_date, task.start_time, task.end_time, task.status), fetch=True)
@@ -120,12 +126,13 @@ def calendar(calendar_router: APIRouter, templates):
 
 
     @calendar_router.get("/calendar/tasks")
-    async def get_tasks(current_user: dict = Depends(get_current_entity)):
-        """Получение списка задач"""
-        if current_user is None:
-            raise HTTPException(status_code=401, detail="Unauthorized")
-
-        role = current_user.get("role")
+    async def get_tasks(
+        request: Request, 
+        role: str | None = Cookie(None), 
+        current_user: dict = Depends(get_current_entity)
+    ):
+        """Получение списка задач в календаре"""
+        await authorization_check(request, role, current_user)
         user_id = get_user_id(role, current_user)
 
         try:
@@ -145,19 +152,28 @@ def calendar(calendar_router: APIRouter, templates):
 
 
     @calendar_router.put("/calendar/tasks/{task_id}")
-    async def update_task(task_id: UUID, task: Task, current_user: dict = Depends(get_current_entity)):
+    async def update_task(
+        request: Request,
+        task_id: UUID, 
+        task: Task, 
+        role: str | None = Cookie(None), 
+        current_user: dict = Depends(get_current_entity)
+    ):
         """Обновление задачи"""
-        if current_user is None:
-            raise HTTPException(status_code=401, detail="Unauthorized")
-
-        role = current_user.get("role")
+        await authorization_check(request, role, current_user)
         user_id = get_user_id(role, current_user)
 
         try:
             result = await db_conn.execute_query("""
                 UPDATE mxr.calendar
-                SET title = $1, description = $2, start_date = $3, end_date = $4, 
-                    start_time = $5, end_time = $6, status = $7, updated_at = CURRENT_TIMESTAMP
+                    SET title = $1, 
+                        description = $2, 
+                        start_date = $3, 
+                        end_date = $4, 
+                        start_time = $5, 
+                        end_time = $6, 
+                        status = $7,
+                        updated_at = CURRENT_TIMESTAMP
                 WHERE task_id = $8 AND user_id = $9 AND role = $10
                 RETURNING *;
             """, params = (task.title, task.description, task.start_date, task.end_date, task.start_time, task.end_time, task.status, 
@@ -175,12 +191,14 @@ def calendar(calendar_router: APIRouter, templates):
 
 
     @calendar_router.delete("/calendar/tasks/{task_id}")
-    async def delete_task(task_id: UUID, current_user: dict = Depends(get_current_entity)):
+    async def delete_task(
+        request: Request, 
+        task_id: UUID, 
+        role: str | None = Cookie(None), 
+        current_user: dict = Depends(get_current_entity)
+    ):
         """Удаление задачи"""
-        if current_user is None:
-            raise HTTPException(status_code=401, detail="Unauthorized")
-
-        role = current_user.get("role")
+        await authorization_check(request, role, current_user)
         user_id = get_user_id(role, current_user)
 
         try:
@@ -191,7 +209,6 @@ def calendar(calendar_router: APIRouter, templates):
             """, params = (task_id, user_id, role), fetch=True)
         except Exception as e:
             raise HTTPException(400, detail=f"Ошибка БД при удалении: {e}")
-        
         if not result:
             raise HTTPException(status_code=404, detail="Task not found")
 

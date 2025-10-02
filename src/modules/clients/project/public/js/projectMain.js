@@ -32,14 +32,15 @@ const onDelete = async (pid, el) => {
             try { localStorage.removeItem('mixnet_last_project'); } catch(e) {}
             try { if (typeof window.closeChatModal === 'function') window.closeChatModal(); } catch(e) {}
             try { await safeCloseSocket(); } catch(e) {}
-            window.location.href = '/business/workspace';
+            window.location.href = '/workspace';
             return;
         }
     } catch(e) { 
         console.error(e);
-        alert('Не удалось удалить проект');
+        showNotification('Не удалось удалить проект');
     }
 };
+
 
 document.getElementById('editProjectKnowledgeBtn')?.addEventListener('click', (ev) => {
     const projectId = D.chatApp()?.dataset.projectId || null;
@@ -164,7 +165,7 @@ window.addEventListener('load', async () => {
             try { selectSidebarProject(null); } catch(e) {}
             try { localStorage.removeItem('mixnet_last_project'); } catch(e) {}
 
-            window.location.href = '/business/workspace';
+            window.location.href = '/workspace';
         });
     }
 

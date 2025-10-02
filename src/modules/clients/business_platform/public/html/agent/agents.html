@@ -1,3 +1,5 @@
+<!-- src/modules/clients/business_platform/public/html/agent/agents.html -->
+
 {% extends "business-base.html" %}
 
 {% block title %}
@@ -40,16 +42,16 @@
                             </div>
                             <div class="agent-body">
                                 <div class="agent-main">
-                                        <div class="main-badge" aria-hidden="true">Ваш главный агент</div>
-                                        <h3 class="agent-name">{{ main_agent.agent_name }}</h3>
-                                        <div class="channel-icons">
-                                            {% for ch in (main_agent.agent_channels or []) %}
-                                                {% set key = ch | lower %}
-                                                {% if agent_service.get(key) %}
-                                                    <img class="channel-icon" src="{{ agent_service[key] }}" alt="{{ key }}" title="{{ key }}">
-                                                {% endif %}
-                                            {% endfor %}
-                                        </div>
+                                    <div class="main-badge" aria-hidden="true">Ваш главный агент</div>
+                                    <h3 class="agent-name">{{ main_agent.agent_name }}</h3>
+                                    <div class="channel-icons">
+                                        {% for ch in (main_agent.agent_channels or []) %}
+                                            {% set key = ch | lower %}
+                                            {% if agent_service.get(key) %}
+                                                <img class="channel-icon" src="{{ agent_service[key] }}" alt="{{ key }}" title="{{ key }}">
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -65,7 +67,8 @@
                         </span>
                     </button>
                     {% for agent in agents %}
-                        <div class="agent-item" data-agent-id="{{ agent.agent_id }}" data-agent-channels='{{ (agent.agent_channels or []) | tojson | e }}'>
+                        <div class="agent-item {% if agent.agent_active %}active{% else %}inactive{% endif %}"
+                            data-agent-id="{{ agent.agent_id }}" data-agent-channels='{{ (agent.agent_channels or []) | tojson | e }}'>
                             <div class="agent-body">
                                 <div class="agent-header">
                                     <div class="agent-role">{{ agent.agent_role }}</div>
@@ -101,9 +104,9 @@
 
             <div class="section">Общие настройки</div>
             <div class="buttons">
-                <button class="edit-ai-button" onclick="location.href='/business/agent/edit'">
-                    <img src="/common/images/logo_data.svg" alt="Основные данные">
-                    Основные данные бизнеса
+                <button class="edit-ai-button" onclick="location.href='/knowledge'">
+                    <img src="/common/images/logo_data.svg" alt="База знаний">
+                    База знаний
                 </button>
 
                 <!-- <button class="edit-ai-button" onclick="location.href='/business/agent/access'">
@@ -113,14 +116,19 @@
                     </span>
                 </button> -->
 
+                <button class="connect-social-media" onclick="window.location.href='/integrations'">
+                    <img src="/common/images/logo_sn.svg" alt="Интеграции">
+                    Интеграции
+                </button>
+
                 <button class="connect-social-media" onclick="window.location.href='/business/social-media'">
                     <img src="/common/images/logo_sn.svg" alt="Войти в социальные сети">
-                    Подлкючить соцсети
+                    Подключить соцсети
                 </button>
 
                 <button class="connect-srm" onclick="window.location.href='/business/connect-crm'">
                     <img src="/common/images/logo_crm.svg" alt="Подлкючить CRM систему">
-                    Подлключить CRM
+                    Подключить CRM
                 </button>
             </div>
         {% else %}
@@ -197,13 +205,13 @@
                 });
             });
 
-            // Обработчик для клика по главному агенту — переходит на /business/workspace
+            // Обработчик для клика по главному агенту — переходит на /workspace
             const mainCard = document.querySelector('.main-agent-card');
             if (mainCard) {
                 mainCard.style.cursor = 'pointer';
                 mainCard.addEventListener('click', function(e){
                     if (e.target.closest('.menu-btn')) return;
-                    window.location.href = '/business/workspace';
+                    window.location.href = '/workspace';
                 });
             }
 
@@ -283,20 +291,25 @@
                         const roleEl = card ? card.querySelector('.agent-role') : null;
                         const roleText = roleEl ? roleEl.textContent.trim() : 'агент';
 
-                        if (activeStatusEl) {
-                            if (data.agent_active) {
-                                activeStatusEl.classList.remove('inactive');
-                                activeStatusEl.classList.add('active');
-                                activeStatusEl.textContent = 'Активен';
-                            } else {
-                                activeStatusEl.classList.remove('active');
-                                activeStatusEl.classList.add('inactive');
-                                activeStatusEl.textContent = 'Неактивен';
-                            }
+                        // Обновляем карточку агента
+                        if (card) {
+                            card.classList.toggle('active', !!data.agent_active);
+                            card.classList.toggle('inactive', !data.agent_active);
                         }
+
+                        // Обновляем статус агента
+                        if (activeStatusEl) {
+                            activeStatusEl.classList.toggle('active', !!data.agent_active);
+                            activeStatusEl.classList.toggle('inactive', !data.agent_active);
+                        }
+
+                        localStorage.setItem('agent_active_update',
+                            JSON.stringify({ agent_id: activeAgentId, agent_active: !!data.agent_active, ts: Date.now() })
+                        );
+
                         hideMenu();
                         const verb = data.agent_active ? 'включён' : 'отключён';
-                        showNotification(`Агент «${roleText}» ${verb} для всех чатов.`);
+                        showNotification(`Агент «${roleText}» ${verb} для всех чатов`);
                     } else {
                         showNotification('Не удалось переключить состояние агента');
                     }
@@ -397,16 +410,30 @@
     });
 
     // слушаем изменения из других вкладок/страниц
-    window.addEventListener('storage', function(e){
-        if (e.key !== 'agent_channels_update') return;
+    // window.addEventListener('storage', function(e){
+    //     if (e.key !== 'agent_channels_update') return;
+    //     try {
+    //         const payload = JSON.parse(e.newValue);
+    //         if (!payload || !payload.agent_id) return;
+    //         renderChannelIconsForAgent(payload.agent_id, payload.channels || []);
+    //     } catch (err) { console.error(err); }
+    // });
+
+    window.addEventListener('storage', (e) => {
+        if (e.key !== 'agent_active_update') return;
         try {
-            const payload = JSON.parse(e.newValue);
-            if (!payload || !payload.agent_id) return;
-            renderChannelIconsForAgent(payload.agent_id, payload.channels || []);
-        } catch (err) { console.error(err); }
+            const p = JSON.parse(e.newValue);
+            if (!p || !p.agent_id) return;
+            const card = document.querySelector(`[data-agent-id="${p.agent_id}"]`);
+            if (!card) return;
+            card.classList.toggle('active', !!p.agent_active);
+            card.classList.toggle('inactive', !p.agent_active);
+            const statusEl = card.querySelector('.agent-status');
+            if (statusEl) statusEl.classList.toggle('active', !!p.agent_active);
+        } catch(err) {}
     });
 
-    // optional: expose for manual call
+    // expose for manual call
     window.updateAgentChannelsUI = renderChannelIconsForAgent;
 })();
 </script>

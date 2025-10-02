@@ -1,5 +1,3 @@
-import logging
-
 async def setup_tables_auth(db_conn):
     # Расширение
     await db_conn.execute_query("""
@@ -135,4 +133,20 @@ async def setup_tables_auth(db_conn):
         EXECUTE FUNCTION auth.set_timestamp();
     """)
 
-    logging.debug(f'Все таблицы в схеме "auth" успешно созданы.')
+    # Gmail
+    await db_conn.execute_query("""
+        CREATE TABLE IF NOT EXISTS auth.oauth_accounts (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            user_id uuid,
+            provider text NOT NULL,
+            provider_user_id text NOT NULL,
+            access_token text,
+            refresh_token text,
+            token_expires_at timestamptz,
+            scopes text,
+            meta jsonb,
+            created_at timestamptz DEFAULT now(),
+            updated_at timestamptz DEFAULT now(),
+            UNIQUE (user_id, provider, provider_user_id)
+        );
+    """)

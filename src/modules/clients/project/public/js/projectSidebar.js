@@ -533,7 +533,7 @@ export function addSidebarProject({ projectId, projectTitle, subtitle = 'Тол�
                 try { broadcastProjectsUpdated(); } catch(e) {}
             } catch (err) {
                 console.error('delete failed', err);
-                alert('Не удалось удалить проект: ' + (err.message || err));
+                showNotification('Не удалось удалить проект: ' + (err.message || err));
             }
         }
     });

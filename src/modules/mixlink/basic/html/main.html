@@ -1,3 +1,5 @@
+<!-- src/modules/mixlink/basic/html/main.html -->
+
 {% extends "basic/html/mixlink-base.html" %}
 
 {% block title %}
@@ -152,10 +154,10 @@
     align-items: center;
     justify-content: space-between;
     margin-inline: 20px;
-    background-color: #CFCFCF;
-    color: #1C1C1C;
+    background-color: #1C1C1C;
+    color: #949494;
     border: none;
-    border-radius: 30px;
+    border-radius: 15px;
     padding: 10px 10px 10px 20px;
     font-size: 15px;
     font-weight: 600;
@@ -169,7 +171,7 @@
 
 #add-content-btn:hover {
     background-color: #1C1C1C;
-    color: #949494;
+    color: #CDCDCD;
 }
 
 #add-content-btn::after {
@@ -214,9 +216,7 @@
   width: calc(100% - 10px);
   min-height: 150px;
 }
-
     </style>
-
     <link rel="preload" as="image" href="/mixlink/basic/images/chat_widget.svg">
     <link rel="preload" as="image" href="/mixlink/basic/images/ссылки.svg">
     <link rel="preload" as="image" href="/mixlink/basic/images/фото.svg">
@@ -227,6 +227,54 @@
     <link rel="preload" as="image" href="/mixlink/basic/images/plus_black.svg">
     <link rel="preload" as="image" href="/common/images/notification.svg">
     <link rel="preload" as="image" href="/common/images/menu.svg">
+
+    <style>
+        .soon-modal {
+            position: fixed;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5000;
+            background: #101010;
+            padding: 18px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 420px;
+            color: #CFCFCF;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.6);
+        }
+        .soon-modal.hidden { display: none; }
+        .soon-modal .soon-close {
+            position: absolute;
+            right: 12px;
+            top: 8px;
+            background: none;
+            border: none;
+            color: #CFCFCF;
+            font-size: 20px;
+            cursor: pointer;
+        }
+        .soon-modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.45);
+  z-index: 5000;
+}
+.soon-modal { 
+  background: #101010;
+  padding: 18px;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 420px;
+  color: #CFCFCF;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.6);
+}
+.soon-modal-overlay.hidden { display: none; }
+
+    </style>
 {% endblock %}
 
 {% block content %}
@@ -348,7 +396,6 @@
                     <!-- Блоки -->
                     {% if blocks %}
                         {% for block in blocks %}
-
                             {% if block.type == "text" %}
                                 <div class="widget text-preview-public {{ block.size }} align-{{ block.align }}"
                                     data-type="text"
@@ -445,11 +492,10 @@
                         <div id="add-content-panel" class="add-content-panel" role="region" aria-hidden="true">
                         <div class="widgets-grid">
                             {% if role == 'business' %}
-                            <button type="button" class="widget large" data-bg="/mixlink/basic/images/chat_widget.svg"
-                                    data-type="ai" data-title="Чат-виджет" aria-label="Чат-виджет"
-                                    onclick="window.location.href='/business/agents'">
-                                <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
-                            </button>
+                                <button type="button" class="widget large chat-widget" data-bg="/mixlink/basic/images/chat_widget.svg"
+                                        data-type="ai" data-title="Чат-виджет" aria-label="Чат-виджет">
+                                    <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
+                                </button>
                             {% endif %}
 
                             <div class="widget small" data-bg="/mixlink/basic/images/ссылки.svg"
@@ -524,10 +570,21 @@
             {% endif %}
         </div>
     </div>
+
+    <!-- Modal "Скоро" -->
+    <div id="soon-modal" class="soon-modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Скоро">
+        <div class="soon-modal">
+            <button id="soon-modal-close" class="soon-close" aria-label="Закрыть">×</button>
+            <div class="soon-modal-body">
+                <h2>Скоро</h2>
+                <p>Функция появится в ближайшем обновлении, наверное :)</p>
+            </div>
+        </div>
+    </div>
+
 {% endblock %}
 
 {% block extra_js %}
-    <script src="/mixlink/basic/js/overlayLoader.js"></script>
     <script src="/notifications/js/notificationtsURL.js"></script>
     <script>
         window.isEditMode = true;
@@ -702,5 +759,36 @@
                 });
             }
         });
+
+        (function(){
+            const modal = document.getElementById('soon-modal');
+            const closeBtn = document.getElementById('soon-modal-close');
+
+            function showModal(){
+                if(!modal) return;
+                modal.classList.remove('hidden');
+                closeBtn && closeBtn.focus();
+            }
+            function hideModal(){
+                if(!modal) return;
+                modal.classList.add('hidden');
+            }
+
+            // attach to elements with class .chat-widget or id #chat-widget
+            const widgets = Array.from(document.querySelectorAll('.chat-widget, #chat-widget'));
+            widgets.forEach(w => w.addEventListener('click', e => {
+                e.preventDefault();
+                showModal();
+            }));
+
+            // close handlers
+            if (closeBtn) closeBtn.addEventListener('click', hideModal);
+            modal && modal.addEventListener('click', (e) => {
+                if (e.target === modal) hideModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') hideModal();
+            });
+        })();
     </script>
 {% endblock %}

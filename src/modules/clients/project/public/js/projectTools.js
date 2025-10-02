@@ -15,6 +15,70 @@ export function saveSelectedTools(arr = [], projectId = null) {
     try { localStorage.setItem(_keyFor(projectId), JSON.stringify(arr)); } catch(e) {}
 }
 
+// Обработка Gmail
+document.getElementById('connectGmailBtn')?.addEventListener('click', async () => {
+    const projectId = D.chatApp()?.dataset.projectId || null;
+    const btn = document.getElementById('connectGmailBtn');
+    if (btn) btn.disabled = true;
+
+    try {
+        const resp = await fetch('/integrations/gmail/status', { credentials: 'same-origin' });
+        if (!resp || !resp.ok) {
+            showNotification('Интегрируйте Gmail для использования этого инструмента');
+            return;
+        }
+        const js = await resp.json();
+        if (js && js.connected) {
+            updateToolCTA(document, 'gmail', true);
+            ensureSourcePill('gmail', 'Gmail');
+
+            let cur = [];
+            try { cur = projectId ? getSelectedTools(projectId) : getSelectedTools(); } catch(e) { cur = []; }
+            if (!cur.includes('gmail')) cur.push('gmail');
+            try { saveSelectedTools(cur, projectId); } catch(e){}
+
+            if (projectId) {
+                try {
+                    await saveProjectTools(projectId, cur);
+                    showNotification('Gmail инструмент подключён к проекту');
+                    window.dispatchEvent(new CustomEvent('project-tools-updated', { detail: { projectId, tools: cur } }));
+                } catch (e) {
+                    console.warn('saveProjectTools (gmail) failed', e);
+                    showNotification('Gmail подключён, но не удалось сохранить на сервере');
+                }
+            } else {
+                showNotification('Gmail подключён. Откройте проект, чтобы привязать инструмент к проекту.');
+            }
+        } else {
+            showNotification('Интегрируйте Gmail, чтобы использовать этот инструмент');
+        }
+    } catch (e) {
+        console.warn('check gmail status failed', e);
+        showNotification('Не удалось проверить статус Gmail. Попробуйте позже.');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+});
+
+
+
+// Обработка календаря
+document.getElementById('connectCalendarBtn')?.addEventListener('click', () => {
+    updateToolCTA(document, 'calendar', true);
+    ensureSourcePill('calendar', 'Календарь');
+    const projectId = D.chatApp()?.dataset.projectId || null;
+    if (projectId) {
+        const cur = getSelectedTools(projectId);
+        if (!cur.includes('calendar')) cur.push('calendar');
+        saveProjectTools(projectId, cur).then(() => {
+            showNotification('Календарь подключён к проекту');
+        }).catch(() => {});
+    } else{ 
+        showNotification('Календарь подключён. Откройте проект, чтобы привязать инструмент к проекту.');
+    }
+});
+
+
 // debounce util
 function debounceAsync(fn, wait = 600) {
     let timer = null;
@@ -24,7 +88,6 @@ function debounceAsync(fn, wait = 600) {
 
     async function callNow() {
         if (!lastArgs) return;
-
         const args = lastArgs;
         lastArgs = null;
         pending = fn.apply(lastThis, args);
@@ -67,7 +130,7 @@ function updateToolCTA(rootEl, tool, connected) {
 
     if (connected) {
         cta.classList.add('connected');
-        cta.textContent = 'Отключить';
+        cta.textContent = 'Подключен';
         cta.setAttribute('aria-pressed','true');
         cta.disabled = false;
     } else {
@@ -268,7 +331,6 @@ export function initToolsCards(toolsModal, openToolsBtn) {
     // Обработчик кнопок "Подключить" клика / Enter по карточке
     cards.forEach(card => {
         if (card._wired) return;
-
         card._wired = true;
         card.addEventListener('click', (e) => {
             const btn = e.target.closest('.tool-cta');

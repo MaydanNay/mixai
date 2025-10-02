@@ -268,7 +268,6 @@ def project_ws(project_router: APIRouter):
 
                 try:
                     if not test_flag:
-                        # логируем перед сохранением
                         logging.info(
                             "ws: saving user message: business_id = %s agent_id = %s project_id = %s thread_id = %s msg_preview = %s",
                             business_id, incoming_agent_id, incoming_project_id, thread_id, (user_msg or "")[:200]

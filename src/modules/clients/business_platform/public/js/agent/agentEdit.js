@@ -148,7 +148,7 @@
             msg.style.color = 'green';
             msg.textContent = 'Сохранено';
             setTimeout(closeModal, 600);
-        } catch (err) {
+        } catch(err) {
             console.error(err);
             msg.style.color = 'crimson';
             msg.textContent = 'Ошибка сети';

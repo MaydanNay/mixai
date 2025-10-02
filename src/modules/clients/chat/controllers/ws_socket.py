@@ -97,7 +97,7 @@ async def _run_bot_handler_safe(bot_handler, **kwargs):
 
 
 def ws_socket(ws_router: APIRouter):
-    @ws_router.websocket("/ws/agent")
+    @ws_router.websocket("/ws/agent/test")
     async def websocket_chat(websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
         if not current_user:
             await websocket.close(code=1008)
@@ -114,8 +114,6 @@ def ws_socket(ws_router: APIRouter):
         access_token = "1"
         customer_name = "Maydan"
         thread_id = None
-        # agent_id = "17841469658549096"
-        # agent_name = "foryouflowers"
         
         try:
             qp = websocket.query_params
@@ -208,24 +206,6 @@ def ws_socket(ws_router: APIRouter):
                         except Exception:
                             pass
                         continue
-
-                    if not isinstance(data, dict):
-                        logging.warning("Received non-dict payload over ws: %s", type(data))
-                        continue
-
-                    # Отвечаем на ping
-                    if data.get("type") == "ping":
-                        try:
-                            t0 = datetime.now(timezone.utc)
-                            logging.debug("ping recv ts=%s agent=%s project=%s", t0.isoformat(), agent_id, project_candidate)
-                            
-                            await websocket.send_json({"type": "pong"})
-
-                            t1 = datetime.now(timezone.utc)
-                            elapsed_ms = int((t1 - t0).total_seconds() * 1000)
-                            logging.debug("Sent pong to client for agent=%s project=%s ts=%s elapsed_ms=%s", agent_id, project_candidate, t1.isoformat(), elapsed_ms)
-                        except Exception:
-                            logging.exception("Failed to send pong")
                         continue
 
                     # Получаем и проверяем agent_id

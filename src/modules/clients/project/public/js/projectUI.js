@@ -45,9 +45,9 @@
 
     function startRotation(){
         if (intervalId) return;
-        intervalId = setInterval(()=>{
-        if (document.hidden) return;
-        showNext();
+        intervalId = setInterval(() => {
+            if (document.hidden) return;
+            showNext();
         }, DURATION);
     }
 

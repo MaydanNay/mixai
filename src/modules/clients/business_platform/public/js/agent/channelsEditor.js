@@ -1,3 +1,5 @@
+// src/modules/clients/business_platform/public/js/agent/channelsEditor.js
+
 (function(){
     'use strict';
     const U = window.AgentUtils || null;
@@ -6,13 +8,24 @@
     if (window._agentChannelsQuickInit) return;
     window._agentChannelsQuickInit = true;
 
-    const ALLOWED = ['whatsapp','telegram','instagram','waba'];
-    const mapLabel = { 'waba': 'WABA', 'whatsapp': 'WhatsApp', 'instagram': 'Instagram', 'telegram': 'Telegram' };
+    const ALLOWED = ['waba', 'whatsapp', 'instagram', 'telegram'];
+    const mapLabel = { 
+        'waba': 'WABA', 
+        'whatsapp': 'WhatsApp', 
+        'instagram': 'Instagram', 
+        'telegram': 'Telegram' 
+    };
     const mapIcon = {
+        'waba':'/mixlink/basic/images/waba-color-icon.svg',
         'whatsapp':'/mixlink/basic/images/whatsapp-color-icon.svg',
-        'telegram':'/mixlink/basic/images/telegram-color-icon.svg',
         'instagram':'/mixlink/basic/images/instagram-color-icon.svg',
-        'waba':'/mixlink/basic/images/waba-color-icon.svg'
+        'telegram':'/mixlink/basic/images/telegram-color-icon.svg',
+    };
+    const mapCardIcon = {
+        'waba': '/common/images/card_waba.svg',
+        'whatsapp': '/common/images/card_whatsapp.svg',
+        'instagram': '/common/images/card_instagram.svg',
+        'telegram': '/common/images/card_telegram.svg',
     };
 
     const editBtn = document.getElementById('edit-channels-btn');
@@ -66,6 +79,7 @@
             btn.type = 'button';
             btn.className = 'ch-item';
             btn.dataset.channel = ch;
+            
             const img = document.createElement('img');
             img.src = mapIcon[ch] || '';
             img.alt = mapLabel[ch] || ch;
@@ -87,7 +101,6 @@
 
         showBlurInDisplay();
 
-        popover.style.position = 'absolute';
         popover.style.display = 'block';
         popover.style.willChange = 'transform, opacity';
         popover.style.transformOrigin = 'top';
@@ -175,7 +188,8 @@
             if (existing) {
                 const cloned = existing.cloneNode(true);
                 if (cloned.id) cloned.removeAttribute('id');
-                cloned.addEventListener('click', ()=> openConfirm('delete', ch));
+                
+                cloned.addEventListener('click', () => openConfirm('delete', ch));
                 container.appendChild(cloned);
             } else {
                 const span = document.createElement('span');
@@ -185,11 +199,11 @@
 
                 const img = document.createElement('img');
                 img.className = 'channel-badge__img';
-                img.src = mapIcon[ch] || '';
+                img.src = mapCardIcon[ch] || '';
                 img.alt = mapLabel[ch] || ch;
                 span.appendChild(img);
 
-                span.addEventListener('click', ()=> openConfirm('delete', ch));
+                span.addEventListener('click', () => openConfirm('delete', ch));
                 container.appendChild(span);
             }
         });
@@ -219,7 +233,7 @@
         confirmModal.style.display = 'none';
     }
 
-    async function persistChannels(arr){
+    async function persistChannels(arr) {
         if (!agentId) {
             showNotification('Agent ID отсутствует, невозможно сохранить.');
             return false;
@@ -239,7 +253,7 @@
                 return false;
             }
             if (data && data.ok) {
-                try { localStorage.setItem('agent_channels_update', JSON.stringify({ agent_id: agentId, channels: data.agent_channels || [], ts: Date.now() })); }catch(e) {}
+                try { localStorage.setItem('agent_channels_update', JSON.stringify({ agent_id: agentId, channels: data.agent_channels || [], ts: Date.now() })); } catch(e) {}
                 showNotification('Каналы обновлены');
                 return data.agent_channels || arr;
             } else {

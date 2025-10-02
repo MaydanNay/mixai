@@ -1,34 +1,56 @@
+// src/modules/clients/business_platform/public/js/agent/toggleAgent.js
+
 (function(){
     'use strict';
-    const U = window.AgentUtils;
-    if (!U) return;
+    document.addEventListener('DOMContentLoaded', () => {
+        const input = document.getElementById('agent-toggle');
+        if (!input) return;
+        if (input.dataset.toggleInitialized === '1') return;
+        input.dataset.toggleInitialized = '1';
 
-    document.addEventListener('DOMContentLoaded', function() {
-        const btn = U.q('toggle-agent-btn');
-        const statusEl = U.q('agent-status');
-        if (!btn) return;
-        
-        if (btn.dataset.toggleInitialized === '1') return;
-        btn.dataset.toggleInitialized = '1';
-        const agentName = btn ? btn.dataset.agentName : 'агент';
-        async function doToggle(e){
-            e?.preventDefault?.();
-            if (btn.disabled) return;
-            btn.disabled = true;
-            const active = btn.classList.contains('enable');
-            const willBeActive = active;
-            if (statusEl) {
-                statusEl.classList.toggle('active', willBeActive);
-                statusEl.classList.toggle('inactive', !willBeActive);
-                statusEl.textContent = willBeActive ? 'Активен' : 'Неактивен';
-            }
-            btn.classList.toggle('disable', willBeActive);
-            btn.classList.toggle('enable', !willBeActive);
-            const textSpan = btn.querySelector('.btn-text');
-            if (textSpan) textSpan.textContent = willBeActive ? 'Отключить AI-агента' : 'Включить AI-агента';
-            showNotification(`Агент «${agentName}» ${willBeActive ? 'включён' : 'отключён'} (локально)`);
-            setTimeout(()=> btn.disabled = false, 400);
+        const agentId = input.dataset.agentId;
+        const statusEl = document.querySelector('.agent-status'); 
+
+        async function toggleServer() {
+            if (!agentId) return Promise.reject(new Error('no agent id'));
+            return fetch(`/business/agent/${agentId}/toggle_active`, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(async r => {
+                if (!r.ok) throw new Error('network');
+                return r.json();
+            });
         }
-        btn.addEventListener('click', doToggle);
+
+        input.addEventListener('change', async (e) => {
+            const prevChecked = input.checked;
+            input.disabled = true;
+
+            try {
+                const resp = await toggleServer();
+                if (!resp || !resp.ok) throw new Error(resp && resp.error ? resp.error : 'server error');
+
+                const active = !!resp.agent_active;
+                input.checked = active;
+
+                if (statusEl) {
+                    statusEl.classList.toggle('active', active);
+                    statusEl.classList.toggle('inactive', !active);
+                }
+
+                if (typeof showNotification === 'function') {
+                    showNotification(`Агент ${active ? 'включён' : 'отключён'}`);
+                }
+            } catch(err) {
+                console.error('toggle agent failed', err);
+                input.checked = !prevChecked;
+                if (typeof showNotification === 'function') {
+                    showNotification('Не удалось переключить агента');
+                }
+            } finally {
+                input.disabled = false;
+            }
+        });
     });
 })();

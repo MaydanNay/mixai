@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, Request, Form
 
 from src.database.db_connection import db_conn
+from src.modules.auth.utils.normalize import normalize_phone
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
 from src.modules.auth.auth_mixai.utils.unified_verification import get_optional_entity
@@ -46,6 +47,17 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         if resp: return resp
         resp = validator.validate_phone(request, phone)
         if resp: return resp
+
+        # Нормализуем номер телефона
+        normalized_phone = normalize_phone(phone)
+
+        # Проверяем whitelist
+        if not await db_conn.execute_query("""
+            SELECT 1 FROM role.demo_access_numbers 
+            WHERE phone = $1 AND allowed = TRUE
+        """, params=(normalized_phone,)):
+            request.session["error"] = "У вас нет доступа."
+            return RedirectResponse(url="/business/register", status_code=303)
 
         # Проверяем свободен ли ник
         if await db_conn.execute_query("""
