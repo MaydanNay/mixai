@@ -19,20 +19,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         fillDateLists();
 
-        // helper: проверяет валидность формата DD.MM.YYYY
         const isLocalDate = (s) => typeof s === 'string' && /^\d{2}\.\d{2}\.\d{4}$/.test(s);
-
-        // 1) первоисточник — соответствующее поле ввода
         const srcInput = block === 'Start' ? document.getElementById('taskStartDate')
             : document.getElementById('taskEndDate');
+        
         let dateStr = srcInput && srcInput.value ? srcInput.value.trim() : '';
-
-        // 2) если поле пустое — попробуем displayXXX (уже отображаемую дату)
         if (!isLocalDate(dateStr)) {
             const displayEl = document.getElementById(block === 'Start' ? 'displayStartDate' : 'displayEndDate');
-            if (displayEl && isLocalDate(displayEl.textContent)) {
-                dateStr = displayEl.textContent.trim();
-            }
+            if (displayEl && isLocalDate(displayEl.textContent)) dateStr = displayEl.textContent.trim();
         }
 
         // 3) если блок === 'End' и всё ещё пусто — используем taskStartDate как fallback
@@ -47,17 +41,23 @@ document.addEventListener('DOMContentLoaded', () => {
             dateStr = `${String(today.getDate()).padStart(2,'0')}.${String(today.getMonth()+1).padStart(2,'0')}.${today.getFullYear()}`;
         }
 
-        // Разбираем дату и вычисляем индексы
-        const [d, m, y] = dateStr.split('.');
-        const dayListId = block === 'Start' ? 'startDayList' : 'endDayList';
-        const monthListId = block === 'Start' ? 'startMonthList' : 'endMonthList';
-        const yearListId = block === 'Start' ? 'startYearList' : 'endYearList';
+        // Сначала переключаем на нужный блок, чтобы соответствующие списки стали видимыми
+        switchBlock(block);
 
-        const dayList = document.getElementById(dayListId);
-        const monthList = document.getElementById(monthListId);
-        const yearList = document.getElementById(yearListId);
+        // Дадим браузеру отрисовать (reflow) — используем requestAnimationFrame, чтобы гарантировать видимость списков
+        requestAnimationFrame(() => {
+            // Разбираем дату и вычисляем индексы
+            const [d, m, y] = dateStr.split('.');
+            const dayListId = block === 'Start' ? 'startDayList' : 'endDayList';
+            const monthListId = block === 'Start' ? 'startMonthList' : 'endMonthList';
+            const yearListId = block === 'Start' ? 'startYearList' : 'endYearList';
 
-        if (dayList && monthList && yearList) {
+            const dayList = document.getElementById(dayListId);
+            const monthList = document.getElementById(monthListId);
+            const yearList = document.getElementById(yearListId);
+
+            if (!dayList && !monthList && !yearList) return;
+
             const bufLenDay = Math.floor(dayList.children.length / 3);
             const bufLenMonth = Math.floor(monthList.children.length / 3);
             const bufLenYear = Math.floor(yearList.children.length / 3);
@@ -74,9 +74,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            const targetDayIndex   = bufLenDay + dayIndex;
+            const targetDayIndex = bufLenDay + dayIndex;
             const targetMonthIndex = bufLenMonth + monthIndex;
-            const targetYearIndex  = bufLenYear + yearIndex;
+            const targetYearIndex = bufLenYear + yearIndex;
 
             // прокрутка и установка выбранного элемента — только для текущего блока
             scrollToCenter(dayList, targetDayIndex);
@@ -95,20 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 selYearEnd = String(y);
                 updateDateDisplay('End');
             }
-
-            // Защита: если displayStartDate пуст (редкий кейс) — синхронизируем его с taskStartDate
-            const startInput = document.getElementById('taskStartDate');
-            const displayStartEl = document.getElementById('displayStartDate');
-            if (startInput && isLocalDate(startInput.value) && displayStartEl && !isLocalDate(displayStartEl.textContent)) {
-                const [sd, sm, sy] = startInput.value.split('.');
-                selDayStart = String(sd).padStart(2,'0');
-                selMonStart = String(sm).padStart(2,'0');
-                selYearStart = String(sy);
-                displayStartEl.textContent = `${selDayStart}.${selMonStart}.${selYearStart}`;
-            }
-        }
-
-        switchBlock(block);
+        });
     };
 
 

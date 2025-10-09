@@ -210,15 +210,6 @@ window.onload = async () => {
             const popupEl = taskEl.querySelector('.task-menu-popup');
             if (!popupEl) return;
 
-            // Закрываем все открытые попапы и убираем блюр
-            // document.querySelectorAll('.task-menu-popup.visible').forEach(other => {
-            //     if (other !== popupEl) {
-            //         other.classList.remove('visible');
-            //         const otherItem = other.closest('.task-item');
-            //         const otherContent = otherItem.querySelector('.task-content');
-            //         if (otherContent) otherContent.classList.remove('blurred-content');
-            //     }
-            // });
             document.querySelectorAll('.task-item.blurred').forEach(el => el.classList.remove('blurred'));
             document.querySelectorAll('.task-menu-popup.visible').forEach(p => p.classList.remove('visible'));
 

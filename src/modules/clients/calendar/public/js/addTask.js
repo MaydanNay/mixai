@@ -26,6 +26,11 @@ function openAddTaskModal() {
     document.getElementById('taskStartDate').value = defaultDate;
     document.getElementById('taskEndDate').value = defaultDate;
 
+    const displayStart = document.getElementById('displayStartDate');
+    const displayEnd = document.getElementById('displayEndDate');
+    if (displayStart) displayStart.textContent = defaultDate;
+    if (displayEnd) displayEnd.textContent = defaultDate;
+
     // сброс остальных полей, но оставляем время пустым
     document.getElementById('taskTitle').value = '';
     document.getElementById('taskDescription').value = '';
