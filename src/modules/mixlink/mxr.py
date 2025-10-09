@@ -48,7 +48,11 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
 
 
     @mix_link.get("/{mxr}", response_class=HTMLResponse)
-    async def get_public_mxr(request: Request, mxr: str, current_user: dict = Depends(get_optional_entity)):
+    async def get_public_mxr(
+        request: Request, 
+        mxr: str, 
+        current_user: dict = Depends(get_optional_entity)
+    ):
         # Находим в БД данные, у которой mxr = переданное в URL
         row = await db_conn.execute_query("""
             SELECT * FROM mxr.mixlink 
@@ -56,8 +60,8 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
         """, (mxr,))
         if not row:
             raise HTTPException(status_code=404, detail="Страница не найдена")
-        data_mixlink = row[0]
         
+        data_mixlink = row[0]
         is_owner = bool(current_user and current_user.get("mxr") == mxr)
 
         # Распарсим ссылки и блоки из JSON-строк
@@ -104,7 +108,7 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
             is_manager = user[0].get("is_manager")
             is_business = user[0].get("is_business")
             mixlink_name = data_mixlink.get("mixlink_name") or user[0].get("user_name")
-            profile_avatar_image = current_user.get("user_profile_avatar_image") or "/common/images/default-avatar.svg"
+            profile_avatar_image = data_mixlink.get("user_profile_avatar_image") or "/common/images/default-avatar.svg"
 
         elif role == "business":
             user = await db_conn.execute_query("""
@@ -112,7 +116,7 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
                 WHERE mxr = $1
             """, (mxr,))
             mixlink_name = data_mixlink.get("mixlink_name") or user[0].get("business_name")
-            profile_avatar_image = current_user.get("business_profile_avatar_image") or "/common/images/default-avatar.svg"
+            profile_avatar_image = data_mixlink.get("business_profile_avatar_image") or "/common/images/default-avatar.svg"
 
         return templates.TemplateResponse("basic/html/mxr.html", {
             "request": request,
