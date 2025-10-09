@@ -39,7 +39,7 @@
                 background-size: cover;
                 background-position: center;
                 background-repeat: no-repeat;">
-            <input type="file" id="cover-upload" accept="image/*" style="display: none;">
+            <input type="file" id="cover-upload" name="cover_image" accept="image/*" style="display: none;">
 
             {% if cover_image %}
                 <button type="button" class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
@@ -54,7 +54,7 @@
         <div class="avatar-container">
             <label for="avatar-upload" class="avatar-wrapper">
                 <img src="{{ avatar_image }}" alt="Default Avatar" class="avatar">
-                <input type="file" id="avatar-upload" accept="image/*" style="display: none;">
+                <input type="file" id="avatar-upload" name="avatar_image" accept="image/*" style="display: none;">
             </label>
             
             {% if avatar_image %}
@@ -64,7 +64,7 @@
             {% endif %}
         </div>
 
-        <form class="edit-form" id="edit-profile-form">
+        <form class="edit-form" id="edit-profile-form"  method="post" enctype="multipart/form-data">
             <p>Название бизнеса</p>
             <input type="text" id="username" name="business_name" placeholder="Название бизнеса" value="{{ business_name }}">
 
@@ -79,7 +79,7 @@
                         <img src="/common/images/vector.svg" alt="arrow" />
                     </span>
                 </button>
-                <input type="hidden" id="business_niche" name="niche" required>
+                <input type="hidden" id="business_niche" name="business_niche" required>
                 <ul id="business_niche_list" class="dropdown-list">
                     <li data-value="IT">IT</li>
                     <li data-value="Ресторан">Ресторан</li>
