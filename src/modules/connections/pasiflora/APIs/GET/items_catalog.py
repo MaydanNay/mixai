@@ -120,7 +120,7 @@ class ItemsCatalog(PasifloraSynchronizer):
         # Получаем данные категорий из кэша
         raw_categories = await get_cache.get_categories_cache()
 
-        # Создаем mapping: ключ – ID категории, значение – "Название категории"
+        # Создаем mapping: ключ - ID категории, значение - "Название категории"
         category_mapping = { v["ID"]: v.get("Название категории", "") for v in raw_categories.values() if "ID" in v }
         
         # Для каждого товара добавляем название категории (вставляем на позицию 14)

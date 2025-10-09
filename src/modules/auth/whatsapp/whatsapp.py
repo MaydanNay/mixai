@@ -143,7 +143,7 @@ async def send_whatsapp_message(
             await asyncio.sleep(0.6 * attempt)
             continue
 
-        # для прочих ошибок – ретрай на 5xx
+        # для прочих ошибок - ретрай на 5xx
         if 500 <= resp.status_code < 600:
             logging.warning("[send_whatsapp_message] server error %s (attempt %s/%s)", resp.status_code, attempt, attempts)
             if attempt == attempts:

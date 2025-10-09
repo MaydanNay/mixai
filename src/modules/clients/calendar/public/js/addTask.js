@@ -1,3 +1,5 @@
+// src/modules/clients/calendar/public/js/addTask.js
+
 function openAddTaskModal() {
     document.getElementById('addTaskModal').style.display = 'block';
 }
@@ -25,7 +27,7 @@ if (!window._calendarOutsideClickListener) {
 }
 
 
-async function toggleTaskStatus(date, index, isWeekView, currentDate) {
+async function toggleTaskStatus(date, index) {
     const task = tasksByDate[date][index];
 
     // Локально переключаем статус
@@ -49,6 +51,7 @@ async function toggleTaskStatus(date, index, isWeekView, currentDate) {
     };
 
     LoadingOverlay.show();
+
     try {
         const resp = await fetch(`/calendar/tasks/${task.task_id}`, {
             method: 'PUT',
@@ -59,10 +62,12 @@ async function toggleTaskStatus(date, index, isWeekView, currentDate) {
         if (!resp.ok) throw new Error('Failed to update status');
 
         handleDateClick(date);
-        if (isWeekView) {
-            generateWeekDays(currentDate);
+        
+        const displayDate = new Date(window.currentCalendarDate || new Date());
+        if (window.isWeekView) {
+            generateWeekDays(displayDate);
         } else {
-            renderMonthDays(currentDate);
+            renderMonthDays(displayDate);
         }
     } catch (err) {
         console.error('Не удалось сохранить статус на сервере:', err);

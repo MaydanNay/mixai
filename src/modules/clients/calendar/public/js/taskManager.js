@@ -63,7 +63,21 @@ async function loadTasks() {
                 expanded: false
             });
         });
-        generateWeekDays(new Date());
+
+        const prevSelected = document.querySelector('.selected-date')?.dataset?.date || null;
+                
+        // --- Рендерим календарь для текущей показанной даты (если нет — используем сегодня) ---
+        const displayDate = window.currentCalendarDate ? new Date(window.currentCalendarDate) : new Date();
+        if (window.isWeekView === false) {
+            renderMonthDays(displayDate);
+        } else {
+            generateWeekDays(displayDate);
+        }
+        
+        // Восстановим выделенную дату (если была)
+        if (prevSelected) {
+            setTimeout(() => handleDateClick(prevSelected), 0);
+        }
     } catch (error) {
         console.error('Ошибка при загрузке задач', error);
     }

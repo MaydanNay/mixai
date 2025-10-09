@@ -3,10 +3,11 @@
 window.onload = async () => {
     await loadTasks();
 
-    let isWeekView = true;
-    let currentDate = new Date();
-    let selectedMonth = currentDate.getMonth();
-    let selectedYear = currentDate.getFullYear();
+    window.isWeekView = true;
+    window.currentCalendarDate = new Date();
+    let selectedMonth = window.currentCalendarDate.getMonth();
+    let selectedYear = window.currentCalendarDate.getFullYear();
+
 
     // ====== Переключение между неделей и месяцем ======
     function toggleCalendarView() {
@@ -18,21 +19,23 @@ window.onload = async () => {
             weekCalendar.style.display = 'none';
             monthCalendar.style.display = 'block';
             document.getElementById('monthGridContainer').style.display = 'flex';
-            renderMonthDays(currentDate); 
-            isWeekView = false;
+            renderMonthDays(new Date(window.currentCalendarDate));
+            window.isWeekView = false;
         } else {
             monthCalendar.style.display = 'none';
             weekCalendar.style.display = 'block';
-            generateWeekDays(currentDate);
-            isWeekView = true;
+            generateWeekDays(new Date(window.currentCalendarDate));
+            window.isWeekView = true;
         }
     }
     window.toggleCalendarView = toggleCalendarView;
 
     // ====== Перелистывание недели ======
     function changeWeek(offset) {
-        currentDate.setDate(currentDate.getDate() + offset * 7);
-        generateWeekDays(currentDate);
+        const d = new Date(window.currentCalendarDate);
+        d.setDate(d.getDate() + offset * 7);
+        window.currentCalendarDate = d;
+        generateWeekDays(new Date(window.currentCalendarDate));
     }
     window.changeWeek = changeWeek;
 
@@ -138,15 +141,18 @@ window.onload = async () => {
     });
 
     confirmBtn.addEventListener('click', () => {
-        currentDate.setFullYear(selectedYear);
-        currentDate.setMonth(selectedMonth);
+        const d = new Date(window.currentCalendarDate);
+        d.setFullYear(selectedYear);
+        d.setMonth(selectedMonth);
+
+        window.currentCalendarDate = d;
         modal.style.display = 'none';
         document.body.style.overflow = '';
 
-        if (isWeekView) {
-            generateWeekDays(currentDate);
+        if (window.isWeekView) {
+            generateWeekDays(new Date(window.currentCalendarDate));
         } else {
-            renderMonthDays(currentDate);
+            renderMonthDays(new Date(window.currentCalendarDate));
         }
     });
 
@@ -156,7 +162,11 @@ window.onload = async () => {
 
     // Инициализация календаря
     renderDayNames('month-week-days');
-    generateWeekDays(currentDate);
+    if (window.isWeekView) {
+        generateWeekDays(new Date(window.currentCalendarDate));
+    } else {
+        renderMonthDays(new Date(window.currentCalendarDate));
+    }
 
     window.generateWeekDays = generateWeekDays;
     window.renderMonthDays = renderMonthDays;
@@ -172,7 +182,7 @@ window.onload = async () => {
         // Статус
         if (e.target.closest('.task-status')) {
             e.stopPropagation();
-            toggleTaskStatus(date, index, isWeekView, currentDate);
+            toggleTaskStatus(date, index);
             return;
         }
 

@@ -45,7 +45,7 @@ function renderTasksList(tasks, date) {
                     <div class="task-title-wrapper">
                         <div class="task-title">${task.title}</div>
                         <div class="task-time">
-                            ${formatTime(task.start_time)}${task.end_time ? ' – ' + formatTime(task.end_time) : ''}
+                            ${formatTime(task.start_time)}${task.end_time ? ' - ' + formatTime(task.end_time) : ''}
                         </div>
                     </div>
                     ${task.description ? `<div class="task-description">${task.description}</div>` : ''}
@@ -81,6 +81,14 @@ function handleDateClick(selectedDate) {
     if (selectedMonthDay) selectedMonthDay.classList.add('selected-date');
     const selectedWeekDay = document.querySelector(`.week-days div[data-date="${selectedDate}"]`);
     if (selectedWeekDay) selectedWeekDay.classList.add('selected-date');
+
+    // Обновим глобальную текущую дату, чтобы другие модули знали, что выбранно
+    // selectedDate формат: "DD.MM.YYYY"
+    const parts = selectedDate.split('.');
+    if (parts.length === 3) {
+        const day = Number(parts[0]), mon = Number(parts[1]) - 1, year = Number(parts[2]);
+        window.currentCalendarDate = new Date(year, mon, day);
+    }
 
     // Отфильтровать и показать задачи на выбранную дату
     const container = document.getElementById('tasksContainer');
@@ -190,12 +198,13 @@ function generateWeekDays(date) {
     }
     updateMonthYearTitle(date);
 
-    // Автоматический выбор сегодняшней даты или первой в неделе
-    const todayStr = `${String(today.getDate()).padStart(2, '0')}.${String(today.getMonth() + 1).padStart(2, '0')}.${today.getFullYear()}`;
-    let selectedDateEl = weekDaysContainer.querySelector(`[data-date="${todayStr}"]`);
+    // Попробуем выбрать элемент, соответствующий глобальной дате (window.currentCalendarDate).
+    const activeDate = window.currentCalendarDate ? new Date(window.currentCalendarDate) : today;
+    const activeStr = `${String(activeDate.getDate()).padStart(2, '0')}.${String(activeDate.getMonth() + 1).padStart(2, '0')}.${activeDate.getFullYear()}`;
+    let selectedDateEl = weekDaysContainer.querySelector(`[data-date="${activeStr}"]`);
     if (!selectedDateEl) {
-        selectedDateEl = weekDaysContainer.querySelector('.week-days div');
-    }
+        const todayStr = `${String(today.getDate()).padStart(2, '0')}.${String(today.getMonth() + 1).padStart(2, '0')}.${today.getFullYear()}`;
+        selectedDateEl = weekDaysContainer.querySelector(`[data-date="${todayStr}"]`) || weekDaysContainer.querySelector('.week-days div'); }
     if (selectedDateEl) {
         const selectedDate = selectedDateEl.dataset.date;
         selectedDateEl.classList.add('selected-date');
@@ -272,9 +281,10 @@ function renderMonthDays(date) {
         monthDaysContainer.appendChild(cell);
     }
 
-    // Автоматический выбор сегодняшней даты или первой в месяце
-    const todayStr = `${String(today.getDate()).padStart(2, '0')}.${String(today.getMonth() + 1).padStart(2, '0')}.${today.getFullYear()}`;
-    let selectedDateEl = monthDaysContainer.querySelector(`[data-date="${todayStr}"]`);
+    // Попытка выбрать глобальную текущую дату (window.currentCalendarDate) в месячном виде
+    const activeDate = window.currentCalendarDate ? new Date(window.currentCalendarDate) : today;
+    const activeStr = `${String(activeDate.getDate()).padStart(2, '0')}.${String(activeDate.getMonth() + 1).padStart(2, '0')}.${activeDate.getFullYear()}`;
+    let selectedDateEl = monthDaysContainer.querySelector(`[data-date="${activeStr}"]`);
     if (!selectedDateEl) {
         selectedDateEl = monthDaysContainer.querySelector('.month-day:not(.empty)');
     }

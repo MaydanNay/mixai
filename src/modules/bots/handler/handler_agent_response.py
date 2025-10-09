@@ -147,7 +147,7 @@ class AIResponseHandler:
                         # Если уже есть изображение, то просто добавляем пробел
                         merged_result[-1]["image_response"] += " " + msg["image_response"]
                 else:
-                    # Если это первый блок – оставляем как есть
+                    # Если это первый блок - оставляем как есть
                     merged_result.append(msg)
             else:
                 merged_result.append(msg)

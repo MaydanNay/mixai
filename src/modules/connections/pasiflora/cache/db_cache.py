@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Callable, Union
 RETRY_DELAY = 60
 
 def safe_json_loads(value: Any) -> Any:
-    """Пытается выполнить json.loads, если value – строка, иначе возвращает value.
+    """Пытается выполнить json.loads, если value - строка, иначе возвращает value.
     """
     if isinstance(value, str):
         try:

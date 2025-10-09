@@ -1,9 +1,8 @@
-// === Элемент модалки ===
-const timeModal = document.getElementById('timeModal');
+// src/modules/clients/calendar/public/js/time-modal.js
 
-// Переменные хранения выбранных значений
+const timeModal = document.getElementById('timeModal');
 let selHourStart = '00', selMinStart = '00';
-let selHourEnd   = '00', selMinEnd   = '00';
+let selHourEnd = '00', selMinEnd = '00';
 
 // Открыть модалку времени
 function openTimeModal() {
