@@ -51,8 +51,8 @@ document.addEventListener("DOMContentLoaded", function () {
         event.preventDefault();
 
         const formData = new FormData(form);
-        // if (avatarInput.files[0]) formData.append('avatar_image', avatarInput.files[0]);
-        // if (coverInput.files[0]) formData.append('cover_image', coverInput.files[0]);
+        if (avatarInput.files[0]) formData.append('avatar_image', avatarInput.files[0]);
+        if (coverInput.files[0]) formData.append('cover_image', coverInput.files[0]);
 
         try {
             const response = await fetch('/business/profile/update', {
