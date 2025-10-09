@@ -1,7 +1,45 @@
 // src/modules/clients/calendar/public/js/addTask.js
 
+// helper: форматирует Date или строку в "DD.MM.YYYY"
+function formatLocalDate(dateInput) {
+    const d = (dateInput instanceof Date) ? dateInput : new Date(dateInput);
+    return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+}
+
+// helper: форматирует Date или строку в "DD.MM.YYYY"
+function formatLocalDate(dateInput) {
+    const d = (dateInput instanceof Date) ? dateInput : new Date(dateInput);
+    return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+}
+
 function openAddTaskModal() {
-    document.getElementById('addTaskModal').style.display = 'block';
+    const modal = document.getElementById('addTaskModal');
+    modal.style.display = 'block';
+
+    // если пользователь был на конкретной дате — используем её
+    const selectedEl = document.querySelector('.selected-date');
+    let defaultDate = null;
+
+    if (selectedEl && selectedEl.dataset && selectedEl.dataset.date) {
+        defaultDate = selectedEl.dataset.date;
+    } else if (window.currentCalendarDate) {
+        defaultDate = formatLocalDate(window.currentCalendarDate);
+    } else {
+        defaultDate = formatLocalDate(new Date());
+    }
+
+    // заполняем поля дат по умолчанию (Start будет установлен, End оставим пустым)
+    document.getElementById('taskStartDate').value = defaultDate;
+    document.getElementById('taskEndDate').value = '';
+
+    // сброс остальных полей, но оставляем время пустым
+    document.getElementById('taskTitle').value = '';
+    document.getElementById('taskDescription').value = '';
+    document.getElementById('taskStartTime').value = '';
+    document.getElementById('taskEndTime').value = '';
+
+    // по умолчанию кнопка сохраняет новую задачу (editTask переопределяет onclick)
+    document.getElementById('saveButton').onclick = saveTask;
 }
 
 function closeAddTaskModal() {
@@ -14,6 +52,7 @@ function closeAddTaskModal() {
     document.getElementById('taskEndTime').value = '';
     document.getElementById('saveButton').onclick = saveTask;
 }
+
 
 // Закрытие меню по клику вне его
 if (!window._calendarOutsideClickListener) {
@@ -62,7 +101,7 @@ async function toggleTaskStatus(date, index) {
         if (!resp.ok) throw new Error('Failed to update status');
 
         handleDateClick(date);
-        
+
         const displayDate = new Date(window.currentCalendarDate || new Date());
         if (window.isWeekView) {
             generateWeekDays(displayDate);

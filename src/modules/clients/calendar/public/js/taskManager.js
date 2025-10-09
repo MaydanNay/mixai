@@ -108,6 +108,14 @@ async function saveTask() {
     const isoStart = toIsoDate(rawStart);
     const isoEnd = rawEnd ? toIsoDate(rawEnd) : null;
 
+    // --- Обновим глобальную дату на дату создаваемой задачи, чтобы после loadTasks() календарь показал её ---
+    if (/^\d{4}-\d{2}-\d{2}$/.test(isoStart)) {
+        const [y, m, d] = isoStart.split('-').map(Number);
+        window.currentCalendarDate = new Date(y, m - 1, d);
+    } else {
+        window.currentCalendarDate = new Date();
+    }
+
     const task = {
         title,
         description,

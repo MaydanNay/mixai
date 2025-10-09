@@ -136,9 +136,9 @@
     display: block;
     z-index: 1000;
 }
-.task-menu-popup button:not(:last-child) {
+/* .task-menu-popup button:not(:last-child) {
     border-bottom: 1px solid #333;
-}
+} */
 .task-menu-popup button {
     display: flex;
     justify-content: space-between;
@@ -152,6 +152,7 @@
     cursor: pointer;
     width: 100%;
     box-sizing: border-box;
+    border-radius: 0;
 }
 .task-menu-popup button:hover {
     display: flex; 
