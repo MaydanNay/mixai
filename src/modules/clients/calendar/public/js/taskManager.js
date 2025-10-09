@@ -1,3 +1,5 @@
+// src/modules/clients/calendar/public/js/taskManager.js
+
 const addTaskModal = document.getElementById('addTaskModal');
 let tasksByDate = {};
 

@@ -1,14 +1,81 @@
+// src/modules/clients/calendar/public/js/data-modal.js
+
 document.addEventListener('DOMContentLoaded', () => {
-    // === Переменные хранения значений ===
-    let selDayStart = '01', selMonStart = '01', selYearStart = String(new Date().getFullYear());
-    let selDayEnd = '01', selMonEnd = '01', selYearEnd = String(new Date().getFullYear());
+    let selDayStart = '01'
+    let selMonStart = '01' 
+    let selYearStart = String(new Date().getFullYear());
+
+    let selDayEnd = '01'
+    let selMonEnd = '01' 
+    let selYearEnd = String(new Date().getFullYear());
+
+    let dateListsInitialized = false;
 
     // Открыть модалку дат
     window.openDateModal = function(block = 'Start') {
         const dateModal = document.getElementById('dateModal');
         dateModal.style.display = 'flex';
         document.body.style.overflow = 'hidden';
+
+        
         fillDateLists();
+
+        // Попробуем прочитать текущее значение из соответствующего поля (формат DD.MM.YYYY)
+        const srcInput = block === 'Start' ? document.getElementById('taskStartDate')
+            : document.getElementById('taskEndDate');
+        let d, m, y;
+        if (srcInput && srcInput.value && /^\d{2}\.\d{2}\.\d{4}$/.test(srcInput.value)) {
+            [d, m, y] = srcInput.value.split('.');
+        } else {
+            const today = new Date();
+            d = String(today.getDate()).padStart(2, '0');
+            m = String(today.getMonth() + 1).padStart(2, '0');
+            y = String(today.getFullYear());
+        }
+
+        // Выбираем нужные списки и скроллим карусели к выбранной дате
+        const dayListId = block === 'Start' ? 'startDayList' : 'endDayList';
+        const monthListId = block === 'Start' ? 'startMonthList' : 'endMonthList';
+        const yearListId = block === 'Start' ? 'startYearList' : 'endYearList';
+
+        const dayList = document.getElementById(dayListId);
+        const monthList = document.getElementById(monthListId);
+        const yearList = document.getElementById(yearListId);
+
+        // маленькая проверка наличия элементов
+        if (dayList && monthList && yearList) {
+            const bufLenDay = Math.floor(dayList.children.length / 3);
+            const bufLenMonth = Math.floor(monthList.children.length / 3);
+            const bufLenYear = Math.floor(yearList.children.length / 3);
+
+            const dayIndex = Number(d) - 1;
+            const monthIndex = Number(m) - 1;
+
+            // Найти индекс года в видимом массиве (берём базовую середину из трёх буферов)
+            let yearIndex = 0;
+            for (let i = 0; i < yearList.children.length; i++) {
+                if (yearList.children[i].textContent === y) {
+                    yearIndex = i % bufLenYear;
+                    break;
+                }
+            }
+
+            // вычисляем реальные индексы для scrollToCenter (bufLen + индекс)
+            const targetDayIndex   = bufLenDay + dayIndex;
+            const targetMonthIndex = bufLenMonth + monthIndex;
+            const targetYearIndex  = bufLenYear + yearIndex;
+
+            // прокрутка и установка выбранного элемента
+            scrollToCenter(dayList, targetDayIndex);
+            scrollToCenter(monthList, targetMonthIndex);
+            scrollToCenter(yearList, targetYearIndex);
+
+            // selectValue доступна в том же модуле
+            selectValue(block, 'day', String(d).padStart(2, '0'));
+            selectValue(block, 'mon', String(m).padStart(2, '0'));
+            selectValue(block, 'year', String(y));
+            updateDateDisplay(block);
+        }
         switchBlock(block);
     };
 
@@ -28,6 +95,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Заполнить списки дней/месяцев/лет
     function fillDateLists() {
+        if (dateListsInitialized) return;
+        dateListsInitialized = true;
+
         const days = Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0'));
         const months = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
         const yearNow = new Date().getFullYear();
@@ -124,7 +194,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function scrollToCenter(list, index) {
         const item = list.children[index];
         if (!item) return;
-        list.scrollTop = 0;
+        // list.scrollTop = 0;
+        
         item.scrollIntoView({ block: 'center', behavior: 'auto' });
         list.querySelectorAll('div').forEach(d => d.classList.remove('selected'));
         item.classList.add('selected');

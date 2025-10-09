@@ -1,3 +1,5 @@
+// src/modules/clients/calendar/public/js/calendarRender.js
+
 const weekDaysContainer = document.getElementById('week-days');
 const monthYearTitle = document.getElementById('month-year');
 const monthDaysContainer = document.getElementById('monthDays');

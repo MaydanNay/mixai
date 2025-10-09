@@ -1,3 +1,5 @@
+// src/modules/clients/calendar/public/js/calendar.js
+
 window.onload = async () => {
     await loadTasks();
 

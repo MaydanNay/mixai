@@ -1,3 +1,5 @@
+<!-- src/modules/clients/calendar/public/html/calendar.html -->
+
 {% extends "basic/html/mixlink-base.html" %}
 
 {% block title %}
@@ -117,10 +119,15 @@
             <textarea id="taskDescription"></textarea>
 
             <label>Дата:</label>
-            <div class="date-range-wrapper" onclick="openDateModal()">
-                <input type="text" id="taskStartDate" placeholder="Дата начала" readonly>
+            <div class="date-range-wrapper">
+                <input type="text" id="taskStartDate" placeholder="Дата начала" readonly 
+                    onclick="openDateModal('Start'); event.stopPropagation();"/>
+
                 <span class="dash">-</span>
-                <input type="text" id="taskEndDate" placeholder="Дата конца" readonly>
+
+                <input type="text" id="taskEndDate" placeholder="Дата конца" readonly
+                    onclick="openDateModal('End'); event.stopPropagation();"/>
+                    
                 <img src="/mixlink/basic/images/calendar-black.svg" alt="Дата" class="calendar-icon" />
             </div>
 
