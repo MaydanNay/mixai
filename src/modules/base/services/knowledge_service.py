@@ -9,8 +9,9 @@ import logging
 import mimetypes
 import subprocess
 import html as _html
-from datetime import datetime
 from urllib.parse import quote
+from datetime import datetime, timezone
+
 from fastapi import BackgroundTasks
 from asyncio.subprocess import PIPE
 from qdrant_client import models as q_models
@@ -61,7 +62,7 @@ class KnowledgeService:
                 metadata["crawl_type"] = "site"
 
         source_id = str(uuid.uuid4())
-        now = datetime.now(datetime.timezone.utc)
+        now = datetime.now(timezone.utc)
         await self.repo.insert(owner_id, source_id, src_type, uri, title, status, progress, metadata, now)
         
         return source_id
@@ -136,7 +137,7 @@ class KnowledgeService:
             logging.exception("unexpected error during fast extract for %s", saved_path)
             
         source_id = str(uuid.uuid4())
-        now = datetime.now(datetime.timezone.utc)
+        now = datetime.now(timezone.utc)
 
         # Публичный URL для скачивания
         target_id = associate_to or source_id
@@ -253,8 +254,8 @@ class KnowledgeService:
             return {"ok": False, "queued": False, "message": "reindex_requires_crawler"}
 
         # 3) попытка атомарно пометить pending; возвращаемся если уже pending/indexing
-        # await self.repo.update_metadata(owner_id, source_id, {"reindex_requested_at": datetime.now(datetime.timezone.utc).isoformat()}, status="pending", progress=0)
-        reindex_meta = {"reindex_requested_at": datetime.now(datetime.timezone.utc).isoformat()}
+        # await self.repo.update_metadata(owner_id, source_id, {"reindex_requested_at": datetime.now(timezone.utc).isoformat()}, status="pending", progress=0)
+        reindex_meta = {"reindex_requested_at": datetime.now(timezone.utc).isoformat()}
         marked = await self.repo.mark_reindex_requested(owner_id, source_id, reindex_meta)
         if not marked:
             return {"ok": True, "queued": False, "message": "already_pending_or_indexing"}
@@ -346,7 +347,7 @@ class KnowledgeService:
                             uri = COALESCE($4, uri),
                             updated_at = $5
                     WHERE owner_id = $1 AND source_id = $2
-                """, params=(owner_id, source_id, fields.get("title"), fields.get("uri"), datetime.now(datetime.timezone.utc)), fetch=False)
+                """, params=(owner_id, source_id, fields.get("title"), fields.get("uri"), datetime.now(timezone.utc)), fetch=False)
             except Exception as e:
                 logger.exception("update_source: scalar update failed")
                 raise ValueError("update_failed")

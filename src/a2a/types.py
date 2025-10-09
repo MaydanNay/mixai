@@ -1,8 +1,8 @@
 from enum import Enum
 from uuid import uuid4
 from typing import Union, Any
-from datetime import datetime
 from typing_extensions import Self
+from datetime import datetime, timezone
 from pydantic import BaseModel, Field, TypeAdapter
 from typing import Literal, List, Annotated, Optional
 from pydantic import model_validator, ConfigDict, field_serializer

@@ -3,7 +3,7 @@
 import json
 from uuid import UUID
 from typing import List
-from datetime import datetime
+from datetime import datetime, timezone
 
 class KnowledgeRepo:
     def __init__(self, db):
@@ -45,9 +45,9 @@ class KnowledgeRepo:
             if isinstance(v, datetime):
                 try:
                     if v.tzinfo is None:
-                        d[k] = v.replace(tzinfo=datetime.timezone.utc).isoformat()
+                        d[k] = v.replace(tzinfo=timezone.utc).isoformat()
                     else:
-                        d[k] = v.astimezone(datetime.timezone.utc).isoformat()
+                        d[k] = v.astimezone(timezone.utc).isoformat()
                 except Exception:
                     d[k] = str(v)
             elif isinstance(v, UUID):
@@ -85,7 +85,7 @@ class KnowledgeRepo:
         if "extracted_text" in metadata_updates and len(metadata_updates["extracted_text"]) > 200_000:
             metadata_updates["extracted_text"] = metadata_updates["extracted_text"][:200_000]
 
-        now = datetime.now(datetime.timezone.utc)
+        now = datetime.now(timezone.utc)
 
         if status is not None or progress is not None:
             await self.db.execute_query("""
@@ -122,7 +122,7 @@ class KnowledgeRepo:
         """Попытаться атомарно пометить источник как pending и влить reindex_requested_at в metadata.
         Возвращает True если было обновлено (мы должны поставить задачу), False если статус уже pending/indexing и т.д.
         """
-        now = datetime.now(datetime.timezone.utc)
+        now = datetime.now(timezone.utc)
         rows = await self.db.execute_query("""
             UPDATE mxr.knowledge
             SET metadata = jsonb_strip_nulls(coalesce(metadata::jsonb, '{}'::jsonb) || $3::jsonb),
