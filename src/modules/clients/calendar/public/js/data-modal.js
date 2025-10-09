@@ -17,15 +17,25 @@ document.addEventListener('DOMContentLoaded', () => {
         dateModal.style.display = 'flex';
         document.body.style.overflow = 'hidden';
 
-        
         fillDateLists();
 
         // Попробуем прочитать текущее значение из соответствующего поля (формат DD.MM.YYYY)
         const srcInput = block === 'Start' ? document.getElementById('taskStartDate')
             : document.getElementById('taskEndDate');
         let d, m, y;
+
         if (srcInput && srcInput.value && /^\d{2}\.\d{2}\.\d{4}$/.test(srcInput.value)) {
             [d, m, y] = srcInput.value.split('.');
+        } else if (block === 'End') {
+            const startInput = document.getElementById('taskStartDate');
+            if (startInput && startInput.value && /^\d{2}\.\d{2}\.\d{4}$/.test(startInput.value)) {
+                [d, m, y] = startInput.value.split('.');
+            } else {
+                const today = new Date();
+                d = String(today.getDate()).padStart(2, '0');
+                m = String(today.getMonth() + 1).padStart(2, '0');
+                y = String(today.getFullYear());
+            }
         } else {
             const today = new Date();
             d = String(today.getDate()).padStart(2, '0');
@@ -195,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const item = list.children[index];
         if (!item) return;
         // list.scrollTop = 0;
-        
+
         item.scrollIntoView({ block: 'center', behavior: 'auto' });
         list.querySelectorAll('div').forEach(d => d.classList.remove('selected'));
         item.classList.add('selected');

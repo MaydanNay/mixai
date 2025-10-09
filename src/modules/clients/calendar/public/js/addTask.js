@@ -28,9 +28,9 @@ function openAddTaskModal() {
         defaultDate = formatLocalDate(new Date());
     }
 
-    // заполняем поля дат по умолчанию (Start будет установлен, End оставим пустым)
+    // заполняем поля дат по умолчанию
     document.getElementById('taskStartDate').value = defaultDate;
-    document.getElementById('taskEndDate').value = '';
+    document.getElementById('taskEndDate').value = defaultDate;
 
     // сброс остальных полей, но оставляем время пустым
     document.getElementById('taskTitle').value = '';
@@ -117,24 +117,3 @@ async function toggleTaskStatus(date, index) {
 }
 
 document.getElementById('saveButton').onclick = saveTask;
-
-
-
-
-
-
-
-
-
-
-
-
-// Формат даты: "YYYY-MM-DD" → "DD месяц YYYY"
-function formatDate(dateStr) {
-    const months = [
-        "января", "февраля", "марта", "апреля", "мая", "июня",
-        "июля", "августа", "сентября", "октября", "ноября", "декабря"
-    ];
-    const [year, month, day] = dateStr.split('-');
-    return `${parseInt(day)} ${months[parseInt(month) - 1]} ${year}`;
-}
