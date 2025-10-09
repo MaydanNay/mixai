@@ -170,7 +170,6 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
         """, (mxr, business_id)):
             raise HTTPException(status_code=400, detail="Такой ник уже занят")
 
-
         try:
             pool = await db_conn.init_db_pool()
             async with pool.acquire() as conn:

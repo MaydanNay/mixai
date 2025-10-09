@@ -171,6 +171,13 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         # access_token = create_access_token(token_data)
         # refresh_token = create_refresh_token(token_data)
 
+        # Проверяем свободен ли ник
+        if await db_conn.execute_query("""
+            SELECT 1 FROM mxr.mixlink
+            WHERE mxr = $1 AND owner_id != $2
+        """, (mxr, user_id)):
+            raise HTTPException(status_code=400, detail="Такой ник уже занят")
+        
         try:
             pool = await db_conn.init_db_pool()
             async with pool.acquire() as conn:
@@ -194,6 +201,14 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
                         user_id, mxr, username, phone, email, city, current_cover, current_avatar, 
                         manager_fullname, manager_whatsapp, manager_telegram, manager_phone
                     ), fetch=False)
+
+                    # Обновляем ник mixlink
+                    await db_conn.execute_query("""
+                        UPDATE mxr.mixlink
+                            SET mxr = $2, 
+                                role = $3
+                        WHERE owner_id = $1
+                    """, (user_id, mxr, role), fetch=False)
         except Exception as e:
             logging.error(f"Ошибка в транзакции регистрации: {e}")
             request.session["error"] = f"Ошибка при регистрации: {str(e)}"

@@ -93,13 +93,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateDateDisplay('End');
             }
 
-            // Доп. защита: если displayStartDate пустой (в случае, когда Start был пуст), 
-            // то оставим его в том же состоянии, что и в полях ввода taskStartDate
-            // (это предохраняет от непреднамеренных перезаписей)
+            // Гарантируем, что displayStartDate всегда соответствует реальному полю taskStartDate
             const startInput = document.getElementById('taskStartDate');
-            if (startInput && startInput.value && !document.getElementById('displayStartDate').textContent) {
-                document.getElementById('displayStartDate').textContent = startInput.value;
+            if (startInput && startInput.value && /^\d{2}\.\d{2}\.\d{4}$/.test(startInput.value)) {
+                const [sd, sm, sy] = startInput.value.split('.');
+                selDayStart = String(sd).padStart(2, '0');
+                selMonStart = String(sm).padStart(2, '0');
+                selYearStart = String(sy);
+                document.getElementById('displayStartDate').textContent = `${selDayStart}.${selMonStart}.${selYearStart}`;
             }
+
         }
         switchBlock(block);
     };

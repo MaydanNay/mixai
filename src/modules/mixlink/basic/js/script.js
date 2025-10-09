@@ -1,6 +1,10 @@
 // Скрипт для редактирования обложки
 const saveButton = document.getElementById('save-button');
-if (!saveButton) this.style.display = "none";
+
+let titleValue = '';
+let descriptionValue = '';
+let startX = 0;
+let endX = 0;
 
 // Функция для автоматического изменения высоты textarea
 function autoResizeTextarea(textarea) {

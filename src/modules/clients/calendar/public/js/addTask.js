@@ -6,12 +6,6 @@ function formatLocalDate(dateInput) {
     return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
 }
 
-// helper: форматирует Date или строку в "DD.MM.YYYY"
-function formatLocalDate(dateInput) {
-    const d = (dateInput instanceof Date) ? dateInput : new Date(dateInput);
-    return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
-}
-
 function openAddTaskModal() {
     const modal = document.getElementById('addTaskModal');
     modal.style.display = 'block';
