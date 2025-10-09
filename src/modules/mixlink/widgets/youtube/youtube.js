@@ -1,3 +1,5 @@
+// src/modules/mixlink/widgets/youtube/youtube.js
+
 import { openModal, closeModal, registerModalCloseHandlers } from '/mixlink/widgets/block/modalUtils.js';
 import { saveBlock, deleteBlock } from '/mixlink/widgets/block/siteManager.js';
 

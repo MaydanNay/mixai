@@ -1,3 +1,5 @@
+<!-- src/modules/mixlink/basic/html/mxr.html -->
+
 {% extends "basic/html/mixlink-base.html" %}
 
 {% block title %}
@@ -16,8 +18,6 @@
         .main-content {
             margin-top: 170px;
         }
-    </style>
-    <style>
         /* Переопределяем правило, делаем iframe кликабельным */
         .widget.youtube-widget iframe {
             pointer-events: auto !important;
@@ -328,7 +328,7 @@
     <script>
         window.isEditMode = false;
     </script>
-    <script src="/mixlink/widgets/youtube/youtube.js"></script>
+    <script type="module" src="/mixlink/widgets/youtube/youtube.js"></script>
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
