@@ -1,3 +1,5 @@
+# src/modules/clients/business_platform/controllers/business_update_profile.py
+
 import io
 import os
 import uuid
@@ -37,7 +39,6 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
     @business_router.post("/business/profile/update")
     async def update_business_profile(
         request: Request,
-        response: Response,
         business_name: str = Form(...),
         mxr: str = Form(...),
         business_owner_name: str = Form(...),
@@ -162,26 +163,41 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
         # access_token = create_access_token(token_data)
         # refresh_token = create_refresh_token(token_data)
 
+        # Проверяем свободен ли ник
+        if await db_conn.execute_query("""
+            SELECT 1 FROM mxr.mixlink
+            WHERE mxr = $1 AND owner_id != $2
+        """, (mxr, business_id)):
+            raise HTTPException(status_code=400, detail="Такой ник уже занят")
+
+
         try:
             pool = await db_conn.init_db_pool()
             async with pool.acquire() as conn:
                 async with conn.transaction():
                     await db_conn.execute_query("""
                         UPDATE role.businesses
-                        SET mxr = $2,
-                            business_name = $3,
-                            business_niche = $4,
-                            business_phone = $5,
-                            business_email = $6,
-                            business_city = $7,
-                            business_owner_name = $8,
-                            business_profile_cover_image = $9,
-                            business_profile_avatar_image = $10,
-                            updated_at = NOW()
+                            SET mxr = $2,
+                                business_name = $3,
+                                business_niche = $4,
+                                business_phone = $5,
+                                business_email = $6,
+                                business_city = $7,
+                                business_owner_name = $8,
+                                business_profile_cover_image = $9,
+                                business_profile_avatar_image = $10,
+                                updated_at = NOW()
                         WHERE business_id = $1
-                    """, params = (
-                        business_id, mxr, business_name, business_niche, business_phone, business_email, business_city, business_owner_name, current_cover, current_avatar
-                    ), fetch=False)
+                    """, params = (business_id, mxr, business_name, business_niche, business_phone, 
+                        business_email, business_city, business_owner_name, current_cover, current_avatar), fetch=False)
+                    
+                    # Обновляем ник mixlink
+                    await db_conn.execute_query("""
+                        UPDATE mxr.mixlink
+                            SET mxr = $2, 
+                                role = $3
+                        WHERE owner_id = $1
+                    """, (business_id, mxr, role), fetch=False)
         except Exception as e:
             logging.error(f"Ошибка в транзакции регистрации: {e}")
             request.session["error"] = f"Ошибка при регистрации: {str(e)}"
