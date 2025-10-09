@@ -242,3 +242,32 @@
   color: #141414;
   margin-bottom: 6px;
 }
+
+
+/* контейнер для часов и минут */
+.time-block .lists-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px; /* расстояние между списками и сепаратором */
+}
+
+/* списки (часы / минуты) - можно подправить ширину по вкусу */
+.time-block .hour-list,
+.time-block .minute-list {
+    width: 90px;    /* подстроить при необходимости */
+    height: 160px;  /* пример высоты карусели */
+    overflow: auto;
+    text-align: center;
+}
+
+/* разделитель ':' */
+.time-block .time-sep {
+    font-size: 28px;
+    line-height: 1;
+    user-select: none;
+    pointer-events: none; /* чтобы не мешал прокрутке */
+    width: 18px;
+    text-align: center;
+    color: #222; /* цвет по вкусу */
+}
