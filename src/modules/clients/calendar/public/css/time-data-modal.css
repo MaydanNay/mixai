@@ -245,29 +245,28 @@
 
 
 /* контейнер для часов и минут */
-.time-block .lists-wrapper {
-    display: flex;
+/* .time-block .lists-wrapper { */
+    /* display: flex;
     align-items: center;
     justify-content: center;
-    gap: 12px; /* расстояние между списками и сепаратором */
-}
+    gap: 12px; */
+/* } */
 
 /* списки (часы / минуты) - можно подправить ширину по вкусу */
-.time-block .hour-list,
+/* .time-block .hour-list,
 .time-block .minute-list {
-    width: 90px;    /* подстроить при необходимости */
-    height: 160px;  /* пример высоты карусели */
+    width: 90px;
+    height: 160px;
     overflow: auto;
     text-align: center;
-}
+} */
 
 /* разделитель ':' */
 .time-block .time-sep {
-    font-size: 28px;
+    font-size: 20px;
     line-height: 1;
     user-select: none;
-    pointer-events: none; /* чтобы не мешал прокрутке */
-    width: 18px;
+    pointer-events: none;
     text-align: center;
-    color: #222; /* цвет по вкусу */
+    color: #222;
 }
