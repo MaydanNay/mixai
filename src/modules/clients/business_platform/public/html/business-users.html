@@ -47,9 +47,19 @@
                     {% endfor %}
                 </ul>
             {% else %}
-                <p>Пока нет ни одного пользователя.</p>
+                <p style="font-size:15px; text-align:center; color:#cfcfcf8f; margin:30px;">
+                    Пока нет ни одного пользователя
+                </p>
             {% endif %}
         </section>
+
+        <!-- ADD USER BUTTON -->
+        <button type="button" class="action-button" id="add-user-button">
+            Добавить пользователя
+            <span class="right-icon">
+                <img src="/mixlink/basic/images/plus_black.svg" alt="Добавить пользователя">
+            </span>
+        </button>
     </div>
 
     <!-- Модальное окно-виджет -->
@@ -75,15 +85,6 @@
             </div>
         </div>
     </div>
-
-    <!-- ADD USER BUTTON -->
-    <!-- <button type="button" class="add-user-button" id="add-user-button"> -->
-    <button type="button" class="action-button" id="add-user-button">
-        Добавить пользователя
-        <span class="right-icon">
-            <img src="/mixlink/basic/images/plus_black.svg" alt="Добавить пользователя">
-        </span>
-    </button>
 
     <!-- Модальное окно: Добавить пользователя -->
     <div id="add-user-modal" class="modal" aria-hidden="true" role="dialog" aria-modal="true">
