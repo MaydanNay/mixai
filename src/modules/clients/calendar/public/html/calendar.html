@@ -127,7 +127,7 @@
 
                 <input type="text" id="taskEndDate" placeholder="Дата конца" readonly
                     onclick="openDateModal('End'); event.stopPropagation();"/>
-                    
+
                 <img src="/mixlink/basic/images/calendar-black.svg" alt="Дата" class="calendar-icon" />
             </div>
 
@@ -159,6 +159,7 @@
                         <div class="time-display" id="displayStartTime">--:--</div>
                         <div class="lists-wrapper">
                             <div class="hour-list carousel" id="startHourList"></div>
+                            <div class="time-sep">:</div>
                             <div class="minute-list carousel" id="startMinuteList"></div>
                         </div>
                     </div>
@@ -169,6 +170,7 @@
                         <div class="time-display" id="displayEndTime">--:--</div>
                         <div class="lists-wrapper">
                             <div class="hour-list carousel" id="endHourList"></div>
+                            <div class="time-sep">:</div>
                             <div class="minute-list carousel" id="endMinuteList"></div>
                         </div>
                     </div>
