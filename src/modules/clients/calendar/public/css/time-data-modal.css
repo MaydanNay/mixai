@@ -245,21 +245,20 @@
 
 
 /* контейнер для часов и минут */
-/* .time-block .lists-wrapper { */
-    /* display: flex;
+.time-block .lists-wrapper {
+    display: flex;
     align-items: center;
     justify-content: center;
-    gap: 12px; */
-/* } */
+}
 
 /* списки (часы / минуты) - можно подправить ширину по вкусу */
-/* .time-block .hour-list,
+.time-block .hour-list,
 .time-block .minute-list {
     width: 90px;
     height: 160px;
     overflow: auto;
     text-align: center;
-} */
+}
 
 /* разделитель ':' */
 .time-block .time-sep {
