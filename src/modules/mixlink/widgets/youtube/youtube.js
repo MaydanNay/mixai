@@ -4,6 +4,7 @@ import { openModal, closeModal, registerModalCloseHandlers } from '/mixlink/widg
 import { saveBlock, deleteBlock } from '/mixlink/widgets/block/siteManager.js';
 
 document.addEventListener("DOMContentLoaded", function () {
+    // Найдём элементы (без assume — используем безопасные ссылки)
     const saveButton = document.getElementById("save-youtube-button");
     const deleteBlockBtn = document.getElementById("delete-youtube-button");
     const youtubeForm = document.getElementById("youtube-form");
@@ -11,71 +12,82 @@ document.addEventListener("DOMContentLoaded", function () {
     const inputField = document.getElementById("youtube-link-input");
     const previewWrapper = document.querySelector(".youtube-preview-wrapper");
     const preview = document.getElementById("youtube-preview");
-    const placeholder = preview.querySelector(".youtube-placeholder");
+    const placeholder = preview?.querySelector(".youtube-placeholder") || null;
     const thumbnail = document.getElementById("youtube-thumbnail");
     const linkEl = document.getElementById("youtube-link");
     const bg = document.getElementById("youtube-bg");
     const widgetWrap = document.getElementById("youtube-widget");
     const widgetContainer = document.getElementById("youtube-container");
     const containerAll = document.querySelector('.widget-container');
-    const template = containerAll.querySelector('.widget.template[data-type="youtube"]');
+    const template = containerAll ? containerAll.querySelector('.widget.template[data-type="youtube"]') : null;
     const modal = document.getElementById("modal-youtube");
-    const displayTypeInput = document.getElementById("display-type-value")
+    const displayTypeInput = document.getElementById("display-type-value");
     const optionRadios = document.querySelectorAll("input[name='display_option']");
+
+    // Если на странице нет модалки/контейнера — просто ничего не инициализируем
+    if (!containerAll || !modal || !youtubeForm) return;
+
+    // safe helper для изменения стилей: проверяем перед использованием
+    function safeStyle(el, prop, value) {
+        if (!el) return;
+        el.style[prop] = value;
+    }
 
     let controller = new AbortController();
     let isSaving = false;
 
     function resetYouTubeForm() {
         youtubeForm.reset();
-        blockIdField.value = "";
-        inputField.value = "";
-        displayTypeInput.value = 'cover'; 
-        optionRadios.forEach(r => r.checked = (r.value === 'cover'));
+        if (blockIdField) blockIdField.value = "";
+        if (inputField) inputField.value = "";
+        if (displayTypeInput) displayTypeInput.value = 'cover';
+        optionRadios.forEach(r => { if (r) r.checked = (r.value === 'cover'); });
 
-        // превью
-        linkEl.removeAttribute("href");
-        linkEl.classList.add("disabled");
-        placeholder.style.display = "flex";
-        thumbnail.style.backgroundImage = "none";
-        thumbnail.style.display = "none";
-        bg.style.background = "none";
-        previewWrapper.style.display = "";
-        widgetWrap.style.display = "none";
-        widgetContainer.innerHTML = "";
+        if (linkEl) linkEl.removeAttribute("href");
+        if (linkEl) linkEl.classList.add("disabled");
+        if (placeholder) safeStyle(placeholder, 'display', 'flex');
+        if (thumbnail) { thumbnail.style.backgroundImage = "none"; thumbnail.style.display = "none"; }
+        if (bg) bg.style.background = "none";
+        if (previewWrapper) previewWrapper.style.display = "";
+        if (widgetWrap) widgetWrap.style.display = "none";
+        if (widgetContainer) widgetContainer.innerHTML = "";
 
-        // кнопки
-        deleteBlockBtn.style.display = "none";
+        if (deleteBlockBtn) deleteBlockBtn.style.display = "none";
 
         // сброс controller
-        controller.abort();
+        try { controller.abort(); } catch (e) {}
         controller = new AbortController();
     }
 
-    // --- Вспомогательные функции ---
     function extractYouTubeID(url) {
+        if (!url) return null;
         const re = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|v\/))([a-zA-Z0-9_-]{11})/;
         const match = url.match(re);
         return match ? match[1] : null;
     }
 
+
     // Показывать нужный блок (cover или video)
     function showDisplayMode(mode, videoId = null) {
         if (mode === "cover") {
-            previewWrapper.style.display = "";
-            widgetWrap.style.display = "none";
+            if (previewWrapper) previewWrapper.style.display = "";
+            if (widgetWrap) widgetWrap.style.display = "none";
         } else if (mode === "video" && videoId) {
-            previewWrapper.style.display = "none";
-            widgetWrap.style.display = "block";
-            widgetContainer.innerHTML = "";
-            const iframe = document.createElement("iframe");
-            iframe.src = `https://www.youtube.com/embed/${videoId}`;
-            iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
-            iframe.allowFullscreen = true;
-            widgetContainer.appendChild(iframe);
+            if (previewWrapper) previewWrapper.style.display = "none";
+            if (widgetWrap) {
+                widgetWrap.style.display = "block";
+                if (widgetContainer) {
+                    widgetContainer.innerHTML = "";
+                    const iframe = document.createElement("iframe");
+                    iframe.src = `https://www.youtube.com/embed/${videoId}`;
+                    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+                    iframe.allowFullscreen = true;
+                    widgetContainer.appendChild(iframe);
+                }
+            }
         }
     }
-
+    
     function populateYouTubeForm(widget) {
         resetYouTubeForm();
         
