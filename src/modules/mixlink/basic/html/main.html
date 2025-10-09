@@ -366,6 +366,51 @@
         <div class="tabs-content">
             <div class="tab-panel widgets-panel">
                 <div class="widget-container">
+                    <!-- <h3 class="content-divider">Добавить контент</h3> -->
+                    <div class="content-control">
+                        <div class="add-content-wrapper">
+                            <button id="add-content-btn" type="button" aria-expanded="false" aria-controls="add-content-panel">
+                                Добавить контент
+                            </button>
+                        </div>
+
+                        <div id="add-content-panel" class="add-content-panel" role="region" aria-hidden="true">
+                            <div class="widgets-grid">
+                                {% if role == 'business' %}
+                                    <button type="button" class="widget large chat-widget" data-bg="/mixlink/basic/images/chat_widget.svg"
+                                            data-type="ai" data-title="Чат-виджет" aria-label="Чат-виджет">
+                                        <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
+                                    </button>
+                                {% endif %}
+
+                                <div class="widget small" data-bg="/mixlink/basic/images/ссылки.svg"
+                                    data-type="link" data-title="Ссылка" data-content="Описание для виджета 'Ссылка'">
+                                    <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
+                                </div>
+
+                                <div class="widget small" data-bg="/mixlink/basic/images/фото.svg"
+                                    data-type="image" data-title="Изображение" data-content="Описание для виджета 'Блок'">
+                                    <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
+                                </div>
+
+                                <div class="widget small" data-bg="/mixlink/basic/images/текст.svg"
+                                    data-type="text" data-title="Текст" data-content="Описание для виджета 'Текст'.">
+                                    <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
+                                </div>
+
+                                <div class="widget small" data-bg="/mixlink/basic/images/gallery.svg"
+                                    data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'.">
+                                    <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
+                                </div>
+
+                                <div class="widget small" data-bg="/mixlink/basic/images/youtube.svg"
+                                    data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'.">
+                                    <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Изображение -->
                     <div class="widget template" data-type="image" style="display: none;">
                         <span class="drag-handle">⋮⋮</span>
@@ -480,74 +525,6 @@
                             {% endif %}
                         {% endfor %}
                     {% endif %}
-
-                    <!-- <h3 class="content-divider">Добавить контент</h3> -->
-                    <div class="content-control">
-                        <div class="add-content-wrapper">
-                            <button id="add-content-btn" type="button" aria-expanded="false" aria-controls="add-content-panel">
-                                Добавить контент
-                            </button>
-                        </div>
-
-                        <div id="add-content-panel" class="add-content-panel" role="region" aria-hidden="true">
-                        <div class="widgets-grid">
-                            {% if role == 'business' %}
-                                <button type="button" class="widget large chat-widget" data-bg="/mixlink/basic/images/chat_widget.svg"
-                                        data-type="ai" data-title="Чат-виджет" aria-label="Чат-виджет">
-                                    <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
-                                </button>
-                            {% endif %}
-
-                            <div class="widget small" data-bg="/mixlink/basic/images/ссылки.svg"
-                                data-type="link" data-title="Ссылка" data-content="Описание для виджета 'Ссылка'">
-                                <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
-                            </div>
-
-                            <div class="widget small" data-bg="/mixlink/basic/images/фото.svg"
-                                data-type="image" data-title="Изображение" data-content="Описание для виджета 'Блок'">
-                                <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
-                            </div>
-
-                            <div class="widget small" data-bg="/mixlink/basic/images/текст.svg"
-                                data-type="text" data-title="Текст" data-content="Описание для виджета 'Текст'.">
-                                <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
-                            </div>
-
-                            <div class="widget small" data-bg="/mixlink/basic/images/gallery.svg"
-                                data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'.">
-                                <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
-                            </div>
-
-                            <div class="widget small" data-bg="/mixlink/basic/images/youtube.svg"
-                                data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'.">
-                                <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
-                            </div>
-                        </div>
-                        </div>
-                    </div>
-
-                    <!-- <div class="widget small" data-bg="/mixlink/basic/images/ссылки.svg"
-                        data-type="link" data-title="Ссылка" data-content="Описание для виджета 'Ссылка'">
-                        <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
-                    </div>
-                    <div class="widget small" data-bg="/mixlink/basic/images/фото.svg"
-                        data-type="image" data-title="Изображение" data-content="Описание для виджета 'Блок'">
-                        <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
-                    </div>
-                    <div class="widget small" data-bg="/mixlink/basic/images/текст.svg"
-                        data-type="text" data-title="Текст" data-content="Описание для виджета 'Текст'.">
-                        <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
-                    </div>
-                    <div class="widget small" data-bg="/mixlink/basic/images/gallery.svg"
-                        data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'.">
-                        <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
-                    </div>
-                    <div class="widget small" data-bg="/mixlink/basic/images/youtube.svg"
-                        data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'.">
-                        <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
-                    </div> -->
-
-                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/spotify.webp');" data-type="spotify" data-title="Spotify" data-content="Описание для виджета 'Spotify'."></div> -->
                 </div>
             </div>
 

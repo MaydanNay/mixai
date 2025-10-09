@@ -82,7 +82,7 @@ def agent(agent_router: APIRouter, templates: Jinja2Templates):
         agent_style = re.sub(r'\s*\(.*\)\s*', '', (agent_style or '')).strip()
         agent_role_key = (agent_role or "").strip()
         agent_role_label = ROLE_LABELS.get(agent_role_key, agent_role_key)
-        created_at = datetime.datetime.now(datetime.timezone.utc)
+        created_at = datetime.now(datetime.timezone.utc)
 
         try:
             # Вставляем агента с is_main = FALSE (по умолчанию считаем, что он не основной)
@@ -343,7 +343,7 @@ def agent(agent_router: APIRouter, templates: Jinja2Templates):
                     SET agent_channels = $3::jsonb, 
                         updated_at = $4
                 WHERE business_id = $1 AND agent_id = $2
-            """, params=(business_id, agent_id, json.dumps(channels), datetime.datetime.now(datetime.timezone.utc)), fetch=False)
+            """, params=(business_id, agent_id, json.dumps(channels), datetime.now(datetime.timezone.utc)), fetch=False)
         except Exception as e:
             logging.error(f"Не удалось сохранить agent_channels для business_id={business_id}, agent_id={agent_id}: {e}", exc_info=True)
             return JSONResponse({"ok": False, "error": "db_error"}, status_code=500)
@@ -425,7 +425,7 @@ def agent(agent_router: APIRouter, templates: Jinja2Templates):
         agent_role_label = ROLE_LABELS.get(agent_role_key, agent_role_key)
 
         try:
-            now = datetime.datetime.now(datetime.timezone.utc)
+            now = datetime.now(datetime.timezone.utc)
             await db_conn.execute_query("""
                 UPDATE bots.agent_configs
                     SET agent_name = $3,
@@ -638,7 +638,7 @@ def agent(agent_router: APIRouter, templates: Jinja2Templates):
                 SET agent_active = $3, 
                     updated_at = $4
             WHERE business_id = $1 AND agent_id = $2
-        """, params=(business_id, agent_id, new_val, datetime.datetime.now(datetime.timezone.utc)), fetch=False)
+        """, params=(business_id, agent_id, new_val, datetime.now(datetime.timezone.utc)), fetch=False)
 
         return JSONResponse({"ok": True, "agent_id": agent_id, "agent_active": new_val})
     

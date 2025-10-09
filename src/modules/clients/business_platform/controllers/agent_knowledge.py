@@ -1,8 +1,8 @@
 import json
 import uuid
 import logging
-import datetime
 from uuid import UUID
+from datetime import datetime
 from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -21,7 +21,7 @@ def serialize_record(rec):
 
     # normalize common non-serializable types
     for k, v in list(d.items()):
-        if isinstance(v, datetime.datetime):
+        if isinstance(v, datetime):
             try:
                 d[k] = v.astimezone(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
             except Exception:
@@ -199,7 +199,7 @@ def agent_knowledge(agent_router: APIRouter, templates: Jinja2Templates):
         if not rows:
             return JSONResponse({"ok": False, "error": "no_sources_found", "not_found": not_found}, status_code=404)
 
-        now = datetime.datetime.now(datetime.timezone.utc)
+        now = datetime.now(datetime.timezone.utc)
         inserted = []
         try:
             for origin in rows:

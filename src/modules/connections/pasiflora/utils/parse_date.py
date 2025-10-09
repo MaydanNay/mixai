@@ -3,8 +3,7 @@ from dateutil import parser
 from datetime import datetime
 
 def parse_iso_date(date_str: str, data_name: str, file_name: str) -> datetime | None:
-    """
-    Утилитарная функция для парсинга ISO-формата даты с обработкой ошибок.
+    """Утилитарная функция для парсинга ISO-формата даты с обработкой ошибок.
     """
     if not date_str:
         return None

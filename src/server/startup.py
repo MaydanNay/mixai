@@ -5,9 +5,9 @@ import json
 import glob
 import asyncio
 import logging
-import datetime
 from pathlib import Path
 from fastapi import FastAPI
+from datetime import datetime
 from contextlib import asynccontextmanager
 from qdrant_client import AsyncQdrantClient
 from apscheduler.triggers.interval import IntervalTrigger
@@ -139,7 +139,7 @@ async def lifespan(app: FastAPI):
                         # write meta
                         try:
                             meta = {
-                                "fitted_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                                "fitted_at": datetime.now(datetime.timezone.utc).isoformat(),
                                 "max_features": tfidf_max_features,
                                 "top_k": tfidf_top_k,
                                 "vocab_size": len(getattr(emb.vectorizer, "vocabulary_", {}) or {}),

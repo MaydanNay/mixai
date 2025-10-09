@@ -4,8 +4,8 @@ import json
 import uuid
 import pytz
 import logging
-import datetime
 from PIL import Image
+from datetime import datetime
 from typing import Dict, List, Optional
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
@@ -141,7 +141,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
 
             # Создаём новый товар с order=0 и вставляем в начало списка
             tz = pytz.timezone('Asia/Almaty')
-            created_at = datetime.datetime.now(tz).isoformat()
+            created_at = datetime.now(tz).isoformat()
             new_product = {
                 "id": str(uuid.uuid4()),
                 "name": product_name,

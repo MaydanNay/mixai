@@ -1,9 +1,9 @@
 # src/modules/base/repositories/knowledge_repo.py
 
 import json
-import datetime
 from uuid import UUID
 from typing import List
+from datetime import datetime
 
 class KnowledgeRepo:
     def __init__(self, db):
@@ -42,7 +42,7 @@ class KnowledgeRepo:
 
         # normalize non-serializable types
         for k, v in list(d.items()):
-            if isinstance(v, datetime.datetime):
+            if isinstance(v, datetime):
                 try:
                     if v.tzinfo is None:
                         d[k] = v.replace(tzinfo=datetime.timezone.utc).isoformat()
@@ -85,7 +85,7 @@ class KnowledgeRepo:
         if "extracted_text" in metadata_updates and len(metadata_updates["extracted_text"]) > 200_000:
             metadata_updates["extracted_text"] = metadata_updates["extracted_text"][:200_000]
 
-        now = datetime.datetime.now(datetime.timezone.utc)
+        now = datetime.now(datetime.timezone.utc)
 
         if status is not None or progress is not None:
             await self.db.execute_query("""
@@ -122,7 +122,7 @@ class KnowledgeRepo:
         """Попытаться атомарно пометить источник как pending и влить reindex_requested_at в metadata.
         Возвращает True если было обновлено (мы должны поставить задачу), False если статус уже pending/indexing и т.д.
         """
-        now = datetime.datetime.now(datetime.timezone.utc)
+        now = datetime.now(datetime.timezone.utc)
         rows = await self.db.execute_query("""
             UPDATE mxr.knowledge
             SET metadata = jsonb_strip_nulls(coalesce(metadata::jsonb, '{}'::jsonb) || $3::jsonb),

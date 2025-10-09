@@ -1,8 +1,8 @@
 import json
 import logging
-import datetime
 import unicodedata
 from mcp import Tool
+from datetime import datetime
 from mcp.types import TextContent
 from pydantic import ValidationError
 from typing import List, Optional, Set, Union
@@ -54,7 +54,7 @@ class PasifloraServer(MCPServer):
 
         # Множество уже показанных пользователю элементов
         self.shown_ids: Set[str] = set()
-        self._last_reset: datetime.datetime = datetime.datetime.now()
+        self._last_reset: datetime = datetime.now()
         self.lines: List[str] = []
 
         # Атрибуты для сохранения данных букетов и спецификаций
@@ -117,7 +117,7 @@ class PasifloraServer(MCPServer):
         formatted = []
 
         # Ленивый сброс раз в 24 часа
-        now = datetime.datetime.now()
+        now = datetime.now()
         if (now - self._last_reset) >= datetime.timedelta(hours=24):
             self.shown_ids.clear()
             self._last_reset = now

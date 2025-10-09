@@ -1,9 +1,8 @@
 # tests/test_qdrant_search.py
 import os
-import asyncio
 import uuid
-import datetime
-
+import asyncio
+from datetime import datetime
 from src.modules.qdrant.search_utils import search_and_fetch_db
 from src.modules.qdrant.indexer import index_chunks_to_qdrant
 from src.modules.base.repositories.knowledge_repo import KnowledgeRepo
@@ -59,7 +58,7 @@ async def run_test():
 
     # 3) Добавляем запись в БД
     repo = KnowledgeRepo(db_conn)
-    now = datetime.datetime.now(datetime.timezone.utc)
+    now = datetime.now(datetime.timezone.utc)
     metadata = {
         "orig_filename": "test.txt",
         "safe_filename": "test.txt",
