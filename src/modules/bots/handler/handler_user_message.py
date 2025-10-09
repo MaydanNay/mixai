@@ -40,13 +40,13 @@ async def default_process_callback(
     for item in content:
         if item.get("type") == "text":
             original_text = item.get("text", "")
-            item["text"] = f"[Дата и время: {current_date} - {current_time}] Сообщение от пользователя: {original_text}"
+            item["text"] = f"[Дата и время текущего сообщения: {current_date} - {current_time}] Сообщение от пользователя: {original_text}"
             modified = True
             break
         
     # Если не было ни одного текстового элемента - выходим, ничего не шлём
     if not modified:
-        content.insert(0, {"type": "text", "text": f"[Дата и время: {current_date} - {current_time}]"})
+        content.insert(0, {"type": "text", "text": f"[Дата и время текущего сообщения: {current_date} - {current_time}]"})
     
     # texts = [item["text"] for item in content if item.get("type") == "text"]
     texts = "\n".join([item["text"] for item in content if item.get("type") == "text"]).strip()

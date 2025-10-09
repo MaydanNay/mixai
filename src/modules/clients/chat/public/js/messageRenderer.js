@@ -39,77 +39,104 @@ export function isNearBottom(el, threshold = 120) {
 }
 
 
-
-
-// В начало/конец файла (вставь после всех helper функций, перед export appendMessage или в конце файла)
-
 function escapeHtml(s='') {
-  return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 }
 
 const PIN_STORAGE_PREFIX = 'mixnet_pinned_tools:';
 
 // получить список закрепленных инструментов для project
 export function getPinnedToolsForProject(projectId = 'global') {
-  try {
-    const raw = localStorage.getItem(PIN_STORAGE_PREFIX + projectId);
-    return raw ? JSON.parse(raw) : [];
-  } catch(e) { return []; }
+    try {
+        const raw = localStorage.getItem(PIN_STORAGE_PREFIX + projectId);
+        return raw ? JSON.parse(raw) : [];
+    } catch(e) { 
+        return []; 
+    }
 }
 export function savePinnedToolsForProject(projectId = 'global', arr = []) {
-  try { localStorage.setItem(PIN_STORAGE_PREFIX + projectId, JSON.stringify(arr)); } catch(e){ console.warn(e); }
+    try { localStorage.setItem(PIN_STORAGE_PREFIX + projectId, JSON.stringify(arr)); } catch(e){ console.warn(e); }
+}
+
+// helper: форматирование метки времени в "20:00 06.10.2025г."
+function formatTimestampToHuman(ts) {
+    try {
+        const d = new Date(ts);
+        if (isNaN(d)) return '';
+        const pad = (n) => String(n).padStart(2, '0');
+        const hh = pad(d.getHours());
+        const mm = pad(d.getMinutes());
+        const dd = pad(d.getDate());
+        const mmth = pad(d.getMonth() + 1);
+        const yyyy = d.getFullYear();
+        return `${hh}:${mm} ${dd}.${mmth}.${yyyy} г.`;
+    } catch (e) {
+        return '';
+    }
 }
 
 // отрисовать список закреплённых в правой колонке
-export function renderPinnedToolsList(projectId = 'global') {
-  try {
-    const right = document.getElementById('projectBody') || document.querySelector('#chatModal .panel .right');
-    if (!right) return;
-    // очистка старого
-    let list = right.querySelector('.pinned-tools-list');
-    if (list) list.remove();
-    const arr = getPinnedToolsForProject(projectId);
-    if (!arr.length) return;
-    list = document.createElement('div');
-    list.className = 'pinned-tools-list';
-    arr.forEach(tool => {
-      const el = document.createElement('div');
-      el.className = 'pinned-tool';
-      el.setAttribute('data-pinned-key', tool.id || (tool.tool + '|' + (tool.title||'')).replace(/\s+/g,'_'));
-      el.innerHTML = `
-        <img src="${tool.icon || '/chat/images/default-tool.png'}" class="pt-icon" alt="">
-        <div style="flex:1;min-width:0">
-          <div class="pt-title">${escapeHtml(tool.title || tool.tool)}</div>
-          <div class="pt-text">${escapeHtml(tool.text || '')}</div>
-        </div>
-        <button class="pt-remove" title="Удалить">✕</button>
-      `;
-      el.querySelector('.pt-remove').addEventListener('click', () => {
-        const newArr = getPinnedToolsForProject(projectId).filter(t => (t.id || t.tool)!== (tool.id || tool.tool));
-        savePinnedToolsForProject(projectId, newArr);
-        renderPinnedToolsList(projectId);
-      });
-      list.appendChild(el);
-    });
-    right.appendChild(list);
-  } catch(e){ console.warn('renderPinnedToolsList failed', e); }
+export function renderPinnedToolsList(projectId = '') {
+    try {
+        const right = document.getElementById('projectBody') || document.querySelector('#chatModal .panel .right');
+        if (!right) return;
+
+        // Очистка старого
+        let list = right.querySelector('.pinned-tools-list');
+        if (list) list.remove();
+
+        const arr = getPinnedToolsForProject(projectId);
+        if (!arr.length) return;
+
+        list = document.createElement('div');
+        list.className = 'pinned-tools-list';
+        arr.forEach(tool => {
+            const el = document.createElement('div');
+            el.className = 'pinned-tool';
+            el.setAttribute('data-pinned-key', tool.id || (tool.tool + '|' + (tool.title||'')).replace(/\s+/g,'_'));
+           
+            const tsSource = tool.created_at || tool._pinned_at || new Date().toISOString();
+            const humanTime = formatTimestampToHuman(tsSource);
+            const typeText = (tool.type || tool.tool || '').toString();
+
+            el.innerHTML = `
+                <div class="pt-left">
+                    <img src="${tool.icon || '/project/images/mix-tool.webp'}" class="pt-icon" alt="">
+                    <div class="pt-type" style="font-size:12px; color:var(--muted);">${escapeHtml(typeText)}</div>
+                </div>
+                <div style="flex:1; min-width:0">
+                    <div class="pt-title">${escapeHtml(tool.title || tool.tool)}</div>
+                    <div class="pt-time" style="font-size:12px; color:var(--muted); white-space:nowrap;">${escapeHtml(humanTime)}</div>
+                    <div class="pt-text">${escapeHtml(tool.text || '')}</div>
+                </div>
+                <button class="pt-remove" title="Удалить">✕</button>
+            `;
+
+            el.querySelector('.pt-remove').addEventListener('click', () => {
+                const newArr = getPinnedToolsForProject(projectId).filter(t => (t.id || (t.tool + '|' + (t.title||''))) !== (tool.id || tool.tool));
+                savePinnedToolsForProject(projectId, newArr);
+                renderPinnedToolsList(projectId);
+            });
+            list.appendChild(el);
+        });
+        right.appendChild(list);
+    } catch(e) { 
+        console.warn('renderPinnedToolsList failed', e); 
+    }
 }
 
-
-
-// helper: удаляет связанные тул-блоки (если нужно)
+// helper: удаляет связанные тул-блоки
 export function removeRelatedToolBlocksById(relatedId) {
     try {
         if (!relatedId) return;
         const nodes = Array.from(document.querySelectorAll(`.tool-block[data-related-id="${relatedId}"]`));
         nodes.forEach(n => n.remove());
-    } catch(e){ 
+    } catch(e) {  
         console.warn('removeRelatedToolBlocksById', e); 
     }
 }
 
-// рендерит тулблок под сообщением (вставляет after the message element)
-// options: { autoPin: false, temp: false }
+// рендерит тулблок под сообщением
 export function renderToolBlockUnderMessage(msgEl, tools = [], projectId = 'global', options = {}) {
     try {
         if (!tools || !tools.length || !msgEl) return;
@@ -118,7 +145,7 @@ export function renderToolBlockUnderMessage(msgEl, tools = [], projectId = 'glob
         // determine related id (prefer idempotency / server id)
         const relatedId = (msgEl.getAttribute && (msgEl.getAttribute('data-idempotency') || msgEl.getAttribute('data-server-id'))) || (msgEl.__msg && (msgEl.__msg.idempotency_key || msgEl.__msg.id)) || null;
 
-        // если уже есть тул-блоки для этого relatedId - удалим (обновим)
+        // если уже есть тул-блоки для этого relatedId - удалим
         if (relatedId) removeRelatedToolBlocksById(relatedId);
 
         const tb = document.createElement('div');
@@ -130,10 +157,19 @@ export function renderToolBlockUnderMessage(msgEl, tools = [], projectId = 'glob
         tools.forEach(tool => {
             const c = document.createElement('div');
             c.className = 'tool-card-inline';
+
+            const tsSource = tool.created_at || tool._pinned_at || new Date().toISOString();
+            const humanTime = formatTimestampToHuman(tsSource);
+            const typeText = (tool.type || tool.tool || '').toString();
+
             c.innerHTML = `
-                <img src="${tool.icon || '/chat/images/default-tool.png'}" class="tool-icon-small" alt="">
+                <div class="tool-left">
+                    <img src="${tool.icon || '/project/images/mix-tool.webp'}" class="tool-icon-small" alt="">
+                    <div class="tool-type" style="font-size:12px; color:var(--muted);">${escapeHtml(typeText)}</div>
+                </div>
                 <div class="tool-body">
                     <div class="tool-title">${escapeHtml(tool.title || tool.tool || 'Tool')}</div>
+                    <div class="tool-time" style="font-size:12px; color:var(--muted); white-space:nowrap;">${escapeHtml(humanTime)}</div>
                     <div class="tool-text">${escapeHtml(tool.text || '')}</div>
                 </div>
             `;
@@ -151,38 +187,48 @@ export function renderToolBlockUnderMessage(msgEl, tools = [], projectId = 'glob
 
         // вставляем после сообщения
         if (msgEl.parentNode) {
-        try {
-            if (msgEl.nextSibling) msgEl.parentNode.insertBefore(tb, msgEl.nextSibling);
-            else msgEl.parentNode.appendChild(tb);
-        } catch(e){
+            try {
+                if (msgEl.nextSibling) {
+                    msgEl.parentNode.insertBefore(tb, msgEl.nextSibling);
+                } else {
+                    msgEl.parentNode.appendChild(tb);
+                }
+            } catch(e) {
+                const container = document.getElementById('chat-messages') || document.querySelector('#chatModal .panel .left .chat-messages');
+                if (container) container.appendChild(tb);
+            }
+        } else {
             const container = document.getElementById('chat-messages') || document.querySelector('#chatModal .panel .left .chat-messages');
             if (container) container.appendChild(tb);
         }
-        } else {
-        const container = document.getElementById('chat-messages') || document.querySelector('#chatModal .panel .left .chat-messages');
-        if (container) container.appendChild(tb);
-        }
 
-        // если автозакрепление произошло — обновим правую панель
+        // если автозакрепление произошло - обновим правую панель
         if (didAutoPin) {
-        try { renderPinnedToolsList(projectId); } catch(e){ console.warn('renderPinnedToolsList after autopin failed', e); }
+            try { 
+                renderPinnedToolsList(projectId); 
+            } catch(e) { 
+                console.warn('renderPinnedToolsList after autopin failed', e); 
+            }
         }
-
         return tb;
-    } catch(e){ console.warn('renderToolBlockUnderMessage failed', e); }
+    } catch(e) { 
+        console.warn('renderToolBlockUnderMessage failed', e); 
+    }
 }
 
 
-// pin в localStorage (оставляем как есть, но экспортируем)
+// pin в localStorage
 export function pinToolToRight(tool = {}, projectId = 'global') {
-  try {
-    if (!tool) return;
-    const arr = getPinnedToolsForProject(projectId);
-    const key = tool.id || (tool.tool + '|' + (tool.title||'')).replace(/\s+/g,'_');
-    if (arr.some(t => (t.id || (t.tool + '|' + (t.title||''))) === (tool.id || (tool.tool + '|' + (tool.title||''))))) return;
-    arr.unshift(tool);
-    savePinnedToolsForProject(projectId, arr.slice(0, 30)); // лимит 30
-  } catch(e){ console.warn('pinToolToRight failed', e); }
+    try {
+        if (!tool) return;
+        const arr = getPinnedToolsForProject(projectId);
+        const key = tool.id || (tool.tool + '|' + (tool.title||'')).replace(/\s+/g,'_');
+        if (arr.some(t => (t.id || (t.tool + '|' + (t.title||''))) === (tool.id || (tool.tool + '|' + (tool.title||''))))) return;
+        arr.unshift(tool);
+        savePinnedToolsForProject(projectId, arr.slice(0, 30)); // лимит 30
+    } catch(e) { 
+        console.warn('pinToolToRight failed', e); 
+    }
 }
 
 
@@ -247,7 +293,7 @@ export function appendMessage(message, role, created_at = Date.now(), __local = 
         wrapper.classList.add('local','pending');
     }
 
-    // --- thread / project метки (полезно в мультипроектной архитектуре) ---
+    // --- thread / project метки ---
     const threadId = message?.thread_id || message?.threadId || message?.thread || null;
     const projectId = message?.project_id || message?.projectId || message?.project || null;
     if (threadId) wrapper.setAttribute('data-thread-id', threadId);

@@ -8,6 +8,7 @@ from agents.mcp.server import MCPServer, CallToolResult
 
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
+from src.database.db_project_history import get_bot_user_messages
 from src.database.db_queries_history import get_bot_customer_messages
 
 async def insert_bot_customers(
@@ -96,6 +97,7 @@ class MemoryServer(MCPServer):
                 agent_id = parameters.get("agent_id")
                 thread_id = parameters.get("thread_id")
                 customer_id = parameters.get("customer_id")
+                project_id = parameters.get("project_id")
                 if not business_id or not customer_id:
                     return CallToolResult(
                         content=[TextContent(type="text", text="Ошибка: отсутствует customer_id")],
@@ -103,12 +105,20 @@ class MemoryServer(MCPServer):
                     )
             
                 # Получаем историю из БД
-                raw_history = await get_bot_customer_messages(
-                    business_id = business_id, 
-                    agent_id = agent_id, 
-                    thread_id = thread_id,
-                    customer_id = customer_id
-                )
+                if project_id:
+                    raw_history = await get_bot_user_messages(
+                        business_id = business_id, 
+                        agent_id = agent_id, 
+                        thread_id = thread_id,
+                        project_id = project_id
+                    )
+                else:
+                    raw_history = await get_bot_customer_messages(
+                        business_id = business_id, 
+                        agent_id = agent_id, 
+                        thread_id = thread_id,
+                        customer_id = customer_id
+                    )
 
                 # Преобразуем datetime в строку ISO
                 safe_history = []
@@ -128,6 +138,7 @@ class MemoryServer(MCPServer):
 
             if tool_name == "save_memory":
                 business_id = parameters.get("business_id")
+                project_id = parameters.get("project_id")
                 agent_id = parameters.get("agent_id")
                 agent_service = parameters.get("agent_service")
                 thread_id = parameters.get("thread_id")
@@ -143,15 +154,28 @@ class MemoryServer(MCPServer):
 
                 # Сохраняем в БД
                 await insert_bot_customers(business_id, business_name, agent_id, customer_id, assistant_msg)
-                await bot_db.insert_bot_customer_messages(
-                    business_id = business_id,
-                    business_name = business_name,
-                    agent_id = agent_id,
-                    thread_id = thread_id,
-                    customer_id = customer_id,
-                    assistant_response = {"role": "assistant", "content": assistant_msg},
-                    business_response = None
-                )
+                
+                if project_id:
+                    await bot_db.insert_bot_user_messages(
+                        business_id = business_id,
+                        business_name = business_name,
+                        agent_id = agent_id,
+                        service = "ws",
+                        thread_id = thread_id,
+                        customer_id = customer_id,
+                        assistant_response = {"role": "assistant", "content": assistant_msg},
+                        business_response = None
+                    )
+                else:
+                    await bot_db.insert_bot_customer_messages(
+                        business_id = business_id,
+                        business_name = business_name,
+                        agent_id = agent_id,
+                        thread_id = thread_id,
+                        customer_id = customer_id,
+                        assistant_response = {"role": "assistant", "content": assistant_msg},
+                        business_response = None
+                    )
                 return CallToolResult(content=[TextContent(type="text", text="ok")])
         except Exception as e:
             logging.exception("MemoryServer.call_tool error")

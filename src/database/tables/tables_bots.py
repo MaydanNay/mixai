@@ -25,8 +25,8 @@ CREATE_agent_skills_TABLE = """
     CREATE TABLE IF NOT EXISTS bots.agent_skills (
         business_id UUID NOT NULL,
         agent_id UUID NOT NULL,
-        skills jsonb NOT NULL DEFAULT '[]'::jsonb,    -- сохранённые умения
-        draft jsonb NULL,                              -- локальный черновик / промежуточное состояние
+        skills jsonb NOT NULL DEFAULT '[]'::jsonb,
+        draft jsonb NULL,
         created_at timestamptz NOT NULL DEFAULT now(),
         updated_at timestamptz NOT NULL DEFAULT now(),
         PRIMARY KEY (business_id, agent_id)
@@ -300,8 +300,11 @@ CREATE_bot_customer_messages_TRIGGER = '''
     FOR EACH ROW EXECUTE FUNCTION bots.bot_customer_messages_duplicate();
 '''
 
+
+
 async def setup_tables_bots(db_conn):
-    """Создает таблицы в БД внутри схемы bots, если они еще не существуют.
+    """Создает таблицы в БД внутри схемы bots, 
+    если они еще не существуют.
     """
     await db_conn.execute_query(CREATE_agent_knowledge_TABLE)
     await db_conn.execute_query(CREATE_agent_knowledge_INDEX)
@@ -358,6 +361,33 @@ async def setup_tables_bots(db_conn):
     await db_conn.execute_query( """
         CREATE INDEX IF NOT EXISTS idx_projects_agent_id 
             ON bots.projects (agent_id);
+    """)
+    await db_conn.execute_query( """
+        CREATE TABLE IF NOT EXISTS bots.bot_user_messages(
+            business_id UUID NOT NULL,
+            business_name TEXT,
+            agent_id UUID,
+            agent_name TEXT,
+            service TEXT,
+            thread_id UUID,
+            project_id UUID,
+            customer_id TEXT NOT NULL,
+            customer_name TEXT,
+            idempotency_key TEXT,
+            customer_message JSONB DEFAULT '[]'::jsonb,
+            assistant_response JSONB DEFAULT '[]'::jsonb,
+            business_response JSONB DEFAULT '[]'::jsonb,
+
+            created_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+            
+            PRIMARY KEY (customer_id, created_at),
+
+            CONSTRAINT bot_user_messages_agent_fkey FOREIGN KEY (agent_id)
+                REFERENCES bots.agent_configs(agent_id) ON DELETE CASCADE,
+            CONSTRAINT bot_user_messages_business_fkey FOREIGN KEY (business_id)
+                REFERENCES role.businesses(business_id) ON DELETE CASCADE
+        );
     """)
 
     await db_conn.execute_query(CREATE_bot_customer_messages_TABLE)

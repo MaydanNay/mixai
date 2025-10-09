@@ -62,7 +62,7 @@ class AI_foryouflowers(OpenAIAgents):
 
         # Запускаем Runner
         try:
-            result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
+            result = await Runner.run(self.AI_agent, input=input_messages, context=self.mcp_memory)
         except Exception as e:
             raise
 
@@ -97,7 +97,7 @@ class AI_foryouflowers(OpenAIAgents):
             input_messages = input_messages[-100:]
 
         # Запускаем агента с заданными входными данными
-        result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
+        result = await Runner.run(self.AI_agent, input=input_messages, context=self.mcp_memory)
 
         # Сохраняем историю диалога
         await self.mcp_memory.call_tool(

@@ -31,11 +31,12 @@ class RAGServer(MCPServer):
     async def list_tools(self):
         return [
             Tool(
-                name="Knowledge-Retriever",
-                description="Возвращает JSON: {ok, sources:[{source_id,title,text,score,offset}], text}",
-                inputSchema={"type":"object","properties":{"business_id":{"type":"string"},"query":{"type":"string"},"k":{"type":"integer"}},"required":["business_id","query"]}
+                name = "Knowledge-Retriever",
+                description = "Возвращает JSON: {ok, sources: [{source_id, title, text, score, offset}], text}",
+                inputSchema = {"type": "object", "properties": {"business_id": {"type": "string"}, "query": {"type": "string"}, "k": {"type": "integer"}}, "required": ["business_id", "query"]}
             )
         ]
+
 
     async def _ensure_clients(self):
         if self.qdrant is None:
@@ -48,6 +49,7 @@ class RAGServer(MCPServer):
                 self.openai_wrapper = get_openai_wrapper_from_request()
             except Exception:
                 self.openai_wrapper = None
+
 
     async def call_tool(self, tool_name: str, parameters: dict):
         if tool_name != "Knowledge-Retriever":
@@ -70,16 +72,16 @@ class RAGServer(MCPServer):
                         allowed = [str(allowed)]
                 except Exception:
                     allowed = [s.strip() for s in str(selected_ids).split(",") if s.strip()]
-
         if not business_id or not query:
             return CallToolResult(content=[TextContent(type="text", text=json.dumps({"ok": False, "error": "missing_params"}))], isError=True)
 
-        # Убедиться, что клиенты есть
+        # Убедимся, что клиенты есть
         await self._ensure_clients()
         logger.debug("RAGServer clients: qdrant=%r (%s) openai_wrapper=%r (%s)",
             self.qdrant, type(self.qdrant).__name__ if self.qdrant else None,
             self.openai_wrapper, type(self.openai_wrapper).__name__ if self.openai_wrapper else None
         )
+        
         logger.info("RAGServer params: business_id=%s k=%s allowed=%s", business_id, k, allowed)
 
         if not self.qdrant or not self.openai_wrapper:
@@ -90,13 +92,13 @@ class RAGServer(MCPServer):
 
         try:
             raw_hits = await search_and_fetch_db(
-                qdrant=self.qdrant,
-                openai_wrapper=self.openai_wrapper,
-                db=db_conn,
-                owner_id=str(business_id),
-                query=query,
-                allowed_source_ids=allowed,
-                topn=k
+                qdrant = self.qdrant,
+                openai_wrapper = self.openai_wrapper,
+                db = db_conn,
+                owner_id = str(business_id),
+                query = query,
+                allowed_source_ids = allowed,
+                topn = k
             )
 
             # Привести к ожидаемому формату: {source_id, title, text, score, payload, db}
@@ -121,7 +123,6 @@ class RAGServer(MCPServer):
             joined = "\n\n".join([f"{c.get('text','')}\n[source_id: {c.get('source_id')}] " for c in chunks])
             payload = {"ok": True, "sources": chunks, "text": joined}
             return CallToolResult(content=[TextContent(type="text", text=json.dumps(payload, ensure_ascii=False))])
-
         except Exception:
             logger.exception("RAGServer search failed (search_and_fetch_db)")
             return CallToolResult(content=[TextContent(type="text", text=json.dumps({"ok": False, "error": "search_failed"}))], isError=True)

@@ -93,7 +93,7 @@ class OpenAIAgents():
         )
 
         # Главный агент - AI-консультант
-        self.AIconsultant = Agent(
+        self.AI_agent = Agent(
             name=f"AI-консультант",
             instructions=INSTRUCTION + INSTRUCTION_PRODUCT_SUBAGENT + INSTRUCTION_ORDER_SUBAGENT,
             model="gpt-4o-mini",

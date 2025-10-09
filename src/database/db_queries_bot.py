@@ -84,6 +84,34 @@ class QueriesBotDatabase:
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
+    async def insert_bot_user_messages(self, 
+        business_id: str | UUID,
+        business_name: str, 
+        agent_id: str | UUID, 
+        service: str,
+        thread_id: str | UUID,
+        customer_id: str,
+        assistant_response: Any = None, 
+        business_response: Any = None,
+        project_id: str | UUID = None
+    ):
+        """Добавляет данные в таблицу bot_user_messages"""
+        try:
+            if assistant_response:
+                assistant_response = json.dumps(assistant_response, ensure_ascii=False)
+            if business_response:
+                business_response = json.dumps(business_response, ensure_ascii=False)
+
+            await self.db.execute_query('''
+                INSERT INTO bots.bot_user_messages (
+                    business_id, business_name, agent_id, service,
+                    thread_id, project_id, customer_id, assistant_response, business_response
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb);
+            ''', params=(business_id, business_name, agent_id, service, 
+                thread_id, project_id, customer_id, assistant_response, business_response))
+        except Exception as e:
+            logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
+
 
     async def get_bot_customer_messages(self, 
         business_id: str | UUID,

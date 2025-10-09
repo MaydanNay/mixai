@@ -124,6 +124,7 @@ def _rrf_fuse(lists_of_hits, weights, rrf_k=60):
     ordered_ids = [p for p, s in ordered]
     return ordered_ids, scores, details
 
+
 async def search_and_fetch_db(
     qdrant: AsyncQdrantClient,
     openai_wrapper: OpenAIWrapper,
@@ -131,13 +132,15 @@ async def search_and_fetch_db(
     owner_id: str,
     query: str,
     allowed_source_ids: Optional[List[str]] = None,
+    allowed_source_types: Optional[List[str]] = None,
     topn: int = 6,
     sparse_embedder = None,
     sparse_vector_name: str = "text_sparse",
     dense_weight: float = 0.7,
     sparse_weight: float = 0.3,
     rrf_k: int = 60,
-    expand_topn_each: int = 8,  
+    expand_topn_each: int = 8, 
+    payload_filters: Optional[Dict[str,str]] = None 
 ) -> List[Dict[str, Any]]:
     """Если sparse_embedder не передан -> выполняется обычный dense-поиск:
         1) Получаем embedding для query (через openai_wrapper).
@@ -148,7 +151,10 @@ async def search_and_fetch_db(
 
         Возвращаемая структура: 
             List[{
-                "id": ..., "score": ..., "payload": {...}, "text_preview": "...",
+                "id": ..., 
+                "score": ..., 
+                "payload": {...}, 
+                "text_preview": "...",
                 "db": { ... }  # значение из repo.get_one или None
             }]
 
@@ -167,8 +173,18 @@ async def search_and_fetch_db(
 
     # Строим фильтер
     q_filter = q_models.Filter(must=[q_models.FieldCondition(key="owner_id", match=q_models.MatchValue(value=str(owner_id)))])
+    
     if allowed_source_ids:
         q_filter.must.append(q_models.FieldCondition(key="source_id", match=q_models.MatchAny(any=[str(s) for s in allowed_source_ids])))
+
+    if allowed_source_types:
+        types = allowed_source_types if isinstance(allowed_source_types, (list, tuple)) else [allowed_source_types]
+        q_filter.must.append(q_models.FieldCondition(key="source_type", match=q_models.MatchAny(any=[str(s) for s in types])))
+
+    if payload_filters:
+        for key, val in payload_filters.items():
+            if val is not None:
+                q_filter.must.append(q_models.FieldCondition(key=key, match=q_models.MatchValue(value=str(val))))
 
     # If no sparse embedder provided -> keep behavior as before (dense only)
     if not sparse_embedder:

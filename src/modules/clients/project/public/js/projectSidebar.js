@@ -455,7 +455,7 @@ export function addSidebarProject({ projectId, projectTitle, subtitle = 'Тол�
                     savePinnedStateToServer(projectId, true).catch(e => 
                         console.warn('savePinnedStateToServer failed', e)
                     ); 
-                } catch(e){ 
+                } catch(e) { 
                     console.warn(e); 
                 }
             }
@@ -567,3 +567,66 @@ export function promoteSidebarProject(projectId, { projectTitle = null, subtitle
     // Если нет элемента — добавим (можно передать onOpen/onDelete как null)
     return addSidebarProject({ projectId, projectTitle, subtitle, select }, chatsList, null, null);
 }
+
+
+
+
+// --- Sidebar footer menu logic ---
+(function(){
+    const settingsBtn = document.getElementById('settingsBtn');
+    const footerMenu = document.getElementById('footerMenu');
+    const deleteAllBtn = document.getElementById('deleteAllBtn');
+    const sidebar = document.getElementById('sidebar');
+    const chatsList = document.getElementById('chatsList');
+
+    if (!settingsBtn || !footerMenu) return;
+
+    function openMenu(open=true){
+        footerMenu.setAttribute('aria-hidden', String(!open));
+        settingsBtn.setAttribute('aria-expanded', String(open));
+    }
+
+    settingsBtn.addEventListener('click', (e)=>{
+        const isOpen = footerMenu.getAttribute('aria-hidden') === 'false';
+        openMenu(!isOpen);
+        e.stopPropagation();
+    });
+
+    // close on outside click
+    document.addEventListener('click', (e) => {
+        if (!footerMenu.contains(e.target) && !settingsBtn.contains(e.target)){
+            openMenu(false);
+        }
+    });
+
+    // close on Esc
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') openMenu(false);
+    });
+
+    // DELETE ALL action: показываем подтверждение и посылаем запрос на бэкенд
+    deleteAllBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        openMenu(false);
+
+        // Подтверждение
+        const ok = confirm('Вы уверены? Это удалит все проекты навсегда.');
+        if (!ok) return;
+        const answer = prompt('Введите DELETE чтобы подтвердить удаление:');
+        if (answer !== 'DELETE') return;
+
+        try {
+            const res = await fetch('/project/delete-all', { 
+                method: 'DELETE', 
+                credentials: 'same-origin',
+                headers: {'Content-Type':'application/json'} 
+            });
+            if (!res.ok) throw new Error('Server returned ' + res.status);
+            if (chatsList) chatsList.innerHTML = '';
+            showNotification('Все проекты удалены');
+        } catch (err) {
+            console.error('delete all failed', err);
+            showNotification('Не удалось удалить проекты: ' + (err.message || err));
+        }
+    });
+})();

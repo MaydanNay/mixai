@@ -1,11 +1,11 @@
 # src/modules/clients/project/controllers/agent_main.py
 
 import json
-import logging
 import uuid
+import logging
 from uuid import uuid4, UUID
-from fastapi import Body, Cookie, status
 from datetime import datetime, timezone
+from fastapi import Body, Cookie, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -14,7 +14,14 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from src.database.db_connection import db_conn
 from src.modules.clients.chat.controllers.conn_manager import WSCONN_AGENT
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity, get_optional_entity
-from src.database.db_queries_history import _normalize_to_role_content, delete_bot_customer_history, get_bot_customer_messages
+from src.database.db_project_history import _normalize_to_role_content, delete_bot_user_history, get_bot_user_messages
+
+TOOL_REGISTRY = {
+    "gmail": "Gmail",
+    "calendar": "Календарь",
+    "mixlink": "MixLink",
+    "notion": "Notion",
+}
 
 async def authorization_check(request: Request, role: str, current_user: dict):
     if current_user is None:
@@ -29,18 +36,45 @@ async def authorization_check(request: Request, role: str, current_user: dict):
         }[login_url]
         return RedirectResponse(url=login_url, status_code=303)
     
+def _enrich_tools_from_ids(ids):
+    if not ids:
+        return []
+    out = []
+    for tid in ids:
+        s = str(tid)
+        out.append({"id": s, "title": TOOL_REGISTRY.get(s, s)})
+    return out
+
+def _normalize_tools_input(tools_raw):
+    ids = []
+    enriched = []
+    for item in (tools_raw or []):
+        if isinstance(item, str):
+            tid = item
+        elif isinstance(item, dict):
+            tid = item.get("id") or item.get("tool") or item.get("name")
+            if not tid:
+                continue
+        else:
+            continue
+        tid = str(tid)
+        if tid not in ids:
+            ids.append(tid)
+            enriched.append({"id": tid, "title": TOOL_REGISTRY.get(tid, tid)})
+    return ids, enriched
 
 
 def agent_main(project_router: APIRouter, templates: Jinja2Templates):
-    @project_router.get("/workspace", response_class=HTMLResponse)
+    @project_router.get("/project", response_class=HTMLResponse)
     async def get_agent_tariff(
         request: Request, 
         role: str | None = Cookie(None), 
         current_user: dict = Depends(get_optional_entity)
     ):
         """Рабочее пространство агента"""
-        logging.info(f"role {role}")
-        await authorization_check(request, role, current_user)
+        maybe = await authorization_check(request, role, current_user)
+        if isinstance(maybe, RedirectResponse):
+            return maybe
         if role == "user":
             user_id = str(current_user.get("user_id"))
         elif role == "business":
@@ -50,7 +84,9 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
         agent_name = current_user.get("agent_name")
 
         return templates.TemplateResponse("agent-workspace.html", {
-            "request": request, "business_id": user_id, "agent_id": agent_id
+            "request": request, 
+            "business_id": user_id, 
+            "agent_id": agent_id
         })
         
 
@@ -61,7 +97,9 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
         role: str | None = Cookie(None), 
         current_user: dict = Depends(get_optional_entity)
     ):
-        await authorization_check(request, role, current_user)
+        maybe = await authorization_check(request, role, current_user)
+        if isinstance(maybe, RedirectResponse):
+            return maybe
         if role == "user":
             user_id = str(current_user.get("user_id"))
         elif role == "business":
@@ -85,14 +123,19 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
                 meta = {}
 
         emoji = meta.get("emoji") or "📝"
-        tools = meta.get("tools", [])
+        raw_tools = meta.get("tools", []) or []
+        if isinstance(raw_tools, list) and raw_tools and isinstance(raw_tools[0], dict):
+            ids = [str(x.get("id") or x.get("tool") or x.get("name")) for x in raw_tools if x]
+        else:
+            ids = [str(x) for x in (raw_tools or [])]
+        enriched = _enrich_tools_from_ids(ids)
 
         return JSONResponse({
             "project_id": str(rows[0].get("project_id")),
             "project_name": rows[0].get("project_name"),
             "agent_id": str(rows[0].get("agent_id")) if rows[0].get("agent_id") else None,
             "thread_id": str(rows[0].get("thread_id")) if rows[0].get("thread_id") else None,
-            "tools": tools,
+            "tools": enriched,
             "emoji": emoji
         })
 
@@ -105,24 +148,27 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
         role: str | None = Cookie(None), 
         current_user: dict = Depends(get_optional_entity)
     ):
-        await authorization_check(request, role, current_user)
+        maybe = await authorization_check(request, role, current_user)
+        if isinstance(maybe, RedirectResponse):
+            return maybe
         if role == "user":
             user_id = str(current_user.get("user_id"))
         elif role == "business":
             user_id = str(current_user.get("business_id"))
 
         tools = payload.get("tools") or []
+        ids, enriched = _normalize_tools_input(tools)
         try:
             await db_conn.execute_query('''
                 UPDATE bots.projects
                     SET meta = jsonb_set(COALESCE(meta, '{}'::jsonb), '{tools}', $1::jsonb, true),
                         updated_at = now()
                 WHERE business_id = $2 AND project_id = $3
-            ''', params=(json.dumps(tools, ensure_ascii=False), user_id, str(project_id)))
+            ''', params=(json.dumps(ids, ensure_ascii=False), user_id, str(project_id)))
         except Exception as e:
             logging.exception("update_project_tools failed: %s", e)
             return JSONResponse({"error":"db_error"}, status_code=500)
-        return JSONResponse({"ok": True, "tools": tools})
+        return JSONResponse({"ok": True, "tools": enriched})
 
 
     @project_router.post("/project/create")
@@ -133,7 +179,9 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
         current_user: dict = Depends(get_optional_entity)
     ):
         """Создать проект (project) и вернуть project_id + thread_id"""
-        await authorization_check(request, role, current_user)
+        maybe = await authorization_check(request, role, current_user)
+        if isinstance(maybe, RedirectResponse):
+            return maybe
         if role == "user":
             user_id = str(current_user.get("user_id"))
         elif role == "business":
@@ -154,8 +202,9 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
             return JSONResponse({"error":"invalid_agent_id"}, status_code=403)
 
         # Инструменты
-        tools = payload.get('tools') or []
-        meta_obj = {"tools": tools, "emoji": payload.get("emoji") or "📝"}
+        tools_input = payload.get('tools') or []
+        ids, enriched = _normalize_tools_input(tools_input)
+        meta_obj = {"tools": ids, "emoji": payload.get("emoji") or "📝"}
         meta_json = json.dumps(meta_obj, ensure_ascii=False)
 
         try:
@@ -179,34 +228,15 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
                 project_id = str(row.get("project_id"))
                 thread_id = str(row.get("thread_id"))
                 project_name = row.get("project_name")
-
-            # Сохраняем в bots.bot_customers
-            await db_conn.execute_query('''
-                INSERT INTO bots.bot_customers (
-                    business_id, business_name, agent_id, agent_name, service,
-                    access_token, phone_id, thread_id, project_id, customer_id, customer_name, customer_avatar, customer_message
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-                ON CONFLICT (business_id, customer_id) 
-                DO UPDATE
-                    SET agent_id = EXCLUDED.agent_id,
-                        agent_name = EXCLUDED.agent_name,
-                        service = EXCLUDED.service,
-                        access_token = EXCLUDED.access_token,
-                        phone_id = EXCLUDED.phone_id,
-                        thread_id = EXCLUDED.thread_id,
-                        project_id = EXCLUDED.project_id,
-                        customer_name = EXCLUDED.customer_name,
-                        customer_avatar = EXCLUDED.customer_avatar,
-                        customer_message = EXCLUDED.customer_message,
-                        updated_at = CURRENT_TIMESTAMP
-            ''', params=(user_id, business_name, agent_id, agent_name, "project",
-                None, None, thread_id, project_id, project_id, project_name, None, json.dumps([], ensure_ascii=False)))
         except Exception as e:
             logging.exception("create_project: DB insert failed: %s", e)
             return JSONResponse({"error": "db_error"}, status_code=500)
 
         return JSONResponse({
-            "project_id": project_id, "thread_id": thread_id, "title": project_name
+            "project_id": project_id, 
+            "thread_id": thread_id, 
+            "title": project_name, 
+            "tools": enriched
         })
 
 
@@ -216,7 +246,9 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
         role: str | None = Cookie(None), 
         current_user: dict = Depends(get_optional_entity)
     ):
-        await authorization_check(request, role, current_user)
+        maybe = await authorization_check(request, role, current_user)
+        if isinstance(maybe, RedirectResponse):
+            return maybe
         if role == "user":
             user_id = str(current_user.get("user_id"))
         elif role == "business":
@@ -258,7 +290,9 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
         role: str | None = Cookie(None), 
         current_user: dict = Depends(get_optional_entity)
     ):
-        await authorization_check(request, role, current_user)
+        maybe = await authorization_check(request, role, current_user)
+        if isinstance(maybe, RedirectResponse):
+            return maybe
         if role == "user":
             user_id = str(current_user.get("user_id"))
         elif role == "business":
@@ -286,7 +320,7 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
 
         try:
             # Получаем историю диалога
-            rows_msgs = await get_bot_customer_messages(
+            rows_msgs = await get_bot_user_messages(
                 business_id = user_id, 
                 agent_id = agent_id, 
                 thread_id = thread_id,
@@ -296,7 +330,7 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
             logging.exception("get_history: error fetching history: %s", e)
             rows_msgs = []
 
-        # нормализация сообщений как в текущем коде
+        # Нормализация сообщений
         messages = []
         for r in rows_msgs:
             try:
@@ -309,7 +343,6 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
                     except Exception:
                         created_iso = datetime.now(timezone.utc).isoformat()
 
-                # поля из get_bot_customer_messages часто возвращаются как JSON-строки.
                 def _load_field(val):
                     if val is None:
                         return None
@@ -326,7 +359,7 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
                 ass = _load_field(r.get("assistant_response"))
                 biz = _load_field(r.get("business_response"))
 
-                # добавляем пользовательское сообщение
+                # Добавляем сообщение пользователя
                 if cust and (cust.get("content") or cust.get("attachments")):
                     messages.append({
                         "role": cust.get("role") or "user",
@@ -335,7 +368,7 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
                         "created_at": created_iso
                     })
 
-                # добавляем ответ ассистента (если есть)
+                # Добавляем ответ ассистента
                 if ass and (ass.get("content") or ass.get("attachments")):
                     messages.append({
                         "role": ass.get("role") or "assistant",
@@ -344,7 +377,7 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
                         "created_at": created_iso
                     })
 
-                # опционально добавляем business_response
+                # Добавляем сообщение business_response
                 if biz and (biz.get("content") or biz.get("attachments")):
                     messages.append({
                         "role": biz.get("role") or "business",
@@ -361,10 +394,8 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
                 return datetime.min.replace(tzinfo=timezone.utc)
             try:
                 dt = datetime.fromisoformat(s)
-                # если dt naive — считаем его UTC
                 if dt.tzinfo is None:
                     dt = dt.replace(tzinfo=timezone.utc)
-                # приведение к UTC
                 return dt.astimezone(timezone.utc)
             except Exception:
                 return datetime.min.replace(tzinfo=timezone.utc)
@@ -384,7 +415,9 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
         role: str | None = Cookie(None), 
         current_user: dict = Depends(get_optional_entity)
     ):
-        await authorization_check(request, role, current_user)
+        maybe = await authorization_check(request, role, current_user)
+        if isinstance(maybe, RedirectResponse):
+            return maybe
         if role == "user":
             user_id = str(current_user.get("user_id"))
         elif role == "business":
@@ -398,31 +431,68 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
                 WHERE business_id = $1 AND project_id = $2
             ''', params=(user_id, project_id))
 
-
-            # Удаляем связанный bot_customers
+            # Удаляем связанный bot_user_messages
             await db_conn.execute_query('''
-                DELETE FROM bots.bot_customers
-                WHERE business_id = $1 AND project_id = $2
-            ''', params=(user_id, project_id))
-
-            # Удаляем связанный bot_customer_messages
-            await db_conn.execute_query('''
-                DELETE FROM bots.bot_customer_messages
+                DELETE FROM bots.bot_user_messages
                 WHERE business_id = $1 AND project_id = $2
             ''', params=(user_id, project_id))
         except Exception:
             logging.exception("delete_project: DB delete failed")
             return JSONResponse({"error": "db_error"}, status_code=500)
 
-        await delete_bot_customer_history(user_id, project_id)
+        await delete_bot_user_history(user_id, project_id)
 
         return JSONResponse({"ok": True, "project_id": project_id})
 
+    @project_router.delete("/project/delete-all")
+    async def delete_all_projects(
+        request: Request,
+        role: str | None = Cookie(None),
+        current_user: dict = Depends(get_optional_entity)
+    ):
+        """Удалить все проекты текущего business/user и связанные сообщения + историю."""
+        maybe = await authorization_check(request, role, current_user)
+        if isinstance(maybe, RedirectResponse):
+            return maybe
+
+        if role == "user":
+            user_id = str(current_user.get("user_id"))
+        elif role == "business":
+            user_id = str(current_user.get("business_id"))
+        else:
+            logging.warning("delete_all_projects: unknown role %s", role)
+            return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+
+        try:
+            # Сначала получаем список project_id
+            rows = await db_conn.execute_query("""
+                SELECT project_id 
+                FROM bots.projects 
+                WHERE business_id = $1
+            """, params=(user_id,), fetch=True)
+            project_ids = [str(r.get("project_id")) for r in rows]
+
+            # Удалим все сообщения бот/пользователь
+            await db_conn.execute_query("""
+                DELETE FROM bots.bot_user_messages 
+                WHERE business_id = $1
+            """, params=(user_id,))
+
+            # Удалим сами проекты
+            await db_conn.execute_query("""
+                DELETE FROM bots.projects 
+                WHERE business_id = $1
+            """, params=(user_id,))
+        except Exception as e:
+            logging.exception("delete_all_projects: DB delete failed: %s", e)
+            return JSONResponse({"ok": False, "error": "db_error"}, status_code=500)
+
+        logging.info("delete_all_projects: user %s deleted %d projects", user_id, len(project_ids))
+        return JSONResponse({"ok": True, "deleted": len(project_ids), "project_ids": project_ids})
 
 
 
 
-    # GET current project knowledge selection
     @project_router.get("/project/{project_id}/knowledge")
     async def get_project_knowledge(
         request: Request,
@@ -430,7 +500,9 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
         role: str | None = Cookie(None), 
         current_user: dict = Depends(get_optional_entity)
     ):
-        await authorization_check(request, role, current_user)
+        maybe = await authorization_check(request, role, current_user)
+        if isinstance(maybe, RedirectResponse):
+            return maybe
         if role == "user":
             user_id = str(current_user.get("user_id"))
         elif role == "business":
@@ -460,7 +532,6 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
         })
 
 
-    # POST update project knowledge selection
     @project_router.post("/project/{project_id}/knowledge")
     async def update_project_knowledge(
         request: Request,
@@ -469,20 +540,20 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
         role: str | None = Cookie(None), 
         current_user: dict = Depends(get_optional_entity)
     ):
-        await authorization_check(request, role, current_user)
+        maybe = await authorization_check(request, role, current_user)
+        if isinstance(maybe, RedirectResponse):
+            return maybe
         if role == "user":
             user_id = str(current_user.get("user_id"))
         elif role == "business":
             user_id = str(current_user.get("business_id"))
         project_id = str(project_id)
 
-        mode = payload.get("mode")
         sources = payload.get("sources") or []
-
+        mode = payload.get("mode")
         if mode not in ("all", "pinned", "selected"):
             return JSONResponse({"ok": False, "error": "invalid_mode"}, status_code=400)
 
-        # persist via merge into meta jsonb
         try:
             meta_patch = json.dumps({"knowledge_mode": mode, "knowledge_active": sources}, ensure_ascii=False)
             await db_conn.execute_query('''
@@ -509,7 +580,9 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
         """Переименовать проект. Ожидает { "title": "Новое имя проекта" } в теле запроса.
         Возвращает { ok: True, project_id, title } при успехе.
         """
-        await authorization_check(request, role, current_user)
+        maybe = await authorization_check(request, role, current_user)
+        if isinstance(maybe, RedirectResponse):
+            return maybe
         if role == "user":
             user_id = str(current_user.get("user_id"))
         elif role == "business":
@@ -532,17 +605,6 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
                         updated_at = now()
                 WHERE business_id = $2 AND project_id = $3
             ''', params=(new_title, user_id, project_id))
-
-            # Обновим связанный customer_name в bot_customers (если используется как отображаемое имя проекта)
-            try:
-                await db_conn.execute_query('''
-                    UPDATE bots.bot_customers
-                        SET customer_name = $1,
-                            updated_at = now()
-                    WHERE business_id = $2 AND project_id = $3
-                ''', params=(new_title, user_id, project_id))
-            except Exception:
-                logging.exception("rename_project: failed to update bot_customers customer_name")
         except Exception as e:
             logging.exception("rename_project: DB update failed: %s", e)
             return JSONResponse({"ok": False, "error": "db_error"}, status_code=500)
@@ -558,7 +620,9 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
         role: str | None = Cookie(None), 
         current_user: dict = Depends(get_optional_entity)
     ):
-        await authorization_check(request, role, current_user)
+        maybe = await authorization_check(request, role, current_user)
+        if isinstance(maybe, RedirectResponse):
+            return maybe
         if role == "user":
             user_id = str(current_user.get("user_id"))
         elif role == "business":
@@ -591,7 +655,9 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
         role: str | None = Cookie(None), 
         current_user: dict = Depends(get_optional_entity)
     ):
-        await authorization_check(request, role, current_user)
+        maybe = await authorization_check(request, role, current_user)
+        if isinstance(maybe, RedirectResponse):
+            return maybe
         if role == "user":
             user_id = str(current_user.get("user_id"))
         elif role == "business":
@@ -621,7 +687,6 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
 
 
 
-    # POST /project/{project_id}/calendar/events
     @project_router.post("/project/{project_id}/calendar/events")
     async def project_create_event(
         request: Request,
@@ -630,10 +695,9 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
         role: str | None = Cookie(None),
         current_user: dict = Depends(get_current_entity)
     ):
-        # Проверки доступа
-        if current_user is None:
-            raise HTTPException(status_code=401, detail="Unauthorized")
-
+        maybe = await authorization_check(request, role, current_user)
+        if isinstance(maybe, RedirectResponse):
+            return maybe
         if role == "business":
             user_id = str(current_user.get("business_id"))
         else:
@@ -649,15 +713,15 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
         if not rows:
             raise HTTPException(status_code=403, detail="Project not found or access denied")
 
-        # Проверка: проект подключил инструмент calendar (опционально)
+        # Проверка: проект подключил инструмент calendar
         meta = rows[0].get("meta") or {}
         try:
             if isinstance(meta, str):
                 meta = json.loads(meta)
         except Exception:
             meta = {}
-        if "tools" in meta and "calendar" not in (meta.get("tools") or []):
-            pass
+        if isinstance(meta.get("tools"), list) and "calendar" not in meta.get("tools", []):
+            raise HTTPException(status_code=403, detail="Calendar tool not enabled for this project")
 
         # Валидация payload - минимально ожидаемые поля
         title = payload.get("title")
@@ -670,8 +734,11 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
         task_id = str(uuid.uuid4())
         try:
             result = await db_conn.execute_query("""
-                INSERT INTO mxr.calendar (user_id, role, task_id, title, description, start_date, end_date, start_time, end_time, status)
-                VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *;
+                INSERT INTO mxr.calendar (
+                    user_id, role, task_id, title, description, 
+                    start_date, end_date, start_time, end_time, status
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) 
+                RETURNING *;
             """, params=(user_id, role, task_id, title, payload.get("description"),
                         payload.get("start_date"), payload.get("end_date"),
                         payload.get("start_time"), payload.get("end_time"),
@@ -682,8 +749,6 @@ def agent_main(project_router: APIRouter, templates: Jinja2Templates):
 
         record = dict(result[0])
         payload = jsonable_encoder(record)
-
-        # опционально: Location на только-что созданный ресурс
         location = f"/project/{project_id}/calendar/tasks/{payload.get('task_id')}"
         headers = {"Location": location}
 

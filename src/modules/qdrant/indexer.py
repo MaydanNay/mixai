@@ -96,7 +96,7 @@ async def delete_points_for_source(qdrant: AsyncQdrantClient, collection: str, o
 
 
 async def delete_points_for_owner(qdrant: AsyncQdrantClient, collection: str, owner_id: str):
-    """Удаляет из Qdrant все точки для заданного owner_id — поддерживает разные версии клиента"""
+    """Удаляет из Qdrant все точки для заданного owner_id - поддерживает разные версии клиента"""
     try:
         filter_dict = {"must": [{"key": "owner_id", "match": {"value": str(owner_id)}}]}
         ok = await _try_delete_with_various_signatures(qdrant, collection, filter_dict, owner_id, "<owner-wide>")
@@ -119,7 +119,8 @@ async def index_chunks_to_qdrant(
     embeddings: List[List[float]],
     upsert_batch: int = 128,
     repo: Optional[KnowledgeRepo] = None,
-    sparse_vectors: Optional[List[dict]] = None
+    sparse_vectors: Optional[List[dict]] = None,
+    metadata: Optional[dict] = None
 ):
     if not texts or not embeddings:
         return
@@ -152,8 +153,13 @@ async def index_chunks_to_qdrant(
                 "text": txt or "",
                 "text_preview": (txt or "")[:400],
                 "source_type": source_type,
-                # "file_path": "/abs/path/..."
+                # "file_path":
             }
+            if metadata:
+                for k, v in metadata.items():
+                    # безопаснее - сохранять как строки
+                    if v is not None:
+                        payload[k] = str(v)
 
             VECTOR_NAME = os.getenv("QDRANT_VECTOR_NAME", "text_dense")
             SPARSE_NAME = os.getenv("QDRANT_SPARSE_NAME", "text_sparse")
@@ -172,7 +178,6 @@ async def index_chunks_to_qdrant(
             if len(points) >= upsert_batch:
                 await _safe_upsert(qdrant, collection, points)
                 points = []
-
 
         if points:
             await _safe_upsert(qdrant, collection, points)

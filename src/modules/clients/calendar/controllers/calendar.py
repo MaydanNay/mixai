@@ -13,6 +13,8 @@ from fastapi import APIRouter, Cookie, Request, Depends, HTTPException
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
+from src.modules.clients.calendar.controllers.indexer_qdrant import _delete_task_from_qdrant, _index_task_to_qdrant
+
 
 async def authorization_check(request: Request, role: str, current_user: dict):
     if current_user is None:
@@ -52,7 +54,9 @@ def calendar(calendar_router: APIRouter, templates):
         role: str | None = Cookie(None), 
         current_user: dict = Depends(get_current_entity)
     ):
-        await authorization_check(request, role, current_user)
+        auth = await authorization_check(request, role, current_user)
+        if isinstance(auth, RedirectResponse):
+            return auth
 
         is_manager = current_user.get("is_manager")
         is_business = current_user.get("is_business")
@@ -90,7 +94,6 @@ def calendar(calendar_router: APIRouter, templates):
         return templates.TemplateResponse("calendar.html", context)
 
 
-
     @calendar_router.post("/calendar/tasks")
     async def create_task(
         request: Request, 
@@ -99,7 +102,10 @@ def calendar(calendar_router: APIRouter, templates):
         current_user: dict = Depends(get_current_entity)
     ):
         """Создание задачи в календаре"""
-        await authorization_check(request, role, current_user)
+        auth = await authorization_check(request, role, current_user)
+        if isinstance(auth, RedirectResponse):
+            return auth
+        
         user_id = get_user_id(role, current_user)
         task_id = str(uuid.uuid4())
 
@@ -120,9 +126,13 @@ def calendar(calendar_router: APIRouter, templates):
         record = result[0]
         payload = jsonable_encoder(dict(record))
 
+        try:
+            # Индексируем в Qdrant
+            await _index_task_to_qdrant(request, user_id, task_id, task.title, task.description)
+        except Exception:
+            logging.exception("calendar create: qdrant index failed for %s", task_id)
+
         return JSONResponse(status_code=status.HTTP_201_CREATED, content=payload)
-
-
 
 
     @calendar_router.get("/calendar/tasks")
@@ -132,7 +142,10 @@ def calendar(calendar_router: APIRouter, templates):
         current_user: dict = Depends(get_current_entity)
     ):
         """Получение списка задач в календаре"""
-        await authorization_check(request, role, current_user)
+        auth = await authorization_check(request, role, current_user)
+        if isinstance(auth, RedirectResponse):
+            return auth
+        
         user_id = get_user_id(role, current_user)
 
         try:
@@ -150,7 +163,6 @@ def calendar(calendar_router: APIRouter, templates):
         return [dict(r) for r in rows]
 
 
-
     @calendar_router.put("/calendar/tasks/{task_id}")
     async def update_task(
         request: Request,
@@ -160,7 +172,10 @@ def calendar(calendar_router: APIRouter, templates):
         current_user: dict = Depends(get_current_entity)
     ):
         """Обновление задачи"""
-        await authorization_check(request, role, current_user)
+        auth = await authorization_check(request, role, current_user)
+        if isinstance(auth, RedirectResponse):
+            return auth
+        
         user_id = get_user_id(role, current_user)
 
         try:
@@ -182,12 +197,21 @@ def calendar(calendar_router: APIRouter, templates):
             raise HTTPException(status_code=400, detail="Задача с таким ID уже существует")
         except Exception as e:
             raise HTTPException(500, detail=f"Ошибка БД: {e}")
-    
         if not result:
             raise HTTPException(status_code=404, detail="Task not found")
 
-        return dict(result[0])
+        rec = dict(result[0])
 
+        try:
+            # Удаляем старую индексацию
+            await _delete_task_from_qdrant(request, user_id, str(task_id))
+
+            # Индексируем обновлённую версию
+            await _index_task_to_qdrant(request, user_id, str(task_id), task.title, task.description)
+        except Exception:
+            logging.exception("calendar update: qdrant reindex failed for %s", task_id)
+
+        return rec
 
 
     @calendar_router.delete("/calendar/tasks/{task_id}")
@@ -198,7 +222,10 @@ def calendar(calendar_router: APIRouter, templates):
         current_user: dict = Depends(get_current_entity)
     ):
         """Удаление задачи"""
-        await authorization_check(request, role, current_user)
+        auth = await authorization_check(request, role, current_user)
+        if isinstance(auth, RedirectResponse):
+            return auth
+        
         user_id = get_user_id(role, current_user)
 
         try:
@@ -211,5 +238,12 @@ def calendar(calendar_router: APIRouter, templates):
             raise HTTPException(400, detail=f"Ошибка БД при удалении: {e}")
         if not result:
             raise HTTPException(status_code=404, detail="Task not found")
+
+        try:
+            # Удаляем индексацию из Qdrant
+            await _delete_task_from_qdrant(request, user_id, str(task_id))
+        except Exception:
+            logging.exception("calendar delete: qdrant cleanup failed for %s", task_id)
+
 
         return {"status": "ok"}

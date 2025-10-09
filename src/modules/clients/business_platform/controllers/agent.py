@@ -4,11 +4,10 @@ import re
 import json
 import uuid
 import logging
-import datetime
 from uuid import UUID
-from pydantic import BaseModel
+from datetime import timezone, datetime
 from fastapi.templating import Jinja2Templates
-from fastapi import APIRouter, Cookie, Depends, Form, Path, HTTPException, Request
+from fastapi import APIRouter, Cookie, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
@@ -668,6 +667,7 @@ def agent(agent_router: APIRouter, templates: Jinja2Templates):
         if not user_id:
             return JSONResponse({"connected": False})
 
+        # Извлекаем из БД
         rows = await db_conn.execute_query("""
             SELECT provider_user_id, token_expires_at
             FROM auth.oauth_accounts
@@ -680,9 +680,26 @@ def agent(agent_router: APIRouter, templates: Jinja2Templates):
 
         r = rows[0]
         te = r.get("token_expires_at")
+        now = datetime.now(timezone.utc)
+        token_valid = False
+        if r.get("token_expires_at"):
+            try:
+                te = r["token_expires_at"]
+                if isinstance(te, str):
+                    te = datetime.fromisoformat(te)
+                if te.tzinfo is None:
+                    te = te.replace(tzinfo=timezone.utc)
+                token_valid = te > now
+            except Exception:
+                token_valid = False
         try:
             te_serialized = te.isoformat() if hasattr(te, "isoformat") else (str(te) if te is not None else None)
         except Exception:
             te_serialized = str(te) if te is not None else None
 
-        return JSONResponse({"connected": True, "email": r.get("provider_user_id"), "token_expires_at": te_serialized})
+        return JSONResponse({
+            "connected": True, 
+            "email": r.get("provider_user_id"), 
+            "token_expires_at": te_serialized,
+            "token_valid": token_valid
+        })

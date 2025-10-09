@@ -47,7 +47,7 @@ class OpenAIAgents:
         self.mcp_memory = MemoryServer(agent_id=self.agent_id, customer_id=self.customer_id)
 
         # AIConsultant: без изменений
-        self.AIconsultant = Agent(
+        self.AI_agent = Agent(
             name="AI-консультант",
             instructions="""
                 **Воронка продаж:**

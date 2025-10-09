@@ -216,7 +216,7 @@ export async function openConversation(projectId, title = 'Проект', projec
     }
     if (modalAgentName) modalAgentName.textContent = title;
     if (modalAgentRole) modalAgentRole.textContent = 'Помощник проекта';
-    if (projectMeta) projectMeta.textContent = projectInfo || `Project:${projectId}`;
+    if (projectMeta) projectMeta.textContent = projectInfo || `${projectId}`;
     if (chatMessages) chatMessages.innerHTML = '';
     ensureChatScrollTopButtonWired();
 
@@ -335,7 +335,7 @@ export async function switchAgent(agentId, agentTitle = 'AI-агент', initial
         }
         if (modalAgentName) modalAgentName.textContent = agentTitle;
         if (modalAgentRole) modalAgentRole.textContent = 'Помощник проекта';
-        if (projectMeta) projectMeta.textContent = projectInfo || `Agent:${connectedAgentId}`;
+        if (projectMeta) projectMeta.textContent = projectInfo || `Agent: ${connectedAgentId}`;
 
         try { 
             history.replaceState(null, '', '?agent_id=' + encodeURIComponent(connectedAgentId)); 

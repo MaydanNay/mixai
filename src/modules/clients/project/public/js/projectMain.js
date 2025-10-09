@@ -32,7 +32,7 @@ const onDelete = async (pid, el) => {
             try { localStorage.removeItem('mixnet_last_project'); } catch(e) {}
             try { if (typeof window.closeChatModal === 'function') window.closeChatModal(); } catch(e) {}
             try { await safeCloseSocket(); } catch(e) {}
-            window.location.href = '/workspace';
+            window.location.href = '/project';
             return;
         }
     } catch(e) { 
@@ -165,7 +165,7 @@ window.addEventListener('load', async () => {
             try { selectSidebarProject(null); } catch(e) {}
             try { localStorage.removeItem('mixnet_last_project'); } catch(e) {}
 
-            window.location.href = '/workspace';
+            window.location.href = '/project';
         });
     }
 

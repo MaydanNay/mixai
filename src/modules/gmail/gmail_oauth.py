@@ -1,11 +1,12 @@
 # src/modules/gmail/gmail_oauth.py
+
 import os
 import json
 import httpx
 import logging
 import secrets
+import asyncio
 from urllib.parse import urlencode
-from fastapi.templating import Jinja2Templates
 from datetime import datetime, timedelta, timezone
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import APIRouter, Request, Depends, HTTPException
@@ -19,7 +20,9 @@ GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID")
 CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET")
-REDIRECT_URI = "http://localhost:8080/oauth2/gmail/callback"
+REDIRECT_URI = os.environ.get("GOOGLE_REDIRECT_URI", "http://localhost:8080/oauth2/gmail/callback")
+REFRESH_BUFFER_SECONDS = 120
+_refresh_locks: dict[str, asyncio.Lock] = {}
 
 FERNET_KEY = os.environ.get("ENCRYPTION_KEY")
 if not FERNET_KEY:
@@ -28,8 +31,216 @@ fernet = Fernet(FERNET_KEY)
 
 SCOPES = [
     "https://www.googleapis.com/auth/gmail.readonly",
+    "https://www.googleapis.com/auth/gmail.modify",
     "https://www.googleapis.com/auth/gmail.send",
+    # "https://www.googleapis.com/auth/gmail.compose",
+    # "https://www.googleapis.com/auth/gmail.metadata",  # быстрые метаданные, без тел
 ]
+
+
+async def ensure_valid_gmail_access_token(user_identifier: str) -> str:
+    """Возвращает действующий access_token если он есть и не просрочен.
+    НЕ делает refresh. Если токен отсутствует/просрочен — бросает HTTPException 401 с detail 'access_token_expired' или 'gmail_not_connected'.
+    """
+    rows = await db_conn.execute_query("""
+        SELECT id, access_token, refresh_token, token_expires_at
+        FROM auth.oauth_accounts
+        WHERE user_id = $1 AND provider = 'gmail'
+        LIMIT 1
+    """, params=(user_identifier,), fetch=True)
+    if not rows:
+        raise HTTPException(status_code=401, detail="gmail_not_connected")
+
+    rec = rows[0]
+    enc_access = rec.get("access_token")
+    expires_at = rec.get("token_expires_at")
+    now = datetime.now(timezone.utc)
+
+    # нормализация expires_at
+    if expires_at:
+        if isinstance(expires_at, str):
+            try:
+                expires_at = datetime.fromisoformat(expires_at)
+            except Exception:
+                try:
+                    expires_at = datetime.strptime(expires_at, "%Y-%m-%d %H:%M:%S%z")
+                except Exception:
+                    expires_at = None
+        if isinstance(expires_at, datetime) and expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+
+    if not enc_access or not expires_at or expires_at <= now:
+        # токен отсутствует или просрочен — не делаем refresh здесь
+        raise HTTPException(status_code=401, detail="access_token_expired")
+
+    try:
+        return fernet.decrypt(enc_access.encode()).decode()
+    except Exception:
+        logging.exception("Failed to decrypt access_token")
+        # чтобы клиент инициировал реаутентификацию / refresh точечно
+        raise HTTPException(status_code=401, detail="access_token_decrypt_failed")
+
+
+async def refresh_gmail_access_token(user_identifier: str) -> str:
+    """Выполняет refresh используя refresh_token из БД. Возвращает новый access_token (plain).
+    Обновляет access_token, token_expires_at и при возможности refresh_token в БД.
+    Бросает HTTPException при ошибках (401 -> реаутентификация нужна).
+    """
+    if not CLIENT_ID or not CLIENT_SECRET:
+        logging.error("Google client id/secret not configured")
+        raise HTTPException(status_code=500, detail="google_oauth_not_configured")
+
+    rows = await db_conn.execute_query("""
+        SELECT id, refresh_token
+        FROM auth.oauth_accounts
+        WHERE user_id = $1 AND provider = 'gmail'
+        LIMIT 1
+    """, params=(user_identifier,), fetch=True)
+    if not rows:
+        raise HTTPException(status_code=401, detail="gmail_not_connected")
+    rec = rows[0]
+
+    # локальный lock по пользователю для предотвращения гонок внутри процесса
+    lock = _refresh_locks.get(user_identifier)
+    if lock is None:
+        candidate = asyncio.Lock()
+        lock = _refresh_locks.setdefault(user_identifier, candidate)
+
+    try:
+        async with lock:
+            # перечитать refresh_token на случай, если он обновился
+            rows_after = await db_conn.execute_query("""
+                SELECT refresh_token, access_token, token_expires_at
+                FROM auth.oauth_accounts
+                WHERE id = $1
+                LIMIT 1
+            """, params=(rec["id"],), fetch=True)
+            if rows_after:
+                rec = {**rec, **rows_after[0]}
+
+            if not rec.get("refresh_token"):
+                raise HTTPException(status_code=401, detail="no_refresh_token;reauth_required")
+
+            try:
+                refresh_token = fernet.decrypt(rec["refresh_token"].encode()).decode()
+            except InvalidToken:
+                logging.exception("InvalidToken when decrypting refresh_token for id=%s", rec["id"])
+                await db_conn.execute_query("""
+                    UPDATE auth.oauth_accounts
+                    SET access_token = NULL, refresh_token = NULL, token_expires_at = NULL, updated_at = now()
+                    WHERE id = $1
+                """, params=(rec["id"],))
+                raise HTTPException(status_code=401, detail="decrypt_refresh_failed;reauth_required")
+            except Exception:
+                logging.exception("Failed to decrypt refresh token for id=%s", rec["id"])
+                raise HTTPException(status_code=500, detail="decrypt_refresh_failed")
+
+            last_exc = None
+            resp = None
+            for attempt in range(3):
+                try:
+                    async with httpx.AsyncClient(timeout=30.0) as client:
+                        resp = await client.post(
+                            GOOGLE_TOKEN_URL,
+                            data={
+                                "client_id": CLIENT_ID,
+                                "client_secret": CLIENT_SECRET,
+                                "refresh_token": refresh_token,
+                                "grant_type": "refresh_token",
+                            },
+                            headers={"Accept": "application/json"},
+                        )
+                    break
+                except Exception as e:
+                    last_exc = e
+                    await asyncio.sleep(0.5 * (2 ** attempt))
+            else:
+                logging.exception("HTTP error while refreshing token: %s", last_exc)
+                raise HTTPException(status_code=502, detail="google_token_refresh_http_error")
+
+            try:
+                body = resp.json() if resp.text else {}
+            except Exception:
+                body = {"error": "invalid_response", "text": resp.text}
+
+            if resp.status_code != 200:
+                masked = {k: ("<redacted>" if k in ("access_token", "refresh_token") else v) for k, v in (body or {}).items()}
+                logging.warning("Google refresh failed status=%s body=%s", resp.status_code, masked)
+                if resp.status_code in (400, 401) and body.get("error") in ("invalid_grant", "invalid_request"):
+                    await db_conn.execute_query("""
+                        UPDATE auth.oauth_accounts
+                        SET access_token = NULL, refresh_token = NULL, token_expires_at = NULL, updated_at = now()
+                        WHERE id = $1
+                    """, params=(rec["id"],))
+                    raise HTTPException(status_code=401, detail="refresh_token_invalid;reauth_required")
+                raise HTTPException(status_code=502, detail="google_token_refresh_failed")
+
+            new_access = body.get("access_token")
+            if not new_access:
+                logging.error("Google refresh response missing access_token: %s", {k: ("<redacted>" if k in ("access_token","refresh_token") else v) for k,v in (body or {}).items()})
+                raise HTTPException(status_code=502, detail="no_access_token_from_refresh")
+
+            new_refresh = body.get("refresh_token")  # может быть None
+            expires_in = int(body.get("expires_in", 3600))
+            expires_at_new = datetime.now(timezone.utc) + timedelta(seconds=expires_in)
+
+            try:
+                enc_access = fernet.encrypt(new_access.encode()).decode()
+                enc_refresh = fernet.encrypt(new_refresh.encode()).decode() if new_refresh else None
+            except Exception:
+                logging.exception("Failed to encrypt tokens during refresh")
+                raise HTTPException(status_code=500, detail="encrypt_failed")
+
+            # Обновляем в БД
+            await db_conn.execute_query("""
+                UPDATE auth.oauth_accounts
+                SET access_token = $1,
+                    refresh_token = COALESCE($2, refresh_token),
+                    token_expires_at = $3,
+                    updated_at = now()
+                WHERE id = $4
+            """, params=(enc_access, enc_refresh, expires_at_new, rec["id"]))
+
+            return new_access
+    finally:
+        _refresh_locks.pop(user_identifier, None)
+
+
+
+async def gmail_request(user_identifier: str, method: str, url: str, **kwargs):
+    """Универсальная обёртка для вызовов Gmail API.
+    method: "get"/"post"/"patch"/"delete"
+    kwargs: передаются в httpx.AsyncClient.request (json, params, data, headers и т.д.)
+    """
+    try:
+        token = await ensure_valid_gmail_access_token(user_identifier)
+    except HTTPException as e:
+        if getattr(e, "detail", "") == "access_token_expired":
+            token = await refresh_gmail_access_token(user_identifier)
+        else:
+            raise
+    
+    headers = kwargs.pop("headers", {}) or {}
+    headers["Authorization"] = f"Bearer {token}"
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        resp = await client.request(
+            method, 
+            url, 
+            headers=headers, 
+            **kwargs
+        )
+
+    # Если access_token устарел - обновляем
+    if resp.status_code == 401:
+        try:
+            token = await refresh_gmail_access_token(user_identifier)
+        except Exception:
+            return resp
+        headers["Authorization"] = f"Bearer {token}"
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.request(method, url, headers=headers, **kwargs)
+
+    return resp
 
 def build_auth_url(state: str | None = None):
     scope = " ".join(SCOPES)
@@ -59,12 +270,12 @@ def gmail_google(google_router: APIRouter):
             logging.error("GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET are not configured")
             raise HTTPException(status_code=500, detail="google_oauth_not_configured")
 
-        # secure state for CSRF protection (store in session if available)
+        # secure state for CSRF protection
         state = secrets.token_urlsafe(16)
         try:
             request.session['gmail_oauth_state'] = state
         except Exception:
-            # если сессий нет — можно сохранить в БД (рекомендую)
+            # если сессий нет - можно сохранить в БД
             logging.debug("Session not available; consider persisting state in DB for CSRF protection")
 
         url = build_auth_url(state)

@@ -1,30 +1,219 @@
 # src/modules/bots/services/dispatch.py
 
+import re
 import json
 import time
 import logging
 import asyncio
+import difflib
 from uuid import UUID
 from typing import Any, List
 from collections import OrderedDict
 from datetime import datetime, timezone
 
+from src.modules.bots.agent import AI_agent
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
-from src.modules.bots.agent import AI_consultant
 from src.modules.bots.assistant.agent import AI_assistant
-from src.modules.bots.foryouflowers.agent import AI_foryouflowers
 from src.modules.auth.whatsapp.whatsapp import send_whatsapp_message
 from src.modules.auth.waba.waba_send_message import send_waba_message
-from src.modules.bots.a_fasad_07.agent import AI_consultant_a_fasad_07
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
 from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 
-from src.modules.base.services.knowledge_service import KnowledgeService
+TOOL_REGISTRY = {
+    "gmail": "Gmail",
+    "calendar": "Календарь",
+    "mixlink": "MixLink",
+    "notion": "Notion",
+}
 
-# Попробуем получить qdrant client/openai wrapper, но если у вас другой способ - замените
+TOOL_ICON_MAP = {
+    "gmail": "/project/images/gmail-icon.svg",
+    "mixlink": "/project/images/mix-icon.webp",
+    "calendar": "/project/images/mix-icon.webp",
+    "notion": "/project/images/notion-icon.webp",
+}
+
+
+def _norm_text_for_match(s: str) -> str:
+    if not s:
+        return ""
+    s = str(s).lower().strip()
+    s = re.sub(r'[^0-9a-zа-яё\s]', ' ', s)
+    s = re.sub(r'\s+', ' ', s).strip()
+    return s
+
+def _digits_only(s: str) -> str:
+    if not s: return ""
+    return "".join(ch for ch in str(s) if ch.isdigit())
+
+def _close_time(a_iso: str, b_iso: str, seconds_threshold: int = 300) -> bool:
+    try:
+        a = datetime.fromisoformat(a_iso)
+        b = datetime.fromisoformat(b_iso)
+        delta = abs((a - b).total_seconds())
+        return delta <= seconds_threshold
+    except Exception:
+        return False
+
+def _merge_calendar_tools(tools_list):
+    """Более устойчивое склеивание calendar-результатов (raw JSON with task_id) и human-карточек.
+    Правила:
+      * Если raw содержит task_id — используем task_id как основной ключ.
+      * Для human-карточек пытаемся найти соответствующий task_id по:
+          - совпадению title (fuzzy) OR
+          - совпадению цифровой формы даты/времени OR
+          - близости created_at
+      * Если найдено — строим единый объект, иначе оставляем как есть.
+    """
+    by_task = {}
+    others = []
+    merged = []
+
+    # Первый проход: выделяем raw-пары с task_id
+    for t in (tools_list or []):
+        try:
+            ttype = (t.get("type") or "").lower()
+            text = t.get("text") or ""
+
+            parsed = None
+            if isinstance(text, str):
+                try:
+                    parsed = json.loads(text)
+                except Exception:
+                    parsed = None
+
+            # raw calendar result with task_id
+            if ttype == "calendar" and parsed and isinstance(parsed, dict) and parsed.get("task_id"):
+                tid = str(parsed.get("task_id"))
+                by_task[tid] = {"raw": t, "parsed": parsed}
+                continue
+
+            # otherwise treat as human / other calendar
+            if ttype == "calendar" and not parsed:
+                others.append(t)
+                continue
+
+            others.append(t)
+        except Exception:
+            others.append(t)
+
+    used_task_ids = set()
+
+    # Для удобства прекомпилю normalized поля для by_task
+    pre_by = {}
+    for tid, rec in by_task.items():
+        parsed = rec["parsed"]
+        ptitle = _norm_text_for_match(parsed.get("title") or parsed.get("task_title") or rec["raw"].get("title") or "")
+        pstart = _digits_only(parsed.get("start") or parsed.get("date") or parsed.get("time") or "")
+        pcreated = rec["raw"].get("created_at") or parsed.get("created_at") or ""
+        pre_by[tid] = {"ptitle": ptitle, "pstart": pstart, "pcreated": pcreated}
+
+    # Попытка сопоставления human -> by_task
+    for t in others:
+        try:
+            if (t.get("type") or "").lower() != "calendar":
+                merged.append(t)
+                continue
+
+            human_title = (t.get("title") or "").strip()
+            human_text = (t.get("text") or "").strip()
+            hnorm_title = _norm_text_for_match(human_title)
+            hnorm_text = _norm_text_for_match(human_text)
+            h_digits = _digits_only(human_text + human_title)
+            h_created = t.get("created_at") or ""
+
+            best_found = None
+            best_score = 0.0
+
+            for tid, rec in by_task.items():
+                p = pre_by.get(tid, {})
+                score = 0.0
+
+                # 1) exact title substring
+                if p.get("ptitle") and hnorm_title:
+                    if p["ptitle"] == hnorm_title or p["ptitle"] in hnorm_title or hnorm_title in p["ptitle"]:
+                        score += 0.6
+
+                # 2) fuzzy title similarity
+                if p.get("ptitle") and hnorm_title:
+                    try:
+                        ratio = difflib.SequenceMatcher(None, p["ptitle"], hnorm_title).ratio()
+                        if ratio > 0.55:
+                            score += ratio * 0.5  # up to ~0.5
+                    except Exception:
+                        pass
+
+                # 3) numeric date/time match (digits)
+                if p.get("pstart") and h_digits:
+                    if p["pstart"] and p["pstart"] in h_digits:
+                        score += 0.5
+
+                # 4) close created_at
+                if p.get("pcreated") and h_created:
+                    try:
+                        if _close_time(p.get("pcreated"), h_created, seconds_threshold=600):
+                            score += 0.25
+                    except Exception:
+                        pass
+
+                # choose best scoring candidate
+                if score > best_score:
+                    best_score = score
+                    best_found = (tid, rec, score)
+
+            # порог принятия (регулируемый)
+            if best_found and best_score >= 0.45:
+                tid, rec, sc = best_found
+                used_task_ids.add(tid)
+                parsed = rec["parsed"]
+                try:
+                    final_title = human_title or parsed.get("title") or rec["raw"].get("title") or "calendar_event"
+                    final_text = human_text or parsed.get("start") or parsed.get("date") or ""
+                    created_at = rec["raw"].get("created_at") or t.get("created_at") or datetime.now(timezone.utc).isoformat()
+                    merged.append({
+                        "id": f"cal_{tid}",
+                        "tool": "calendar",
+                        "type": "calendar",
+                        "icon": rec["raw"].get("icon") or t.get("icon"),
+                        "title": final_title,
+                        "text": final_text,
+                        "created_at": created_at
+                    })
+                except Exception:
+                    merged.append(t)
+            else:
+                merged.append(t)
+        except Exception:
+            logging.exception("Error while merging calendar human entry")
+            merged.append(t)
+
+    # Добавляем оставшиеся unmatched raw entries
+    for tid, rec in by_task.items():
+        if tid in used_task_ids:
+            continue
+        parsed = rec["parsed"]
+        raw = rec["raw"]
+        try:
+            final_title = parsed.get("title") or raw.get("title") or "calendar_event"
+            final_text = parsed.get("start") or parsed.get("date") or (json.dumps(parsed, ensure_ascii=False) if isinstance(parsed, dict) else str(parsed))
+            merged.append({
+                "id": f"cal_{tid}",
+                "tool": "calendar",
+                "type": "calendar",
+                "icon": raw.get("icon"),
+                "title": final_title,
+                "text": final_text,
+                "created_at": raw.get("created_at") or datetime.now(timezone.utc).isoformat()
+            })
+        except Exception:
+            merged.append(raw)
+
+    return merged
+
+
 try:
     from src.modules.qdrant.client import get_qdrant_client_from_request
     qdrant_client = get_qdrant_client_from_request()
@@ -37,14 +226,6 @@ try:
 except Exception:
     openai_wrapper = None
 
-# где-нибудь вверху модуля dispatch.py
-TOOL_ICON_MAP = {
-    "gmail": "/project/images/gmail-icon.svg",
-    "knowledge": "/chat/images/knowledge-icon.png",
-    "mixlink": "/project/images/mix-icon.webp",
-    "calendar": "/project/images/mix-icon.webp",
-    "notion": "/project/images/notion-icon.webp",
-}
 
 async def insert_bot_customers(
     business_id: str | UUID,
@@ -58,7 +239,7 @@ async def insert_bot_customers(
     try:
         assistant_response_json = json.dumps(assistant_response, ensure_ascii=False)
 
-        # 1) Попытка UPDATE по уникальному ключу (business_id, agent_id, thread_id)
+        # Попытка UPDATE по уникальному ключу (business_id, agent_id, thread_id)
         rows = await db_conn.execute_query('''
             UPDATE bots.bot_customers
             SET business_name = $1,
@@ -72,10 +253,9 @@ async def insert_bot_customers(
         ''', params=(business_name, agent_id, thread_id, project_id, assistant_response_json, business_id, agent_id, thread_id), fetch=True)
 
         if rows and len(rows) > 0:
-            # Обновили существующую запись — всё OK
             return
 
-        # 2) Если UPDATE ничего не тронул — пробуем INSERT с апсертом по customer_id
+        # Если UPDATE ничего не тронул — пробуем INSERT с апсертом по customer_id
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers (
                 business_id, business_name, agent_id, thread_id, project_id, customer_id, assistant_response
@@ -143,28 +323,61 @@ class Dispatch():
                 cid for cid, last in self._last_used.items()
                 if current_time - last > self.cleanup_interval
             ]
+
             for cid in to_remove:
-                del self._agents[cid]
-                del self._last_used[cid]
+                agent = self._agents.get(cid)
+                if agent:
+                    try:
+                        loop = asyncio.get_running_loop()
+                        stop_coro = None
+                        for name in ("stop","shutdown","close"):
+                            if hasattr(agent, name):
+                                maybe = getattr(agent, name)
+                                if asyncio.iscoroutinefunction(maybe):
+                                    stop_coro = maybe()
+                                    break
+                                else:
+                                    try:
+                                        maybe()
+                                    except Exception:
+                                        logging.exception("Error while closing agent sync")
+                                    stop_coro = None
+                                    break
+                        if stop_coro:
+                            loop.create_task(stop_coro)
+                    except Exception:
+                        logging.exception("Failed to schedule agent cleanup")
+                self._agents.pop(cid, None)
+                self._last_used.pop(cid, None)
                 logging.info(f"Удалён агент для {cid} из-за неактивности")
 
 
-    async def _get_agent(self, customer_id: str):
+    async def _get_agent(self, 
+        customer_id: str | None = None, 
+        project_id: str | None = None
+    ):
         """Возвращает существующего агента из кэша 
         или создаёт новый для customer_id.
         """
-        self._last_used[customer_id] = time.time()
+        # Формируем ключ
+        key_customer = str(customer_id)
+        if project_id:
+            key = f"{key_customer}::proj::{str(project_id)}"
+        else:
+            key = key_customer
+
+        self._last_used[key] = time.time()
         async with self._agents_lock:
-            if customer_id in self._agents:
-                self._agents.move_to_end(customer_id)
-                self._last_used[customer_id] = time.time()
-                logging.info(f"Используется кешированный агент для {customer_id}, id={id(self._agents[customer_id])}")
-                return self._agents[customer_id]
+            if key in self._agents:
+                self._agents.move_to_end(key)
+                self._last_used[key] = time.time()
+                logging.info(f"Используется кешированный агент для {key}, id={id(self._agents[key])}")
+                return self._agents[key]
 
             # Если кэш переполнен - выпиливаем LRU
             if len(self._agents) >= self.max_agents:
-                evicted_cid, evicted_agent = self._agents.popitem(last=False)
-                self._last_used.pop(evicted_cid, None)
+                evicted_key, evicted_agent = self._agents.popitem(last=False)
+                self._last_used.pop(evicted_key, None)
 
                 try:
                     # Попробуем корректно остановить эвиктнутый агент в фоне
@@ -199,24 +412,8 @@ class Dispatch():
                     self.channel,
                     self.customer_name
                 )
-            elif self.agent_name == "foryouflowers":
-                agent = AI_foryouflowers(
-                    self.agent_id,
-                    self.access_token,
-                    customer_id,
-                    self.channel,
-                    self.customer_name
-                )
-            elif self.agent_name == "AI_consultant_a_fasad_07":
-                agent = AI_consultant_a_fasad_07(
-                    self.agent_id,
-                    self.access_token,
-                    customer_id,
-                    self.channel,
-                    self.customer_name
-                )
             else:
-                agent = AI_consultant(
+                agent = AI_agent(
                     agent_id = self.agent_id,
                     access_token = self.access_token,
                     customer_id = customer_id,
@@ -225,10 +422,9 @@ class Dispatch():
                     customer_name = self.customer_name,
                     business_id = str(self.business_id)
                 )
-            self._agents[customer_id] = agent
-            self._last_used[customer_id] = time.time()
-            logging.info(f"Создан новый агент для {customer_id}, id={id(agent)} - agents_in_cache={len(self._agents)}")
-            
+            self._agents[key] = agent
+            self._last_used[key] = time.time()
+            logging.info(f"Создан новый агент для {key}, id={id(agent)} - agents_in_cache={len(self._agents)}")
             return agent
     
 
@@ -244,16 +440,13 @@ class Dispatch():
         session_id определяет, какой экземпляр агента использовать.
         """
         # Создаем или получаем агента из кэша
-        ai = await self._get_agent(customer_id)
+        ai = await self._get_agent(customer_id, project_id)
         logging.info(f"Всего агентов в кеше: {len(self._agents)}")
 
-        # Инициализируем агента, если он еще не готов
-        if isinstance(ai, AI_consultant) and not ai._initialized:
-            await ai.agents_setup()
-
-        # --- BEGIN: build knowledge options per project/meta (dispatch) ---
         ptools = []
         knowledge_options = None
+
+        # BEGIN: build knowledge options per project/meta
         try:
             project_meta = {}
             if project_id:
@@ -271,7 +464,7 @@ class Dispatch():
                         except Exception:
                             project_meta = {}
 
-            # policy: mode ∈ {"pinned","selected","all"}
+            # policy: mode {"pinned", "selected", "all"}
             kmode = (project_meta or {}).get("knowledge_mode", "pinned")
             kselected = (project_meta or {}).get("knowledge_active") or []
             if isinstance(kselected, str):
@@ -291,8 +484,7 @@ class Dispatch():
             knowledge_options = {
                 "mode": kmode,
                 "selected_ids": list(kselected) if isinstance(kselected, (list,tuple)) else [],
-                "top_k": 5,
-                "tools_available": ptools
+                "top_k": 5
             }
         except Exception:
             logging.exception("Failed to build knowledge_options; continuing without it")
@@ -315,12 +507,19 @@ class Dispatch():
                         business_name = self.business_name,
                         agent_id = self.agent_id,
                         thread_id = thread_id,
-                        customer_id = customer_id, 
+                        customer_id = customer_id,
+                        project_id = project_id,
                         attachments = images, 
                         files_meta = files,
-                        knowledge_options = knowledge_options
+                        knowledge_options = knowledge_options,
+                        all_project_tools = ptools,
                     ), timeout=60
                 )
+                tools_from_agent = None
+                if isinstance(assistant_response, dict) and "final_output" in assistant_response:
+                    tools_from_agent = assistant_response.get("tools") or []
+                    assistant_raw = assistant_response.get("final_output")
+                    assistant_response = assistant_raw
         except asyncio.TimeoutError:
             logging.error("AI invoke timed out for agent=%s customer=%s", self.agent_id, customer_id)
             try:
@@ -351,8 +550,35 @@ class Dispatch():
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")
         
+        # assistant_messages = await assistant_response_handler.process_and_split_block_response(assistant_response, max_length=999)
+
         # Обработка ответа AI-агента
-        assistant_messages = await assistant_response_handler.process_and_split_block_response(assistant_response, max_length=999)
+        assistant_messages = []
+        try:
+            if project_id:
+                logging.info("Dispatch: bypassing assistant_response_handler for project_id=%s", project_id)
+                if isinstance(assistant_response, list):
+                    for item in assistant_response:
+                        if isinstance(item, dict):
+                            assistant_messages.append({
+                                "text_response": str(item.get("text_response") or item.get("content") or ""),
+                                "image_response": str(item.get("image_response") or item.get("image") or "")
+                            })
+                        else:
+                            assistant_messages.append({"text_response": str(item), "image_response": ""})
+                elif isinstance(assistant_response, dict):
+                    assistant_messages.append({
+                        "text_response": str(assistant_response.get("text_response") or assistant_response.get("content") or ""),
+                        "image_response": str(assistant_response.get("image_response") or assistant_response.get("image") or "")
+                    })
+                else:
+                    assistant_messages.append({"text_response": str(assistant_response), "image_response": ""})
+            else:
+                assistant_messages = await assistant_response_handler.process_and_split_block_response(assistant_response, max_length=999)
+        except Exception:
+            logging.exception("Failed to build assistant_messages; falling back to raw assistant_response")
+            assistant_messages = [{"text_response": str(assistant_response), "image_response": ""}]
+
         logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
 
         # Отправка с попытками
@@ -378,26 +604,53 @@ class Dispatch():
                     if img:
                         assistant_images = [img] if isinstance(img, str) else list(img)
 
+                    # Сформировать список tools из ai._last_tools_used (normalize + stable id + created_at)
                     tools = []
                     try:
-                        used = getattr(ai, "_last_tools_used", []) or []
+                        used = tools_from_agent or []
+                        logging.info(used)
                         for u in used:
                             try:
                                 tool_name = (u.get("tool") or "").strip()
-                                icon = u.get("icon") or TOOL_ICON_MAP.get(tool_name.lower(), TOOL_ICON_MAP.get(tool_name.replace('-', '').lower(), "/chat/images/tool-icon.png"))
+                                tool_type = (u.get("type") or "").strip().lower()
+                                icon = u.get("icon") or TOOL_ICON_MAP.get(tool_type, "/project/images/mix-icon.webp")
+                                created_at = u.get("created_at") or datetime.now(timezone.utc).isoformat()
+
+                                # stable id: prefer explicit id, else build from type+name
+                                if u.get("id"):
+                                    stable_id = str(u.get("id"))
+                                else:
+                                    key = (tool_type or "") + "_" + (tool_name or "")
+                                    stable_id = "t_" + re.sub(r'[^a-z0-9]+', '_', key.lower()).strip('_')
+
+                                # normalize text: allow dict or string
+                                text_val = u.get("text", "")
+                                if isinstance(text_val, (dict, list)):
+                                    try:
+                                        text_val = json.dumps(text_val, ensure_ascii=False)
+                                    except Exception:
+                                        text_val = str(text_val)
+
                                 tools.append({
-                                    "id": u.get("id") or f"t_{len(tools)+1}",
+                                    "id": stable_id,
                                     "tool": tool_name,
+                                    "type": tool_type,
                                     "icon": icon,
                                     "title": u.get("title") or tool_name,
-                                    "text": u.get("text") or ""
+                                    "text": text_val or "",
+                                    "created_at": created_at
                                 })
                             except Exception:
                                 logging.exception("failed mapping used tool entry")
                     except Exception:
                         logging.exception("failed to read ai._last_tools_used")
 
-                    # fallback: если агент не использовал инструменты, но проект имеет ptools — показать их
+                    logging.info("tools_from_agent raw: %s", json.dumps(tools_from_agent, ensure_ascii=False, default=str))
+
+                    # Теперь свести calendar-сы (merge human + raw)
+                    tools = _merge_calendar_tools(tools)
+
+                    # fallback: если агент не использовал инструменты, но проект имеет ptools - показать их
                     if not tools:
                         try:
                             ptools_local = ptools or []
@@ -406,8 +659,27 @@ class Dispatch():
                                     ptools_local = json.loads(ptools_local)
                                 except Exception:
                                     ptools_local = [ptools_local] if ptools_local else []
+
+                            # Если есть ptools_local - приводим к формату tools
+                            fallback_tools = []
+                            for t in (ptools_local or []):
+                                try:
+                                    tid = str(t)
+                                    fallback_tools.append({
+                                        "id": f"proj_{tid}",
+                                        "tool": tid,
+                                        "type": tid,
+                                        "icon": TOOL_ICON_MAP.get(tid, "/project/images/mix-icon.webp"),
+                                        "title": tid,
+                                        "text": "",
+                                        "created_at": datetime.now(timezone.utc).isoformat()
+                                    })
+                                except Exception:
+                                    logging.exception("fallback ptools -> tool normalize failed")
+                            tools = fallback_tools
                         except Exception:
                             logging.exception("fallback ptools -> tools failed")
+
 
                     # Отправка в WebSocket
                     if self.channel in ("ws", "ws_test"):
@@ -426,35 +698,72 @@ class Dispatch():
                                     "created_at": datetime.now(timezone.utc).isoformat()
                                 }
                             )
-                            if not is_test:
-                                await insert_bot_customers(
-                                    business_id = self.business_id,
-                                    business_name = self.business_name,
-                                    agent_id = self.agent_id, 
-                                    thread_id = thread_id,
-                                    project_id = project_id,
-                                    customer_id = str(customer_id), 
-                                    assistant_response = response_text or attachments
-                                )
-                                await bot_db.insert_bot_customer_messages(
+                        except Exception:
+                            logging.exception("Dispatch: manager.send_agent_message failed for %s", customer_id)
+                            raise
+
+                        if not is_test:
+                            try:
+                                await bot_db.insert_bot_user_messages(
                                     business_id = self.business_id,
                                     business_name = self.business_name,
                                     agent_id = self.agent_id,
+                                    service = "ws",
                                     thread_id = thread_id,
                                     customer_id = str(customer_id),
                                     assistant_response = {"role": "assistant", "content": response_text or attachments},
                                     business_response = None,
                                     project_id = project_id
                                 )
-                            else:
-                                try:
-                                    if hasattr(self.manager, "append_to_buffer"):
-                                        self.manager.append_to_buffer(self.agent_id, role="assistant", message={"text_response": response_text, "attachments": assistant_images})
-                                except Exception:
-                                    logging.exception("Не удалось добавить assistant_message в тестовый буфер")
-                            break
-                        except Exception:
-                            logging.exception("Dispatch: manager.send_agent_message failed for %s", customer_id)
+                            except Exception:
+                                logging.exception("bot_db.insert_bot_user_messages failed; continuing (won't retry sending to client)")
+                        else:
+                            try:
+                                if hasattr(self.manager, "append_to_buffer"):
+                                    self.manager.append_to_buffer(self.agent_id, role="assistant", message={"text_response": response_text, "attachments": assistant_images})
+                            except Exception:
+                                logging.exception("Не удалось добавить assistant_message в тестовый буфер")
+                        break
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
                     # Отправка в Instagram
                     if self.channel == "instagram":

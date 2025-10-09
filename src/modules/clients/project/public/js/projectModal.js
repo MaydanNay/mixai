@@ -93,6 +93,16 @@ export function openToolsModal(toolsModalEl, openBtnEl) {
 
 export function closeToolsModal(toolsModalEl, openBtnEl) {
     if (!toolsModalEl) return;
+
+    // если внутри модалки сейчас находится фокус - переместим его на кнопку открытия синхронно
+    try {
+        const active = document.activeElement;
+        if (active && toolsModalEl.contains(active)) {
+            try { openBtnEl?.focus?.(); } catch(e) {}
+            try { active.blur?.(); } catch(e) {}
+        }
+    } catch(e) {}
+
     toolsModalEl.classList.remove('visible','open');
     toolsModalEl.setAttribute('aria-hidden','true');
     document.body.style.overflow = '';
@@ -117,9 +127,7 @@ export function openChatModal() {
 
 export async function closeChatModalImpl(savedSearchParams=null) {
     if (window.historyAbort) { 
-        try { 
-            window.historyAbort.abort(); 
-        } catch(e) {} 
+        try { window.historyAbort.abort(); } catch(e) {} 
         window.historyAbort = null; 
     }
     const chatModal = D.chatModal();
@@ -127,14 +135,12 @@ export async function closeChatModalImpl(savedSearchParams=null) {
         chatModal.classList.remove('open','visible');
         chatModal.setAttribute('aria-hidden','true');
     }
-    try { history.replaceState(null, '', savedSearchParams || '/workspace'); } catch(e) {}
+    try { history.replaceState(null, '', savedSearchParams || '/project'); } catch(e) {}
     
-    // Очистим поле ввода модалки (чтобы при следующем открытии не подхватывался старый текст)
+    // Очистим поле ввода модалки
     try { const mi = D.messageInput?.(); if (mi) mi.value = ''; } catch(e) {}
-    
     try { resetModalTools(); } catch(e) {}
 
-    // ---------- NEW: clear UI/project-related state to avoid reopening old project ----------
     try {
         // Удалим привязку project/thread у chat-app (если есть)
         const chatApp = D.chatApp();
@@ -176,14 +182,14 @@ export async function renderModalTools(projectId) {
         if (!chatModal) return;
         const messageInput = D.messageInput();
 
-        // Найдём/создадим контейнер
+        // Найдём / создадим контейнер
         let container = chatModal.querySelector('.modal-selected-tools');
         if (!container) {
             container = document.createElement('div');
             container.className = 'modal-selected-tools';
         }
 
-        // вставляем контейнер непосредственно перед whole chat-input-container (чтобы он был НАД полем ввода)
+        // Вставляем контейнер непосредственно перед whole chat-input-container
         const chatInputContainer = chatModal.querySelector('.chat-input-container');
         if (chatInputContainer && chatInputContainer.parentNode) {
             if (!chatInputContainer.parentNode.contains(container)) {
@@ -197,7 +203,7 @@ export async function renderModalTools(projectId) {
             if (!chatModal.contains(container)) chatModal.insertBefore(container, chatModal.firstChild);
         }
 
-        // загрузим инструменты проекта и отрисуем
+        // Загрузим инструменты проекта и отрисуем
         const tools = projectId ? await getProjectTools(projectId) : [];
         container.innerHTML = '';
 
@@ -215,11 +221,19 @@ export async function renderModalTools(projectId) {
         pills.style.maxWidth = '60%';
 
         if (Array.isArray(tools) && tools.length) {
-            tools.forEach(t => {
+            const normalized = tools.map(item => {
+                if (!item) return null;
+                if (typeof item === 'string') return { id: item, title: item };
+                const id = item.id || item.tool || item.name;
+                const title = item.title || item.label || item.name || id;
+                return { id, title };
+            }).filter(Boolean);
+
+            normalized.forEach(t => {
                 const p = document.createElement('span');
                 p.className = 'tool-pill modal-tool-pill';
-                p.dataset.tool = t;
-                p.textContent = t;
+                p.dataset.tool = t.id;
+                p.textContent = t.title;
                 pills.appendChild(p);
             });
         } else {
@@ -231,7 +245,7 @@ export async function renderModalTools(projectId) {
         }
         container.appendChild(pills);
 
-        // кнопка "Все инструменты" (id совпадает с прежним editProjectToolsBtn, чтобы переиспользовать логику)
+        // Кнопка "Все инструменты"
         let openBtn = container.querySelector('#editProjectToolsBtn');
         if (!openBtn) {
             openBtn = document.createElement('button');

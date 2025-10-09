@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="/project/css/agent-workspace.css">
     <link rel="stylesheet" href="/project/css/emoji.css">
     <link rel="stylesheet" href="/project/css/scroll-bottom.css">
+    <link rel="stylesheet" href="/project/css/sidebar-footer.css">
     <link rel="stylesheet" href="/chat/css/chat-base.css">
     <link rel="stylesheet" href="/chat/css/chat.css">
     <link rel="stylesheet" href="/chat/css/attach.css">
@@ -48,6 +49,22 @@
             <button class="new-chat" id="newProjectBtn" title="Новый проект">+ Новый проект</button>
 
             <div class="chats" id="chatsList" aria-live="polite"></div>
+
+            <!-- Sidebar footer: настройки -->
+            <div class="sidebar-footer" id="sidebarFooter" role="group" aria-label="Настройки">
+                <div class="footer-left">
+                    <button id="settingsBtn" class="menu-btn" aria-haspopup="true" aria-expanded="false" title="Настройки">
+                    ⚙
+                    <span class="footer-label">Настройки</span>
+                    </button>
+                </div>
+
+                <div class="menu-dropdown footer-menu" id="footerMenu" aria-hidden="true">
+                    <button class="menu-item" id="footerProfileBtn">Профиль</button>
+                    <button class="menu-item" id="footerExportBtn">Экспорт проектов</button>
+                    <button class="menu-item delete" id="deleteAllBtn">Удалить все проекты</button>
+                </div>
+            </div>
         </aside>
 
         <main class="main">

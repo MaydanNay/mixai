@@ -62,7 +62,7 @@ class AI_consultant_a_fasad_07(OpenAIAgents):
 
         # Запускаем Runner
         try:
-            result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
+            result = await Runner.run(self.AI_agent, input=input_messages, context=self.mcp_memory)
         except Exception as e:
             logger.exception(f"[Consultant.invoke] Runner.run failed")
             raise
@@ -88,6 +88,7 @@ class AI_consultant_a_fasad_07(OpenAIAgents):
         tool_result = await self.mcp_memory.call_tool(
             "get_memory", {"session_id": session_id, "customer_id": self.customer_id})
         logger.info(tool_result)
+        
         # Преобразуем в список
         history = json.loads(tool_result.content[0].text)
         messages = []
@@ -104,7 +105,7 @@ class AI_consultant_a_fasad_07(OpenAIAgents):
             input_messages = input_messages[-100:]
 
         # Запускаем агента с заданными входными данными
-        result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
+        result = await Runner.run(self.AI_agent, input=input_messages, context=self.mcp_memory)
 
         # Сохраняем историю диалога
         await self.mcp_memory.call_tool(

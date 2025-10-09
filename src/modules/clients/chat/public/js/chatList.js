@@ -45,10 +45,14 @@ export function renderChats() {
     const filtered = (Array.isArray(chatsData) ? chatsData : []).filter(chat => {
         const filter = getSocialFilter();
         switch (filter) {
-            case "whatsapp": return chat.service === "whatsapp_business_account";
-            case "instagram": return chat.service === "instagram";
-            case "telegram": return chat.service === "telegram";
-            default: return true;
+            case "whatsapp": 
+                return chat.service === "whatsapp_business_account";
+            case "instagram": 
+                return chat.service === "instagram";
+            case "telegram": 
+                return chat.service === "telegram";
+            default: 
+                return true;
         }
     });
 
@@ -61,20 +65,14 @@ export function renderChats() {
     // Рендерим отфильтрованный массив
     filtered.forEach(chat => {
         const lastMsg = chat.last_message || "Нет сообщений";
-        const lastTime = chat.last_time 
-            ? new Date(chat.last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "";
+        const lastTime = chat.last_time ? new Date(chat.last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "";
         
         const el = document.createElement("div");
         el.className = `chat-item${chat.unread ? " unread" : ""}`;
         el.dataset.customerId = chat.customer_id;
         el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, chat.customer_avatar, chat.service);
         
-        const unreadBadge = chat.unread_count && chat.unread_count > 0 
-            ? `<div class="unread-badge">${chat.unread_count}</div>` 
-            : "";
-
-        
-        // Создаём DOM элементы безопасно (не через innerHTML с вставкой внешних данных)
+        // Создаём DOM элементы безопасно
         const avatarWrap = document.createElement('div');
         avatarWrap.className = 'avatar-wrapper-chat';
         const avatarImg = document.createElement('img');
@@ -111,9 +109,7 @@ export function renderChats() {
         right.appendChild(timeDiv);
 
         // Количество непрочитанных
-        const unreadCount = (typeof chat.unread_count === 'number')
-            ? chat.unread_count
-            : (chat.unread ? 1 : 0);
+        const unreadCount = (typeof chat.unread_count === 'number') ? chat.unread_count : (chat.unread ? 1 : 0);
         if (unreadCount && unreadCount > 0) {
             const badge = document.createElement('div');
             badge.className = 'unread-badge';
@@ -141,7 +137,6 @@ export async function fetchChats() {
         const endpoint = getChatsEndpoint();
         const resp = await fetch(endpoint);
         if (!resp.ok) throw new Error("Не удалось получить чаты: " + resp.status);
-
         const data = await resp.json();
         chatsData.length = 0;
         chatsData.push(...data);

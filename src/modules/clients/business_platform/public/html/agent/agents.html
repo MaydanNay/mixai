@@ -205,13 +205,13 @@
                 });
             });
 
-            // Обработчик для клика по главному агенту — переходит на /workspace
+            // Обработчик для клика по главному агенту — переходит на /project
             const mainCard = document.querySelector('.main-agent-card');
             if (mainCard) {
                 mainCard.style.cursor = 'pointer';
                 mainCard.addEventListener('click', function(e){
                     if (e.target.closest('.menu-btn')) return;
-                    window.location.href = '/workspace';
+                    window.location.href = '/project';
                 });
             }
 

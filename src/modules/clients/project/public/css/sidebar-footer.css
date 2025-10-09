@@ -1,0 +1,61 @@
+/* sidebar footer */
+.sidebar-footer {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:12px;
+    margin-top:auto;
+    position:relative;
+    border-top:1px solid rgba(255,255,255,0.02);
+    background: linear-gradient(180deg, rgba(255,255,255,0.005), rgba(255,255,255,0.002));
+}
+
+/* скрываем текст при свернутом сайдбаре */
+.sidebar.collapsed .sidebar-footer .footer-label { display:none; }
+
+/* кнопка настроек */
+.sidebar-footer .menu-btn {
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:8px 10px;
+    cursor:pointer;
+}
+
+/* меню внизу */
+.footer-menu {
+    position:absolute;
+    top:-100px;
+    min-width:100px;
+    display:none;
+    flex-direction:column;
+    padding:6px;
+    border-radius:8px;
+    background:var(--sidebar-bg,#0f1113);
+    border:1px solid rgba(255,255,255,0.03);
+    box-shadow:0 8px 30px rgba(0,0,0,0.6);
+    z-index:200;
+}
+
+/* видимое состояние */
+.footer-menu[aria-hidden="false"] { display:flex; }
+
+/* кнопки меню  */
+/* переопределим для footer если нужно */
+.sidebar-footer .menu-item {
+    padding:8px 10px;
+    width:100%;
+    text-align:left;
+    background:transparent;
+    border:none;
+    cursor:pointer;
+    font-size:13px;
+    color:inherit;
+    border-radius:6px;
+}
+
+/* красная кнопка */
+.sidebar-footer .menu-item.delete {
+    color:#ef476f;
+    font-weight:700;
+}

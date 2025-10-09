@@ -57,12 +57,12 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         normalized_phone = normalize_phone(business_phone)
 
         # Проверяем whitelist
-        if not await db_conn.execute_query("""
-            SELECT 1 FROM role.demo_access_numbers 
-            WHERE phone = $1 AND allowed = TRUE
-        """, params=(normalized_phone,)):
-            request.session["error"] = "У вас нет доступа."
-            return RedirectResponse(url="/business/register", status_code=303)
+        # if not await db_conn.execute_query("""
+        #     SELECT 1 FROM role.demo_access_numbers 
+        #     WHERE phone = $1 AND allowed = TRUE
+        # """, params=(normalized_phone,)):
+        #     request.session["error"] = "У вас нет доступа."
+        #     return RedirectResponse(url="/business/register", status_code=303)
 
         # Проверяем свободен ли ник
         if await db_conn.execute_query("""

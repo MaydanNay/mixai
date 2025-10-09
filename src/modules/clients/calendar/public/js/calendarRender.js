@@ -8,6 +8,20 @@ const monthNames = [
     'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
 ];
 
+function formatTime(t) {
+    if (!t && t !== 0) return '';
+    if (t instanceof Date) {
+        return t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    const s = String(t).trim();
+    let m = s.match(/(\d{1,2}:\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+\-]\d{2}:?\d{2})?$/);
+    if (m && m[1]) return m[1].padStart(5, '0');
+    if (s.length >= 5 && s[2] === ':') return s.slice(0, 5);
+
+    return s;
+}
+
+
 function renderTasksList(tasks, date) {
     const container = document.getElementById('tasksContainer');
 
@@ -29,7 +43,7 @@ function renderTasksList(tasks, date) {
                     <div class="task-title-wrapper">
                         <div class="task-title">${task.title}</div>
                         <div class="task-time">
-                            ${task.start_time}${task.end_time ? ' – ' + task.end_time : ''}
+                            ${formatTime(task.start_time)}${task.end_time ? ' – ' + formatTime(task.end_time) : ''}
                         </div>
                     </div>
                     ${task.description ? `<div class="task-description">${task.description}</div>` : ''}

@@ -7,8 +7,10 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, BackgroundTasks
+from qdrant_client import AsyncQdrantClient
 
 from src.database.db_connection import db_conn
+from src.modules.base.utils.openai_client import OpenAIWrapper
 from src.modules.base.services.knowledge_service import KnowledgeService
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity, get_optional_entity
 from src.modules.qdrant.client import get_openai_wrapper_from_request, get_qdrant_client_from_request 
@@ -19,8 +21,8 @@ MAX_PREVIEW_CHARS = 200_000
 
 def get_service(
     request: Request,
-    qdrant_client = Depends(get_qdrant_client_from_request),
-    openai_wrapper = Depends(get_openai_wrapper_from_request)
+    qdrant_client: AsyncQdrantClient | None = Depends(get_qdrant_client_from_request),
+    openai_wrapper: OpenAIWrapper | None = Depends(get_openai_wrapper_from_request)
 ):
     sparse_embedder = getattr(request.app.state, "sparse_embedder", None)
     return KnowledgeService(repo_db=db_conn, qdrant_client=qdrant_client, openai_wrapper=openai_wrapper, sparse_embedder=sparse_embedder)

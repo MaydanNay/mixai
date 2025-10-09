@@ -6,8 +6,10 @@ import shutil
 import logging
 import asyncio
 from asyncio.subprocess import PIPE
+from qdrant_client import AsyncQdrantClient
 
 from src.database.db_connection import db_conn
+from src.modules.base.utils.openai_client import OpenAIWrapper
 from src.modules.base.utils.parse_helpers import parse_document_async
 from src.modules.base.repositories.knowledge_repo import KnowledgeRepo
 from src.modules.qdrant.indexer import delete_points_for_source, index_chunks_to_qdrant
@@ -27,8 +29,8 @@ async def process_and_update_metadata(
     source_type: str = None, 
     repo: KnowledgeRepo = None,
     sparse_embedder = None,
-    qdrant_client = None,
-    openai_wrapper = None
+    qdrant_client: AsyncQdrantClient | None = None,
+    openai_wrapper: OpenAIWrapper | None = None
 ):
     """Фоновой воркер: парсит файл, получает эмбеддинги и индексирует в Qdrant.
     При необходимости создаёт локальные клиенты (Qdrant/OpenAI) и корректно их закрывает.

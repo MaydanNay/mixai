@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 
 from src.database.db_connection import db_conn
 from src.modules.bots.handler import handler_bot
-from src.database.db_queries_history import insert_bot_customer_messages
+from src.database.db_project_history import insert_bot_user_messages
 from src.modules.clients.chat.controllers.conn_manager import WSCONN_AGENT
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.clients.chat.utils.chat_utils import normalize_attachments, sanitize_payload_field
@@ -85,17 +85,17 @@ def project_ws(project_router: APIRouter):
                     agent_id = str(rows[0]["agent_id"])
                     agent_name = rows[0]["agent_name"]
                 else:
-                    logging.error("Попытка доступа к чужому agent_id = %s business = %s", agent_candidate, business_id)
+                    logging.error("[project_ws] Попытка доступа к чужому agent_id = %s business = %s", agent_candidate, business_id)
                     await websocket.close(code=1008)
                     return
             else:
                 await websocket.close(code=1008)
                 return 
         except Exception:
-            logging.exception("Ошибка при чтении agent_id из query params")
+            logging.exception("[project_ws] Ошибка при чтении agent_id из query params")
 
         if str(agent_candidate) != str(agent_id):
-            logging.error("Mismatch: agent_candidate=%s != agent_id=%s", agent_candidate, agent_id)
+            logging.error("[project_ws] Mismatch: agent_candidate=%s != agent_id=%s", agent_candidate, agent_id)
             await websocket.close(code=1008)
             return
 
@@ -108,18 +108,18 @@ def project_ws(project_router: APIRouter):
                 if not agent_id and maybe_agent:
                     agent_id = str(maybe_agent)
             except Exception:
-                logging.exception("Ошибка при lookup project thread_id")
+                logging.exception("[project_ws] Ошибка при lookup project thread_id")
 
         # Если нету thread_id - генерируем новый
         if not thread_id:
             thread_id = str(uuid.uuid4())
         if not agent_id:
-            logging.error("[ws_socket] Агент не найден, закрываем WebSocket")
+            logging.error("[project_ws] Агент не найден, закрываем WebSocket")
             await websocket.close(code=1008)
             return
 
         logging.info(
-            "WS connected: qp=%s selected project_candidate=%s initial thread_id=%s agent_id=%s",
+            "[project_ws] WS connected: qp=%s selected project_candidate=%s initial thread_id=%s agent_id=%s",
             websocket.query_params, project_candidate, thread_id, agent_id
         )
 
@@ -132,7 +132,7 @@ def project_ws(project_router: APIRouter):
                 project_id = project_candidate
             )
         except Exception:
-            logging.exception("WSCONN_AGENT.connect_agent failed for agent=%s project=%s", agent_id, project_candidate)
+            logging.exception("[project_ws] WSCONN_AGENT.connect_agent failed for agent=%s project=%s", agent_id, project_candidate)
             try:
                 await websocket.close(code=1011, reason="connect_agent_failed")
             except Exception:
@@ -148,36 +148,36 @@ def project_ws(project_router: APIRouter):
                         close_code = getattr(e, "code", None)
                         client_host, client_port = websocket.scope.get("client", (None, None))
                         logging.info(
-                            "WS disconnect (loop): agent_id=%s project=%s thread=%s client=%s:%s code=%s",
+                            "[project_ws] WS disconnect (loop): agent_id=%s project=%s thread=%s client=%s:%s code=%s",
                             agent_id, project_candidate, thread_id, client_host, client_port, close_code
                         )
                         break
                     except Exception as e:
-                        logging.exception("Ошибка чтения JSON в /ws/agent: %s (raw receive failed)", e)
+                        logging.exception("[project_ws] Ошибка чтения JSON в /ws/agent: %s (raw receive failed)", e)
                         try:
                             raw = await websocket.receive_text()
-                            logging.warning("Received non-json text on ws: %s", raw[:1000])
+                            logging.warning("[project_ws] Received non-json text on ws: %s", raw[:1000])
                         except Exception:
                             pass
                         continue
 
                     if not isinstance(data, dict):
-                        logging.warning("Received non-dict payload over ws: %s", type(data))
+                        logging.warning("[project_ws] Received non-dict payload over ws: %s", type(data))
                         continue
 
                     # Отвечаем на ping
                     if data.get("type") == "ping":
                         try:
                             t0 = datetime.now(timezone.utc)
-                            logging.debug("ping recv ts=%s agent=%s project=%s", t0.isoformat(), agent_id, project_candidate)
+                            logging.debug("[project_ws] ping recv ts=%s agent=%s project=%s", t0.isoformat(), agent_id, project_candidate)
                             
                             await websocket.send_json({"type": "pong"})
 
                             t1 = datetime.now(timezone.utc)
                             elapsed_ms = int((t1 - t0).total_seconds() * 1000)
-                            logging.debug("Sent pong to client for agent=%s project=%s ts=%s elapsed_ms=%s", agent_id, project_candidate, t1.isoformat(), elapsed_ms)
+                            logging.debug("[project_ws] Sent pong to client for agent=%s project=%s ts=%s elapsed_ms=%s", agent_id, project_candidate, t1.isoformat(), elapsed_ms)
                         except Exception:
-                            logging.exception("Failed to send pong")
+                            logging.exception("[project_ws] Failed to send pong")
                         continue
 
                     # Получаем и проверяем agent_id
@@ -187,7 +187,7 @@ def project_ws(project_router: APIRouter):
                     else:
                         incoming_agent_id = str(incoming_agent_id)   
                     if incoming_agent_id and incoming_agent_id != str(agent_id):
-                        logging.warning("WS message rejected: incoming_agent_id = %s != agent_id = %s", incoming_agent_id, agent_id)
+                        logging.warning("[project_ws] WS message rejected: incoming_agent_id = %s != agent_id = %s", incoming_agent_id, agent_id)
                         continue
 
                     # Получаем и проверяем project_id
@@ -197,7 +197,7 @@ def project_ws(project_router: APIRouter):
                     else:
                         incoming_project_id = str(incoming_project_id)
                     if project_candidate and incoming_project_id and incoming_project_id != str(project_candidate):
-                        logging.error("WS message rejected: incoming_project_id = %s != project_candidate = %s", incoming_project_id, project_candidate)
+                        logging.error("[project_ws] WS message rejected: incoming_project_id = %s != project_candidate = %s", incoming_project_id, project_candidate)
                         continue
 
                     # Если subscribe - обновляем клиента
@@ -220,7 +220,7 @@ def project_ws(project_router: APIRouter):
                                 "thread_id": new_thread
                             })
                         except Exception as ex:
-                            logging.exception("Failed to update subscription")
+                            logging.exception("[project_ws] Failed to update subscription")
                             try:
                                 await websocket.send_json({
                                     "type": "subscribe_error",
@@ -229,16 +229,16 @@ def project_ws(project_router: APIRouter):
                                     "error": str(ex)
                                 })
                             except Exception:
-                                logging.warning("Failed to send subscribe_error")
+                                logging.warning("[project_ws] Failed to send subscribe_error")
                         continue
                 except WebSocketDisconnect as e:
-                    logging.info("WS disconnect: %s", e)
+                    logging.info("[project_ws] WS disconnect: %s", e)
                     break
                 except RuntimeError as e:
-                    logging.error("WebSocket runtime error (probably not accepted or closed): %s", e)
+                    logging.error("[project_ws] WebSocket runtime error (probably not accepted or closed): %s", e)
                     break
                 except Exception as e:
-                    logging.exception("Ошибка чтения JSON в /ws/agent: %s", e)
+                    logging.exception("[project_ws] Ошибка чтения JSON в /ws/agent: %s", e)
                     continue
 
                 # Поддерживаем разные формы
@@ -263,18 +263,18 @@ def project_ws(project_router: APIRouter):
                     # Нормализуем формат вложений к единому виду
                     attachments = normalize_attachments(attachments)
                 except Exception:
-                    logging.exception("normalize_attachments failed, falling back to raw attachments")
+                    logging.exception("[project_ws] normalize_attachments failed, falling back to raw attachments")
                     attachments = attachments if isinstance(attachments, list) else []
 
                 try:
                     if not test_flag:
                         logging.info(
-                            "ws: saving user message: business_id = %s agent_id = %s project_id = %s thread_id = %s msg_preview = %s",
+                            "[project_ws] saving user message: business_id = %s agent_id = %s project_id = %s thread_id = %s msg_preview = %s",
                             business_id, incoming_agent_id, incoming_project_id, thread_id, (user_msg or "")[:200]
                         )
 
                         # Сохраняем сообщение пользователя в БД
-                        await insert_bot_customer_messages(
+                        await insert_bot_user_messages(
                             business_id = business_id,
                             business_name = business_name,
                             agent_id = incoming_agent_id,
@@ -294,7 +294,7 @@ def project_ws(project_router: APIRouter):
                                     WHERE business_id = $1 AND project_id = $2
                                 """, params=(business_id, incoming_project_id))
                         except Exception:
-                            logging.exception("Failed to bump project.updated_at for project=%s", incoming_project_id)
+                            logging.exception("[project_ws] Failed to bump project.updated_at for project=%s", incoming_project_id)
 
                     else:
                         # Тестовый режим: пушим в in-memory буфер для этого agent-connection
@@ -307,7 +307,7 @@ def project_ws(project_router: APIRouter):
                             project_id = incoming_project_id
                         )
                 except Exception:
-                    logging.exception("Ошибка сохранения сообщения в историю")
+                    logging.exception("[project_ws] Ошибка сохранения сообщения в историю")
                 
                 # сформировать idempotency_key
                 idempotency_key = None
@@ -358,7 +358,7 @@ def project_ws(project_router: APIRouter):
                         project_id = incoming_project_id
                     )
                     if bot_handler is None:
-                        logging.error("No bot_handler available for agent %s", incoming_agent_id)
+                        logging.error("[project_ws] No bot_handler available for agent %s", incoming_agent_id)
                     else:
                         asyncio.create_task(_run_bot_handler_safe(
                             bot_handler,
@@ -385,25 +385,25 @@ def project_ws(project_router: APIRouter):
                         pass
                     break
                 except Exception as e:
-                    logging.error(f"Ошибка обработки сообщения: {e}", exc_info=True)
+                    logging.error(f"[project_ws] Ошибка обработки сообщения: {e}", exc_info=True)
                     try:
                         await websocket.send_json({"error": "Внутренняя ошибка сервера"})
                     except Exception:
                         pass
         except Exception as e:
-            logging.error(f"Unexpected error in websocket_chat: {e}", exc_info=True)
+            logging.error(f"[project_ws] Unexpected error in websocket_chat: {e}", exc_info=True)
         finally:
             try:
                 client_host, client_port = websocket.scope.get("client", (None, None))
                 logging.info(
-                    "WS closed (finally): agent_id=%s project=%s thread=%s client=%s:%s state=%s",
+                    "[project_ws] WS closed (finally): agent_id=%s project=%s thread=%s client=%s:%s state=%s",
                     agent_id, project_candidate, thread_id, client_host, client_port, websocket.application_state
                 )
                 WSCONN_AGENT.disconnect_agent(websocket, agent_id)
             except Exception:
-                logging.exception("Ошибка при отключении менеджера")
+                logging.exception("[project_ws] Ошибка при отключении менеджера")
             try:
                 s = getattr(websocket, 'scope', None)
-                logging.debug("websocket.scope on finally: %s", s)
+                logging.debug("[project_ws] websocket.scope on finally: %s", s)
             except Exception:
                 pass

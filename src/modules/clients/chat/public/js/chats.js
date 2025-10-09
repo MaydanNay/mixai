@@ -54,15 +54,12 @@ async function sendMessage() {
         isSending = false;
         return;
     }
-    try {
-        if (hasFiles) {
-            LoadingOverlay.show(chatMessages);
-        }
-        if (hasFiles) {
-            attachmentUrls = await uploadAttachments(attachedFiles);
-        }
 
-        // сгенерировать простой уникальный ключ (можно заменить любой UUID)
+    try {
+        if (hasFiles) LoadingOverlay.show(chatMessages);
+        if (hasFiles) attachmentUrls = await uploadAttachments(attachedFiles);
+
+        // Сгенерировать простой уникальный ключ
         function genClientId() {
             return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,9);
         }
@@ -101,7 +98,7 @@ async function sendMessage() {
                     try {
                         const existingItem = document.querySelector(`.chat-item[data-customer-id="${activeId}"]`);
                         if (existingItem) existingItem.classList.remove('unread');
-                    } catch (e) { /* ignore */ }
+                    } catch (e) {}
                     try { fetchChats(); } catch (e) { console.warn('fetchChats failed', e); }
                 }).catch(err => {
                     console.error('mark_read network error', err);

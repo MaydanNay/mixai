@@ -64,49 +64,49 @@ async def a(business_id, agent_id):
             lm.created_at DESC
     ''', params=(business_id,), fetch=True)
 
-    try:
-        # Подтянем главного AI-агента бизнеса
-        main_rows = await db_conn.execute_query("""
-            SELECT agent_id, agent_name, agent_icon
-            FROM bots.agent_configs
-            WHERE business_id = $1 AND is_main = TRUE
-            LIMIT 1
-        """, params=(business_id,), fetch=True)
-    except Exception:
-        main_rows = None
-        logging.exception("Failed to fetch agent_configs for business %s", business_id)
+    # try:
+    #     # Подтянем главного AI-агента бизнеса
+    #     main_rows = await db_conn.execute_query("""
+    #         SELECT agent_id, agent_name, agent_icon
+    #         FROM bots.agent_configs
+    #         WHERE business_id = $1 AND is_main = TRUE
+    #         LIMIT 1
+    #     """, params=(business_id,), fetch=True)
+    # except Exception:
+    #     main_rows = None
+    #     logging.exception("Failed to fetch agent_configs for business %s", business_id)
     
-    main_agent = None
-    if main_rows:
-        main_agent = main_rows[0]
-        main_agent_id = str(main_agent.get("agent_id"))
-    else:
-        main_agent_id = None
+    # main_agent = None
+    # if main_rows:
+    #     main_agent = main_rows[0]
+    #     main_agent_id = str(main_agent.get("agent_id"))
+    # else:
+    #     main_agent_id = None
 
-    # Если нет помеченного main, но в current_user передан agent_id - используем его как запасной вариант,
-    # только если он действительно присутствует в agent_configs (для страховки).
-    if not main_agent_id and agent_id:
-        try:
-            fallback = await db_conn.execute_query("""
-                SELECT agent_id, agent_name, agent_icon, is_main
-                FROM bots.agent_configs
-                WHERE business_id = $1 AND agent_id = $2
-                LIMIT 1
-            """, params=(business_id, agent_id), fetch=True)
-            if fallback:
-                main_agent = fallback[0]
-                main_agent_id = str(main_agent.get("agent_id"))
-        except Exception:
-            logging.exception("Failed to verify fallback agent_id %s for business %s", agent_id, business_id)
+    # # Если нет помеченного main, но в current_user передан agent_id - используем его как запасной вариант,
+    # # только если он действительно присутствует в agent_configs (для страховки).
+    # if not main_agent_id and agent_id:
+    #     try:
+    #         fallback = await db_conn.execute_query("""
+    #             SELECT agent_id, agent_name, agent_icon, is_main
+    #             FROM bots.agent_configs
+    #             WHERE business_id = $1 AND agent_id = $2
+    #             LIMIT 1
+    #         """, params=(business_id, agent_id), fetch=True)
+    #         if fallback:
+    #             main_agent = fallback[0]
+    #             main_agent_id = str(main_agent.get("agent_id"))
+    #     except Exception:
+    #         logging.exception("Failed to verify fallback agent_id %s for business %s", agent_id, business_id)
 
-    # Мапа агентов - мы хотим работать только с главным агентом
-    agents_map = {}
-    if main_agent:
-        agents_map[str(main_agent.get("agent_id"))] = {
-            "agent_id": str(main_agent.get("agent_id")),
-            "agent_name": main_agent.get("agent_name"),
-            "agent_icon": main_agent.get("agent_icon")
-        }
+    # # Мапа агентов - мы хотим работать только с главным агентом
+    # agents_map = {}
+    # if main_agent:
+    #     agents_map[str(main_agent.get("agent_id"))] = {
+    #         "agent_id": str(main_agent.get("agent_id")),
+    #         "agent_name": main_agent.get("agent_name"),
+    #         "agent_icon": main_agent.get("agent_icon")
+    #     }
 
     ready = []
     existing_ids = set()
@@ -235,12 +235,12 @@ async def a(business_id, agent_id):
         customer_name = customer.get("customer_name")
         customer_avatar = customer.get("customer_avatar") or "/chat/images/defaultavatar.png"
 
-        # Если этот customer_id равен главному агенту - подменим имя / аватар
-        if customer_id and customer_id in agents_map:
-            agent = agents_map[customer_id]
-            customer_name = agent.get("agent_name") or customer_name
-            if agent.get("agent_icon"):
-                customer_avatar = agent.get("agent_icon")
+        # # Если этот customer_id равен главному агенту - подменим имя / аватар
+        # if customer_id and customer_id in agents_map:
+        #     agent = agents_map[customer_id]
+        #     customer_name = agent.get("agent_name") or customer_name
+        #     if agent.get("agent_icon"):
+        #         customer_avatar = agent.get("agent_icon")
 
         ready.append({
             "service": customer["service"],
@@ -253,36 +253,36 @@ async def a(business_id, agent_id):
         })
 
     # Добавляем главного агента в начало списка, только если он ещё не присутствует
-    if main_agent:
-        aid = str(main_agent.get("agent_id"))
-        if aid not in existing_ids:
-            buffer_msgs = WSCONN_AGENT.get_buffer(aid) if WSCONN_AGENT else []
-            if buffer_msgs:
-                last = buffer_msgs[-1]
-                last_msg_text = (last.get("message", {}).get("text_response") or "")[:120]
-                last_role = (last.get("role") or "").lower()
-                if last_role == "business":
-                    preview = f"Вы: {last_msg_text}"
-                elif last_role == "assistant":
-                    preview = f"Агент: {last_msg_text}"
-                else:
-                    preview = last_msg_text
-                last_time = last.get("created_at") or ""
-                unread = any(m.get("role") == "customer" for m in buffer_msgs)
-            else:
-                preview = "Нет сообщений"
-                last_time = ""
-                unread = False
+    # if main_agent:
+    #     aid = str(main_agent.get("agent_id"))
+    #     if aid not in existing_ids:
+    #         buffer_msgs = WSCONN_AGENT.get_buffer(aid) if WSCONN_AGENT else []
+    #         if buffer_msgs:
+    #             last = buffer_msgs[-1]
+    #             last_msg_text = (last.get("message", {}).get("text_response") or "")[:120]
+    #             last_role = (last.get("role") or "").lower()
+    #             if last_role == "business":
+    #                 preview = f"Вы: {last_msg_text}"
+    #             elif last_role == "assistant":
+    #                 preview = f"Агент: {last_msg_text}"
+    #             else:
+    #                 preview = last_msg_text
+    #             last_time = last.get("created_at") or ""
+    #             unread = any(m.get("role") == "customer" for m in buffer_msgs)
+    #         else:
+    #             preview = "Нет сообщений"
+    #             last_time = ""
+    #             unread = False
 
-            ready.insert(0, {
-                "service": "agent",
-                "customer_id": aid,
-                "customer_name": main_agent.get("agent_name") or f"Агент {aid}",
-                "customer_avatar": main_agent.get("agent_icon") or "/chat/images/defaultavatar.png",
-                "last_message": preview,
-                "last_time": last_time,
-                "unread": unread
-            })
+    #         ready.insert(0, {
+    #             "service": "agent",
+    #             "customer_id": aid,
+    #             "customer_name": main_agent.get("agent_name") or f"Агент {aid}",
+    #             "customer_avatar": main_agent.get("agent_icon") or "/chat/images/defaultavatar.png",
+    #             "last_message": preview,
+    #             "last_time": last_time,
+    #             "unread": unread
+    #         })
 
     return ready
 

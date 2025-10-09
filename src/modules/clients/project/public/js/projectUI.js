@@ -1,6 +1,5 @@
 // /project/js/projectUI.js
 
-// Смена заголовка каждые 3 секунды
 (function initRotatingTitle(){
     const questions = [
         "Создадим новый проект?",
@@ -8,7 +7,8 @@
         "Нужна помощь в планировании проекта?",
         "Создать проект из шаблона?",
         "Хотите связаться с клиентом?",
-        "Соберём требования и план действий?"
+        "Соберём требования и план действий?",
+        "Мне отправить письмо?"
     ];
 
     const titleEl = document.querySelector('.center-card .title') || document.querySelector('.title');

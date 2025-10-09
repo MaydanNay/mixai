@@ -15,6 +15,29 @@ export function saveSelectedTools(arr = [], projectId = null) {
     try { localStorage.setItem(_keyFor(projectId), JSON.stringify(arr)); } catch(e) {}
 }
 
+// helpers
+function _toolsToIds(tools) {
+    return (Array.isArray(tools) ? tools : []).map(t => {
+        if (typeof t === 'string') return t;
+        if (t && typeof t === 'object') return t.id || t.tool || t.name || String(t);
+        return String(t);
+    }).filter(Boolean);
+}
+
+function _toolsToMap(tools) {
+    const map = new Map();
+    (Array.isArray(tools) ? tools : []).forEach(t => {
+        if (typeof t === 'string') {
+            map.set(t, { id: t, title: t });
+        } else if (t && typeof t === 'object') {
+            const id = t.id || t.tool || t.name;
+            const title = t.title || t.label || t.name || id;
+            map.set(id, { id, title });
+        }
+    });
+    return map;
+}
+
 // Обработка Gmail
 document.getElementById('connectGmailBtn')?.addEventListener('click', async () => {
     const projectId = D.chatApp()?.dataset.projectId || null;
@@ -149,8 +172,10 @@ function markCTAsFromList(rootEl, tools) {
         btn.disabled = false;
         btn.removeAttribute('aria-pressed');
     });
-    (Array.isArray(tools) ? tools : []).forEach(t => updateToolCTA(rootEl, t, true));
+    const ids = _toolsToIds(tools);
+    (ids || []).forEach(t => updateToolCTA(rootEl, t, true));
 }
+
 
 function markPillsFromList(rootEl, tools) {
     const root = rootEl || document;
@@ -163,22 +188,36 @@ function markPillsFromList(rootEl, tools) {
 
     // Удалим динамические pills, которых нет в tools
     try {
-        const known = new Set((Array.isArray(tools) ? tools : []).map(x => String(x)));
+        const known = new Set(_toolsToIds(tools));
         Array.from(root.querySelectorAll('.sources .pill[data-dynamic="1"]')).forEach(p => {
             const id = p.dataset.tool;
             if (!known.has(String(id))) p.remove();
         });
     } catch(e) {}
 
-    (Array.isArray(tools) ? tools : []).forEach(t => {
+    // Пометить существующие pills по id
+    const ids = _toolsToIds(tools);
+    ids.forEach(t => {
         const p = (rootEl || document).querySelector(`.sources .pill[data-tool="${t}"]`);
         if (p) {
             p.classList.add('selected');
             p.setAttribute('aria-pressed', 'true');
+        } else {
+            // если pill отсутствует — создаём (label из map, если есть)
+            const map = _toolsToMap(tools);
+            const label = (map.get(t) && map.get(t).title) || t;
+            ensureSourcePill(t, label);
+            const newP = document.querySelector(`.sources .pill[data-tool="${t}"]`);
+            if (newP) {
+                newP.classList.add('selected');
+                newP.setAttribute('aria-pressed', 'true');
+            }
         }
     });
+
     markCTAsFromList(rootEl, tools);
 }
+
 
 // UI helper: обеспечить, что в .sources есть pill с data-tool (если нет — создаём)
 function ensureSourcePill(toolId, label = null) {
@@ -235,7 +274,7 @@ export async function loadProjectToolsIntoModal(projectId, toolsModalEl = null) 
         // Обновляем CTA внутри модалки
         markCTAsFromList(toolsModalEl, tools);
 
-        saveSelectedTools(tools, projectId);
+        saveSelectedTools(_toolsToIds(tools), projectId);
         return tools;
     } catch (e) {
         console.warn('loadProjectToolsIntoModal failed', e);
@@ -251,7 +290,8 @@ export function applyToolsState(tools = [], projectId = null, toolsModalEl = nul
         markCTAsFromList(toolsModalEl, tools);
 
         // Сохраняем в per-project localStorage
-        saveSelectedTools(Array.isArray(tools) ? tools : [], projectId);
+        const idsToSave = _toolsToIds(Array.isArray(tools) ? tools : []);
+        saveSelectedTools(idsToSave, projectId);
     } catch (e) {
         console.warn('applyToolsState failed', e);
     }
@@ -292,7 +332,7 @@ export function initToolsCards(toolsModal, openToolsBtn) {
             if (res && Array.isArray(res.tools)) {
                 markPillsFromList(null, res.tools);
                 markCTAsFromList(toolsModal, res.tools);
-                saveSelectedTools(res.tools, projectId);
+                saveSelectedTools(_toolsToIds(res.tools), projectId);
 
                 // уведомляем остальную часть приложения, что инструменты проекта обновлены
                 try {
@@ -351,8 +391,8 @@ export function initToolsCards(toolsModal, openToolsBtn) {
     const projectId = D.chatApp()?.dataset.projectId || null
     const saved = getSelectedTools(projectId);
     if (Array.isArray(saved) && saved.length) {
-        saved.forEach(t => {
-            const p = document.querySelector(`.sources .pill[data-tool="${t}"]`);
+        saved.forEach(tid => {
+            const p = document.querySelector(`.sources .pill[data-tool="${tid}"]`);
             if (p) {
                 p.classList.add('selected');
                 p.setAttribute('aria-pressed', 'true');
