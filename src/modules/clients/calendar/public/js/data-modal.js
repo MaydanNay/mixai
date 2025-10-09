@@ -75,16 +75,31 @@ document.addEventListener('DOMContentLoaded', () => {
             const targetMonthIndex = bufLenMonth + monthIndex;
             const targetYearIndex  = bufLenYear + yearIndex;
 
-            // прокрутка и установка выбранного элемента
+            // прокрутка и установка выбранного элемента — только для текущего блока (Start или End)
             scrollToCenter(dayList, targetDayIndex);
             scrollToCenter(monthList, targetMonthIndex);
             scrollToCenter(yearList, targetYearIndex);
 
-            // selectValue доступна в том же модуле
-            selectValue(block, 'day', String(d).padStart(2, '0'));
-            selectValue(block, 'mon', String(m).padStart(2, '0'));
-            selectValue(block, 'year', String(y));
-            updateDateDisplay(block);
+            // Установим переменные и обновим только нужный display (чтобы не трогать другой)
+            if (block === 'Start') {
+                selDayStart = String(d).padStart(2, '0');
+                selMonStart = String(m).padStart(2, '0');
+                selYearStart = String(y);
+                updateDateDisplay('Start');
+            } else {
+                selDayEnd = String(d).padStart(2, '0');
+                selMonEnd = String(m).padStart(2, '0');
+                selYearEnd = String(y);
+                updateDateDisplay('End');
+            }
+
+            // Доп. защита: если displayStartDate пустой (в случае, когда Start был пуст), 
+            // то оставим его в том же состоянии, что и в полях ввода taskStartDate
+            // (это предохраняет от непреднамеренных перезаписей)
+            const startInput = document.getElementById('taskStartDate');
+            if (startInput && startInput.value && !document.getElementById('displayStartDate').textContent) {
+                document.getElementById('displayStartDate').textContent = startInput.value;
+            }
         }
         switchBlock(block);
     };
