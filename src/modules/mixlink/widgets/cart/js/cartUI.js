@@ -1,6 +1,7 @@
 // cartUI.js
 (function(){
     const selectors = {
+        cartIconContainerId: 'cart-icon-container',
         cartButtonId: 'cart-button',
         cartCountId: 'cart-count',
         cartModalId: 'cart-modal',
@@ -20,7 +21,8 @@
         const totalEl = $(selectors.cartTotalPriceId);
         const countEl = $(selectors.cartCountId);
         const cartButton = $(selectors.cartButtonId);
-        if (!container || !totalEl || !countEl || !cartButton) return;
+        const cartIconContainer = $(selectors.cartIconContainerId);
+        if (!container || !totalEl || !countEl) return;
 
         container.innerHTML = '';
         let fragment = document.createDocumentFragment();
@@ -34,35 +36,50 @@
             el.innerHTML = `
                 <img src="${item.image || '/mixlink/widgets/images/defult_product.svg'}" alt="" class="cart-item-image">
                 <div class="cart-item-info">
-                    <button class="remove-from-cart" data-index="${idx}">×</button>
+                    <button class="remove-from-cart" data-index="${idx}" aria-label="Удалить товар">×</button>
                     <div class="cart-item-title">${escapeHtml(item.name)}</div>
                     <div class="cart-item-price">${(item.quantity||1)} x ${itemPrice.toLocaleString()} ₸ = ${Math.round(subtotal).toLocaleString()} ₸</div>
                     <div class="cart-item-controls">
-                    <button class="decrease-quantity" data-index="${idx}">-</button>
-                    <span class="cart-quantity" data-index="${idx}">${item.quantity}</span>
-                    <button class="increase-quantity" data-index="${idx}">+</button>
+                        <button class="decrease-quantity" data-index="${idx}" aria-label="Уменьшить количество">-</button>
+                        <span class="cart-quantity" data-index="${idx}">${item.quantity}</span>
+                        <button class="increase-quantity" data-index="${idx}" aria-label="Увеличить количество">+</button>
                     </div>
                 </div>
             `;
             fragment.appendChild(el);
         });
-        container.appendChild(fragment);
-        totalEl.textContent = formatPrice(window.CartStore.totalPrice());
-        countEl.textContent = window.CartStore.totalItems();
 
-        // Показываем / скрываем иконку корзины
-        const parent = cartButton && cartButton.parentElement;
-        if (parent) {
-            if (window.CartStore.totalItems() > 0) {
-                parent.classList.remove('hidden');
-            } else {
-                parent.classList.add('hidden');
+        // Если корзина пустая — показываем сообщение
+        if (!cart || cart.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'cart-empty-message';
+            empty.textContent = 'Вы не добавили ни один товар';
+            container.appendChild(empty);
+            totalEl.textContent = formatPrice(0);
+            countEl.textContent = '0';
+
+            // Скрываем иконку корзины
+            if (cartIconContainer) {
+                cartIconContainer.classList.add('hidden');
+                cartIconContainer.setAttribute('aria-hidden', 'true');
             }
+            // Скрываем модалку если открыта
+            const modal = $(selectors.cartModalId);
+            if (modal) modal.classList.add('hidden');
+            return;
         }
-        // Если корзина пуста - скрываем модалку / виджет
-        const modal = $(selectors.cartModalId);
-        if (modal && window.CartStore.totalItems() === 0) modal.classList.add('hidden');
 
+        container.appendChild(fragment);
+        
+        const total = window.CartStore.totalPrice();
+        totalEl.textContent = formatPrice(total);
+        countEl.textContent = String(window.CartStore.totalItems() || cart.length);
+
+        // Показываем иконку корзины
+        if (cartIconContainer) {
+            cartIconContainer.classList.remove('hidden');
+            cartIconContainer.setAttribute('aria-hidden', 'false');
+        }
     }
 
     function escapeHtml(s){ 
