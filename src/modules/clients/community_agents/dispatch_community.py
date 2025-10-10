@@ -299,20 +299,20 @@ class DispatchCommunity():
         # BEGIN: build knowledge options per project/meta
         try:
             project_meta = {}
-            if project_id:
-                rows_meta = await db_conn.execute_query("""
-                    SELECT meta 
-                    FROM bots.projects 
-                    WHERE business_id = $1 AND project_id = $2 
-                    LIMIT 1
-                """, params=(str(self.business_id), str(project_id)), fetch=True)
-                if rows_meta:
-                    project_meta = rows_meta[0].get("meta") or {}
-                    if isinstance(project_meta, str):
-                        try:
-                            project_meta = json.loads(project_meta)
-                        except Exception:
-                            project_meta = {}
+            # if project_id:
+            #     rows_meta = await db_conn.execute_query("""
+            #         SELECT meta 
+            #         FROM bots.projects 
+            #         WHERE business_id = $1 AND project_id = $2 
+            #         LIMIT 1
+            #     """, params=(str(self.business_id), str(project_id)), fetch=True)
+            #     if rows_meta:
+            #         project_meta = rows_meta[0].get("meta") or {}
+            #         if isinstance(project_meta, str):
+            #             try:
+            #                 project_meta = json.loads(project_meta)
+            #             except Exception:
+            #                 project_meta = {}
 
             # policy: mode {"pinned", "selected", "all"}
             kmode = (project_meta or {}).get("knowledge_mode", "pinned")
