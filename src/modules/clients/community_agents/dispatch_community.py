@@ -164,6 +164,7 @@ class DispatchCommunity():
                 images = req.get("images", None)
                 files = req.get("files", None)
                 project_id = req.get("project_id", None)
+
                 try:
                     # timeout для каждого invoke: если медленно - отметим как ошибку
                     coro = self.dispatch_user_message(
@@ -362,6 +363,11 @@ class DispatchCommunity():
                 AI_INVOKE_TIMEOUTS.inc()
             except Exception:
                 logging.exception("Failed to inc AI_INVOKE_TIMEOUTS")
+
+            if not self.manager:
+                logging.info("WS нету)))")
+                return
+            
             try:
                 # Если вышла ошибка - отправим пользователю дружелюбный fallback
                 fallback_text = "Извините, временные проблемы с ассистентом - попробуйте чуть позже."

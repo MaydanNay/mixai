@@ -200,6 +200,8 @@ class AI_agents(OpenAIAgents):
         """Вызов AI-агента 
         для общения с пользователем
         """
+        history = []
+
         # try:
         #     # Загружаем историю диалога из MCP-памяти
         #     tool_result = await self.mcp_memory.call_tool(
@@ -228,7 +230,6 @@ class AI_agents(OpenAIAgents):
         # ]
         # logging.info(f"history {json.dumps(history, indent=4, ensure_ascii=False)}\n\n\n user_message: {user_message}\n\n\n")
 
-        history = []
         # Обработка истории
         input_messages: List[Dict] = []
         async with httpx.AsyncClient() as client:

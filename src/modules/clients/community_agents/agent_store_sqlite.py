@@ -10,6 +10,9 @@ DB_PATH = os.getenv("AGENT_CONFIGS_SQLITE", "/data/agent_configs.sqlite")
 _LOCK = threading.Lock()
 
 def _conn():
+    folder = os.path.dirname(DB_PATH)
+    if folder and not os.path.exists(folder):
+        os.makedirs(folder, exist_ok=True)
     return sqlite3.connect(DB_PATH, check_same_thread=False, isolation_level=None)
 
 def ensure_schema():
