@@ -64,7 +64,7 @@ HTML_PAGE = """
 
 
 def community_agents_router(agent_router: APIRouter) -> APIRouter:
-    @agent_router.get("/", response_class=HTMLResponse)
+    @agent_router.get("/orda", response_class=HTMLResponse)
     async def index():
         return HTML_PAGE
 
