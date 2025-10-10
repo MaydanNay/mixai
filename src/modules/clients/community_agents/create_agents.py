@@ -8,7 +8,7 @@ from src.modules.clients.community_agents.agent_store_sqlite import (
     get_agent_config_sync,
 )
 
-@function_tool(name="create_agent", description="Create or update an agent config")
+@function_tool(name_override="create_agent", description_override="Create or update an agent config")
 def create_agent(
     agent_id: str,
     business_id: str,
