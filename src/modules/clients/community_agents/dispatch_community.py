@@ -1,4 +1,4 @@
-# src/modules/bots/services/dispatch.py
+# src/modules/clients/community_agents/dispatch_community.py
 
 import re
 import json
@@ -11,13 +11,12 @@ from typing import Any, List
 from collections import OrderedDict
 from datetime import datetime, timezone
 
-from src.modules.bots.agent import AI_agent
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
 from src.modules.bots.assistant.agent import AI_assistant
+from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
-
 
 try:
     from src.modules.qdrant.client import get_qdrant_client_from_request
@@ -152,18 +151,15 @@ class DispatchCommunity():
         total = len(requests)
         summary = {"total": total, "ok": 0, "errors": 0, "results": []}
 
-        # 1) Prewarm agents
+        # Prewarm agents
         if prewarm:
             customer_ids = [r.get("customer_id") for r in requests if r.get("customer_id")]
-            # запуск prewarm в фоне (await, чтобы прогрев закончился до основной стадии)
             try:
                 await self._prewarm_agents(customer_ids, init_concurrency=init_concurrency)
             except Exception:
                 logging.exception("bulk_dispatch: prewarm failed; continuing")
 
         sem = asyncio.Semaphore(concurrency)
-        # worker оборачивает вызов существующего dispatch_user_message,
-        # чтобы переиспользовать всю логику отправки/логирования
         async def _worker(req):
             async with sem:
                 thread_id = req.get("thread_id")
@@ -267,24 +263,15 @@ class DispatchCommunity():
                     logging.exception("Failed to schedule evicted agent cleanup")
 
             # Создаём новый агент и кладём в OrderedDict
-            if self.agent_name == "AI_assistant":
-                agent = AI_assistant(
-                    self.agent_id,
-                    self.access_token,
-                    customer_id,
-                    self.channel,
-                    self.customer_name
-                )
-            else:
-                agent = AI_agent(
-                    agent_id = self.agent_id,
-                    access_token = self.access_token,
-                    customer_id = customer_id,
-                    crm = self.crm,
-                    channel = self.channel,
-                    customer_name = self.customer_name,
-                    business_id = str(self.business_id)
-                )
+            agent = AI_agents(
+                agent_id = self.agent_id,
+                access_token = self.access_token,
+                customer_id = customer_id,
+                crm = self.crm,
+                channel = self.channel,
+                customer_name = self.customer_name,
+                business_id = str(self.business_id)
+            )
             self._agents[key] = agent
             self._last_used[key] = time.time()
             logging.info(f"Создан новый агент для {key}, id={id(agent)} - agents_in_cache={len(self._agents)}")
@@ -353,4 +340,149 @@ class DispatchCommunity():
             logging.exception("Failed to build knowledge_options; continuing without it")
             knowledge_options = None
 
+        try:
+            # Вызываем нужный метод агента
+            assistant_response = await asyncio.wait_for(
+                ai.invoke_for_user_agent(
+                    user_message = content,
+                    business_id = self.business_id,
+                    business_name = self.business_name,
+                    agent_id = self.agent_id,
+                    thread_id = thread_id,
+                    customer_id = customer_id,
+                    project_id = project_id,
+                    attachments = images, 
+                    files_meta = files,
+                    knowledge_options = knowledge_options,
+                    all_project_tools = ptools,
+                ), timeout=60
+            )
+            if isinstance(assistant_response, dict) and "final_output" in assistant_response:
+                assistant_raw = assistant_response.get("final_output")
+                assistant_response = assistant_raw
+        except asyncio.TimeoutError:
+            logging.error("AI invoke timed out for agent=%s customer=%s", self.agent_id, customer_id)
+            try:
+                AI_INVOKE_TIMEOUTS.inc()
+            except Exception:
+                logging.exception("Failed to inc AI_INVOKE_TIMEOUTS")
+            try:
+                # Если вышла ошибка - отправим пользователю дружелюбный fallback
+                fallback_text = "Извините, временные проблемы с ассистентом - попробуйте чуть позже."
+                if self.channel == "ws" and self.manager:
+                    await self.manager.send_agent_message(
+                        agent_id = str(self.agent_id),
+                        payload = {
+                            "type": "ai_response",
+                            "message": {"text_response": fallback_text, "attachments": []},
+                            "created_at": datetime.now(timezone.utc).isoformat(),
+                            "thread_id": str(thread_id) if thread_id else None,
+                            "project_id": str(project_id) if project_id else None
+                        }
+                    )
+            except Exception:
+                logging.exception("Failed to send fallback message after timeout")
+            raise
+        except Exception as e:
+            logging.exception("Error invoking agent for customer %s: %s", customer_id, e)
+            raise
+
+        if not assistant_response:
+            raise RuntimeError("Ответ ассистента не получен.")
         
+        # assistant_messages = await assistant_response_handler.process_and_split_block_response(assistant_response, max_length=999)
+
+        # Обработка ответа AI-агента
+        assistant_messages = []
+        try:
+            if project_id:
+                logging.info("Dispatch: bypassing assistant_response_handler for project_id=%s", project_id)
+                if isinstance(assistant_response, list):
+                    for item in assistant_response:
+                        if isinstance(item, dict):
+                            assistant_messages.append({
+                                "text_response": str(item.get("text_response") or item.get("content") or ""),
+                                "image_response": str(item.get("image_response") or item.get("image") or "")
+                            })
+                        else:
+                            assistant_messages.append({"text_response": str(item), "image_response": ""})
+                elif isinstance(assistant_response, dict):
+                    assistant_messages.append({
+                        "text_response": str(assistant_response.get("text_response") or assistant_response.get("content") or ""),
+                        "image_response": str(assistant_response.get("image_response") or assistant_response.get("image") or "")
+                    })
+                else:
+                    assistant_messages.append({"text_response": str(assistant_response), "image_response": ""})
+            else:
+                assistant_messages = await assistant_response_handler.process_and_split_block_response(assistant_response, max_length=999)
+        except Exception:
+            logging.exception("Failed to build assistant_messages; falling back to raw assistant_response")
+            assistant_messages = [{"text_response": str(assistant_response), "image_response": ""}]
+
+        logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
+
+        # Отправка с попытками
+        for assistant_message in assistant_messages:
+            RETRIES = 0
+            MAX_RETRIES = 3
+            while RETRIES < MAX_RETRIES:
+                try:
+                    response_text = assistant_message["text_response"]
+                    is_test = getattr(self, "test_mode", False)
+
+                    # Подготовка attachments / images
+                    assistant_images = []
+                    img = assistant_message.get("image_response")
+                    if img:
+                        assistant_images = [img] if isinstance(img, str) else list(img)
+
+                    # Отправка в WebSocket
+                    if self.channel in ("ws", "ws_test"):
+                        try:
+                            await self.manager.send_agent_message(
+                                agent_id = str(self.agent_id),
+                                payload = {
+                                    "type": "ai_response",
+                                    "project_id": str(project_id) if project_id else None,
+                                    "thread_id": str(thread_id) if thread_id else None,
+                                    "message": {
+                                        "text_response": response_text or "",
+                                        "attachments": assistant_images or [],
+                                    },
+                                    "created_at": datetime.now(timezone.utc).isoformat()
+                                }
+                            )
+                        except Exception:
+                            logging.exception("Dispatch: manager.send_agent_message failed for %s", customer_id)
+                            raise
+
+                        if not is_test:
+                            logging.info(f"Dispatch: message sent to {customer_id} via WS channel")
+                            # try:
+                            #     await bot_db.insert_bot_user_messages(
+                            #         business_id = self.business_id,
+                            #         business_name = self.business_name,
+                            #         agent_id = self.agent_id,
+                            #         service = "ws",
+                            #         thread_id = thread_id,
+                            #         customer_id = str(customer_id),
+                            #         assistant_response = {"role": "assistant", "content": response_text},
+                            #         business_response = None,
+                            #         project_id = project_id
+                            #     )
+                            # except Exception:
+                            #     logging.exception("bot_db.insert_bot_user_messages failed; continuing (won't retry sending to client)")
+                        else:
+                            try:
+                                if hasattr(self.manager, "append_to_buffer"):
+                                    self.manager.append_to_buffer(self.agent_id, role="assistant", message={"text_response": response_text, "attachments": assistant_images})
+                            except Exception:
+                                logging.exception("Не удалось добавить assistant_message в тестовый буфер")
+                        break
+                except Exception:
+                    RETRIES += 1
+                    logging.exception(f"Ошибка отправки сообщения агентом {self.agent_id} клиенту {customer_id}, попытка {RETRIES}/{MAX_RETRIES}")
+                    await asyncio.sleep(1)
+            if RETRIES >= MAX_RETRIES:
+                logging.error(f"Dispatch: max retries reached for sending message to {customer_id}")
+                raise RuntimeError("Failed to send message after retries")

@@ -1,4 +1,4 @@
-# src/modules/bots/agent_manager.py
+# src/modules/clients/community_agents/agent_orda.py
 
 import uuid
 import time

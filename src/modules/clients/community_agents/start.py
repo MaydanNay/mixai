@@ -18,12 +18,17 @@ TASKS: Dict[str, Dict[str, Any]] = {}
 HTML_PAGE = """
     <!doctype html>
     <html>
-    <head><meta charset="utf-8" /><title>Bulk run agents</title></head>
+    <head>
+        <meta charset="utf-8" />
+        <title>
+            Bulk run agents
+        </title>
+    </head>
     <body>
         <h2>Bulk run agents</h2>
         <div>
-            <label>Number of agents: <input id="num" type="number" value="1000" min="1" /></label>
-            <label>Concurrency: <input id="concurrency" type="number" value="200" min="1" /></label>
+            <label>Number of agents: <input id="num" type="number" value="100" min="1" /></label>
+            <label>Concurrency: <input id="concurrency" type="number" value="20" min="1" /></label>
             <button id="start">Start</button>
         </div>
         <div style="margin-top:16px">
@@ -35,8 +40,8 @@ HTML_PAGE = """
 
         <script>
             document.getElementById('start').onclick = async () => {
-                const num = parseInt(document.getElementById('num').value || "1000");
-                const concurrency = parseInt(document.getElementById('concurrency').value || "200");
+                const num = parseInt(document.getElementById('num').value || "100");
+                const concurrency = parseInt(document.getElementById('concurrency').value || "20");
 
                 const resp = await fetch('/start_agents', {
                     method: 'POST',
@@ -56,9 +61,7 @@ HTML_PAGE = """
                     const r = await fetch('/task/' + task_id);
                     const s = await r.json();
                     document.getElementById('status').innerText = JSON.stringify(s, null, 2);
-                    if (s.status === 'done' || s.status === 'error') {
-                        clearInterval(poll);
-                    }
+                    if (s.status === 'done' || s.status === 'error') clearInterval(poll);
                 }, 1000);
             };
         </script>
@@ -75,9 +78,7 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
 
     @agent_router.post("/start_agents")
     async def start_agents(payload: Dict[str, Any]):
-        """Запускает background task по запуску N агентов.
-        Request body: {"num_agents": 1000, "concurrency": 200}
-        """
+        """Запускает background task по запуску N агентов"""
         # Генерация значений, если их нет в current_user
         business_id = str(uuid.uuid4())
         business_name = f"bulk-business-{business_id[:8]}"
@@ -86,8 +87,8 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
         agent_name = f"agent-{agent_id[:8]}"
 
         try:
-            num_agents = int(payload.get("num_agents", 1000))
-            concurrency = int(payload.get("concurrency", 200))
+            num_agents = int(payload.get("num_agents", 100))
+            concurrency = int(payload.get("concurrency", 20))
         except Exception:
             return JSONResponse({"error": "invalid_params"}, status_code=400)
 
@@ -145,17 +146,17 @@ async def _background_run(task_id: str):
 
     try:
         dispatch = DispatchCommunity(
-            business_id=business_id,
-            business_name=business_name,
-            agent_id=agent_id,
-            agent_name=agent_name,
-            access_token=None,
-            channel="ws",
-            manager=None,
-            customer_name=customer_name,
-            crm=None,
-            max_agents=120,
-            cleanup_interval=1800,
+            business_id = business_id,
+            business_name = business_name,
+            agent_id = agent_id,
+            agent_name = agent_name,
+            access_token = None,
+            channel = "ws",
+            manager = None,
+            customer_name = customer_name,
+            crm = None,
+            max_agents = 1000,
+            cleanup_interval = 2000,
         )
 
         # Build requests
@@ -163,7 +164,7 @@ async def _background_run(task_id: str):
         for i in range(num_agents):
             requests.append({
                 "thread_id": str(uuid.uuid4()),
-                "customer_id": f"bulk-cust-{i}",
+                "agent_id": f"bulk-cust-{i}",
                 "content": f"Bulk test message {i}",
                 "images": None,
                 "files": None,
@@ -174,7 +175,7 @@ async def _background_run(task_id: str):
         specs = []
         for i, req in enumerate(requests):
             specs.append({
-                "agent_id": req.get("customer_id"),
+                "agent_id": req.get("agent_id"),
                 "name": f"agent-{i}",
                 "instruction": f"Process message {i}",
                 "meta": {"request": req}
@@ -191,7 +192,7 @@ async def _background_run(task_id: str):
             """
             r = ctx.meta.get("request", {})
             thread_id = r.get("thread_id")
-            customer_id = r.get("customer_id")
+            agent_id = r.get("agent_id")
             content = r.get("content", "")
             images = r.get("images", None)
             files = r.get("files", None)
@@ -202,7 +203,7 @@ async def _background_run(task_id: str):
                 await asyncio.wait_for(
                     dispatch.dispatch_user_message(
                         thread_id=thread_id,
-                        customer_id=customer_id,
+                        customer_id=agent_id,
                         content=content,
                         images=images,
                         files=files,
@@ -214,11 +215,15 @@ async def _background_run(task_id: str):
             except asyncio.TimeoutError:
                 return {"ok": False, "error": "timeout"}
             except Exception as e:
-                logging.exception("agent_handler failed for %s: %s", customer_id, e)
+                logging.exception("agent_handler failed for %s: %s", agent_id, e)
                 return {"ok": False, "error": str(e)}
 
         # Создаём AgentManager и запускаем
-        mgr = AgentManager(handler=agent_handler, concurrency=concurrency, thread_pool_workers=10)
+        mgr = AgentManager(
+            handler = agent_handler, 
+            concurrency = concurrency, 
+            thread_pool_workers = 10
+        )
         mgr.create_agents(specs)
 
         # progress callback
@@ -227,7 +232,11 @@ async def _background_run(task_id: str):
             info["progress"]["errors"] = errors
 
         # Запуск - run_async вернёт список результатов
-        results = await mgr.run_async(concurrency=concurrency, timeout=None, progress_cb=progress_cb)
+        results = await mgr.run_async(
+            concurrency = concurrency, 
+            timeout = None, 
+            progress_cb = progress_cb
+        )
 
         # Сформируем summary
         summary = {"total": len(results), "ok": 0, "errors": 0, "results": []}
@@ -235,16 +244,16 @@ async def _background_run(task_id: str):
             cid = ctx.agent_id if ctx else None
             if exc is not None:
                 summary["errors"] += 1
-                summary["results"].append({"customer_id": cid, "ok": False, "error": str(exc)})
+                summary["results"].append({"agent_id": cid, "ok": False, "error": str(exc)})
             else:
                 ok = (isinstance(res, dict) and res.get("ok") is True) or (res is True)
                 if ok:
                     summary["ok"] += 1
-                    summary["results"].append({"customer_id": cid, "ok": True})
+                    summary["results"].append({"agent_id": cid, "ok": True})
                 else:
                     summary["errors"] += 1
                     err = res.get("error") if isinstance(res, dict) else "unknown"
-                    summary["results"].append({"customer_id": cid, "ok": False, "error": err})
+                    summary["results"].append({"agent_id": cid, "ok": False, "error": err})
 
         info["status"] = "done"
         info["finished_at"] = time.time()
