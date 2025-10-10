@@ -17,6 +17,44 @@
             width: calc(100% - 40px);
             transform: translateX(-50%);
         }
+        .mxr-input-wrapper {
+    position: relative;
+    width: calc(100% - 40px);
+    margin: 0 auto 25px;
+}
+
+.mxr-input-wrapper::before {
+    content: "https://mxr.kz/";
+    position: absolute;
+    top: 50%;
+    left: 20px;
+    transform: translateY(-50%);
+    color: #777;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    pointer-events: none; /* не мешает клику по input */
+}
+
+.mxr-input-wrapper input {
+    background-color: #1C1C1C;
+    border: 1px solid #252525;
+    border-radius: 15px;
+    padding: 18px 20px 18px 140px; /* больше отступ слева под префикс */
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: #CFCFCF;
+    outline: none;
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.mxr-input-wrapper input:focus {
+    box-shadow: 0 0 5px #000000;
+}
+
     </style>
 {% endblock %}
 
@@ -69,7 +107,9 @@
             <input type="text" id="username" name="business_name" placeholder="Название бизнеса" value="{{ business_name }}">
 
             <p>Ссылка на вашу страницу</p>
-            <input type="text" id="mxr" name="mxr" placeholder="mxr.kz/" value="{{ mxr }}">
+            <div class="mxr-input-wrapper">
+                <input type="text" id="mxr" name="mxr" placeholder="mxr.kz/" value="{{ mxr }}">
+            </div>
 
             <p>Ниша бизнеса</p>
             <div class="input-dropdown">
@@ -116,5 +156,26 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('edit-profile-form');
+            if (!form) return;
+
+            form.addEventListener('submit', (e) => {
+                const mxrInput = document.getElementById('mxr');
+                if (!mxrInput) return;
+
+                let v = mxrInput.value.trim();
+
+                // Если пользователь оставил полный адрес или с префиксом — удалим его
+                // Уберём https:// / http:// / www. / mxr.kz/ в разных вариантах
+                v = v.replace(/^(https?:\/\/)?(www\.)?mxr\.kz\/?/i, '');
+
+                // Если пользователь ввёл полный URL другого домена — оставим как есть, 
+                // но можно также запретить/валидировать. Здесь мы просто сохраняем часть после mxr.kz/
+                mxrInput.value = v;
+            });
+        });
+    </script>
     <script src="/business/js/saveData.js"></script>
 {% endblock %}
