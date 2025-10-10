@@ -75,6 +75,10 @@
     box-sizing: border-box;
     width: 100%;
 }
+.modal-content input[type="date"],
+.modal-content input[type="time"] {
+    text-align: center;
+}
 .modal-content textarea {
     resize: vertical;
     height: 160px;
