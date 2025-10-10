@@ -174,7 +174,7 @@ class AI_agents(OpenAIAgents):
                 logging.info("[ensure_initialized] Запускаем agents_setup для агента %s", self.agent_id)
 
                 # Запускаем AI-агента
-                self.AI_agent = await self.agents_setup(all_project_tools=incoming_tools)
+                self.AI_agent = await self.agents_setup()
                 self._initialized = True
                 self._current_project_tools = incoming_tools
                 self._last_tools_used = []
