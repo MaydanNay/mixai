@@ -11,9 +11,6 @@ from typing import Any, List
 from collections import OrderedDict
 from datetime import datetime, timezone
 
-from src.database.db_connection import db_conn
-from src.database.db_queries_bot import bot_db
-from src.modules.bots.assistant.agent import AI_assistant
 from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
@@ -118,7 +115,6 @@ class DispatchCommunity():
             async with sem:
                 try:
                     agent = await self._get_agent(customer_id=cid, project_id=None)
-                    # Если у AI_agent есть метод ensure_initialized - вызовем, но с таймаутом
                     if hasattr(agent, "ensure_initialized"):
                         try:
                             await asyncio.wait_for(agent.ensure_initialized(), timeout=init_timeout)
