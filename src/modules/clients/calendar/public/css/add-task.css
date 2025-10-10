@@ -75,10 +75,13 @@
     box-sizing: border-box;
     width: 100%;
 }
-.modal-content input[type="date"],
-.modal-content input[type="time"] {
+#taskStartDate,
+#taskEndDate,
+#taskStartTime,
+#taskEndTime {
     text-align: center;
 }
+
 .modal-content textarea {
     resize: vertical;
     height: 160px;
