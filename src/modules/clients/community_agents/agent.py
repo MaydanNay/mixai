@@ -98,14 +98,14 @@ class AI_agents(OpenAIAgents):
                 return cfg
         except Exception:
             logging.exception("sqlite lookup failed, falling back to DB")
-
-        if not cfg:
-            logging.info(f"Агент с не найден")
-            return
+        raise ValueError(f"Агент с ID {self.agent_id} не найден")
     
 
     async def agents_setup(self):
         cfg = await self.initialize()
+        if not cfg:
+            return
+        
         business_id = cfg.get('business_id')
 
         AGENT_NAME = cfg.get('agent_name')
