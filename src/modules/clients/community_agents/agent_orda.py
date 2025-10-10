@@ -22,9 +22,10 @@ class Agent:
         self.ctx = ctx
 
     async def run(self,
-                  handler: Callable[[AgentContext], Any],
-                  executor: Optional[ThreadPoolExecutor] = None,
-                  *args, **kwargs):
+        handler: Callable[[AgentContext], Any],
+        executor: Optional[ThreadPoolExecutor] = None,
+        *args, **kwargs
+    ):
         if asyncio.iscoroutinefunction(handler):
             return await handler(self.ctx, *args, **kwargs)
         loop = asyncio.get_running_loop()
@@ -33,10 +34,11 @@ class Agent:
 
 class AgentManager:
     def __init__(self,
-                 handler: Callable[[AgentContext], Any],
-                 concurrency: int = 200,
-                 timeout: Optional[float] = None,
-                 thread_pool_workers: int = 50):
+        handler: Callable[[AgentContext], Any],
+        concurrency: int = 200,
+        timeout: Optional[float] = None,
+        thread_pool_workers: int = 50
+    ):
         self.handler = handler
         self.concurrency = max(1, concurrency)
         self.timeout = timeout
@@ -66,15 +68,15 @@ class AgentManager:
             if asyncio.iscoroutinefunction(progress_cb):
                 await progress_cb(done, errors)
             else:
-                # быстрый sync callback — вызываем напрямую
                 progress_cb(done, errors)
         except Exception:
             logging.exception("progress_cb failed")
 
     async def _run_one(self,
-                       agent: Agent,
-                       sem: asyncio.Semaphore,
-                       progress_cb: Optional[Callable[[int, int], Any]] = None):
+        agent: Agent,
+        sem: asyncio.Semaphore,
+        progress_cb: Optional[Callable[[int, int], Any]] = None
+    ):
         start = time.monotonic()
         async with sem:
             try:
@@ -95,9 +97,10 @@ class AgentManager:
                 return (agent.ctx, None, e, elapsed)
 
     async def run_async(self,
-                        concurrency: Optional[int] = None,
-                        timeout: Optional[float] = None,
-                        progress_cb: Optional[Callable[[int, int], Any]] = None) -> List[Tuple[AgentContext, Any, Optional[Exception], float]]:
+        concurrency: Optional[int] = None,
+        timeout: Optional[float] = None,
+        progress_cb: Optional[Callable[[int, int], Any]] = None
+    ):
         if concurrency is None:
             concurrency = self.concurrency
         if timeout is None:

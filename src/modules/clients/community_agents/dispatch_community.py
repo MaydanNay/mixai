@@ -387,22 +387,6 @@ class DispatchCommunity():
                 AI_INVOKE_TIMEOUTS.inc()
             except Exception:
                 logging.exception("Failed to inc AI_INVOKE_TIMEOUTS")
-            try:
-                # Если вышла ошибка - отправим пользователю дружелюбный fallback
-                fallback_text = "Извините, временные проблемы с ассистентом - попробуйте чуть позже."
-                if self.channel == "ws" and self.manager:
-                    await self.manager.send_agent_message(
-                        agent_id = str(self.agent_id),
-                        payload = {
-                            "type": "ai_response",
-                            "message": {"text_response": fallback_text, "attachments": []},
-                            "created_at": datetime.now(timezone.utc).isoformat(),
-                            "thread_id": str(thread_id) if thread_id else None,
-                            "project_id": str(project_id) if project_id else None
-                        }
-                    )
-            except Exception:
-                logging.exception("Failed to send fallback message after timeout")
             raise
         except Exception as e:
             logging.exception("Error invoking agent for customer %s: %s", customer_id, e)
@@ -448,10 +432,7 @@ class DispatchCommunity():
             MAX_RETRIES = 3
             while RETRIES < MAX_RETRIES:
                 try:
-                    media_url = assistant_message.get("image_response")
-                    
                     response_text = assistant_message["text_response"]
-
                     is_test = getattr(self, "test_mode", False)
 
                     # Подготовка attachments / images
