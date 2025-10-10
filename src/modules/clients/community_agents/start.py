@@ -20,44 +20,48 @@ HTML_PAGE = """
     <html>
     <head><meta charset="utf-8" /><title>Bulk run agents</title></head>
     <body>
-    <h2>Bulk run agents</h2>
-    <div>
-        <label>Number of agents: <input id="num" type="number" value="1000" min="1" /></label>
-        <label>Concurrency: <input id="concurrency" type="number" value="200" min="1" /></label>
-        <button id="start">Start</button>
-    </div>
-    <div style="margin-top:16px">
-        <strong>Task:</strong> <span id="task">-</span>
-    </div>
-    <div style="margin-top:8px">
-        <pre id="status">idle</pre>
-    </div>
+        <h2>Bulk run agents</h2>
+        <div>
+            <label>Number of agents: <input id="num" type="number" value="1000" min="1" /></label>
+            <label>Concurrency: <input id="concurrency" type="number" value="200" min="1" /></label>
+            <button id="start">Start</button>
+        </div>
+        <div style="margin-top:16px">
+            <strong>Task:</strong> <span id="task">-</span>
+        </div>
+        <div style="margin-top:8px">
+            <pre id="status">idle</pre>
+        </div>
 
-    <script>
-    document.getElementById('start').onclick = async () => {
-    const num = parseInt(document.getElementById('num').value || "1000");
-    const concurrency = parseInt(document.getElementById('concurrency').value || "200");
+        <script>
+            document.getElementById('start').onclick = async () => {
+                const num = parseInt(document.getElementById('num').value || "1000");
+                const concurrency = parseInt(document.getElementById('concurrency').value || "200");
 
-    const resp = await fetch('/community_agents/start_agents', {
-        method: 'POST',
-        headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ num_agents: num, concurrency: concurrency })
-    });
-    const j = await resp.json();
-    const task_id = j.task_id;
-    document.getElementById('task').innerText = task_id;
-    document.getElementById('status').innerText = 'started...';
+                const resp = await fetch('/start_agents', {
+                    method: 'POST',
+                    headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ num_agents: num, concurrency: concurrency })
+                });
+                const j = await resp.json();
+                const task_id = j.task_id;
+                if (!task_id) {
+                    document.getElementById('status').innerText = 'no task_id in response';
+                    return;
+                }
+                document.getElementById('task').innerText = task_id;
+                document.getElementById('status').innerText = 'started...';
 
-    const poll = setInterval(async () => {
-        const r = await fetch('/community_agents/task/' + task_id);
-        const s = await r.json();
-        document.getElementById('status').innerText = JSON.stringify(s, null, 2);
-        if (s.status === 'done' || s.status === 'error') {
-        clearInterval(poll);
-        }
-    }, 1000);
-    };
-    </script>
+                const poll = setInterval(async () => {
+                    const r = await fetch('/task/' + task_id);
+                    const s = await r.json();
+                    document.getElementById('status').innerText = JSON.stringify(s, null, 2);
+                    if (s.status === 'done' || s.status === 'error') {
+                        clearInterval(poll);
+                    }
+                }, 1000);
+            };
+        </script>
     </body>
     </html>
 """
@@ -67,6 +71,7 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
     @agent_router.get("/orda", response_class=HTMLResponse)
     async def index():
         return HTML_PAGE
+
 
     @agent_router.post("/start_agents")
     async def start_agents(payload: Dict[str, Any], current_user: dict = Depends(get_current_entity)):
@@ -107,6 +112,7 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
         # Запускаем в фоне
         asyncio.create_task(_background_run(task_id))
         return JSONResponse({"task_id": task_id})
+
 
     @agent_router.get("/task/{task_id}")
     async def get_task(task_id: str):
