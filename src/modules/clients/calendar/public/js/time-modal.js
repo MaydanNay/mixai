@@ -9,7 +9,73 @@ function openTimeModal() {
     timeModal.style.display = 'flex';
     document.body.style.overflow = 'hidden';
     fillTimeLists();
+
+    // helpers — массив минут должен совпадать с fillTimeLists()
+    const mins = ['00','05','10','15','20','25','30','35','40','45','50','55'];
+
+    // парсер hh:mm -> [hh, mm] с паддингом; если некорректно — возвращает null
+    function parseHM(v) {
+        if (!v || typeof v !== 'string') return null;
+        const m = v.trim().match(/^(\d{1,2}):(\d{2})$/);
+        if (!m) return null;
+        const hh = String(Number(m[1])).padStart(2,'0');
+        let mm = Number(m[2]);
+        // округлим минуту к шагу 5 (как и в fillTimeLists)
+        mm = Math.round(mm / 5) * 5;
+        if (mm === 60) mm = 55;
+        return [hh, String(mm).padStart(2,'0')];
+    }
+
+    // получаем текущие или из инпутов значения
+    const startInputVal = document.getElementById('taskStartTime')?.value;
+    const endInputVal   = document.getElementById('taskEndTime')?.value;
+
+    const now = new Date();
+    const nowH = String(now.getHours()).padStart(2,'0');
+    let nowM = Math.round(now.getMinutes() / 5) * 5;
+    if (nowM === 60) nowM = 55;
+    const nowMs = String(nowM).padStart(2,'0');
+
+    const [sh, sm] = parseHM(startInputVal) || [nowH, nowMs];
+    const [eh, em] = parseHM(endInputVal)   || [nowH, nowMs];
+
+    // прокрутка каруселей к нужным позициям и установка sel* / дисплеев
+    requestAnimationFrame(() => {
+        const startHourList = document.getElementById('startHourList');
+        const startMinuteList = document.getElementById('startMinuteList');
+        const endHourList = document.getElementById('endHourList');
+        const endMinuteList = document.getElementById('endMinuteList');
+
+        if (startHourList && startMinuteList) {
+            const baseLenH = startHourList.children.length / 3;
+            const hourIndex = Number(sh);
+            scrollToCenter(startHourList, baseLenH + hourIndex);
+            selHour('Start', String(sh).padStart(2,'0'));
+
+            const baseLenM = startMinuteList.children.length / 3;
+            const minIndex = Math.max(0, mins.indexOf(sm));
+            scrollToCenter(startMinuteList, baseLenM + minIndex);
+            selMin('Start', mins[minIndex]);
+
+            updateDisplay('Start');
+        }
+
+        if (endHourList && endMinuteList) {
+            const baseLenH = endHourList.children.length / 3;
+            const hourIndexE = Number(eh);
+            scrollToCenter(endHourList, baseLenH + hourIndexE);
+            selHour('End', String(eh).padStart(2,'0'));
+
+            const baseLenM = endMinuteList.children.length / 3;
+            const minIndexE = Math.max(0, mins.indexOf(em));
+            scrollToCenter(endMinuteList, baseLenM + minIndexE);
+            selMin('End', mins[minIndexE]);
+
+            updateDisplay('End');
+        }
+    });
 }
+
 
 // Закрыть модалку
 function closeTimeModal() {

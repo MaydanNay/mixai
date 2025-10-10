@@ -34,8 +34,26 @@ function openAddTaskModal() {
     // сброс остальных полей, но оставляем время пустым
     document.getElementById('taskTitle').value = '';
     document.getElementById('taskDescription').value = '';
-    document.getElementById('taskStartTime').value = '';
-    document.getElementById('taskEndTime').value = '';
+
+    // --- ставим текущее время (округл. до 5 минут) в поля времени по умолчанию ---
+    (function setDefaultTimesNow() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2,'0');
+        let mm = Math.round(now.getMinutes() / 5) * 5;
+        if (mm === 60) mm = 55;
+        const mms = String(mm).padStart(2,'0');
+
+        const startInput = document.getElementById('taskStartTime');
+        const endInput = document.getElementById('taskEndTime');
+        if (startInput) startInput.value = `${hh}:${mms}`;
+        if (endInput)   endInput.value   = `${hh}:${mms}`;
+
+        // также синхронизируем дисплеи в модалке времени (если она открыта позже)
+        const dispS = document.getElementById('displayStartTime');
+        const dispE = document.getElementById('displayEndTime');
+        if (dispS) dispS.textContent = `${hh}:${mms}`;
+        if (dispE) dispE.textContent = `${hh}:${mms}`;
+    })();
 
     // по умолчанию кнопка сохраняет новую задачу (editTask переопределяет onclick)
     document.getElementById('saveButton').onclick = saveTask;
