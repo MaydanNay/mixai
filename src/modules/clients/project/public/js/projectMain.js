@@ -205,13 +205,14 @@ window.addEventListener('load', async () => {
             if (!txt) return;
 
             const meta = txt ? 'Поиск' : 'Поиск по источникам';
+            const agentTitle = txt.length > 60 ? txt.slice(0, 60) + '…' : txt;
 
             try {
                 // если модалка уже открыта — переключим агента и дождёмся
                 if (chatModal?.classList.contains('visible')) {
-                    await switchAgent(chatAppID?.dataset.agentId || '', 'Быстрый поиск', txt, meta);
+                    await switchAgent(chatAppID?.dataset.agentId || '', agentTitle, txt, meta);
                 } else {
-                    await window.openChatModal(chatAppID?.dataset.agentId || '', 'Быстрый поиск', txt, meta);
+                    await window.openChatModal(chatAppID?.dataset.agentId || '', agentTitle, txt, meta);
                 }
 
                 // После успешного открытия — триггерим отправку как будто пользователь нажал кнопку
