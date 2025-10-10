@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let dateListsInitialized = false;
 
-    // Открыть модалку дат
+    // Открыть модалку даты
     window.openDateModal = function(block = 'Start') {
         const dateModal = document.getElementById('dateModal');
         dateModal.style.display = 'flex';
@@ -20,33 +20,29 @@ document.addEventListener('DOMContentLoaded', () => {
         fillDateLists();
 
         const isLocalDate = (s) => typeof s === 'string' && /^\d{2}\.\d{2}\.\d{4}$/.test(s);
-        const srcInput = block === 'Start' ? document.getElementById('taskStartDate')
-            : document.getElementById('taskEndDate');
-        
-        let dateStr = srcInput && srcInput.value ? srcInput.value.trim() : '';
+        const startInput = document.getElementById('taskStartDate');
+        const endInput = document.getElementById('taskEndDate');
+
+        // Вычислим исходную дату для активного блока (как было)
+        let dateStr = block === 'Start' ? (startInput?.value || '') : (endInput?.value || '');
         if (!isLocalDate(dateStr)) {
             const displayEl = document.getElementById(block === 'Start' ? 'displayStartDate' : 'displayEndDate');
             if (displayEl && isLocalDate(displayEl.textContent)) dateStr = displayEl.textContent.trim();
         }
-
-        // 3) если блок === 'End' и всё ещё пусто — используем taskStartDate как fallback
         if (!isLocalDate(dateStr) && block === 'End') {
-            const startInput = document.getElementById('taskStartDate');
             if (startInput && isLocalDate(startInput.value)) dateStr = startInput.value.trim();
         }
-
-        // 4) в противном случае — сегодня
         if (!isLocalDate(dateStr)) {
             const today = new Date();
             dateStr = `${String(today.getDate()).padStart(2,'0')}.${String(today.getMonth()+1).padStart(2,'0')}.${today.getFullYear()}`;
         }
 
-        // Сначала переключаем на нужный блок, чтобы соответствующие списки стали видимыми
+        // Сначала переключаем на нужный блок
         switchBlock(block);
 
-        // Дадим браузеру отрисовать (reflow) — используем requestAnimationFrame, чтобы гарантировать видимость списков
+        // Дадим отрисовать списки, затем прокрутим нужные карусели
         requestAnimationFrame(() => {
-            // Разбираем дату и вычисляем индексы
+            // --- обработка активного блока (как раньше) ---
             const [d, m, y] = dateStr.split('.');
             const dayListId = block === 'Start' ? 'startDayList' : 'endDayList';
             const monthListId = block === 'Start' ? 'startMonthList' : 'endMonthList';
@@ -56,47 +52,93 @@ document.addEventListener('DOMContentLoaded', () => {
             const monthList = document.getElementById(monthListId);
             const yearList = document.getElementById(yearListId);
 
-            if (!dayList && !monthList && !yearList) return;
+            if (dayList && monthList && yearList) {
+                const bufLenDay = Math.floor(dayList.children.length / 3);
+                const bufLenMonth = Math.floor(monthList.children.length / 3);
+                const bufLenYear = Math.floor(yearList.children.length / 3);
 
-            const bufLenDay = Math.floor(dayList.children.length / 3);
-            const bufLenMonth = Math.floor(monthList.children.length / 3);
-            const bufLenYear = Math.floor(yearList.children.length / 3);
+                const dayIndex = Math.max(0, Number(d) - 1);
+                const monthIndex = Math.max(0, Number(m) - 1);
 
-            const dayIndex = Math.max(0, Number(d) - 1);
-            const monthIndex = Math.max(0, Number(m) - 1);
+                // Найдём индекс года в буфере
+                let yearIndex = 0;
+                for (let i = 0; i < yearList.children.length; i++) {
+                    if (yearList.children[i].textContent === y) {
+                        yearIndex = i % bufLenYear;
+                        break;
+                    }
+                }
 
-            // Найдём индекс года в первом буфере (годов там тройная копия)
-            let yearIndex = 0;
-            for (let i = 0; i < yearList.children.length; i++) {
-                if (yearList.children[i].textContent === y) {
-                    yearIndex = i % bufLenYear;
-                    break;
+                const targetDayIndex = bufLenDay + dayIndex;
+                const targetMonthIndex = bufLenMonth + monthIndex;
+                const targetYearIndex = bufLenYear + yearIndex;
+
+                scrollToCenter(dayList, targetDayIndex);
+                scrollToCenter(monthList, targetMonthIndex);
+                scrollToCenter(yearList, targetYearIndex);
+
+                // Устанавливаем переменные для активного блока
+                if (block === 'Start') {
+                    selDayStart = String(d).padStart(2,'0');
+                    selMonStart = String(m).padStart(2,'0');
+                    selYearStart = String(y);
+                    updateDateDisplay('Start');
+                } else {
+                    selDayEnd = String(d).padStart(2,'0');
+                    selMonEnd = String(m).padStart(2,'0');
+                    selYearEnd = String(y);
+                    updateDateDisplay('End');
                 }
             }
 
-            const targetDayIndex = bufLenDay + dayIndex;
-            const targetMonthIndex = bufLenMonth + monthIndex;
-            const targetYearIndex = bufLenYear + yearIndex;
+            // --- теперь: синхронизируем END-карусели/дисплей если есть значение в taskEndDate ---
+            const endVal = endInput && isLocalDate(endInput.value) ? endInput.value.trim() : null;
 
-            // прокрутка и установка выбранного элемента — только для текущего блока
-            scrollToCenter(dayList, targetDayIndex);
-            scrollToCenter(monthList, targetMonthIndex);
-            scrollToCenter(yearList, targetYearIndex);
+            // Поведение: если есть explicit taskEndDate — используем его.
+            // Иначе (если открыли Start) — поставим End = Start, чтобы displayEndDate был таким же.
+            const targetEnd = endVal || (block === 'Start' ? `${d}.${m}.${y}` : null);
 
-            // Устанавливаем внутренние переменные и обновляем только активный дисплей
-            if (block === 'Start') {
-                selDayStart = String(d).padStart(2,'0');
-                selMonStart = String(m).padStart(2,'0');
-                selYearStart = String(y);
-                updateDateDisplay('Start');
-            } else {
-                selDayEnd = String(d).padStart(2,'0');
-                selMonEnd = String(m).padStart(2,'0');
-                selYearEnd = String(y);
-                updateDateDisplay('End');
+            if (targetEnd) {
+                const [ed, em, ey] = targetEnd.split('.');
+
+                const endDayList = document.getElementById('endDayList');
+                const endMonthList = document.getElementById('endMonthList');
+                const endYearList = document.getElementById('endYearList');
+
+                if (endDayList && endMonthList && endYearList) {
+                    const bufLenDayE = Math.floor(endDayList.children.length / 3);
+                    const bufLenMonthE = Math.floor(endMonthList.children.length / 3);
+                    const bufLenYearE = Math.floor(endYearList.children.length / 3);
+
+                    const targetDayIndexE = bufLenDayE + Math.max(0, Number(ed) - 1);
+                    const targetMonthIndexE = bufLenMonthE + Math.max(0, Number(em) - 1);
+
+                    // Найдём индекс года для end
+                    let yearIndexE = 0;
+                    for (let i = 0; i < endYearList.children.length; i++) {
+                        if (endYearList.children[i].textContent === ey) {
+                            yearIndexE = i % bufLenYearE;
+                            break;
+                        }
+                    }
+                    const targetYearIndexE = bufLenYearE + yearIndexE;
+
+                    scrollToCenter(endDayList, targetDayIndexE);
+                    scrollToCenter(endMonthList, targetMonthIndexE);
+                    scrollToCenter(endYearList, targetYearIndexE);
+
+                    selDayEnd = String(ed).padStart(2,'0');
+                    selMonEnd = String(em).padStart(2,'0');
+                    selYearEnd = String(ey);
+                    updateDateDisplay('End');
+                } else {
+                    // на случай, если карусели ещё не созданы — просто обновим display
+                    document.getElementById('displayEndDate').textContent = targetEnd;
+                }
             }
         });
     };
+
 
 
     // Закрыть модалку
