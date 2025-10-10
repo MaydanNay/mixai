@@ -74,19 +74,16 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
 
 
     @agent_router.post("/start_agents")
-    async def start_agents(payload: Dict[str, Any], current_user: dict = Depends(get_current_entity)):
+    async def start_agents(payload: Dict[str, Any]):
         """Запускает background task по запуску N агентов.
         Request body: {"num_agents": 1000, "concurrency": 200}
         """
-
         # Генерация значений, если их нет в current_user
-        _business_id = current_user.get("business_id")
-        business_id = str(_business_id) if _business_id else str(uuid.uuid4())
-        business_name = current_user.get("business_name") or f"bulk-business-{business_id[:8]}"
+        business_id = str(uuid.uuid4())
+        business_name = f"bulk-business-{business_id[:8]}"
 
-        _agent_id = current_user.get("agent_id")
-        agent_id = str(_agent_id) if _agent_id else str(uuid.uuid4())
-        agent_name = current_user.get("agent_name") or f"agent-{agent_id[:8]}"
+        agent_id = str(uuid.uuid4())
+        agent_name = f"agent-{agent_id[:8]}"
 
         try:
             num_agents = int(payload.get("num_agents", 1000))
