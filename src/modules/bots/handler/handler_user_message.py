@@ -149,6 +149,7 @@ class UserMessageHandler:
             project_id = project_id,
             thread_id = thread_id
         )
+        
         # Пул для ограничения параллельной обработки пользователей
         self.global_semaphore = asyncio.Semaphore(max_concurrent_workers)
         

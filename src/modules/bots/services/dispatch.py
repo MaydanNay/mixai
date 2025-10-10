@@ -36,7 +36,6 @@ TOOL_ICON_MAP = {
     "notion": "/project/images/notion-icon.webp",
 }
 
-
 def _norm_text_for_match(s: str) -> str:
     if not s:
         return ""
@@ -350,6 +349,113 @@ class Dispatch():
                 self._agents.pop(cid, None)
                 self._last_used.pop(cid, None)
                 logging.info(f"Удалён агент для {cid} из-за неактивности")
+
+# вставить внутрь класса Dispatch
+
+    async def _prewarm_agents(self, customer_ids: list, init_concurrency: int = 20, init_timeout: float = 30.0):
+        """Прогрев: создаём/инициализируем агентов для customer_id параллельно, но с ограничением init_concurrency.
+        Minimize spike при массовой инициализации компонентов (OpenAI clients, qdrant и т.п.).
+        """
+        sem = asyncio.Semaphore(init_concurrency)
+        async def _init_one(cid):
+            async with sem:
+                try:
+                    agent = await self._get_agent(customer_id=cid, project_id=None)
+                    # Если у AI_agent есть метод ensure_initialized - вызовем, но с таймаутом
+                    if hasattr(agent, "ensure_initialized"):
+                        try:
+                            await asyncio.wait_for(agent.ensure_initialized(), timeout=init_timeout)
+                        except asyncio.TimeoutError:
+                            logging.warning("prewarm: ensure_initialized timed out for %s", cid)
+                        except Exception:
+                            logging.exception("prewarm: ensure_initialized failed for %s", cid)
+                except Exception:
+                    logging.exception("prewarm: failed creating/initializing agent for %s", cid)
+
+        tasks = [asyncio.create_task(_init_one(cid)) for cid in set(customer_ids)]
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+
+    async def bulk_dispatch_messages(self,
+        requests: list,
+        concurrency: int = 200,
+        prewarm: bool = True,
+        init_concurrency: int = 20,
+        per_request_timeout: int = 60
+    ) -> dict:
+        """requests: list of dicts with keys:
+            - thread_id, customer_id, content, images (opt), files (opt), project_id (opt)
+        Возвращает summary: {'total':n, 'ok':x, 'errors': y, 'results': [...]}
+        """
+        if not isinstance(requests, (list, tuple)):
+            raise ValueError("requests must be a list")
+
+        total = len(requests)
+        summary = {"total": total, "ok": 0, "errors": 0, "results": []}
+
+        # 1) Prewarm agents
+        if prewarm:
+            customer_ids = [r.get("customer_id") for r in requests if r.get("customer_id")]
+            # запуск prewarm в фоне (await, чтобы прогрев закончился до основной стадии)
+            try:
+                await self._prewarm_agents(customer_ids, init_concurrency=init_concurrency)
+            except Exception:
+                logging.exception("bulk_dispatch: prewarm failed; continuing")
+
+        sem = asyncio.Semaphore(concurrency)
+        # worker оборачивает вызов существующего dispatch_user_message,
+        # чтобы переиспользовать всю логику отправки/логирования
+        async def _worker(req):
+            async with sem:
+                thread_id = req.get("thread_id")
+                customer_id = req.get("customer_id")
+                content = req.get("content", "")
+                images = req.get("images", None)
+                files = req.get("files", None)
+                project_id = req.get("project_id", None)
+                try:
+                    # timeout для каждого invoke: если медленно - отметим как ошибку
+                    coro = self.dispatch_user_message(
+                        thread_id=thread_id,
+                        customer_id=customer_id,
+                        content=content,
+                        images=images,
+                        files=files,
+                        project_id=project_id
+                    )
+                    await asyncio.wait_for(coro, timeout=per_request_timeout)
+                    logging.info("bulk_dispatch: success for customer=%s", customer_id)
+                    return {"customer_id": customer_id, "ok": True, "error": None}
+                except asyncio.TimeoutError:
+                    logging.error("bulk_dispatch: timeout for customer=%s", customer_id)
+                    return {"customer_id": customer_id, "ok": False, "error": "timeout"}
+                except Exception as e:
+                    logging.exception("bulk_dispatch: error for customer=%s", customer_id)
+                    return {"customer_id": customer_id, "ok": False, "error": str(e)}
+
+        # Создаём таски (но семафор ограничит одновременное выполнение)
+        tasks = [asyncio.create_task(_worker(req)) for req in requests]
+
+        # Ждём выполнения всех (return_exceptions=True чтобы не ломало)
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+
+        # Собираем summary
+        for r in results:
+            if isinstance(r, Exception):
+                summary["errors"] += 1
+                summary["results"].append({"ok": False, "error": str(r)})
+            else:
+                if r.get("ok"):
+                    summary["ok"] += 1
+                else:
+                    summary["errors"] += 1
+                summary["results"].append(r)
+
+        return summary
+
+
+
 
 
     async def _get_agent(self, 
@@ -724,7 +830,6 @@ class Dispatch():
                             except Exception:
                                 logging.exception("Не удалось добавить assistant_message в тестовый буфер")
                         break
-
 
 
 

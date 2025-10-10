@@ -118,19 +118,9 @@ async def get_bot_handler(
             if thread_id and getattr(handler, "thread_id", None) != str(thread_id):
                 handler.thread_id = str(thread_id)
                 handler.dispatcher.thread_id = str(thread_id)
-                # if hasattr(handler, "dispatcher"):
-                #     try: 
-                #         handler.dispatcher.thread_id = str(thread_id)
-                #     except Exception: 
-                #         pass
             if project_id and getattr(handler, "project_id", None) != str(project_id):
                 handler.project_id = str(project_id)
                 handler.dispatcher.project_id = str(project_id)
-                # if hasattr(handler, "dispatcher"):
-                #     try: 
-                #         handler.dispatcher.project_id = str(project_id)
-                #     except Exception: 
-                #         pass
         except Exception:
             logging.exception("Failed to update handler metadata on reuse")
         return handler
