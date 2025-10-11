@@ -5,7 +5,6 @@ import uuid
 import json
 import asyncio
 import logging
-from agents import Runner
 from typing import Dict, Any, List
 from fastapi import Depends, APIRouter
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -14,68 +13,103 @@ from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.community_agents.agent_orda import AgentManager
 from src.modules.clients.community_agents.create_agents import create_agent
 from src.modules.clients.community_agents.dispatch_community import DispatchCommunity
-from src.modules.clients.community_agents.agent_store_sqlite import get_agent_config_sync
+from src.modules.clients.community_agents.agent_store_sqlite import get_agent_config_sync, list_agent_configs_sync
 
 # Храним задачи (task_id -> status info)
 TASKS: Dict[str, Dict[str, Any]] = {}
-
 
 HTML_PAGE = """
     <!doctype html>
     <html>
     <head>
         <meta charset="utf-8" />
-        <title>
-            Bulk run agents
-        </title>
+        <title>Broadcast — community agents</title>
+        <style>
+            body { font-family: Arial, Helvetica, sans-serif; padding:24px; max-width:800px; }
+            .row { margin-bottom:12px; }
+            #message { width:100%; padding:8px; font-size:16px; }
+            #send { padding:8px 16px; font-size:16px; }
+            #loader { display:inline-block; margin-left:10px; vertical-align:middle; }
+            .hidden { display:none; }
+            #result { margin-top:16px; white-space:pre-wrap; background:#f7f7f7; padding:12px; border-radius:6px; }
+        </style>
     </head>
     <body>
-        <h2>Bulk run agents</h2>
-        <div>
-            <label>Number of agents: <input id="num" type="number" value="100" min="1" /></label>
-            <label>Concurrency: <input id="concurrency" type="number" value="20" min="1" /></label>
-            <!-- Добавлен текстовый ввод для шаблона сообщения -->
-            <label>Message template: <input id="message" type="text" value="Bulk test message {i}" style="width:360px" /></label>
-            <button id="start">Start</button>
+        <h2>Отправить запрос всем агентам</h2>
+        <div class="row">
+            <input id="message" type="text" placeholder="Введите текст запроса..." />
         </div>
-        <div style="margin-top:16px">
-            <strong>Task:</strong> <span id="task">-</span>
+        <div class="row">
+            <button id="send">Отправить</button>
+            <span id="loader" class="hidden">⏳ Обработка...</span>
         </div>
-        <div style="margin-top:8px">
-            <pre id="status">idle</pre>
-        </div>
+
+        <div id="result" class="hidden"></div>
 
         <script>
-            document.getElementById('start').onclick = async () => {
-                const num = parseInt(document.getElementById('num').value || "100");
-                const concurrency = parseInt(document.getElementById('concurrency').value || "20");
-                const messageTemplate = document.getElementById('message').value || "Bulk test message {i}";
+            const sendBtn = document.getElementById('send');
+            const msgEl = document.getElementById('message');
+            const loader = document.getElementById('loader');
+            const resultBox = document.getElementById('result');
 
-                const resp = await fetch('/start_agents', {
-                    method: 'POST',
-                    headers: {'Content-Type':'application/json'},
-                    body: JSON.stringify({ num_agents: num, concurrency: concurrency, message: messageTemplate })
-                });
-                const j = await resp.json();
-                const task_id = j.task_id;
-                if (!task_id) {
-                    document.getElementById('status').innerText = 'no task_id in response';
+            function setLoading(on) {
+                if (on) {
+                    sendBtn.disabled = true;
+                    loader.classList.remove('hidden');
+                    resultBox.classList.add('hidden');
+                } else {
+                    sendBtn.disabled = false;
+                    loader.classList.add('hidden');
+                    resultBox.classList.remove('hidden');
+                }
+            }
+
+            sendBtn.onclick = async () => {
+                const content = (msgEl.value || '').trim();
+                if (!content) {
+                    alert('Введите текст запроса');
                     return;
                 }
-                document.getElementById('task').innerText = task_id;
-                document.getElementById('status').innerText = 'started...';
 
-                const poll = setInterval(async () => {
-                    const r = await fetch('/task/' + task_id);
-                    const s = await r.json();
-                    document.getElementById('status').innerText = JSON.stringify(s, null, 2);
-                    if (s.status === 'done' || s.status === 'error') clearInterval(poll);
-                }, 1000);
+                setLoading(true);
+                resultBox.innerText = '';
+
+                try {
+                    // POST запрос; сервер ждёт завершения всех агентов и возвращает summary
+                    const resp = await fetch('/broadcast_message', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ content })
+                    });
+
+                    const j = await resp.json();
+                    if (!j || !j.ok) {
+                        resultBox.innerText = 'Ошибка: ' + (j && j.error ? j.error : 'неизвестная ошибка');
+                    } else {
+                        const s = j.summary || {};
+                        const lines = [
+                            `Всего агентов обработано: ${s.total || 0}`,
+                            `Положительных реакций: ${s.positive || 0}`,
+                            `Отрицательных реакций: ${s.negative || 0}`,
+                            `Нейтральных: ${s.neutral || 0}`,
+                            `Ошибок: ${s.errors || 0}`,
+                            '',
+                            'Подробности (первые 50):',
+                            JSON.stringify((s.details || []).slice(0,50), null, 2)
+                        ];
+                        resultBox.innerText = lines.join('\\n');
+                    }
+                } catch (e) {
+                    resultBox.innerText = 'Fetch error: ' + String(e);
+                } finally {
+                    setLoading(false);
+                }
             };
         </script>
     </body>
     </html>
 """
+
 
 def community_agents_router(agent_router: APIRouter) -> APIRouter:
     @agent_router.get("/orda", response_class=HTMLResponse)
@@ -85,42 +119,219 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
 
     @agent_router.post("/start_agents")
     async def start_agents(payload: Dict[str, Any]):
-        """Запускает background task по запуску N агентов"""
-        # Генерация значений, если их нет в current_user
-        business_id = str(uuid.uuid4())
-        business_name = f"bulk-business-{business_id[:8]}"
+        """Запускает background task по запуску всех агентов, сохранённых в agent_configs.
 
-        agent_id = str(uuid.uuid4())
-        agent_name = f"agent-{agent_id[:8]}"
-
+        payload может содержать:
+        - concurrency: optional int (параллелизм для AgentManager)
+        - concurrency_init: optional int (для prewarm / ensure init)
+        - message: optional template для сообщения; может содержать {name} и {i}
+        - filter_business_id: optional str - если указан, берём только агентов с этим business_id
+        """
         try:
-            num_agents = int(payload.get("num_agents", 100))
             concurrency = int(payload.get("concurrency", 20))
         except Exception:
-            return JSONResponse({"error": "invalid_params"}, status_code=400)
-
-        # Получаем шаблон сообщения (можно использовать {i} для индекса)
-        message_template = str(payload.get("message", "Bulk test message {i}"))
+            concurrency = 20
+        
+        message_template = str(payload.get("message", "Bulk test message {i} from {name}"))
+        filter_business_id = payload.get("filter_business_id")
 
         task_id = str(uuid.uuid4())
         TASKS[task_id] = {
             "status": "pending",
             "created_at": time.time(),
-            "num_agents": num_agents,
             "concurrency": concurrency,
             "result": None,
             "error": None,
-            "business_id": business_id,
-            "business_name": business_name,
-            "agent_id": agent_id,
-            "agent_name": agent_name,
-            "customer_name": f"bulk-cust",
+            "message_template": message_template,
+            "filter_business_id": filter_business_id,
         }
 
         # Запускаем в фоне
         asyncio.create_task(_background_run(task_id))
-        TASKS[task_id]["message_template"] = message_template
         return JSONResponse({"task_id": task_id})
+
+
+    @agent_router.post("/broadcast_message")
+    async def broadcast_message(payload: Dict[str, Any]):
+        """payload ожидает:
+            - content: str (обязательный)
+            - concurrency: int (опционально)
+            - prewarm: bool (опционально)
+        Возвращает summary с подсчётом positive/negative/neutral/errors и деталями.
+        """
+        content = str(payload.get("content", "")).strip()
+        if not content:
+            return JSONResponse({"ok": False, "error": "content_required"}, status_code=400)
+
+        concurrency = int(payload.get("concurrency", 200))
+        prewarm = bool(payload.get("prewarm", True))
+        thread_id = str(uuid.uuid4())
+
+        # Создаём dispatch без manager (мы парсим ответы server-side)
+        dispatch = DispatchCommunity(
+            business_id = None,
+            business_name = "global-broadcast",
+            agent_id = None,
+            agent_name = "broadcast",
+            access_token = None,
+            channel = None,
+            manager = None,
+            max_agents = 1000,
+            cleanup_interval = 2000,
+        )
+
+        try:
+            # Получаем все агенты из sqlite
+            all_agents = list_agent_configs_sync(None)
+            if not all_agents:
+                return JSONResponse({"ok": True, "summary": {"total": 0, "positive": 0, "negative": 0, "neutral": 0, "errors": 0, "details": []}})
+
+            # Подготовим specs и requests (meta.request)
+            specs = []
+            for i, cfg in enumerate(all_agents):
+                aid = str(cfg.get("agent_id") or cfg.get("agent", {}).get("agent_id") or f"agent-{i}")
+                name = cfg.get("agent_name") or (cfg.get("agent") or {}).get("agent_name") or aid
+                specs.append({
+                    "agent_id": aid,
+                    "name": name,
+                    "instruction": f"Broadcast handler for {name}",
+                    "meta": {"request": {"thread_id": thread_id, "agent_id": aid, "content": content, "agent_name": name}}
+                })
+
+            # handler для AgentManager: создаёт/получает ai агент и вызывает invoke_for_user_agent,
+            # возвращая assistant_response (мы парсим его ниже)
+            async def agent_handler(ctx):
+                req = ctx.meta.get("request", {})
+                agent_id = req.get("agent_id")
+                agent_name = req.get("agent_name")
+                txt = req.get("content", "")
+
+                try:
+                    # Получаем/создаём экземпляр агента (который внутри создаёт AI_agents)
+                    ai = await dispatch._get_agent(customer_id=agent_id, project_id=None)
+
+                    # Вызываем invoke_for_user_agent и ждём ответ
+                    assistant_response = await asyncio.wait_for(
+                        ai.invoke_for_user_agent(
+                            user_message = txt,
+                            business_id = dispatch.business_id,
+                            business_name = dispatch.business_name,
+                            agent_id = dispatch.agent_id,
+                            thread_id = thread_id,
+                            customer_id = agent_id,
+                            project_id = None,
+                            attachments = None,
+                            files_meta = None,
+                            knowledge_options = None,
+                            all_project_tools = None,
+                        ),
+                        timeout=60
+                    )
+
+                    # Приведём ответ к тексту (join если список/словарь)
+                    def response_to_text(resp):
+                        if resp is None:
+                            return ""
+                        if isinstance(resp, str):
+                            return resp
+                        if isinstance(resp, dict):
+                            # попытка достать очевидные поля
+                            for k in ("text_response", "content", "final_output", "answer"):
+                                if k in resp and isinstance(resp[k], (str, int, float)):
+                                    return str(resp[k])
+                            # иначе dump
+                            try:
+                                return json.dumps(resp, ensure_ascii=False)
+                            except Exception:
+                                return str(resp)
+                        if isinstance(resp, (list, tuple)):
+                            out = []
+                            for it in resp:
+                                if isinstance(it, (str, int, float)):
+                                    out.append(str(it))
+                                elif isinstance(it, dict):
+                                    for k in ("text_response","content"):
+                                        if k in it and isinstance(it[k], (str,int,float)):
+                                            out.append(str(it[k])); break
+                                    else:
+                                        out.append(json.dumps(it, ensure_ascii=False))
+                                else:
+                                    out.append(str(it))
+                            return "\\n".join(out)
+                        return str(resp)
+
+                    text = response_to_text(assistant_response).lower()
+
+                    # Простая классификация реакции по ключевым словам
+                    positive_keywords = ["нрав", "понрав", "лайк", "like", "good", "great", "ok", "👍", "круто", "супер", "хорош"]
+                    negative_keywords = ["не нрав", "не нравится", "досад", "плохо", "ужас", "неok", "dislike", "hate", "👎", "плохо"]
+
+                    positive = any(k in text for k in positive_keywords)
+                    negative = any(k in text for k in negative_keywords)
+
+                    if positive and not negative:
+                        reaction = "positive"
+                    elif negative and not positive:
+                        reaction = "negative"
+                    elif positive and negative:
+                        # если есть и те и другие — пометим как neutral (сложно судить)
+                        reaction = "neutral"
+                    else:
+                        reaction = "neutral"
+
+                    return {"agent_id": agent_id, "agent_name": agent_name, "ok": True, "reaction": reaction, "response_text": text[:1000]}
+                except asyncio.TimeoutError:
+                    return {"agent_id": agent_id, "agent_name": agent_name, "ok": False, "error": "timeout"}
+                except Exception as e:
+                    logging.exception("agent_handler failed for %s: %s", agent_id, e)
+                    return {"agent_id": agent_id, "agent_name": agent_name, "ok": False, "error": str(e)}
+
+            # Запуск через AgentManager
+            mgr = AgentManager(
+                handler = agent_handler,
+                concurrency = concurrency,
+                thread_pool_workers = min(50, max(4, concurrency))
+            )
+            mgr.create_agents(specs)
+
+            results = await mgr.run_async(concurrency=concurrency, timeout=None)
+
+            # Соберём summary
+            total = len(results)
+            positive = negative = neutral = errors = 0
+            details = []
+            for ctx, res, exc, elapsed in results:
+                if exc is not None:
+                    errors += 1
+                    details.append({"agent_id": ctx.agent_id if ctx else None, "ok": False, "error": str(exc)})
+                else:
+                    # res уже структура из agent_handler
+                    if not res.get("ok"):
+                        errors += 1
+                    else:
+                        r = res.get("reaction")
+                        if r == "positive":
+                            positive += 1
+                        elif r == "negative":
+                            negative += 1
+                        else:
+                            neutral += 1
+                    details.append(res)
+
+            summary = {
+                "total": total,
+                "positive": positive,
+                "negative": negative,
+                "neutral": neutral,
+                "errors": errors,
+                "details": details
+            }
+
+            await mgr.shutdown()
+            return JSONResponse({"ok": True, "summary": summary})
+        except Exception as e:
+            logging.exception("broadcast_message failed")
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
 
 
     @agent_router.get("/task/{task_id}")
@@ -134,9 +345,6 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
 
 
 async def _background_run(task_id: str):
-    """Основная логика: формируем requests -> строим specs для AgentManager ->
-    создаём AgentManager с async handler'ом, запускаем run_async и обновляем TASKS прогресс.
-    """
     info = TASKS.get(task_id)
     if not info:
         logging.error("background_run: task not found %s", task_id)
@@ -145,53 +353,45 @@ async def _background_run(task_id: str):
     info["status"] = "running"
     info["started_at"] = time.time()
 
-    # Читаем конфигурацию
-    business_id = info.get("business_id")
-    business_name = info.get("business_name")
-    agent_id = info.get("agent_id")
-    agent_name = info.get("agent_name")
-    customer_name = info.get("customer_name")
-    num_agents = int(info.get("num_agents", 0))
-    concurrency = int(info.get("concurrency", 0)) or 200
-    per_request_timeout = int(info.get("per_request_timeout", 60))
-
-    # Получаем сохранённый шаблон (если есть)
-    message_template = info.get("message_template", "Bulk test message {i}")
+    concurrency = int(info.get("concurrency", 20))
+    message_template = info.get("message_template", "Bulk test message {i} from {name}")
+    filter_business_id = info.get("filter_business_id")
 
     try:
-        dispatch = DispatchCommunity(
-            business_id = business_id,
-            business_name = business_name,
-            agent_id = agent_id,
-            agent_name = agent_name,
-            access_token = None,
-            channel = "ws",
-            manager = None,
-            customer_name = customer_name,
-            crm = None,
-            max_agents = 1000,
-            cleanup_interval = 2000,
-        )
+        # Получаем все сохранённые агенты
+        all_agents = list_agent_configs_sync(filter_business_id)
 
-        # Build requests
+        if not all_agents:
+            info["status"] = "done"
+            info["finished_at"] = time.time()
+            info["result"] = {"total": 0, "ok": 0, "errors": 0, "results": []}
+            return
+
+        # Подготовим requests: customer_id = agent_id из config
         requests: List[Dict[str, Any]] = []
-        for i in range(num_agents):
-            # Заменяем {i} на индекс агента, если присутствует
+        for i, cfg in enumerate(all_agents):
+            aid = str(cfg.get("agent_id") or cfg.get("agent", {}).get("agent_id") or f"agent-{i}")
+            name = cfg.get("agent_name") or (cfg.get("agent") or {}).get("agent_name") or aid
+            # интерактивный контент по шаблону, доступно {i} и {name}
             try:
-                content = message_template.replace("{i}", str(i))
+                content = message_template.format(i=i, name=name)
             except Exception:
-                content = f"Bulk test message {i}"
+                content = f"Bulk test message {i} from {name}"
 
             requests.append({
                 "thread_id": str(uuid.uuid4()),
-                "agent_id": f"bulk-cust-{i}",
+                "agent_id": aid,
                 "content": content,
                 "images": None,
                 "files": None,
                 "project_id": None
             })
 
-        # Подготовим specs для AgentManager
+        # Сохраняем ожидание и progress
+        info["expected"] = len(requests)
+        info["progress"] = {"done": 0, "errors": 0}
+
+        # Построим specs для AgentManager (с передачей meta.request)
         specs = []
         for i, req in enumerate(requests):
             specs.append({
@@ -201,15 +401,22 @@ async def _background_run(task_id: str):
                 "meta": {"request": req}
             })
 
-        # Сохраняем ожидание и progress
-        info["expected"] = len(requests)
-        info["progress"] = {"done": 0, "errors": 0}
+        dispatch = DispatchCommunity(
+            business_id = filter_business_id or "bulk-run",
+            business_name = "bulk-run",
+            agent_id = None,
+            agent_name = "bulk-run",
+            access_token = None,
+            channel = "ws",
+            manager = None,
+            customer_name = None,
+            crm = None,
+            max_agents = 1000,
+            cleanup_interval = 2000,
+        )
 
-        # Определяем async handler, который будет выполняться каждым агентом
+        # Асинхронный handler использует dispatch.dispatch_user_message
         async def agent_handler(ctx):
-            """ctx.meta['request'] содержит исходный req.
-            Здесь вызываем dispatch.dispatch_user_message и возвращаем результат.
-            """
             r = ctx.meta.get("request", {})
             thread_id = r.get("thread_id")
             agent_id = r.get("agent_id")
@@ -219,7 +426,6 @@ async def _background_run(task_id: str):
             project_id = r.get("project_id", None)
 
             try:
-                # Внутренний timeout для одного invoke, чтобы не зависнуть
                 await asyncio.wait_for(
                     dispatch.dispatch_user_message(
                         thread_id=thread_id,
@@ -229,7 +435,7 @@ async def _background_run(task_id: str):
                         files=files,
                         project_id=project_id
                     ),
-                    timeout=per_request_timeout
+                    timeout=60
                 )
                 return {"ok": True}
             except asyncio.TimeoutError:
@@ -238,25 +444,19 @@ async def _background_run(task_id: str):
                 logging.exception("agent_handler failed for %s: %s", agent_id, e)
                 return {"ok": False, "error": str(e)}
 
-        # Создаём AgentManager и запускаем
+        # Запуск через AgentManager
         mgr = AgentManager(
-            handler = agent_handler, 
-            concurrency = concurrency, 
-            thread_pool_workers = 10
+            handler = agent_handler,
+            concurrency = concurrency,
+            thread_pool_workers = min(50, max(4, concurrency))
         )
         mgr.create_agents(specs)
 
-        # progress callback
         async def progress_cb(done: int, errors: int):
             info["progress"]["done"] = done
             info["progress"]["errors"] = errors
 
-        # Запуск - run_async вернёт список результатов
-        results = await mgr.run_async(
-            concurrency = concurrency, 
-            timeout = None, 
-            progress_cb = progress_cb
-        )
+        results = await mgr.run_async(concurrency=concurrency, timeout=None, progress_cb=progress_cb)
 
         # Сформируем summary
         summary = {"total": len(results), "ok": 0, "errors": 0, "results": []}
@@ -279,7 +479,6 @@ async def _background_run(task_id: str):
         info["finished_at"] = time.time()
         info["result"] = summary
 
-        # Завершаем AgentManager
         await mgr.shutdown()
     except Exception as e:
         logging.exception("bulk run failed")

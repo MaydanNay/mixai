@@ -1,20 +1,19 @@
 # src/modules/clients/community_agents/dispatch_community.py
 
-import re
 import json
 import time
 import logging
 import asyncio
-import difflib
 from uuid import UUID
 from typing import Any, List
 from collections import OrderedDict
 from datetime import datetime, timezone
+import uuid
 
 from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
-
+from src.modules.clients.community_agents.agent_store_sqlite import list_agent_configs_sync
 try:
     from src.modules.qdrant.client import get_qdrant_client_from_request
     qdrant_client = get_qdrant_client_from_request()
@@ -206,6 +205,61 @@ class DispatchCommunity():
         return summary
 
 
+    async def broadcast_user_message(self,
+        thread_id: str | UUID,
+        content: str,
+        images: List[str] = None,
+        files: List[str] = None,
+        project_id: str | UUID = None,
+        concurrency: int = 200,
+        prewarm: bool = True,
+        init_concurrency: int = 20,
+        per_request_timeout: int = 60
+    ) -> dict:
+        """Запускает обработку `content` параллельно на всех агентах,
+        которые сохранены в agent_configs (игнорирует business_id в конфиге).
+
+        Возвращает summary аналогично bulk_dispatch_messages.
+        """
+        # Загружаем все конфиги агентов (без фильтра по business_id)
+        all_agents = list_agent_configs_sync(None)
+
+        if not all_agents:
+            return {"total": 0, "ok": 0, "errors": 0, "results": []}
+
+        # Построим requests: customer_id = agent_id из config
+        requests = []
+        for i, cfg in enumerate(all_agents):
+            aid = str(cfg.get("agent_id") or cfg.get("agent", {}).get("agent_id") or f"agent-{i}")
+            name = cfg.get("agent_name") or (cfg.get("agent") or {}).get("agent_name") or aid
+
+            # Простая детекция "нравится"/"не нравится"
+            txt = (content or "").lower()
+            feedback = None
+            if ("нрав" in txt) or ("лайк" in txt) or ("like" in txt):
+                feedback = "like"
+            if ("не нрав" in txt) or ("не нравится" in txt) or ("dislike" in txt):
+                feedback = "dislike"
+
+            requests.append({
+                "thread_id": str(thread_id) if thread_id else str(uuid.uuid4()),
+                "customer_id": aid,
+                "content": content,
+                "images": images,
+                "files": files,
+                "project_id": project_id,
+                "meta": {"agent_name": name, "from_broadcast": True, "feedback": feedback}
+            })
+
+        # Используем существующий bulk_dispatch_messages (prewarm + concurrency)
+        summary = await self.bulk_dispatch_messages(
+            requests=requests,
+            concurrency=concurrency,
+            prewarm=prewarm,
+            init_concurrency=init_concurrency,
+            per_request_timeout=per_request_timeout
+        )
+        return summary
 
 
     async def _get_agent(self, 
