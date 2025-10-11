@@ -1,90 +1,89 @@
 <!doctype html>
 <html>
 <head>
-  <meta charset="utf-8"/>
-  <title>Agents list</title>
-  <style>
-    body{font-family: Arial; margin:20px}
-    table{border-collapse:collapse; width:100%}
-    th,td{border:1px solid #ddd; padding:8px; text-align:left}
-    th{background:#f4f4f4}
-    pre{white-space:pre-wrap; max-height:200px; overflow:auto}
-    .small{font-size:12px; color:#666}
-    input{padding:6px; width:280px}
-    button{padding:6px 10px; margin-right:8px}
-  </style>
+    <meta charset="utf-8"/>
+    <title>Agents list</title>
+    <style>
+        body{font-family: Arial; margin:20px}
+        table{border-collapse:collapse; width:100%}
+        th,td{border:1px solid #ddd; padding:8px; text-align:left}
+        th{background:#f4f4f4}
+        pre{white-space:pre-wrap; max-height:200px; overflow:auto}
+        .small{font-size:12px; color:#666}
+        input{padding:6px; width:280px}
+        button{padding:6px 10px; margin-right:8px}
+    </style>
 </head>
 <body>
-  <h3>Saved agents</h3>
+    <h3>Saved agents</h3>
 
-  <div style="margin-bottom:12px">
-    <button id="createManual">Create agent (manual)</button>
-    <label style="margin-left:12px">Filter by business_id:
-      <input id="filter" placeholder="optional"/>
-    </label>
-    <button id="refresh">Refresh</button>
-    <span id="count" class="small"></span>
-  </div>
+    <div style="margin-bottom:12px">
+        <button id="createManual">Create agent</button>
+        <label style="margin-left:12px">Filter by business_id:
+            <input id="filter" placeholder="optional"/>
+        </label>
+        <button id="refresh">Refresh</button>
+        <span id="count" class="small"></span>
+    </div>
 
-  <table id="tbl">
-    <thead>
-      <tr><th>agent_id</th><th>business_id</th><th>name</th><th>role</th><th>profile / raw</th></tr>
-    </thead>
-    <tbody></tbody>
-  </table>
+    <table id="tbl">
+        <thead>
+            <tr><th>agent_id</th><th>business_id</th><th>name</th><th>role</th><th>profile / raw</th></tr>
+        </thead>
+        <tbody></tbody>
+    </table>
 
-<script>
-async function load(business_id){
-  const q = business_id ? '?business_id=' + encodeURIComponent(business_id) : '';
-  document.getElementById('count').innerText = 'loading...';
-  try{
-    const res = await fetch('/store/agents/list.json' + q);
-    const j = await res.json();
-    if(!j.ok){
-      document.getElementById('count').innerText = 'error';
-      console.error(j);
-      return;
-    }
-    const tbody = document.querySelector('#tbl tbody');
-    tbody.innerHTML = '';
-    document.getElementById('count').innerText = `${j.count} agents`;
-    for(const a of j.agents){
-      const tr = document.createElement('tr');
-      const pid = a.agent_id || (a.agent && a.agent.agent_id) || '';
-      const bid = a.business_id || (a.agent && a.agent.business_id) || '';
-      const name = a.agent_name || (a.agent && a.agent.agent_name) || '';
-      const role = a.agent_role || (a.agent && a.agent.agent_role) || '';
-      const profile = a.profile ? JSON.stringify(a.profile, null, 2) : (a.agent && a.agent.profile ? JSON.stringify(a.agent.profile, null,2) : '');
-      tr.innerHTML = `<td>${pid}</td><td>${bid}</td><td>${name}</td><td>${role}</td>
-        <td><pre>${escapeHtml(profile)}</pre></td>`;
-      tbody.appendChild(tr);
-    }
-  }catch(e){
-    document.getElementById('count').innerText = 'fetch error';
-    console.error(e);
-  }
-}
+    <script>
+        async function load(business_id) {
+            const q = business_id ? '?business_id=' + encodeURIComponent(business_id) : '';
+            document.getElementById('count').innerText = 'loading...';
+            try {
+                const res = await fetch('/store/agents/list.json' + q);
+                const j = await res.json();
+                if(!j.ok) {
+                    document.getElementById('count').innerText = 'error';
+                    console.error(j);
+                    return;
+                }
+                const tbody = document.querySelector('#tbl tbody');
+                tbody.innerHTML = '';
+                document.getElementById('count').innerText = `${j.count} agents`;
+                for(const a of j.agents) {
+                    const tr = document.createElement('tr');
+                    const pid = a.agent_id || (a.agent && a.agent.agent_id) || '';
+                    const bid = a.business_id || (a.agent && a.agent.business_id) || '';
+                    const name = a.agent_name || (a.agent && a.agent.agent_name) || '';
+                    const role = a.agent_role || (a.agent && a.agent.agent_role) || '';
+                    const profile = a.profile ? JSON.stringify(a.profile, null, 2) : (a.agent && a.agent.profile ? JSON.stringify(a.agent.profile, null,2) : '');
+                    tr.innerHTML = `<td>${pid}</td><td>${bid}</td><td>${name}</td><td>${role}</td>
+                        <td><pre>${escapeHtml(profile)}</pre></td>`;
+                    tbody.appendChild(tr);
+                }
+            } catch(e) {
+                document.getElementById('count').innerText = 'fetch error';
+                console.error(e);
+            }
+        }
 
-function escapeHtml(s){
-  if(!s) return '';
-  return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-}
+        function escapeHtml(s) {
+            if (!s) return '';
+            return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+        }
 
-document.getElementById('refresh').addEventListener('click', () => {
-  load(document.getElementById('filter').value.trim());
-});
+        document.getElementById('refresh').addEventListener('click', () => {
+            load(document.getElementById('filter').value.trim());
+        });
 
-document.getElementById('createManual').addEventListener('click', () => {
-  // Открыть страницу создания в новой вкладке
-  window.open('/store/agents/create', '_blank');
-});
+        document.getElementById('createManual').addEventListener('click', () => {
+            window.open('/store/agents/create', '_blank');
+        });
 
-// Авто-обновление списка при возврате фокуса на страницу (после создания агента в новой вкладке)
-window.addEventListener('focus', () => {
-  load(document.getElementById('filter').value.trim());
-});
+        // Авто-обновление списка при возврате фокуса на страницу (после создания агента в новой вкладке)
+        window.addEventListener('focus', () => {
+            load(document.getElementById('filter').value.trim());
+        });
 
-window.addEventListener('DOMContentLoaded', () => load(''));
-</script>
+        window.addEventListener('DOMContentLoaded', () => load(''));
+    </script>
 </body>
 </html>

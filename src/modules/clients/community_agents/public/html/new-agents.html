@@ -57,19 +57,14 @@
 
 <script>
 document.getElementById('create').addEventListener('click', async () => {
-    const agent_id = (document.getElementById('agent_id').value || "").trim();
-    const business_id = (document.getElementById('business_id').value || "").trim();
     const agent_name = document.getElementById('agent_name').value.trim();
     const agent_role = document.getElementById('agent_role').value.trim();
-
     if (!agent_name || !agent_role) {
         document.getElementById('out').innerText = 'agent_name and agent_role required';
         return;
     }
 
     const payload = {
-        agent_id: agent_id || null,
-        business_id: business_id || null,
         agent_name,
         agent_role,
         profile: {
