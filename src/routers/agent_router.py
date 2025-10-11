@@ -8,6 +8,7 @@ from src.modules.clients.business_platform.controllers.agent_skills import agent
 from src.modules.clients.business_platform.controllers.agent_access import agent_access
 from src.modules.clients.business_platform.controllers.agent_knowledge import agent_knowledge
 from src.modules.clients.community_agents.start import community_agents_router
+from src.modules.clients.community_agents.public.controllers.store_agents import store_agents_router
 from src.modules.clients.business_platform.controllers.agent_instructions import agent_instructions
 
 # Создаем экземпляры APIRouter
@@ -18,7 +19,8 @@ templates = Jinja2Templates(directory="src/modules/clients/business_platform/pub
 templates.env.loader = ChoiceLoader([
     FileSystemLoader("src/modules/clients/business_platform/public/html"),
     FileSystemLoader("src/modules/clients/manager_platform/public/html"),
-    FileSystemLoader("src/modules/mixlink")
+    FileSystemLoader("src/modules/clients/manager_platform/public/html"),
+    FileSystemLoader("src/modules/clients/community_agents/public/html"),
 ])
 
 # Регистрируем маршруты
@@ -30,3 +32,4 @@ agent_access(agent_router, templates)
 agent(agent_router, templates)
 
 community_agents_router(agent_router)
+store_agents_router(agent_router, templates)
