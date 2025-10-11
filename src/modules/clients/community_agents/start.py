@@ -15,6 +15,7 @@ from src.modules.clients.community_agents.dispatch_community import DispatchComm
 # Храним задачи (task_id -> status info)
 TASKS: Dict[str, Dict[str, Any]] = {}
 
+
 HTML_PAGE = """
     <!doctype html>
     <html>
@@ -29,6 +30,8 @@ HTML_PAGE = """
         <div>
             <label>Number of agents: <input id="num" type="number" value="100" min="1" /></label>
             <label>Concurrency: <input id="concurrency" type="number" value="20" min="1" /></label>
+            <!-- Добавлен текстовый ввод для шаблона сообщения -->
+            <label>Message template: <input id="message" type="text" value="Bulk test message {i}" style="width:360px" /></label>
             <button id="start">Start</button>
         </div>
         <div style="margin-top:16px">
@@ -42,11 +45,12 @@ HTML_PAGE = """
             document.getElementById('start').onclick = async () => {
                 const num = parseInt(document.getElementById('num').value || "100");
                 const concurrency = parseInt(document.getElementById('concurrency').value || "20");
+                const messageTemplate = document.getElementById('message').value || "Bulk test message {i}";
 
                 const resp = await fetch('/start_agents', {
                     method: 'POST',
                     headers: {'Content-Type':'application/json'},
-                    body: JSON.stringify({ num_agents: num, concurrency: concurrency })
+                    body: JSON.stringify({ num_agents: num, concurrency: concurrency, message: messageTemplate })
                 });
                 const j = await resp.json();
                 const task_id = j.task_id;
@@ -68,7 +72,6 @@ HTML_PAGE = """
     </body>
     </html>
 """
-
 
 def community_agents_router(agent_router: APIRouter) -> APIRouter:
     @agent_router.get("/orda", response_class=HTMLResponse)
@@ -92,6 +95,9 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
         except Exception:
             return JSONResponse({"error": "invalid_params"}, status_code=400)
 
+        # Получаем шаблон сообщения (можно использовать {i} для индекса)
+        message_template = str(payload.get("message", "Bulk test message {i}"))
+
         task_id = str(uuid.uuid4())
         TASKS[task_id] = {
             "status": "pending",
@@ -109,6 +115,7 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
 
         # Запускаем в фоне
         asyncio.create_task(_background_run(task_id))
+        TASKS[task_id]["message_template"] = message_template
         return JSONResponse({"task_id": task_id})
 
 
@@ -144,6 +151,9 @@ async def _background_run(task_id: str):
     concurrency = int(info.get("concurrency", 0)) or 200
     per_request_timeout = int(info.get("per_request_timeout", 60))
 
+    # Получаем сохранённый шаблон (если есть)
+    message_template = info.get("message_template", "Bulk test message {i}")
+
     try:
         dispatch = DispatchCommunity(
             business_id = business_id,
@@ -162,10 +172,16 @@ async def _background_run(task_id: str):
         # Build requests
         requests: List[Dict[str, Any]] = []
         for i in range(num_agents):
+            # Заменяем {i} на индекс агента, если присутствует
+            try:
+                content = message_template.replace("{i}", str(i))
+            except Exception:
+                content = f"Bulk test message {i}"
+
             requests.append({
                 "thread_id": str(uuid.uuid4()),
                 "agent_id": f"bulk-cust-{i}",
-                "content": f"Bulk test message {i}",
+                "content": content,
                 "images": None,
                 "files": None,
                 "project_id": None
