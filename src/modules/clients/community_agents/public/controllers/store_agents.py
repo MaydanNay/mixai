@@ -5,6 +5,7 @@ import uuid
 import json
 import asyncio
 import logging
+from uuid import uuid4
 from agents import Runner
 from typing import Dict, Any, List
 from fastapi import Depends, APIRouter, Request
@@ -14,7 +15,7 @@ from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.community_agents.agent_orda import AgentManager
 from src.modules.clients.community_agents.create_agents import create_agent
 from src.modules.clients.community_agents.dispatch_community import DispatchCommunity
-from src.modules.clients.community_agents.agent_store_sqlite import get_agent_config_sync
+from src.modules.clients.community_agents.agent_store_sqlite import get_agent_config_sync, upsert_agent_config_sync
 
 # Храним задачи (task_id -> status info)
 TASKS: Dict[str, Dict[str, Any]] = {}
@@ -27,35 +28,52 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
 
     @agent_router.post("/store/agents/create")
-    async def create_agent_endpoint(payload: Dict[str, Any]) -> JSONResponse:
-        """Ожидает json: { agent_id?, business_id, agent_name, agent_role }
-        Если agent_id не передан, сгенерирует UUID на сервере.
-        Возвращает JSON (create_agent возвращает JSON-string, парсим).
+    async def create_agent_endpoint(payload: Dict[str, Any], request: Request) -> JSONResponse:
+        """Ожидает json: {
+            agent_id?: optional,
+            business_id?: optional,
+            agent_name: str,
+            agent_role: str,
+            profile?: { personality, tastes, age, gender, notes }
+        }
+        Если agent_id/business_id не переданы, генерируем UUID на сервере.
+        Сохраняем полный config в sqlite через upsert_agent_config_sync.
         """
         try:
-            agent_id = str(payload.get("agent_id") or uuid.uuid4())
-            business_id = payload.get("business_id")
-            agent_name = payload.get("agent_name")
-            agent_role = payload.get("agent_role")
+            agent_id = uuid4()
+            business_id = uuid4()
+            agent_name = str(payload.get("agent_name", "")).strip()
+            agent_role = str(payload.get("agent_role", "")).strip()
+            if not agent_name or not agent_role:
+                return JSONResponse({"ok": False, "error": "agent_name and agent_role required"}, status_code=400)
 
-            if not (business_id and agent_name and agent_role):
-                return JSONResponse({"ok": False, "error": "business_id, agent_name and agent_role required"}, status_code=400)
+            profile = payload.get("profile") or {}
+            tastes_raw = (profile.get("tastes") or "") if isinstance(profile, dict) else ""
+            tastes = [t.strip() for t in str(tastes_raw).split(",") if t.strip()]
 
-            resp_text = create_agent(agent_id=agent_id, business_id=str(business_id), agent_name=str(agent_name), agent_role=str(agent_role))
-            try:
-                resp = json.loads(resp_text)
-            except Exception:
-                resp = {"ok": False, "error": "invalid response from create_agent", "raw": resp_text}
+            cfg = {
+                "agent_id": agent_id,
+                "business_id": business_id,
+                "agent_name": agent_name,
+                "agent_role": agent_role,
+                "profile": {
+                    "personality": (profile.get("personality") or "")[:200],
+                    "tastes": tastes,
+                    "age": profile.get("age"),
+                    "gender": profile.get("gender"),
+                    "notes": (profile.get("notes") or "")[:1000]
+                }
+            }
 
-            # attach saved config if created
-            if resp.get("ok"):
-                saved = get_agent_config_sync(agent_id, business_id) or {}
-                resp["agent_saved"] = saved
+            # Сохраняем конфиг
+            upsert_agent_config_sync(agent_id, cfg)
 
-            return JSONResponse(resp)
+            saved = get_agent_config_sync(agent_id, business_id) or {}
+            return JSONResponse({"ok": True, "agent_saved": saved})
         except Exception as e:
             logging.exception("create_agent_endpoint failed")
             return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
+
 
 
     @agent_router.post("/agents/create_via_agent")
