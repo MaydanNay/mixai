@@ -12,6 +12,12 @@
         .small{font-size:12px; color:#666}
         input{padding:6px; width:280px}
         button{padding:6px 10px; margin-right:8px}
+        /* modal */
+        #editModal{display:none; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); background:#fff; padding:16px; border:1px solid #ccc; box-shadow:0 2px 10px rgba(0,0,0,.2); z-index:1000; width:640px}
+        #modalOverlay{display:none; position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(0,0,0,.3); z-index:900}
+        .row{margin:6px 0}
+        label{display:block; font-size:13px; margin-bottom:4px}
+        input[type="text"], textarea, select{width:100%; box-sizing:border-box; padding:6px}
     </style>
 </head>
 <body>
@@ -28,62 +34,158 @@
 
     <table id="tbl">
         <thead>
-            <tr><th>agent_id</th><th>business_id</th><th>name</th><th>role</th><th>profile / raw</th></tr>
+            <tr><th>agent_id</th><th>business_id</th><th>name</th><th>role</th><th>profile / raw</th><th>actions</th></tr>
         </thead>
         <tbody></tbody>
     </table>
 
-    <script>
-        async function load(business_id) {
-            const q = business_id ? '?business_id=' + encodeURIComponent(business_id) : '';
-            document.getElementById('count').innerText = 'loading...';
-            try {
-                const res = await fetch('/store/agents/list.json' + q);
-                const j = await res.json();
-                if(!j.ok) {
-                    document.getElementById('count').innerText = 'error';
-                    console.error(j);
-                    return;
-                }
-                const tbody = document.querySelector('#tbl tbody');
-                tbody.innerHTML = '';
-                document.getElementById('count').innerText = `${j.count} agents`;
-                for(const a of j.agents) {
-                    const tr = document.createElement('tr');
-                    const pid = a.agent_id || (a.agent && a.agent.agent_id) || '';
-                    const bid = a.business_id || (a.agent && a.agent.business_id) || '';
-                    const name = a.agent_name || (a.agent && a.agent.agent_name) || '';
-                    const role = a.agent_role || (a.agent && a.agent.agent_role) || '';
-                    const profile = a.profile ? JSON.stringify(a.profile, null, 2) : (a.agent && a.agent.profile ? JSON.stringify(a.agent.profile, null,2) : '');
-                    tr.innerHTML = `<td>${pid}</td><td>${bid}</td><td>${name}</td><td>${role}</td>
-                        <td><pre>${escapeHtml(profile)}</pre></td>`;
-                    tbody.appendChild(tr);
-                }
-            } catch(e) {
-                document.getElementById('count').innerText = 'fetch error';
-                console.error(e);
-            }
+    <div id="modalOverlay"></div>
+    <div id="editModal" role="dialog" aria-hidden="true">
+        <h4>Edit agent</h4>
+        <div class="row"><label>Agent ID</label><input id="edit_agent_id" type="text" readonly/></div>
+        <div class="row"><label>Business ID</label><input id="edit_business_id" type="text" readonly/></div>
+        <div class="row"><label>Agent name</label><input id="edit_agent_name" type="text"/></div>
+        <div class="row"><label>Agent role</label><input id="edit_agent_role" type="text"/></div>
+
+        <h5>Profile</h5>
+        <div class="row"><label>Personality</label><input id="edit_personality" type="text"/></div>
+        <div class="row"><label>Tastes (comma separated)</label><input id="edit_tastes" type="text"/></div>
+        <div class="row"><label>Age</label><input id="edit_age" type="text"/></div>
+        <div class="row"><label>Gender</label>
+            <select id="edit_gender">
+                <option value="">не указано</option>
+                <option value="male">male</option>
+                <option value="female">female</option>
+                <option value="other">other</option>
+            </select>
+        </div>
+        <div class="row"><label>Notes</label><textarea id="edit_notes" rows="4"></textarea></div>
+
+        <div style="margin-top:12px; text-align:right">
+            <button id="modalCancel">Cancel</button>
+            <button id="modalSave">Save</button>
+        </div>
+    </div>
+
+<script>
+async function load(business_id) {
+    const q = business_id ? '?business_id=' + encodeURIComponent(business_id) : '';
+    document.getElementById('count').innerText = 'loading...';
+    try {
+        const res = await fetch('/store/agents/list.json' + q);
+        const j = await res.json();
+        if(!j.ok) {
+            document.getElementById('count').innerText = 'error';
+            console.error(j);
+            return;
         }
-
-        function escapeHtml(s) {
-            if (!s) return '';
-            return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+        const tbody = document.querySelector('#tbl tbody');
+        tbody.innerHTML = '';
+        document.getElementById('count').innerText = `${j.count} agents`;
+        for(const a of j.agents) {
+            const pid = a.agent_id || (a.agent && a.agent.agent_id) || '';
+            const bid = a.business_id || (a.agent && a.agent.business_id) || '';
+            const name = a.agent_name || (a.agent && a.agent.agent_name) || '';
+            const role = a.agent_role || (a.agent && a.agent.agent_role) || '';
+            const profileObj = a.profile ? a.profile : (a.agent && a.agent.profile ? a.agent.profile : {});
+            const profile = JSON.stringify(profileObj, null, 2);
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${escapeHtml(pid)}</td><td>${escapeHtml(bid)}</td><td>${escapeHtml(name)}</td><td>${escapeHtml(role)}</td>
+                <td><pre>${escapeHtml(profile)}</pre></td>
+                <td><button onclick="openEdit('${encodeURIComponent(pid)}')">Edit</button></td>`;
+            tbody.appendChild(tr);
         }
+    } catch(e) {
+        document.getElementById('count').innerText = 'fetch error';
+        console.error(e);
+    }
+}
 
-        document.getElementById('refresh').addEventListener('click', () => {
-            load(document.getElementById('filter').value.trim());
+function escapeHtml(s) {
+    if (!s) return '';
+    return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
+
+document.getElementById('refresh').addEventListener('click', () => {
+    load(document.getElementById('filter').value.trim());
+});
+document.getElementById('createManual').addEventListener('click', () => {
+    window.open('/store/agents/create', '_blank');
+});
+window.addEventListener('focus', () => load(document.getElementById('filter').value.trim()));
+window.addEventListener('DOMContentLoaded', () => load(''));
+
+
+/* Modal + edit flow */
+function showModal(show) {
+    document.getElementById('modalOverlay').style.display = show ? 'block' : 'none';
+    document.getElementById('editModal').style.display = show ? 'block' : 'none';
+    document.getElementById('editModal').setAttribute('aria-hidden', show ? 'false' : 'true');
+}
+
+async function openEdit(agent_id) {
+    // agent_id was encoded in button
+    const id = decodeURIComponent(agent_id);
+    try {
+        const res = await fetch('/store/agents/' + encodeURIComponent(id) + '.json');
+        const j = await res.json();
+        if(!j.ok) {
+            alert('agent not found');
+            return;
+        }
+        const a = j.agent;
+        document.getElementById('edit_agent_id').value = a.agent_id || '';
+        document.getElementById('edit_business_id').value = a.business_id || '';
+        document.getElementById('edit_agent_name').value = a.agent_name || '';
+        document.getElementById('edit_agent_role').value = a.agent_role || '';
+
+        const p = a.profile || {};
+        document.getElementById('edit_personality').value = p.personality || '';
+        document.getElementById('edit_tastes').value = Array.isArray(p.tastes) ? p.tastes.join(', ') : (p.tastes || '');
+        document.getElementById('edit_age').value = p.age || '';
+        document.getElementById('edit_gender').value = p.gender || '';
+        document.getElementById('edit_notes').value = p.notes || '';
+
+        showModal(true);
+    } catch (e) {
+        console.error(e);
+        alert('failed to load agent');
+    }
+}
+
+document.getElementById('modalCancel').addEventListener('click', () => showModal(false));
+
+document.getElementById('modalSave').addEventListener('click', async () => {
+    const agent_id = document.getElementById('edit_agent_id').value;
+    const payload = {
+        agent_name: document.getElementById('edit_agent_name').value.trim(),
+        agent_role: document.getElementById('edit_agent_role').value.trim(),
+        profile: {
+            personality: document.getElementById('edit_personality').value.trim(),
+            tastes: document.getElementById('edit_tastes').value.trim(),
+            age: document.getElementById('edit_age').value.trim(),
+            gender: document.getElementById('edit_gender').value.trim(),
+            notes: document.getElementById('edit_notes').value.trim()
+        }
+    };
+    try {
+        const res = await fetch('/store/agents/' + encodeURIComponent(agent_id) + '/update', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(payload)
         });
-
-        document.getElementById('createManual').addEventListener('click', () => {
-            window.open('/store/agents/create', '_blank');
-        });
-
-        // Авто-обновление списка при возврате фокуса на страницу (после создания агента в новой вкладке)
-        window.addEventListener('focus', () => {
-            load(document.getElementById('filter').value.trim());
-        });
-
-        window.addEventListener('DOMContentLoaded', () => load(''));
-    </script>
+        const j = await res.json();
+        if(!j.ok) {
+            alert('save failed: ' + (j.error || 'unknown'));
+            return;
+        }
+        showModal(false);
+        load(document.getElementById('filter').value.trim());
+    } catch(e) {
+        console.error(e);
+        alert('save failed');
+    }
+});
+</script>
 </body>
 </html>

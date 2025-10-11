@@ -167,3 +167,62 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
     @agent_router.get("/store/agents", response_class=HTMLResponse)
     async def agents_list_page(request: Request):
         return templates.TemplateResponse("agents-list.html", {"request": request})
+
+
+    @agent_router.get("/store/agents/{agent_id}.json")
+    async def get_agent_json(agent_id: str):
+        """Вернуть сохранённый config агента."""
+        try:
+            cfg = get_agent_config_sync(str(agent_id))
+            if not cfg:
+                return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
+            return JSONResponse({"ok": True, "agent": cfg})
+        except Exception as e:
+            logging.exception("get_agent_json failed")
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
+
+
+    @agent_router.post("/store/agents/{agent_id}/update")
+    async def update_agent_endpoint(agent_id: str, payload: Dict[str, Any]):
+        """Обновить поля агента. Ожидает JSON с любыми из:
+        agent_name, agent_role, profile:{personality,tastes,age,gender,notes}
+        Сливает с существующим config и делает upsert.
+        """
+        try:
+            existing = get_agent_config_sync(str(agent_id))
+            if not existing:
+                return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
+
+            # merge top-level fields
+            agent_name = str(payload.get("agent_name") or existing.get("agent_name") or "")
+            agent_role = str(payload.get("agent_role") or existing.get("agent_role") or "")
+
+            # merge profile
+            profile_existing = existing.get("profile") or {}
+            profile_in = payload.get("profile") or {}
+
+            tastes_raw = profile_in.get("tastes", profile_existing.get("tastes", "")) or ""
+            if isinstance(tastes_raw, list):
+                tastes = [str(t).strip() for t in tastes_raw if str(t).strip()]
+            else:
+                tastes = [t.strip() for t in str(tastes_raw).split(",") if t.strip()]
+
+            profile = {
+                "personality": str(profile_in.get("personality", profile_existing.get("personality", "") or ""))[:200],
+                "tastes": tastes,
+                "age": profile_in.get("age", profile_existing.get("age")),
+                "gender": profile_in.get("gender", profile_existing.get("gender")),
+                "notes": str(profile_in.get("notes", profile_existing.get("notes", "") or ""))[:1000]
+            }
+
+            cfg = dict(existing)
+            cfg["agent_name"] = agent_name
+            cfg["agent_role"] = agent_role
+            cfg["profile"] = profile
+
+            upsert_agent_config_sync(str(agent_id), cfg)
+            saved = get_agent_config_sync(str(agent_id), cfg.get("business_id"))
+            return JSONResponse({"ok": True, "agent_saved": saved})
+        except Exception as e:
+            logging.exception("update_agent_endpoint failed")
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
