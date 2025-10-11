@@ -11,14 +11,15 @@
     pre{white-space:pre-wrap; max-height:200px; overflow:auto}
     .small{font-size:12px; color:#666}
     input{padding:6px; width:280px}
-    button{padding:6px 10px}
+    button{padding:6px 10px; margin-right:8px}
   </style>
 </head>
 <body>
   <h3>Saved agents</h3>
 
   <div style="margin-bottom:12px">
-    <label>Filter by business_id:
+    <button id="createManual">Create agent (manual)</button>
+    <label style="margin-left:12px">Filter by business_id:
       <input id="filter" placeholder="optional"/>
     </label>
     <button id="refresh">Refresh</button>
@@ -70,6 +71,16 @@ function escapeHtml(s){
 }
 
 document.getElementById('refresh').addEventListener('click', () => {
+  load(document.getElementById('filter').value.trim());
+});
+
+document.getElementById('createManual').addEventListener('click', () => {
+  // Открыть страницу создания в новой вкладке
+  window.open('/store/agents/create', '_blank');
+});
+
+// Авто-обновление списка при возврате фокуса на страницу (после создания агента в новой вкладке)
+window.addEventListener('focus', () => {
   load(document.getElementById('filter').value.trim());
 });
 

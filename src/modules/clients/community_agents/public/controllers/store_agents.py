@@ -167,6 +167,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
 
 
-    @agent_router.get("/store/agents/list", response_class=HTMLResponse)
+    @agent_router.get("/store/agents", response_class=HTMLResponse)
     async def agents_list_page(request: Request):
         return templates.TemplateResponse("agents-list.html", {"request": request})
