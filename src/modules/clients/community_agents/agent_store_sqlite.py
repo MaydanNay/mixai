@@ -78,6 +78,12 @@ def get_agent_config_sync(agent_id: str, business_id: Optional[str] = None) -> O
 
 def upsert_agent_config_sync(agent_id: str, config: Dict[str, Any]) -> None:
     ensure_schema()
+    agent_id_str = str(agent_id)
+    config = dict(config)
+    config["agent_id"] = agent_id_str
+    if "business_id" in config:
+        config["business_id"] = str(config.get("business_id"))
+
     cfg_json = json.dumps(config, ensure_ascii=False)
     business_id = config.get("business_id")
     agent_name = config.get("agent_name")
@@ -90,7 +96,7 @@ def upsert_agent_config_sync(agent_id: str, config: Dict[str, Any]) -> None:
             cur.execute("""
                 INSERT INTO agent_configs (
                     agent_id, business_id, agent_name, agent_role, agent_tools, config
-                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?)
                 ON CONFLICT (agent_id) 
                 DO UPDATE 
                     SET business_id = excluded.business_id,
@@ -98,7 +104,8 @@ def upsert_agent_config_sync(agent_id: str, config: Dict[str, Any]) -> None:
                         agent_role = excluded.agent_role,
                         agent_tools = excluded.agent_tools,
                         config = excluded.config
-            """, (str(agent_id), business_id, agent_name, agent_role, json.dumps(agent_tools) if agent_tools is not None else None, cfg_json))
+            """, (str(agent_id), business_id, agent_name, agent_role, 
+                json.dumps(agent_tools) if agent_tools is not None else None, cfg_json))
             conn.commit()
         finally:
             conn.close()

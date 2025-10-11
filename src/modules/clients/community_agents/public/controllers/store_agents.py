@@ -1,4 +1,4 @@
-# src/modules/clients/community_agents/start.py
+# src/modules/clients/community_agents/public/controllers/store_agents.py
 
 import time
 import uuid
@@ -10,7 +10,6 @@ from agents import Runner
 from typing import Dict, Any, List, Optional
 from fastapi import Depends, APIRouter, Request, Query
 from fastapi.responses import HTMLResponse, JSONResponse
-
 
 from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.community_agents.agent_orda import AgentManager
@@ -31,19 +30,17 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
     @agent_router.post("/store/agents/create")
     async def create_agent_endpoint(payload: Dict[str, Any], request: Request) -> JSONResponse:
-        """Ожидает json: {
-            agent_id?: optional,
-            business_id?: optional,
+        """
+        Ожидает json: {
             agent_name: str,
             agent_role: str,
             profile?: { personality, tastes, age, gender, notes }
         }
-        Если agent_id/business_id не переданы, генерируем UUID на сервере.
-        Сохраняем полный config в sqlite через upsert_agent_config_sync.
+        Генерирует agent_id и business_id на бэке.
         """
         try:
-            agent_id = uuid4()
-            business_id = uuid4()
+            agent_id = str(uuid4())
+            business_id = str(uuid4())
             agent_name = str(payload.get("agent_name", "")).strip()
             agent_role = str(payload.get("agent_role", "")).strip()
             if not agent_name or not agent_role:
@@ -96,7 +93,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 return JSONResponse({"ok": False, "error": "agents list required"}, status_code=400)
             concurrency = int(payload.get("concurrency") or 5)
 
-            # Создаём управляющего агента (он уже зарегистрирован, tools include create_agent in AI_agents.agents_setup)
+            # Создаём управляющего агента
             manager = AI_agents(agent_id=manager_agent_id, business_id=manager_business_id, customer_id=None)
             try:
                 await asyncio.wait_for(manager.ensure_initialized(), timeout=30)
