@@ -4,7 +4,7 @@ import os
 import json
 import sqlite3
 import threading
-from typing import Optional, Dict, Any
+from typing import List, Optional, Dict, Any
 
 DB_PATH = os.getenv("AGENT_CONFIGS_SQLITE", "/data/agent_configs.sqlite")
 _LOCK = threading.Lock()
@@ -91,7 +91,7 @@ def upsert_agent_config_sync(agent_id: str, config: Dict[str, Any]) -> None:
                 INSERT INTO agent_configs (
                     agent_id, business_id, agent_name, agent_role, agent_tools, config
                 ) VALUES (?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(agent_id) 
+                ON CONFLICT (agent_id) 
                 DO UPDATE 
                     SET business_id = excluded.business_id,
                         agent_name = excluded.agent_name,
@@ -100,5 +100,45 @@ def upsert_agent_config_sync(agent_id: str, config: Dict[str, Any]) -> None:
                         config = excluded.config
             """, (str(agent_id), business_id, agent_name, agent_role, json.dumps(agent_tools) if agent_tools is not None else None, cfg_json))
             conn.commit()
+        finally:
+            conn.close()
+
+
+def list_agent_configs_sync(business_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Возвращает список parsed config dict для всех агентов или для конкретного business_id.
+    """
+    ensure_schema()
+    with _LOCK:
+        conn = _conn()
+        try:
+            cur = conn.cursor()
+            if business_id:
+                cur.execute("""
+                    SELECT config 
+                    FROM agent_configs
+                    WHERE business_id = ?
+                    ORDER BY 
+                        agent_id
+                """, (str(business_id),))
+            else:
+                cur.execute("""
+                    SELECT config 
+                    FROM agent_configs
+                    ORDER BY 
+                        agent_id
+                """)
+            rows = cur.fetchall()
+            out = []
+            for row in rows:
+                cfg = row[0]
+                if isinstance(cfg, (bytes, bytearray)):
+                    cfg = cfg.decode("utf-8")
+                try:
+                    parsed = json.loads(cfg)
+                except Exception:
+                    parsed = cfg if isinstance(cfg, dict) else None
+                if parsed:
+                    out.append(parsed)
+            return out
         finally:
             conn.close()

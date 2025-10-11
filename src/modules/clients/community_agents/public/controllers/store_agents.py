@@ -7,14 +7,16 @@ import asyncio
 import logging
 from uuid import uuid4
 from agents import Runner
-from typing import Dict, Any, List
-from fastapi import Depends, APIRouter, Request
+from typing import Dict, Any, List, Optional
+from fastapi import Depends, APIRouter, Request, Query
 from fastapi.responses import HTMLResponse, JSONResponse
+
 
 from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.community_agents.agent_orda import AgentManager
 from src.modules.clients.community_agents.create_agents import create_agent
 from src.modules.clients.community_agents.dispatch_community import DispatchCommunity
+from src.modules.clients.community_agents.agent_store_sqlite import list_agent_configs_sync
 from src.modules.clients.community_agents.agent_store_sqlite import get_agent_config_sync, upsert_agent_config_sync
 
 # Храним задачи (task_id -> status info)
@@ -149,3 +151,22 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         except Exception as e:
             logging.exception("create_agents_via_agent failed")
             return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
+        
+
+
+    @agent_router.get("/store/agents/list.json")
+    async def list_agents_json(business_id: Optional[str] = Query(None)) -> JSONResponse:
+        """Возвращает JSON список сохранённых config'ов.
+        Optional query param: ?business_id=...
+        """
+        try:
+            items = list_agent_configs_sync(business_id)
+            return JSONResponse({"ok": True, "count": len(items), "agents": items})
+        except Exception as e:
+            logging.exception("list_agents_json failed")
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
+
+
+    @agent_router.get("/store/agents/list", response_class=HTMLResponse)
+    async def agents_list_page(request: Request):
+        return templates.TemplateResponse("agents-list.html", {"request": request})
