@@ -217,12 +217,12 @@ class DispatchCommunity():
         per_request_timeout: int = 60
     ) -> dict:
         """Запускает обработку `content` параллельно на всех агентах,
-        которые сохранены в agent_configs (игнорирует business_id в конфиге).
+        которые сохранены в agent_configs.
 
         Возвращает summary аналогично bulk_dispatch_messages.
         """
         # Загружаем все конфиги агентов (без фильтра по business_id)
-        all_agents = list_agent_configs_sync(None)
+        all_agents = list_agent_configs_sync()
 
         if not all_agents:
             return {"total": 0, "ok": 0, "errors": 0, "results": []}
@@ -253,11 +253,11 @@ class DispatchCommunity():
 
         # Используем существующий bulk_dispatch_messages (prewarm + concurrency)
         summary = await self.bulk_dispatch_messages(
-            requests=requests,
-            concurrency=concurrency,
-            prewarm=prewarm,
-            init_concurrency=init_concurrency,
-            per_request_timeout=per_request_timeout
+            requests = requests,
+            concurrency = concurrency,
+            prewarm = prewarm,
+            init_concurrency = init_concurrency,
+            per_request_timeout = per_request_timeout
         )
         return summary
 

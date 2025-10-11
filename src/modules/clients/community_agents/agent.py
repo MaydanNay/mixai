@@ -93,7 +93,7 @@ class AI_agents(OpenAIAgents):
     async def initialize(self):
         loop = asyncio.get_running_loop()
         try:
-            cfg = await loop.run_in_executor(None, get_agent_config_sync, str(self.agent_id), str(self.business_id) if self.business_id else None)
+            cfg = await loop.run_in_executor(None, get_agent_config_sync, str(self.agent_id))
             if cfg:
                 return cfg
         except Exception:

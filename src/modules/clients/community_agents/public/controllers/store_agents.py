@@ -67,7 +67,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             # Сохраняем конфиг
             upsert_agent_config_sync(agent_id, cfg)
 
-            saved = get_agent_config_sync(agent_id, business_id) or {}
+            saved = get_agent_config_sync(agent_id) or {}
             return JSONResponse({"ok": True, "agent_saved": saved})
         except Exception as e:
             logging.exception("create_agent_endpoint failed")
@@ -152,12 +152,12 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
 
     @agent_router.get("/store/agents/list.json")
-    async def list_agents_json(business_id: Optional[str] = Query(None)) -> JSONResponse:
+    async def list_agents_json() -> JSONResponse:
         """Возвращает JSON список сохранённых config'ов.
         Optional query param: ?business_id=...
         """
         try:
-            items = list_agent_configs_sync(business_id)
+            items = list_agent_configs_sync()
             return JSONResponse({"ok": True, "count": len(items), "agents": items})
         except Exception as e:
             logging.exception("list_agents_json failed")
@@ -221,7 +221,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             cfg["profile"] = profile
 
             upsert_agent_config_sync(str(agent_id), cfg)
-            saved = get_agent_config_sync(str(agent_id), cfg.get("business_id"))
+            saved = get_agent_config_sync(str(agent_id))
             return JSONResponse({"ok": True, "agent_saved": saved})
         except Exception as e:
             logging.exception("update_agent_endpoint failed")

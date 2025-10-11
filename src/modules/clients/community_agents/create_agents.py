@@ -25,7 +25,7 @@ def create_agent(
             "agent_role": str(agent_role),
         }
         upsert_agent_config_sync(cfg["agent_id"], cfg)
-        saved = get_agent_config_sync(cfg["agent_id"], cfg["business_id"]) or {}
+        saved = get_agent_config_sync(cfg["agent_id"]) or {}
         return json.dumps({"ok": True, "agent": saved})
     except Exception as e:
         logging.exception("create_agent failed")

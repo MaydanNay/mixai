@@ -167,7 +167,7 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
         prewarm = bool(payload.get("prewarm", True))
         thread_id = str(uuid.uuid4())
 
-        # Создаём dispatch без manager (мы парсим ответы server-side)
+        # Создаём dispatch без manager
         dispatch = DispatchCommunity(
             business_id = None,
             business_name = "global-broadcast",
@@ -182,7 +182,7 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
 
         try:
             # Получаем все агенты из sqlite
-            all_agents = list_agent_configs_sync(None)
+            all_agents = list_agent_configs_sync()
             if not all_agents:
                 return JSONResponse({"ok": True, "summary": {"total": 0, "positive": 0, "negative": 0, "neutral": 0, "errors": 0, "details": []}})
 
@@ -199,7 +199,6 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
                 })
 
             # handler для AgentManager: создаёт/получает ai агент и вызывает invoke_for_user_agent,
-            # возвращая assistant_response (мы парсим его ниже)
             async def agent_handler(ctx):
                 req = ctx.meta.get("request", {})
                 agent_id = req.get("agent_id")
@@ -207,7 +206,7 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
                 txt = req.get("content", "")
 
                 try:
-                    # Получаем/создаём экземпляр агента (который внутри создаёт AI_agents)
+                    # Получаем/создаём экземпляр 
                     ai = await dispatch._get_agent(customer_id=agent_id, project_id=None)
 
                     # Вызываем invoke_for_user_agent и ждём ответ
@@ -224,8 +223,7 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
                             files_meta = None,
                             knowledge_options = None,
                             all_project_tools = None,
-                        ),
-                        timeout=60
+                        ), timeout = 60
                     )
 
                     # Приведём ответ к тексту (join если список/словарь)
@@ -235,11 +233,9 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
                         if isinstance(resp, str):
                             return resp
                         if isinstance(resp, dict):
-                            # попытка достать очевидные поля
                             for k in ("text_response", "content", "final_output", "answer"):
                                 if k in resp and isinstance(resp[k], (str, int, float)):
                                     return str(resp[k])
-                            # иначе dump
                             try:
                                 return json.dumps(resp, ensure_ascii=False)
                             except Exception:
@@ -274,7 +270,6 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
                     elif negative and not positive:
                         reaction = "negative"
                     elif positive and negative:
-                        # если есть и те и другие — пометим как neutral (сложно судить)
                         reaction = "neutral"
                     else:
                         reaction = "neutral"
@@ -305,7 +300,6 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
                     errors += 1
                     details.append({"agent_id": ctx.agent_id if ctx else None, "ok": False, "error": str(exc)})
                 else:
-                    # res уже структура из agent_handler
                     if not res.get("ok"):
                         errors += 1
                     else:
@@ -359,7 +353,7 @@ async def _background_run(task_id: str):
 
     try:
         # Получаем все сохранённые агенты
-        all_agents = list_agent_configs_sync(filter_business_id)
+        all_agents = list_agent_configs_sync()
 
         if not all_agents:
             info["status"] = "done"
