@@ -118,6 +118,13 @@ class AI_agents(OpenAIAgents):
         logging.info("Зарегистрированные имена инструментов для AI-агента: %r", reg_names)
 
         instruction = AGENT_INSTR
+        # кешируем instruction для последующего использования в invoke_for_user_agent
+        try:
+            # сохраняем текст инструкции в экземпляре
+            self.persona_instruction = instruction if isinstance(instruction, str) else (str(instruction) if instruction is not None else "")
+        except Exception:
+            self.persona_instruction = ""
+
         mcp = [x for x in (self.mcp_memory, self.mcp_rag) if x is not None]
 
         model = "gpt-5-nano"
@@ -198,7 +205,9 @@ class AI_agents(OpenAIAgents):
         attachments: Optional[List[str]] = None, 
         files_meta: Optional[List[str]] = None,
         knowledge_options: dict = None,
-        all_project_tools: dict = None
+        all_project_tools: dict = None,
+        system_instruction: str = None,
+        meta: dict = None
     ) -> str:
         """Вызов AI-агента 
         для общения с пользователем
@@ -341,6 +350,20 @@ class AI_agents(OpenAIAgents):
             await asyncio.wait_for(self.ensure_initialized(all_project_tools), timeout=25)
         except Exception:
             logging.exception("ensure_initialized failed or timed out")
+
+        try:
+            sys_instr = None
+            if system_instruction and isinstance(system_instruction, str) and system_instruction.strip():
+                sys_instr = system_instruction.strip()
+            elif getattr(self, "persona_instruction", None):
+                sys_instr = str(self.persona_instruction).strip()
+
+            if sys_instr:
+                existing_systems = [m for m in input_messages if m.get("role") == "system" and sys_instr in str(m.get("content",""))]
+                if not existing_systems:
+                    input_messages.insert(0, {"role": "system", "content": sys_instr})
+        except Exception:
+            logging.exception("Failed to attach system instruction to input_messages")
 
         try:
             result = await Runner.run(self.AI_agent, input=input_messages, context=self.mcp_memory)

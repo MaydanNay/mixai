@@ -5,9 +5,9 @@ import time
 import logging
 import asyncio
 import functools
+import concurrent.futures as cf
 from dataclasses import dataclass
 from typing import Callable, Any, List, Optional, Sequence, Tuple
-import concurrent.futures as cf
 from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
 
 @dataclass

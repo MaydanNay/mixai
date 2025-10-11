@@ -18,102 +18,152 @@ from src.modules.clients.community_agents.agent_store_sqlite import get_agent_co
 # Храним задачи (task_id -> status info)
 TASKS: Dict[str, Dict[str, Any]] = {}
 
-HTML_PAGE = """
-    <!doctype html>
-    <html>
-    <head>
-        <meta charset="utf-8" />
-        <title>Broadcast — community agents</title>
-        <style>
-            body { font-family: Arial, Helvetica, sans-serif; padding:24px; max-width:800px; }
-            .row { margin-bottom:12px; }
-            #message { width:100%; padding:8px; font-size:16px; }
-            #send { padding:8px 16px; font-size:16px; }
-            #loader { display:inline-block; margin-left:10px; vertical-align:middle; }
-            .hidden { display:none; }
-            #result { margin-top:16px; white-space:pre-wrap; background:#f7f7f7; padding:12px; border-radius:6px; }
-        </style>
-    </head>
-    <body>
-        <h2>Отправить запрос всем агентам</h2>
-        <div class="row">
-            <input id="message" type="text" placeholder="Введите текст запроса..." />
-        </div>
-        <div class="row">
-            <button id="send">Отправить</button>
-            <span id="loader" class="hidden">⏳ Обработка...</span>
-        </div>
+def build_persona_instruction(cfg: dict) -> str:
+    """Превращает конфиг/персону агента в короткую system-инструкцию.
+    Принимает гибкую структуру: cfg может содержать 'persona' dict
+    или отдельные ключи: personality, tastes, age, gender, notes.
+    """
+    persona = cfg.get("persona") if isinstance(cfg.get("persona"), dict) else {}
 
-        <div id="result" class="hidden"></div>
+    # Попробуем взять поля напрямую если persona пустая
+    personality = persona.get("personality") or cfg.get("personality") or ""
+    tastes = persona.get("tastes") or cfg.get("tastes") or []
+    if isinstance(tastes, str):
+        tastes = [tastes]
+    age = persona.get("age") or cfg.get("age") or ""
+    gender = persona.get("gender") or cfg.get("gender") or ""
+    notes = persona.get("notes") or cfg.get("notes") or ""
 
-        <script>
-            const sendBtn = document.getElementById('send');
-            const msgEl = document.getElementById('message');
-            const loader = document.getElementById('loader');
-            const resultBox = document.getElementById('result');
+    # Нормализуем
+    tastes_txt = ", ".join(tastes) if tastes else "-"
 
-            function setLoading(on) {
-                if (on) {
-                    sendBtn.disabled = true;
-                    loader.classList.remove('hidden');
-                    resultBox.classList.add('hidden');
-                } else {
-                    sendBtn.disabled = false;
-                    loader.classList.add('hidden');
-                    resultBox.classList.remove('hidden');
-                }
-            }
+    # Выбираем тон по personality (простая эвристика)
+    tone = "спокойный и доброжелательный"
+    if "агрессив" in str(personality).lower() or "резкий" in str(personality).lower():
+        tone = "резкий/прямой"
+    elif "энерг" in str(personality).lower() or "активн" in str(personality).lower():
+        tone = "энергичный и мотивирующий"
 
-            sendBtn.onclick = async () => {
-                const content = (msgEl.value || '').trim();
-                if (!content) {
-                    alert('Введите текст запроса');
-                    return;
-                }
+    # Обращение: по age/gender - короткая эвристика
+    address = "ты"
+    try:
+        age_num = int(age)
+        if age_num >= 45:
+            address = "вы"
+    except Exception:
+        pass
 
-                setLoading(true);
-                resultBox.innerText = '';
-
-                try {
-                    // POST запрос; сервер ждёт завершения всех агентов и возвращает summary
-                    const resp = await fetch('/broadcast_message', {
-                        method: 'POST',
-                        headers: {'Content-Type': 'application/json'},
-                        body: JSON.stringify({ content })
-                    });
-
-                    const j = await resp.json();
-                    if (!j || !j.ok) {
-                        resultBox.innerText = 'Ошибка: ' + (j && j.error ? j.error : 'неизвестная ошибка');
-                    } else {
-                        const s = j.summary || {};
-                        const lines = [
-                            `Всего агентов обработано: ${s.total || 0}`,
-                            `Положительных реакций: ${s.positive || 0}`,
-                            `Отрицательных реакций: ${s.negative || 0}`,
-                            `Нейтральных: ${s.neutral || 0}`,
-                            `Ошибок: ${s.errors || 0}`,
-                            '',
-                            'Подробности (первые 50):',
-                            JSON.stringify((s.details || []).slice(0,50), null, 2)
-                        ];
-                        resultBox.innerText = lines.join('\\n');
-                    }
-                } catch (e) {
-                    resultBox.innerText = 'Fetch error: ' + String(e);
-                } finally {
-                    setLoading(false);
-                }
-            };
-        </script>
-    </body>
-    </html>
-"""
+    instruction = (
+        f"Персона агента:\n"
+        f"- Черты: {personality or '-'}\n"
+        f"- Интересы: {tastes_txt}\n"
+        f"- Возраст: {age or '-'}\n"
+        f"- Пол: {gender or '-'}\n"
+        f"- Доп: {notes or '-'}\n\n"
+        f"Правила поведения (коротко):\n"
+        f"1) Тон: {tone}.\n"
+        f"2) Обращение: {address}.\n"
+        f"3) Отвечай кратко и полезно (1-3 предложения), если просят — расширь.\n"
+        f"4) Используй интересы в ответах, когда это уместно (например: примеры из готовки или моря).\n"
+        f"5) Не выдавай реальные PII; используй notes только для персонализации, не как факт.\n"
+    )
+    return instruction
 
 
 def community_agents_router(agent_router: APIRouter) -> APIRouter:
     @agent_router.get("/orda", response_class=HTMLResponse)
     async def index():
+        HTML_PAGE = """
+            <!doctype html>
+            <html>
+            <head>
+                <meta charset="utf-8" />
+                <title>Broadcast — community agents</title>
+                <style>
+                    body { font-family: Arial, Helvetica, sans-serif; padding:24px; max-width:800px; }
+                    .row { margin-bottom:12px; }
+                    #message { width:100%; padding:8px; font-size:16px; }
+                    #send { padding:8px 16px; font-size:16px; }
+                    #loader { display:inline-block; margin-left:10px; vertical-align:middle; }
+                    .hidden { display:none; }
+                    #result { margin-top:16px; white-space:pre-wrap; background:#f7f7f7; padding:12px; border-radius:6px; }
+                </style>
+            </head>
+            <body>
+                <h2>Отправить запрос всем агентам</h2>
+                <div class="row">
+                    <input id="message" type="text" placeholder="Введите текст запроса..." />
+                </div>
+                <div class="row">
+                    <button id="send">Отправить</button>
+                    <span id="loader" class="hidden">⏳ Обработка...</span>
+                </div>
+
+                <div id="result" class="hidden"></div>
+
+                <script>
+                    const sendBtn = document.getElementById('send');
+                    const msgEl = document.getElementById('message');
+                    const loader = document.getElementById('loader');
+                    const resultBox = document.getElementById('result');
+
+                    function setLoading(on) {
+                        if (on) {
+                            sendBtn.disabled = true;
+                            loader.classList.remove('hidden');
+                            resultBox.classList.add('hidden');
+                        } else {
+                            sendBtn.disabled = false;
+                            loader.classList.add('hidden');
+                            resultBox.classList.remove('hidden');
+                        }
+                    }
+
+                    sendBtn.onclick = async () => {
+                        const content = (msgEl.value || '').trim();
+                        if (!content) {
+                            alert('Введите текст запроса');
+                            return;
+                        }
+
+                        setLoading(true);
+                        resultBox.innerText = '';
+
+                        try {
+                            // POST запрос; сервер ждёт завершения всех агентов и возвращает summary
+                            const resp = await fetch('/broadcast_message', {
+                                method: 'POST',
+                                headers: {'Content-Type': 'application/json'},
+                                body: JSON.stringify({ content })
+                            });
+
+                            const j = await resp.json();
+                            if (!j || !j.ok) {
+                                resultBox.innerText = 'Ошибка: ' + (j && j.error ? j.error : 'неизвестная ошибка');
+                            } else {
+                                const s = j.summary || {};
+                                const lines = [
+                                    `Всего агентов обработано: ${s.total || 0}`,
+                                    `Положительных реакций: ${s.positive || 0}`,
+                                    `Отрицательных реакций: ${s.negative || 0}`,
+                                    `Нейтральных: ${s.neutral || 0}`,
+                                    `Ошибок: ${s.errors || 0}`,
+                                    '',
+                                    'Подробности (первые 50):',
+                                    JSON.stringify((s.details || []).slice(0,50), null, 2)
+                                ];
+                                resultBox.innerText = lines.join('\\n');
+                            }
+                        } catch (e) {
+                            resultBox.innerText = 'Fetch error: ' + String(e);
+                        } finally {
+                            setLoading(false);
+                        }
+                    };
+                </script>
+            </body>
+            </html>
+        """
         return HTML_PAGE
 
 
@@ -122,10 +172,10 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
         """Запускает background task по запуску всех агентов, сохранённых в agent_configs.
 
         payload может содержать:
-        - concurrency: optional int (параллелизм для AgentManager)
-        - concurrency_init: optional int (для prewarm / ensure init)
-        - message: optional template для сообщения; может содержать {name} и {i}
-        - filter_business_id: optional str - если указан, берём только агентов с этим business_id
+            - concurrency: optional int (параллелизм для AgentManager)
+            - concurrency_init: optional int (для prewarm / ensure init)
+            - message: optional template для сообщения; может содержать {name} и {i}
+            - filter_business_id: optional str - если указан, берём только агентов с этим business_id
         """
         try:
             concurrency = int(payload.get("concurrency", 20))
@@ -191,11 +241,32 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
             for i, cfg in enumerate(all_agents):
                 aid = str(cfg.get("agent_id") or cfg.get("agent", {}).get("agent_id") or f"agent-{i}")
                 name = cfg.get("agent_name") or (cfg.get("agent") or {}).get("agent_name") or aid
+                
+                # Берём персону
+                persona_obj = cfg.get("persona") if isinstance(cfg.get("persona"), dict) else {
+                    "personality": cfg.get("personality"),
+                    "tastes": cfg.get("tastes"),
+                    "age": cfg.get("age"),
+                    "gender": cfg.get("gender"),
+                    "notes": cfg.get("notes"),
+                }
+                # Сохраняем готовую инструкцию
+                persona_instruction = build_persona_instruction(cfg)
+
                 specs.append({
                     "agent_id": aid,
                     "name": name,
                     "instruction": f"Broadcast handler for {name}",
-                    "meta": {"request": {"thread_id": thread_id, "agent_id": aid, "content": content, "agent_name": name}}
+                    "meta": {
+                        "request": {
+                            "thread_id": thread_id,
+                            "agent_id": aid,
+                            "content": content,
+                            "agent_name": name
+                        },
+                        "persona": persona_obj,
+                        "persona_instruction": persona_instruction
+                    }
                 })
 
             # handler для AgentManager: создаёт/получает ai агент и вызывает invoke_for_user_agent,
@@ -205,8 +276,16 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
                 agent_name = req.get("agent_name")
                 txt = req.get("content", "")
 
+                # Получаем persona_instruction
+                persona_instruction = ctx.meta.get("persona_instruction")
+                if not persona_instruction:
+                    try:
+                        cfg = get_agent_config_sync(agent_id) or {}
+                        persona_instruction = build_persona_instruction(cfg)
+                    except Exception:
+                        persona_instruction = ""
+
                 try:
-                    # Получаем/создаём экземпляр 
                     ai = await dispatch._get_agent(customer_id=agent_id, project_id=None)
 
                     # Вызываем invoke_for_user_agent и ждём ответ
@@ -223,6 +302,8 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
                             files_meta = None,
                             knowledge_options = None,
                             all_project_tools = None,
+                            system_instruction = persona_instruction,
+                            meta = ctx.meta
                         ), timeout = 60
                     )
 
@@ -246,7 +327,7 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
                                 if isinstance(it, (str, int, float)):
                                     out.append(str(it))
                                 elif isinstance(it, dict):
-                                    for k in ("text_response","content"):
+                                    for k in ("text_response", "content"):
                                         if k in it and isinstance(it[k], (str,int,float)):
                                             out.append(str(it[k])); break
                                     else:
@@ -320,7 +401,6 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
                 "errors": errors,
                 "details": details
             }
-
             await mgr.shutdown()
             return JSONResponse({"ok": True, "summary": summary})
         except Exception as e:

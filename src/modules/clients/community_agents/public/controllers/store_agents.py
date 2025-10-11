@@ -30,8 +30,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
     @agent_router.post("/store/agents/create")
     async def create_agent_endpoint(payload: Dict[str, Any], request: Request) -> JSONResponse:
-        """
-        Ожидает json: {
+        """Ожидает json: {
             agent_name: str,
             agent_role: str,
             profile?: { personality, tastes, age, gender, notes }

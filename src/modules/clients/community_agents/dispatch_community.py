@@ -315,7 +315,7 @@ class DispatchCommunity():
 
             # Создаём новый агент и кладём в OrderedDict
             agent = AI_agents(
-                agent_id = self.agent_id,
+                agent_id = customer_id if customer_id is not None else self.agent_id,
                 access_token = self.access_token,
                 customer_id = customer_id,
                 crm = self.crm,
