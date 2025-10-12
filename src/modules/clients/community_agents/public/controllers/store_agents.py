@@ -90,15 +90,10 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             specs = payload.get("agents") or []
             if not isinstance(specs, list) or not specs:
                 return JSONResponse({"ok": False, "error": "agents list required"}, status_code=400)
-            concurrency = int(payload.get("concurrency") or 5)
+            concurrency = int(payload.get("concurrency") or 30)
 
             # Создаём управляющего агента
             manager = AI_agents(agent_id=manager_agent_id, business_id=manager_business_id, customer_id=None)
-            try:
-                await asyncio.wait_for(manager.ensure_initialized(), timeout=30)
-            except Exception:
-                logging.exception("manager.ensure_initialized failed")
-                return JSONResponse({"ok": False, "error": "failed to initialize manager agent"}, status_code=500)
 
             sem = asyncio.Semaphore(concurrency)
             results = []
@@ -172,7 +167,8 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
     async def get_agent_json(agent_id: str):
         """Вернуть сохранённый config агента."""
         try:
-            cfg = get_agent_config_sync(str(agent_id))
+            loop = asyncio.get_running_loop()
+            cfg = await loop.run_in_executor(None, get_agent_config_sync, agent_id)
             if not cfg:
                 return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
             return JSONResponse({"ok": True, "agent": cfg})

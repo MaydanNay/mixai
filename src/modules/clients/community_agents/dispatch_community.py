@@ -14,6 +14,10 @@ from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 from src.modules.clients.community_agents.agent_store_sqlite import list_agent_configs_sync
+from src.modules.clients.community_agents.agent_store_sqlite import get_agent_config_sync
+from src.modules.clients.community_agents.instructions import build_persona_instruction, combine_instructions
+
+
 try:
     from src.modules.qdrant.client import get_qdrant_client_from_request
     qdrant_client = get_qdrant_client_from_request()
@@ -68,7 +72,7 @@ class DispatchCommunity():
         self.project_id = project_id
         self.thread_id = thread_id
 
-    async def cleanup_agents(self):
+    async def cleanup_community_agents(self):
         while True:
             await asyncio.sleep(60)
             current_time = time.time()
@@ -105,7 +109,7 @@ class DispatchCommunity():
                 logging.info(f"Удалён агент для {cid} из-за неактивности")
 
 
-    async def _prewarm_agents(self, customer_ids: list, init_concurrency: int = 20, init_timeout: float = 30.0):
+    async def _prewarm_agents(self, customer_ids: list, init_concurrency: int = 10, init_timeout: float = 30.0):
         """Прогрев: создаём/инициализируем агентов для customer_id параллельно, но с ограничением init_concurrency.
         Minimize spike при массовой инициализации компонентов (OpenAI clients, qdrant и т.п.).
         """
@@ -113,14 +117,22 @@ class DispatchCommunity():
         async def _init_one(cid):
             async with sem:
                 try:
+                    loop = asyncio.get_running_loop()
+                    cfg = None
+                    try:
+                        cfg = await loop.run_in_executor(None, get_agent_config_sync, cid)
+                    except Exception:
+                        cfg = None
+
+                    persona_meta = (cfg.get("persona") if isinstance(cfg, dict) else {}) or {}
+                    personal_instr = build_persona_instruction(persona_meta)
+                    system_instr = combine_instructions(personal_instr)
+
                     agent = await self._get_agent(customer_id=cid, project_id=None)
-                    if hasattr(agent, "ensure_initialized"):
-                        try:
-                            await asyncio.wait_for(agent.ensure_initialized(), timeout=init_timeout)
-                        except asyncio.TimeoutError:
-                            logging.warning("prewarm: ensure_initialized timed out for %s", cid)
-                        except Exception:
-                            logging.exception("prewarm: ensure_initialized failed for %s", cid)
+                    try:
+                        await asyncio.wait_for(agent.ensure_initialized(all_project_tools=None, system_instruction=system_instr), timeout=init_timeout)
+                    except Exception:
+                        logging.exception("prewarm: ensure_initialized failed for %s", cid)
                 except Exception:
                     logging.exception("prewarm: failed creating/initializing agent for %s", cid)
 
@@ -131,11 +143,11 @@ class DispatchCommunity():
 
     async def bulk_dispatch_messages(self,
         requests: list,
-        concurrency: int = 200,
+        concurrency: int = 30,
         prewarm: bool = True,
-        init_concurrency: int = 20,
+        init_concurrency: int = 10,
         per_request_timeout: int = 60
-    ) -> dict:
+    ):
         """requests: list of dicts with keys:
             - thread_id, customer_id, content, images (opt), files (opt), project_id (opt)
         Возвращает summary: {'total':n, 'ok':x, 'errors': y, 'results': [...]}
@@ -174,15 +186,15 @@ class DispatchCommunity():
                         files=files,
                         project_id=project_id
                     )
-                    await asyncio.wait_for(coro, timeout=per_request_timeout)
+                    res = await asyncio.wait_for(coro, timeout=per_request_timeout)
                     logging.info("bulk_dispatch: success for customer=%s", customer_id)
-                    return {"customer_id": customer_id, "ok": True, "error": None}
+                    return res
                 except asyncio.TimeoutError:
                     logging.error("bulk_dispatch: timeout for customer=%s", customer_id)
-                    return {"customer_id": customer_id, "ok": False, "error": "timeout"}
+                    return {"agent_id": customer_id, "ok": False, "error": "timeout"}
                 except Exception as e:
                     logging.exception("bulk_dispatch: error for customer=%s", customer_id)
-                    return {"customer_id": customer_id, "ok": False, "error": str(e)}
+                    return {"agent_id": customer_id, "ok": False, "error": str(e)}
 
         # Создаём таски (но семафор ограничит одновременное выполнение)
         tasks = [asyncio.create_task(_worker(req)) for req in requests]
@@ -211,9 +223,9 @@ class DispatchCommunity():
         images: List[str] = None,
         files: List[str] = None,
         project_id: str | UUID = None,
-        concurrency: int = 200,
+        concurrency: int = 30,
         prewarm: bool = True,
-        init_concurrency: int = 20,
+        init_concurrency: int = 10,
         per_request_timeout: int = 60
     ) -> dict:
         """Запускает обработку `content` параллельно на всех агентах,
@@ -221,9 +233,9 @@ class DispatchCommunity():
 
         Возвращает summary аналогично bulk_dispatch_messages.
         """
-        # Загружаем все конфиги агентов (без фильтра по business_id)
-        all_agents = list_agent_configs_sync()
-
+        # Загружаем все конфиги агентов
+        loop = asyncio.get_running_loop()
+        all_agents = await loop.run_in_executor(None, list_agent_configs_sync)
         if not all_agents:
             return {"total": 0, "ok": 0, "errors": 0, "results": []}
 
@@ -264,7 +276,8 @@ class DispatchCommunity():
 
     async def _get_agent(self, 
         customer_id: str | None = None, 
-        project_id: str | None = None
+        project_id: str | None = None,
+        system_instruction: str = None
     ):
         """Возвращает существующего агента из кэша 
         или создаёт новый для customer_id.
@@ -302,8 +315,9 @@ class DispatchCommunity():
                                 stop_coro = maybe()
                                 break
                             else:
+                                loop = asyncio.get_running_loop()
                                 try:
-                                    maybe()
+                                    await loop.run_in_executor(None, maybe)
                                 except Exception:
                                     logging.exception("Error while closing evicted agent sync")
                                 stop_coro = None
@@ -321,7 +335,7 @@ class DispatchCommunity():
                 crm = self.crm,
                 channel = self.channel,
                 customer_name = self.customer_name,
-                business_id = str(self.business_id)
+                business_id = str(self.business_id),
             )
             self._agents[key] = agent
             self._last_used[key] = time.time()
@@ -344,52 +358,25 @@ class DispatchCommunity():
         ai = await self._get_agent(customer_id, project_id)
         logging.info(f"Всего агентов в кеше: {len(self._agents)}")
 
-        ptools = []
-        knowledge_options = None
-
-        # BEGIN: build knowledge options per project/meta
+        # Сформируем system_instruction из конфига агента (если есть)
         try:
-            project_meta = {}
-            # if project_id:
-            #     rows_meta = await db_conn.execute_query("""
-            #         SELECT meta 
-            #         FROM bots.projects 
-            #         WHERE business_id = $1 AND project_id = $2 
-            #         LIMIT 1
-            #     """, params=(str(self.business_id), str(project_id)), fetch=True)
-            #     if rows_meta:
-            #         project_meta = rows_meta[0].get("meta") or {}
-            #         if isinstance(project_meta, str):
-            #             try:
-            #                 project_meta = json.loads(project_meta)
-            #             except Exception:
-            #                 project_meta = {}
-
-            # policy: mode {"pinned", "selected", "all"}
-            kmode = (project_meta or {}).get("knowledge_mode", "pinned")
-            kselected = (project_meta or {}).get("knowledge_active") or []
-            if isinstance(kselected, str):
+            loop = asyncio.get_running_loop()
+            cfg = None
+            if customer_id:
                 try:
-                    kselected = json.loads(kselected)
+                    cfg = await loop.run_in_executor(None, get_agent_config_sync, customer_id)
                 except Exception:
-                    kselected = [kselected]
+                    logging.exception("Failed to load agent config for %s", customer_id)
+                    cfg = None
 
-            # Инструменты проекта
-            ptools = project_meta.get("tools") or []
-            if isinstance(ptools, str):
-                try:
-                    ptools = json.loads(ptools)
-                except Exception:
-                    ptools = [ptools] if ptools else []
-
-            knowledge_options = {
-                "mode": kmode,
-                "selected_ids": list(kselected) if isinstance(kselected, (list,tuple)) else [],
-                "top_k": 5
-            }
+            persona_meta = cfg.get("persona") if isinstance(cfg, dict) else {}
+            personal_instr = build_persona_instruction(persona_meta or {})
+            system_instr = combine_instructions(personal_instr)
+            agent_name = (cfg.get("agent_name") if isinstance(cfg, dict) else None) or str(customer_id)
         except Exception:
-            logging.exception("Failed to build knowledge_options; continuing without it")
-            knowledge_options = None
+            logging.exception("Failed to build system_instruction; falling back to empty")
+            system_instr = None
+            agent_name = str(customer_id)
 
         try:
             # Вызываем нужный метод агента
@@ -404,48 +391,91 @@ class DispatchCommunity():
                     project_id = project_id,
                     attachments = images, 
                     files_meta = files,
-                    knowledge_options = knowledge_options,
-                    all_project_tools = ptools,
+                    system_instruction = system_instr,
                 ), timeout=60
             )
-            if isinstance(assistant_response, dict) and "final_output" in assistant_response:
-                assistant_raw = assistant_response.get("final_output")
-                assistant_response = assistant_raw
+
+            # извлечь текст из ответа
+            def response_to_text(resp):
+                if resp is None:
+                    return ""
+                if isinstance(resp, str):
+                    return resp
+                if isinstance(resp, dict):
+                    for k in ("text_response", "content", "final_output", "answer"):
+                        if k in resp and isinstance(resp[k], (str, int, float)):
+                            return str(resp[k])
+                    try:
+                        return json.dumps(resp, ensure_ascii=False)
+                    except Exception:
+                        return str(resp)
+                if isinstance(resp, (list, tuple)):
+                    out = []
+                    for it in resp:
+                        if isinstance(it, (str, int, float)):
+                            out.append(str(it))
+                        elif isinstance(it, dict):
+                            for k in ("text_response", "content"):
+                                if k in it and isinstance(it[k], (str,int,float)):
+                                    out.append(str(it[k])); break
+                            else:
+                                out.append(json.dumps(it, ensure_ascii=False))
+                        else:
+                            out.append(str(it))
+                    return "\n".join(out)
+                return str(resp)
+
+            text = response_to_text(assistant_response) or ""
+            text_l = text.lower()
+
+            # Классификация реакции
+            positive_keywords = ["нрав", "понрав", "лайк", "like", "good", "great", "ok", "👍", "круто", "супер", "хорош"]
+            negative_keywords = ["не нрав", "не нравится", "досад", "плохо", "ужас", "неok", "dislike", "hate", "👎", "плохо"]
+
+            positive = any(k in text_l for k in positive_keywords)
+            negative = any(k in text_l for k in negative_keywords)
+
+            if positive and not negative:
+                reaction = "positive"
+            elif negative and not positive:
+                reaction = "negative"
+            elif positive and negative:
+                reaction = "neutral"
+            else:
+                reaction = "neutral"
+
         except asyncio.TimeoutError:
             logging.error("AI invoke timed out for agent=%s customer=%s", self.agent_id, customer_id)
             try:
                 AI_INVOKE_TIMEOUTS.inc()
             except Exception:
                 logging.exception("Failed to inc AI_INVOKE_TIMEOUTS")
-
-            if not self.manager:
-                logging.info("WS нету)))")
-                return
+            return {"agent_id": customer_id, "agent_name": agent_name, "ok": False, "error": "timeout"}
+        except Exception as e:
+            logging.exception("Error invoking agent for customer %s: %s", customer_id, e)
+            return {"agent_id": customer_id, "agent_name": agent_name, "ok": False, "error": str(e)}
             
-            try:
-                # Если вышла ошибка - отправим пользователю дружелюбный fallback
-                fallback_text = "Извините, временные проблемы с ассистентом - попробуйте чуть позже."
-                if self.channel == "ws" and self.manager:
-                    await self.manager.send_agent_message(
-                        agent_id = str(self.agent_id),
-                        payload = {
-                            "type": "ai_response",
-                            "message": {"text_response": fallback_text, "attachments": []},
-                            "created_at": datetime.now(timezone.utc).isoformat(),
-                            "thread_id": str(thread_id) if thread_id else None,
-                            "project_id": str(project_id) if project_id else None
-                        }
-                    )
-            except Exception:
-                logging.exception("Failed to send fallback message after timeout")
-            raise
+        try:
+            # Если вышла ошибка - отправим пользователю дружелюбный fallback
+            fallback_text = "Извините, временные проблемы с ассистентом - попробуйте чуть позже."
+            if self.channel == "ws" and self.manager:
+                await self.manager.send_agent_message(
+                    agent_id = str(self.agent_id),
+                    payload = {
+                        "type": "ai_response",
+                        "message": {"text_response": fallback_text, "attachments": []},
+                        "created_at": datetime.now(timezone.utc).isoformat(),
+                        "thread_id": str(thread_id) if thread_id else None,
+                        "project_id": str(project_id) if project_id else None
+                    }
+                )
         except Exception as e:
             logging.exception("Error invoking agent for customer %s: %s", customer_id, e)
             raise
 
-        if not assistant_response:
-            raise RuntimeError("Ответ ассистента не получен.")
-        
+        if not text:
+            return {"agent_id": customer_id, "agent_name": agent_name, "ok": False, "error": "empty_response"}
+
         # assistant_messages = await assistant_response_handler.process_and_split_block_response(assistant_response, max_length=999)
 
         # Обработка ответа AI-агента
@@ -541,4 +571,7 @@ class DispatchCommunity():
                     await asyncio.sleep(1)
             if RETRIES >= MAX_RETRIES:
                 logging.error(f"Dispatch: max retries reached for sending message to {customer_id}")
-                raise RuntimeError("Failed to send message after retries")
+                return {"agent_id": customer_id, "agent_name": agent_name, "ok": False, "error": "failed_to_send"}
+            
+        # Успешно получили текст и отправили — возвращаем результат с reaction
+        return {"agent_id": customer_id, "agent_name": agent_name, "ok": True, "reaction": reaction, "response_text": text[:1000]}

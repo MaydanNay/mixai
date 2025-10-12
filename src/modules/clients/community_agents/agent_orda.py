@@ -7,7 +7,7 @@ import asyncio
 import functools
 import concurrent.futures as cf
 from dataclasses import dataclass
-from typing import Callable, Any, List, Optional, Sequence, Tuple
+from typing import Callable, Any, List, Optional, Sequence
 from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
 
 @dataclass
@@ -20,6 +20,7 @@ class AgentContext:
 class Agent:
     def __init__(self, ctx: AgentContext):
         self.ctx = ctx
+
 
     async def run(self,
         handler: Callable[[AgentContext], Any],
@@ -35,7 +36,7 @@ class Agent:
 class AgentManager:
     def __init__(self,
         handler: Callable[[AgentContext], Any],
-        concurrency: int = 200,
+        concurrency: int = 30,
         timeout: Optional[float] = None,
         thread_pool_workers: int = 50
     ):
@@ -51,6 +52,7 @@ class AgentManager:
         self._errors = 0
         self._lock = asyncio.Lock()
 
+
     def create_agents(self, specs: Sequence[dict]):
         self.agents = []
         for i, s in enumerate(specs):
@@ -60,6 +62,7 @@ class AgentManager:
             meta = s.get('meta', {}) or {}
             ctx = AgentContext(agent_id=aid, name=name, instruction=instr, meta=meta)
             self.agents.append(Agent(ctx))
+
 
     async def _maybe_call_progress(self, progress_cb, done, errors):
         if not progress_cb:
@@ -71,6 +74,7 @@ class AgentManager:
                 progress_cb(done, errors)
         except Exception:
             logging.exception("progress_cb failed")
+
 
     async def _run_one(self,
         agent: Agent,
@@ -95,6 +99,7 @@ class AgentManager:
                 await self._maybe_call_progress(progress_cb, done, errors)
                 logging.exception("agent run failed: %s", e)
                 return (agent.ctx, None, e, elapsed)
+
 
     async def run_async(self,
         concurrency: Optional[int] = None,
@@ -125,11 +130,13 @@ class AgentManager:
                 results.append((None, None, e, None))
         return results
 
+
     async def shutdown(self, wait: bool = True):
         loop = asyncio.get_running_loop()
         await loop.run_in_executor(None, self._thread_pool.shutdown, wait)
         if self._process_pool:
             await loop.run_in_executor(None, self._process_pool.shutdown, wait)
+
 
     async def run_cpu_bound(self, max_workers: Optional[int] = None):
         if not self._process_pool:
