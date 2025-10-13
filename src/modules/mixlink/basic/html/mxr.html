@@ -25,6 +25,50 @@
         .profile-cover-image {
             margin-top: 0;
         }
+        /* Кнопка с изображением (фиксированная в правом-нижнем углу) */
+.fab-image-btn {
+  position: fixed;
+  right: 18px;
+  /* если есть bottom-nav — отодвигаем кнопку вверх, чтобы не перекрывать */
+  bottom: 92px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ff4757; /* можно заменить на прозрачный или любой цвет */
+  z-index: 1200;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+  border: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Сам svg внутри */
+.fab-image-btn img {
+  width: 24px;
+  height: 24px;
+  display: block;
+  pointer-events: none; /* клики обрабатывает кнопка, не картинка */
+}
+
+/* Ховеры/фокус */
+.fab-image-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0,0,0,0.22); }
+.fab-image-btn:active { transform: translateY(0); }
+.fab-image-btn:focus { outline: 3px solid rgba(255,255,255,0.18); outline-offset: 2px; }
+
+/* Мобильная корректировка */
+@media (max-width: 480px) {
+  .fab-image-btn { right: 14px; bottom: 100px; width: 60px; height: 60px; }
+  .fab-image-btn img { width: 28px; height: 28px; }
+}
+
+/* Если хотите прямо над bottom-nav (внутри) — используйте этот класс */
+.fab-image-btn.over-bottom-nav {
+  bottom: calc(16px + var(--bottom-nav-height, 56px));
+}
+
     </style>
 {% endblock %}
 
@@ -87,6 +131,13 @@
             </button>
         {% endif %}
     </div>
+
+    {% if is_owner %}
+        <button id="fabImageBtn" class="fab-image-btn" aria-label="Добавить" title="Добавить" type="button" onclick="onFabImageClick(event)">
+            <img src="/mixlink/basic/images/plus_white.svg" alt="Добавить" />
+        </button>
+    {% endif %}
+
 
     <!-- Вкладки Виджеты / Магазин -->
     <div class="tabs-container">
@@ -297,6 +348,20 @@
     <script src="/mixlink/widgets/cart/js/cartUI.js"></script>
     <script src="/mixlink/widgets/cart/js/checkoutWidget.js"></script>
     <script src="/mixlink/widgets/shop/js/productView.js"></script>
+
+    <script>
+        function onFabImageClick(e) {
+            if (typeof openCreateBlockModal === 'function') {
+                openCreateBlockModal();
+                return;
+            }
+
+            // 2) иначе перенаправить на страницу создания блока (подставьте нужный маршрут)
+            // window.location.href = '/mixlink/blocks/new';
+
+            console.log('FAB clicked — замените onFabImageClick на нужное действие');
+        }
+    </script>
 
     <script>
         document.addEventListener("DOMContentLoaded", () => {
