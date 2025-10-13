@@ -249,32 +249,33 @@ class AI_agents(OpenAIAgents):
         except Exception:
             logging.exception("Failed to update _current_project_tools after ensure_initialized")
 
-        try:
-            # Загружаем историю диалога из MCP-памяти
-            tool_result = await self.mcp_memory.call_tool(
-                "get_memory", {
-                    "business_id": str(business_id),
-                    "business_name": business_name,
-                    "agent_id": str(agent_id), 
-                    "thread_id": str(thread_id),
-                    "customer_id": str(customer_id),
-                    "project_id": str(project_id)
-                }
-            )
-        except Exception:
-            logging.exception("mcp_memory.get_memory failed, falling back to empty history")
-            tool_result = SimpleNamespace(content=[SimpleNamespace(text='[]')])
+        history = []
+        # try:
+        #     # Загружаем историю диалога из MCP-памяти
+        #     tool_result = await self.mcp_memory.call_tool(
+        #         "get_memory", {
+        #             "business_id": str(business_id),
+        #             "business_name": business_name,
+        #             "agent_id": str(agent_id), 
+        #             "thread_id": str(thread_id),
+        #             "customer_id": str(customer_id),
+        #             "project_id": str(project_id)
+        #         }
+        #     )
+        # except Exception:
+        #     logging.exception("mcp_memory.get_memory failed, falling back to empty history")
+        #     tool_result = SimpleNamespace(content=[SimpleNamespace(text='[]')])
 
         # Преобразуем в список
-        raw = tool_result.content[0].text or '[]'
-        try:
-            history_all = json.loads(raw)
-        except json.JSONDecodeError:
-            history_all = []
-        history = [
-            rec for rec in history_all
-            if rec.get("customer_message") or rec.get("assistant_response") or rec.get("business_response")
-        ]
+        # raw = tool_result.content[0].text or '[]'
+        # try:
+        #     history_all = json.loads(raw)
+        # except json.JSONDecodeError:
+        #     history_all = []
+        # history = [
+        #     rec for rec in history_all
+        #     if rec.get("customer_message") or rec.get("assistant_response") or rec.get("business_response")
+        # ]
         # logging.info(f"history {json.dumps(history, indent=4, ensure_ascii=False)}\n\n\n user_message: {user_message}\n\n\n")
 
         # Обработка истории
