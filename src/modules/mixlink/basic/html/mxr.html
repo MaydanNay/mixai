@@ -26,57 +26,48 @@
             margin-top: 0;
         }
 
-/* FAB внутри mobile-container — позиционируется относительно .mobile-container */
-.mobile-container { position: relative; } /* уже есть, но на всякий случай */
+/* Точка привязки: mobile-container должен быть position: relative */
+.mobile-container { position: relative; }
 
-/* rounded-rectangle FAB (по умолчанию) */
+/* FAB внутри mobile-container */
 .fab-image-btn {
-  position: absolute;          /* важно: относительная позиция к .mobile-container */
+  position: absolute;
   right: 18px;
-  bottom: 18px;                /* отступ от нижнего края контейнера */
+  bottom: 18px;               /* базовый отступ от нижнего края контейнера */
   width: 64px;
   height: 48px;
-  border-radius: 12px;         /* округлые углы (не полностью круглая) */
+  border-radius: 12px;        /* rounded rectangle */
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: linear-gradient(180deg,#ff6b6b,#ff4757);
+  color: #fff;
   z-index: 1200;
   box-shadow: 0 6px 18px rgba(0,0,0,0.18);
   border: none;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
   padding: 0;
+  transition: bottom 200ms ease, transform 120ms ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* если хотите совсем круглый вариант — добавьте класс .fab-circle (пример ниже) */
-.fab-image-btn.fab-circle {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-}
+/* Круглая вариация, если нужно */
+.fab-image-btn.fab-circle { width: 60px; height: 60px; border-radius: 50%; }
 
-/* картинка плюс — центрируется внутри кнопки */
-.fab-image-btn img {
-  width: 22px;
-  height: 22px;
-  display: block;
-  pointer-events: none;
-}
+/* иконка внутри */
+.fab-image-btn img { width: 24px; height: 24px; pointer-events: none; display: block; }
 
-/* hover / active */
+/* hover/focus/active */
 .fab-image-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0,0,0,0.22); }
 .fab-image-btn:active { transform: translateY(0); }
 .fab-image-btn:focus { outline: 3px solid rgba(255,255,255,0.12); outline-offset: 2px; }
 
-/* адаптация для мобильных экранов внутри .mobile-container */
+/* Адаптация */
 @media (max-width: 420px) {
   .fab-image-btn { right: 14px; bottom: 16px; width: 60px; height: 46px; border-radius: 10px; }
   .fab-image-btn img { width: 24px; height: 24px; }
 }
 
-/* если внутри есть bottom-nav и нужно поднять кнопку выше панели, используйте класс .over-bottom-nav */
-.fab-image-btn.over-bottom-nav { bottom: calc(16px + var(--bottom-nav-height, 56px)); }
 
     </style>
 {% endblock %}
@@ -363,35 +354,85 @@
     <script src="/mixlink/widgets/cart/js/checkoutWidget.js"></script>
     <script src="/mixlink/widgets/shop/js/productView.js"></script>
 
-    <script>
-    function onFabImageClick(e) {
-        // Ваше действие — например открыть модалку создания блока:
-        if (typeof openCreateBlockModal === 'function') {
-            openCreateBlockModal();
-            return;
-        }
-        // Или редирект:
-        // window.location.href = '/mixlink/blocks/new';
+<script>
+(function(){
+  const BASE_BOTTOM = 18; // базовый bottom (px) внутри контейнера
+  const GAP = 8;          // дополнительный зазор между кнопкой и навбаром (px)
 
-        console.log('FAB clicked — замените onFabImageClick на нужное действие');
+  function isElementVisible(el) {
+    if (!el) return false;
+    const style = getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0) return false;
+    if (el.classList.contains('hide')) return false; // ваш класс скрытия
+    // и проверка реального размера
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+
+  function updateFabPosition() {
+    const mobile = document.querySelector('.mobile-container');
+    const fab = document.getElementById('fabImageBtn');
+    if (!mobile || !fab) return;
+
+    // Найдём bottom-nav (может быть внутри mobile или фиксирован вне)
+    const bottomNav = document.querySelector('.bottom-nav');
+
+    // сброс к базовому
+    let extra = 0;
+
+    if (bottomNav && isElementVisible(bottomNav)) {
+      // вычислим, на сколько навбар перекрывает нижнюю часть мобильного контейнера (в пикселях)
+      const mobileRect = mobile.getBoundingClientRect();
+      const navRect = bottomNav.getBoundingClientRect();
+
+      // если nav расположен выше нижней границы mobile, то есть перекрытие
+      const overlap = Math.max(0, mobileRect.bottom - navRect.top);
+
+      // если nav вообще ниже mobile (не должно), overlap будет 0
+      extra = overlap > 0 ? (overlap + GAP) : 0;
     }
 
-    // Опционально: если внутри .mobile-container есть .bottom-nav и вы хотите
-    // автоматически поднять кнопку над ней — включаем класс .over-bottom-nav
-    document.addEventListener('DOMContentLoaded', () => {
-        const mobile = document.querySelector('.mobile-container');
-        const fab = document.getElementById('fabImageBtn');
-        if (!mobile || !fab) return;
+    // Применяем новое значение bottom внутри контейнера
+    fab.style.bottom = `${BASE_BOTTOM + Math.round(extra)}px`;
+  }
 
-        const bottomNav = mobile.querySelector('.bottom-nav');
-        if (bottomNav) {
-            // пробуем вычислить высоту панели и передать в CSS-переменную
-            const h = bottomNav.getBoundingClientRect().height || 56;
-            mobile.style.setProperty('--bottom-nav-height', `${Math.round(h)}px`);
-            fab.classList.add('over-bottom-nav');
+  // Инициализация и подписки на события
+  document.addEventListener('DOMContentLoaded', () => {
+    // Обновляем сразу
+    updateFabPosition();
+
+    // Обновляем на изменение размеров/скролла
+    window.addEventListener('resize', updateFabPosition, { passive: true });
+    window.addEventListener('orientationchange', updateFabPosition, { passive: true });
+    window.addEventListener('scroll', updateFabPosition, { passive: true });
+
+    // Отслеживаем изменения атрибутов (например, класс .hide) у bottomNav
+    const bottomNav = document.querySelector('.bottom-nav');
+    if (bottomNav) {
+      // наблюдаем за изменением классов/стилей
+      const mo = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+          if (m.type === 'attributes' && (m.attributeName === 'class' || m.attributeName === 'style')) {
+            updateFabPosition();
+            break;
+          }
         }
-    });
-    </script>
+      });
+      mo.observe(bottomNav, { attributes: true, attributeFilter: ['class','style'] });
+      // безопасный таймаут на случай анимаций/transition
+      bottomNav.addEventListener('transitionend', updateFabPosition);
+    }
+
+    // Если динамически показы/скрывают bottom-nav через JS (через add/remove), пробуем также слушать DOM-строки
+    const docMO = new MutationObserver(() => updateFabPosition());
+    docMO.observe(document.body, { childList: true, subtree: true });
+
+    // Ещё — периодическая проверка на случай сторонних анимаций (нечасто)
+    setInterval(updateFabPosition, 1000);
+  });
+})();
+</script>
+
 
 
     <script>

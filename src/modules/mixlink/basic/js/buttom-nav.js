@@ -1,3 +1,5 @@
+// src/modules/mixlink/basic/js/buttom-nav.js
+
 (function() {
     const nav = document.getElementById('bottomNav');
     if (!nav) return;
