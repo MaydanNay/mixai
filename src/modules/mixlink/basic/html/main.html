@@ -274,6 +274,37 @@
 }
 .soon-modal-overlay.hidden { display: none; }
 
+/* всегда фиксированная в viewport, но позиционируется относительно mobile-container через JS */
+.fab-image-btn {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #cfcfcf;
+  z-index: 1200;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: right 160ms ease, bottom 160ms ease, transform 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fab-image-btn img { width: 40px; height: 40px; pointer-events: none; display: block; }
+
+.fab-image-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0,0,0,0.22); }
+.fab-image-btn:active { transform: translateY(0); }
+.fab-image-btn:focus { outline: 3px solid rgba(255,255,255,0.12); outline-offset: 2px; }
+
+@media (max-width: 420px) {
+  .fab-image-btn { width: 64px; height: 64px; }
+  .fab-image-btn img { width: 36px; height: 36px; }
+}
     </style>
 {% endblock %}
 
@@ -362,6 +393,15 @@
                 <img id="shop-icon" src="/mixlink/basic/images/bag.svg" alt="Магазин">
             </button>
         </div>
+
+        <button id="fabImageBtn"
+                class="fab-image-btn"
+                aria-label="Добавить"
+                title="Добавить"
+                type="button"
+                onclick="onFabImageClick(event)">
+            <img src="/mixlink/basic/images/plus_white.svg" alt="Добавить" />
+        </button>
 
         <div class="tabs-content">
             <div class="tab-panel widgets-panel">
@@ -578,6 +618,105 @@
 
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
     <script type="module" src="/mixlink/widgets/gallery/gallery.js"></script>
+
+    <script>
+(function(){
+  const BASE_RIGHT_PADDING = 18; // px от правого края мобильного контейнера
+  const BASE_BOTTOM_PADDING = 18; // px от нижнего края мобильного контейнера
+  const GAP_OVER_NAV = 25; // расстояние между кнопкой и nav при подъёме (px)
+
+  const mobile = document.querySelector('.mobile-container');
+  const fab = document.getElementById('fabImageBtn');
+
+  if (!mobile || !fab) {
+    // если кнопки или контейнера нет — ничего не делать
+    document.addEventListener('DOMContentLoaded', () => {}); // noop
+    return;
+  }
+
+  let scheduled = false;
+  function scheduleUpdate() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      updateFabPosition();
+      scheduled = false;
+    });
+  }
+
+  function isVisible(el) {
+    if (!el) return false;
+    const s = getComputedStyle(el);
+    if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+
+  function updateFabPosition() {
+    const mobileRect = mobile.getBoundingClientRect();
+    const fabRect = fab.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    // 1) вычислим отступ справа так, чтобы кнопка была прижата к правому краю mobile-контейнера
+    //    расстояние от правого края viewport до правого края контейнера:
+    const distanceViewportRightToMobileRight = Math.max(0, vw - mobileRect.right);
+    // то есть desired right = distanceViewportRightToMobileRight + BASE_RIGHT_PADDING
+    let desiredRight = Math.max(8, Math.round(distanceViewportRightToMobileRight + BASE_RIGHT_PADDING));
+
+    // 2) вычислим bottom: расстояние между нижней границей viewport и нижней границей mobile-контейнера
+    //    (если контейнер ниже viewport, значение будет отрицательным — в таком случае используем запас)
+    const distanceViewportBottomToMobileBottom = Math.max(0, vh - mobileRect.bottom);
+    let desiredBottom = Math.max(8, Math.round(distanceViewportBottomToMobileBottom + BASE_BOTTOM_PADDING));
+
+    // 3) учёт .bottom-nav (обычно position:fixed). Если nav видим и пересекается с кнопкой,
+    //    поднимаем кнопку над nav
+    const bottomNav = document.querySelector('.bottom-nav');
+    if (bottomNav && isVisible(bottomNav)) {
+      const navRect = bottomNav.getBoundingClientRect();
+      // насколько nav выступает над нижней границей viewport (высота перекрытия)
+      const navOverlap = Math.max(0, vh - navRect.top);
+      if (navOverlap > 0) {
+        // если nav перекрывает нижнюю часть экрана, поднимем кнопку минимум на высоту перекрытия + GAP
+        desiredBottom = Math.max(desiredBottom, Math.round(navOverlap + GAP_OVER_NAV));
+      }
+    }
+
+    // 4) применяем стили (fixed позиционирование)
+    fab.style.right = desiredRight + 'px';
+    fab.style.bottom = desiredBottom + 'px';
+  }
+
+  // Подпишемся на события — ресайз/скролл/ориентация/DOM изменения
+  window.addEventListener('resize', scheduleUpdate, { passive: true });
+  window.addEventListener('orientationchange', scheduleUpdate, { passive: true });
+  window.addEventListener('scroll', scheduleUpdate, { passive: true });
+
+  // ResizeObserver для мобильного контейнера (на случай изменения размеров содержимого)
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(scheduleUpdate);
+    ro.observe(mobile);
+    // если есть bottomNav и он может меняться по размерам
+    const bottomNav = document.querySelector('.bottom-nav');
+    if (bottomNav) ro.observe(bottomNav);
+  }
+
+  // MutationObserver на document — если bottom-nav добавляют/удаляют или меняют классы
+  const mo = new MutationObserver(scheduleUpdate);
+  mo.observe(document.body, { childList: true, subtree: true, attributes: true });
+
+  // update сразу при загрузке
+  document.addEventListener('DOMContentLoaded', () => {
+    // короткая задержка чтобы все стили/переходы сработали
+    setTimeout(updateFabPosition, 40);
+  });
+
+  // также вызов на случай, если скрипт выполнится позже
+  setTimeout(scheduleUpdate, 80);
+})();
+</script>
+
+
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
