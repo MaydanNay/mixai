@@ -500,7 +500,48 @@ class DispatchCommunity():
                 else:
                     assistant_messages.append({"text_response": str(assistant_response), "image_response": ""})
             else:
-                assistant_messages = await assistant_response_handler.process_and_split_block_response(assistant_response, max_length=999)
+                # assistant_messages = await assistant_response_handler.process_and_split_block_response(assistant_response, max_length=999)
+
+                # нормализуем assistant_response в строку перед передачей в handler
+                def _coerce_assistant_response_to_text(resp):
+                    try:
+                        # если это объект с attribute final_output (Runner.run возвращает объект)
+                        if hasattr(resp, "final_output"):
+                            val = resp.final_output
+                        elif isinstance(resp, dict):
+                            # предпочитаем поля, которые часто используются
+                            for k in ("final_output", "content", "answer", "text_response"):
+                                if k in resp and isinstance(resp[k], (str, int, float)):
+                                    return str(resp[k])
+                            # если нет ожидаемых полей — сериализуем в понятную строку
+                            return json.dumps(resp, ensure_ascii=False)
+                        elif isinstance(resp, (list, tuple)):
+                            # конкатенируем простые элементы
+                            out = []
+                            for it in resp:
+                                if isinstance(it, (str, int, float)):
+                                    out.append(str(it))
+                                elif isinstance(it, dict):
+                                    # попытка взять полезные поля из dict
+                                    for k in ("final_output","content","text_response"):
+                                        if k in it and isinstance(it[k], (str, int, float)):
+                                            out.append(str(it[k])); break
+                                    else:
+                                        out.append(json.dumps(it, ensure_ascii=False))
+                                else:
+                                    out.append(str(it))
+                            return "\n".join(out)
+                        elif isinstance(resp, (str, bytes)):
+                            return resp if isinstance(resp, str) else resp.decode('utf-8', errors='ignore')
+                        else:
+                            return str(resp)
+                    except Exception:
+                        return str(resp)
+
+                text_payload = _coerce_assistant_response_to_text(assistant_response)
+
+                assistant_messages = await assistant_response_handler.process_and_split_block_response(text_payload, max_length=999)
+
         except Exception:
             logging.exception("Failed to build assistant_messages; falling back to raw assistant_response")
             assistant_messages = [{"text_response": str(assistant_response), "image_response": ""}]
