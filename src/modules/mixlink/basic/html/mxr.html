@@ -30,7 +30,7 @@
 .fab-image-btn {
   position: absolute;
   right: 18px;
-  bottom: 18px;
+  bottom: 50px;
   width: 70px;
   height: 70px;
   border-radius: 50%;
@@ -52,20 +52,12 @@
 .fab-image-btn.fab-circle { width: 60px; height: 60px; border-radius: 50%; }
 
 /* иконка внутри */
-.fab-image-btn img { width: 24px; height: 24px; pointer-events: none; display: block; }
+.fab-image-btn img { width: 40px; height: 40px; pointer-events: none; display: block; }
 
 /* hover/focus/active */
 .fab-image-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0,0,0,0.22); }
 .fab-image-btn:active { transform: translateY(0); }
 .fab-image-btn:focus { outline: 3px solid rgba(255,255,255,0.12); outline-offset: 2px; }
-
-/* Адаптация */
-@media (max-width: 420px) {
-  .fab-image-btn { right: 14px; bottom: 16px; width: 60px; height: 46px; border-radius: 10px; }
-  .fab-image-btn img { width: 24px; height: 24px; }
-}
-
-
     </style>
 {% endblock %}
 
@@ -353,7 +345,7 @@
 
 <script>
 (function(){
-  const BASE_BOTTOM = 18; // базовый bottom (px) внутри контейнера
+  const BASE_BOTTOM = 50;
   const GAP = 8;          // дополнительный зазор между кнопкой и навбаром (px)
 
   function isElementVisible(el) {
