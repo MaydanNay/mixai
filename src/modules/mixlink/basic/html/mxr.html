@@ -58,6 +58,100 @@
   .fab-image-btn img { width: 36px; height: 36px; }
 }
 
+/* Modal overlay */
+.add-content-modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end; /* модалка снизу как панель */
+  justify-content: center;
+  background: rgba(0,0,0,0.45);
+  z-index: 6000;
+  padding: 18px;
+  box-sizing: border-box;
+}
+
+.add-content-modal-overlay.hidden { display: none; }
+
+/* Modal box */
+.add-content-modal {
+  width: 100%;
+  max-width: 640px;
+  background: #0F0F0F;
+  border-radius: 12px 12px 8px 8px;
+  padding: 14px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+  color: #CFCFCF;
+  max-height: 80vh;
+  overflow: auto;
+}
+
+/* Close button */
+.add-content-modal-close {
+  position: absolute;
+  right: 22px;
+  top: 18px;
+  background: transparent;
+  color: #CFCFCF;
+  border: none;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+/* modal add content button (same visual as on main.html) */
+#modal-add-content-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background-color: #1C1C1C;
+  color: #949494;
+  border: none;
+  border-radius: 15px;
+  padding: 10px 14px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+
+/* panel behaviour: collapsed / expanded */
+#modal-add-content-panel.add-content-panel {
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height .32s ease, opacity .28s ease;
+  opacity: 0;
+  margin-top: 6px;
+}
+#modal-add-content-panel.add-content-panel.expanded {
+  max-height: 1200px;
+  opacity: 1;
+}
+
+/* widgets grid (same as main.html) */
+#modal-add-content-panel .widgets-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#modal-add-content-panel .widget {
+  min-height: 90px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-size: cover;
+  background-position: center;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  padding: 8px;
+}
+#modal-add-content-panel .widget .widget-plus {
+  width: 28px;
+  height: 28px;
+}
+
     </style>
 {% endblock %}
 
@@ -95,7 +189,7 @@
         </div>
 
         {% if links %}
-            <!-- Сохранённые ссылки (если есть) -->
+            <!-- Сохранённые ссылки -->
             <div class="saved-links-container">
                 {% set ns = namespace(idx=0) %}
                 {% set perRow = [8, 7] %}
@@ -131,6 +225,57 @@
             <img src="/mixlink/basic/images/plus_white.svg" alt="Добавить" />
         </button>
     {% endif %}
+{% if is_owner %}
+  <!-- Add Content Modal (copy this right after #fabImageBtn) -->
+  <div id="addContentModal" class="add-content-modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Добавить контент">
+    <div class="add-content-modal">
+      <button id="addContentModalClose" class="add-content-modal-close" aria-label="Закрыть">×</button>
+
+      <div class="add-content-wrapper-modal">
+        <button id="modal-add-content-btn" type="button" aria-expanded="false" aria-controls="modal-add-content-panel">
+          Добавить контент
+        </button>
+      </div>
+
+      <div id="modal-add-content-panel" class="add-content-panel modal-panel" role="region" aria-hidden="true">
+        <div class="widgets-grid">
+          {% if role == 'business' %}
+            <button type="button" class="widget large chat-widget" data-bg="/mixlink/basic/images/chat_widget.svg"
+                    data-type="ai" data-title="Чат-виджет" aria-label="Чат-виджет">
+                <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
+            </button>
+          {% endif %}
+
+          <div class="widget small" data-bg="/mixlink/basic/images/ссылки.svg"
+              data-type="link" data-title="Ссылка" data-content="Описание для виджета 'Ссылка'">
+              <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
+          </div>
+
+          <div class="widget small" data-bg="/mixlink/basic/images/фото.svg"
+              data-type="image" data-title="Изображение" data-content="Описание для виджета 'Блок'">
+              <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
+          </div>
+
+          <div class="widget small" data-bg="/mixlink/basic/images/текст.svg"
+              data-type="text" data-title="Текст" data-content="Описание для виджета 'Текст'.">
+              <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
+          </div>
+
+          <div class="widget small" data-bg="/mixlink/basic/images/gallery.svg"
+              data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'.">
+              <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
+          </div>
+
+          <div class="widget small" data-bg="/mixlink/basic/images/youtube.svg"
+              data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'.">
+              <img class="widget-plus" src="/mixlink/basic/images/plus_white.svg" alt="plus">
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+{% endif %}
 
 
     <!-- Вкладки Виджеты / Магазин -->
@@ -343,11 +488,106 @@
     <script src="/mixlink/widgets/cart/js/checkoutWidget.js"></script>
     <script src="/mixlink/widgets/shop/js/productView.js"></script>
 
+    <script>
+  // Открытие/закрытие модалки и инициализация панели внутри неё
+  (function(){
+    const fab = document.getElementById('fabImageBtn');
+    const modal = document.getElementById('addContentModal');
+    const closeBtn = document.getElementById('addContentModalClose');
+    const toggleBtn = document.getElementById('modal-add-content-btn');
+    const panel = document.getElementById('modal-add-content-panel');
+
+    function openModal() {
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      // запрет скролла страницы под модалкой
+      document.body.style.overflow = 'hidden';
+      // чуть подождём — затем раскрываем панель (как в main.html) чтобы была видна
+      setTimeout(() => {
+        toggleBtn.setAttribute('aria-expanded','true');
+        panel.classList.add('expanded');
+        panel.setAttribute('aria-hidden','false');
+      }, 60);
+      // фокусируем первый виджет
+      setTimeout(() => {
+        const first = panel.querySelector('.widget');
+        if (first && typeof first.focus === 'function') first.focus();
+      }, 120);
+    }
+
+    function closeModal() {
+      if (!modal) return;
+      // сначала свернём панель
+      toggleBtn.setAttribute('aria-expanded','false');
+      panel.classList.remove('expanded');
+      panel.setAttribute('aria-hidden','true');
+
+      // затем скроем overlay
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+      }, 200);
+    }
+
+    // Переназначаем onFabImageClick если он был определён
+    window.onFabImageClick = function(e) {
+      e && e.preventDefault && e.preventDefault();
+      openModal();
+    };
+
+    // Закрытие
+    closeBtn && closeBtn.addEventListener('click', closeModal);
+    modal && modal.addEventListener('click', (ev) => {
+      if (ev.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') closeModal();
+    });
+
+    // Поведение кнопки внутри модалки (раскрытие/сворачивание панели)
+    if (toggleBtn && panel) {
+      toggleBtn.addEventListener('click', () => {
+        const expanded = toggleBtn.getAttribute('aria-expanded') === 'true';
+        if (expanded) {
+          toggleBtn.setAttribute('aria-expanded','false');
+          panel.classList.remove('expanded');
+          panel.setAttribute('aria-hidden','true');
+        } else {
+          toggleBtn.setAttribute('aria-expanded','true');
+          panel.classList.add('expanded');
+          panel.setAttribute('aria-hidden','false');
+          const firstWidget = panel.querySelector('.widget');
+          if (firstWidget) firstWidget.focus && firstWidget.focus();
+        }
+      });
+      toggleBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleBtn.click(); }
+      });
+    }
+
+    // Подключаем обработчики клика по виджетам внутри модалки:
+    // (пример: просто логируем и закрываем модалку — замените на реальную логику)
+    modal && modal.addEventListener('click', (ev) => {
+      const w = ev.target.closest && ev.target.closest('.widget');
+      if (!w) return;
+      // получаем тип виджета
+      const type = w.dataset.type;
+      // пример: если надо — отправим запрос на создание блока, или откроем редактор
+      console.log('Выбрали виджет:', type, w.dataset);
+
+      // если у вас есть функция для вставки блока на страницу (в main.js/manager),
+      // можно вызвать её тут, например: insertWidgetToPage(w.dataset)
+      // после этого закрываем модалку:
+      closeModal();
+    });
+  })();
+</script>
+
 <script>
 (function(){
   const BASE_RIGHT_PADDING = 18; // px от правого края мобильного контейнера
   const BASE_BOTTOM_PADDING = 18; // px от нижнего края мобильного контейнера
-  const GAP_OVER_NAV = 10; // расстояние между кнопкой и nav при подъёме (px)
+  const GAP_OVER_NAV = 15; // расстояние между кнопкой и nav при подъёме (px)
 
   const mobile = document.querySelector('.mobile-container');
   const fab = document.getElementById('fabImageBtn');
