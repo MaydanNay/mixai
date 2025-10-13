@@ -25,48 +25,58 @@
         .profile-cover-image {
             margin-top: 0;
         }
-        /* Кнопка с изображением (фиксированная в правом-нижнем углу) */
+
+/* FAB внутри mobile-container — позиционируется относительно .mobile-container */
+.mobile-container { position: relative; } /* уже есть, но на всякий случай */
+
+/* rounded-rectangle FAB (по умолчанию) */
 .fab-image-btn {
-  position: fixed;
-  right: 255px;
-  bottom: 92px;
-  width: 70px;
-  height: 70px;
-  border-radius: 50%;
+  position: absolute;          /* важно: относительная позиция к .mobile-container */
+  right: 18px;
+  bottom: 18px;                /* отступ от нижнего края контейнера */
+  width: 64px;
+  height: 48px;
+  border-radius: 12px;         /* округлые углы (не полностью круглая) */
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #cfcfcf;
+  background: linear-gradient(180deg,#ff6b6b,#ff4757);
   z-index: 1200;
   box-shadow: 0 6px 18px rgba(0,0,0,0.18);
   border: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  padding: 0;
 }
 
-/* Сам svg внутри */
+/* если хотите совсем круглый вариант — добавьте класс .fab-circle (пример ниже) */
+.fab-image-btn.fab-circle {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+}
+
+/* картинка плюс — центрируется внутри кнопки */
 .fab-image-btn img {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   display: block;
-  pointer-events: none; /* клики обрабатывает кнопка, не картинка */
+  pointer-events: none;
 }
 
-/* Ховеры/фокус */
+/* hover / active */
 .fab-image-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0,0,0,0.22); }
 .fab-image-btn:active { transform: translateY(0); }
-.fab-image-btn:focus { outline: 3px solid rgba(255,255,255,0.18); outline-offset: 2px; }
+.fab-image-btn:focus { outline: 3px solid rgba(255,255,255,0.12); outline-offset: 2px; }
 
-/* Мобильная корректировка */
-@media (max-width: 480px) {
-  .fab-image-btn { right: 14px; bottom: 100px; width: 60px; height: 60px; }
-  .fab-image-btn img { width: 28px; height: 28px; }
+/* адаптация для мобильных экранов внутри .mobile-container */
+@media (max-width: 420px) {
+  .fab-image-btn { right: 14px; bottom: 16px; width: 60px; height: 46px; border-radius: 10px; }
+  .fab-image-btn img { width: 24px; height: 24px; }
 }
 
-/* Если хотите прямо над bottom-nav (внутри) — используйте этот класс */
-.fab-image-btn.over-bottom-nav {
-  bottom: calc(16px + var(--bottom-nav-height, 56px));
-}
+/* если внутри есть bottom-nav и нужно поднять кнопку выше панели, используйте класс .over-bottom-nav */
+.fab-image-btn.over-bottom-nav { bottom: calc(16px + var(--bottom-nav-height, 56px)); }
 
     </style>
 {% endblock %}
@@ -132,13 +142,16 @@
     </div>
 
     {% if is_owner %}
-        <button id="fabImageBtn" class="fab-image-btn" aria-label="Добавить" title="Добавить" type="button" onclick="onFabImageClick(event)">
-            <!-- <img src="/mixlink/basic/images/plus_white.svg" alt="Добавить" /> -->
-            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+        <button id="fabImageBtn"
+                class="fab-image-btn"
+                aria-label="Добавить"
+                title="Добавить"
+                type="button"
+                onclick="onFabImageClick(event)">
+            <img src="/mixlink/basic/images/plus_white.svg" alt="Добавить" />
         </button>
     {% endif %}
+
 
     <!-- Вкладки Виджеты / Магазин -->
     <div class="tabs-container">
@@ -351,18 +364,35 @@
     <script src="/mixlink/widgets/shop/js/productView.js"></script>
 
     <script>
-        function onFabImageClick(e) {
-            if (typeof openCreateBlockModal === 'function') {
-                openCreateBlockModal();
-                return;
-            }
-
-            // 2) иначе перенаправить на страницу создания блока (подставьте нужный маршрут)
-            // window.location.href = '/mixlink/blocks/new';
-
-            console.log('FAB clicked — замените onFabImageClick на нужное действие');
+    function onFabImageClick(e) {
+        // Ваше действие — например открыть модалку создания блока:
+        if (typeof openCreateBlockModal === 'function') {
+            openCreateBlockModal();
+            return;
         }
+        // Или редирект:
+        // window.location.href = '/mixlink/blocks/new';
+
+        console.log('FAB clicked — замените onFabImageClick на нужное действие');
+    }
+
+    // Опционально: если внутри .mobile-container есть .bottom-nav и вы хотите
+    // автоматически поднять кнопку над ней — включаем класс .over-bottom-nav
+    document.addEventListener('DOMContentLoaded', () => {
+        const mobile = document.querySelector('.mobile-container');
+        const fab = document.getElementById('fabImageBtn');
+        if (!mobile || !fab) return;
+
+        const bottomNav = mobile.querySelector('.bottom-nav');
+        if (bottomNav) {
+            // пробуем вычислить высоту панели и передать в CSS-переменную
+            const h = bottomNav.getBoundingClientRect().height || 56;
+            mobile.style.setProperty('--bottom-nav-height', `${Math.round(h)}px`);
+            fab.classList.add('over-bottom-nav');
+        }
+    });
     </script>
+
 
     <script>
         document.addEventListener("DOMContentLoaded", () => {
