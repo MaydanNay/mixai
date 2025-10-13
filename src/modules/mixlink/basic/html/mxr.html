@@ -28,16 +28,15 @@
         /* Кнопка с изображением (фиксированная в правом-нижнем углу) */
 .fab-image-btn {
   position: fixed;
-  right: 18px;
-  /* если есть bottom-nav — отодвигаем кнопку вверх, чтобы не перекрывать */
+  right: 255px;
   bottom: 92px;
-  width: 56px;
-  height: 56px;
+  width: 70px;
+  height: 70px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #ff4757; /* можно заменить на прозрачный или любой цвет */
+  background: #cfcfcf;
   z-index: 1200;
   box-shadow: 0 6px 18px rgba(0,0,0,0.18);
   border: none;
@@ -134,10 +133,12 @@
 
     {% if is_owner %}
         <button id="fabImageBtn" class="fab-image-btn" aria-label="Добавить" title="Добавить" type="button" onclick="onFabImageClick(event)">
-            <img src="/mixlink/basic/images/plus_white.svg" alt="Добавить" />
+            <!-- <img src="/mixlink/basic/images/plus_white.svg" alt="Добавить" /> -->
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
         </button>
     {% endif %}
-
 
     <!-- Вкладки Виджеты / Магазин -->
     <div class="tabs-container">
