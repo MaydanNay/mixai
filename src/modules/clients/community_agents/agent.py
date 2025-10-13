@@ -201,6 +201,10 @@ class AI_agents(OpenAIAgents):
 
                 # Запускаем AI-агента
                 self.AI_agent = await self.agents_setup(all_project_tools = incoming_tools, system_instruction = system_instruction)
+                if not self.AI_agent:
+                    logging.error("[ensure_initialized] agents_setup returned falsy AI_agent for %s", self.agent_id)
+                    self._initialized = False
+                    raise RuntimeError("agents_setup failed to initialize AI_agent")
                 self._initialized = True
                 self._current_project_tools = incoming_tools
                 self._last_tools_used = []
@@ -380,8 +384,7 @@ class AI_agents(OpenAIAgents):
         # Если агент не инициализирован - возвращаем ошибку
         if not getattr(self, "AI_agent", None) or not getattr(self, "_initialized", False):
             logging.error(
-                "[invoke_for_user] AI_agent не инициализирован для agent_id=%s business=%s customer=%s (initialized=%r, AI_agent=%r)",
-                self.agent_id, business_id, customer_id, getattr(self, "_initialized", False), getattr(self, "AI_agent", None)
+                "[invoke_for_user] AI_agent не инициализирован для agent_id=%s business=%s customer=%s", self.agent_id, business_id, customer_id,
             )
             raise RuntimeError("AI agent not initialized; call ensure_initialized() before invoking the agent")
 

@@ -335,7 +335,7 @@ class DispatchCommunity():
                 crm = self.crm,
                 channel = self.channel,
                 customer_name = self.customer_name,
-                business_id = str(self.business_id),
+                business_id = (str(self.business_id) if self.business_id is not None else None),
             )
             self._agents[key] = agent
             self._last_used[key] = time.time()

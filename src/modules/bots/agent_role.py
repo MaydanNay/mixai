@@ -38,5 +38,14 @@ async def agent_role(name, role, model, instruction, tools, mcp = []):
             tools = tools,
             mcp_servers = mcp,
         )
+    
+    else:
+        AI_agent = Agent(
+            name = f"{role} {name}",
+            instructions = instruction,
+            model = model,
+            tools = tools,
+            mcp_servers = mcp,
+        )
 
     return AI_agent
