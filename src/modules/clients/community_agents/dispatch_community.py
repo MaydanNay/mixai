@@ -2,13 +2,13 @@
 
 import json
 import time
+import uuid
 import logging
 import asyncio
 from uuid import UUID
 from typing import Any, List
 from collections import OrderedDict
 from datetime import datetime, timezone
-import uuid
 
 from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
@@ -179,12 +179,12 @@ class DispatchCommunity():
                 try:
                     # timeout для каждого invoke: если медленно - отметим как ошибку
                     coro = self.dispatch_user_message(
-                        thread_id=thread_id,
-                        customer_id=customer_id,
-                        content=content,
-                        images=images,
-                        files=files,
-                        project_id=project_id
+                        thread_id = thread_id,
+                        customer_id = customer_id,
+                        content = content,
+                        images = images,
+                        files = files,
+                        project_id = project_id
                     )
                     res = await asyncio.wait_for(coro, timeout=per_request_timeout)
                     logging.info("bulk_dispatch: success for customer=%s", customer_id)

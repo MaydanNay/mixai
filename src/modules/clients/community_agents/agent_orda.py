@@ -21,7 +21,6 @@ class Agent:
     def __init__(self, ctx: AgentContext):
         self.ctx = ctx
 
-
     async def run(self,
         handler: Callable[[AgentContext], Any],
         executor: Optional[ThreadPoolExecutor] = None,

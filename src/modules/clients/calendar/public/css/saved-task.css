@@ -11,7 +11,7 @@
     overflow: visible;
     cursor: pointer;
     transition: all 0.3s ease;
-    width: 315px;
+    width: calc(100% - 105px);
     left: 31px;
 }
 .task-item.expanded {
