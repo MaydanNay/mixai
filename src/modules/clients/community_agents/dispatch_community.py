@@ -13,8 +13,8 @@ from datetime import datetime, timezone
 from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
-from src.modules.clients.community_agents.agent_store_sqlite import list_agent_configs_sync
-from src.modules.clients.community_agents.agent_store_sqlite import get_agent_config_sync
+from modules.clients.community_agents.agent_store_db import list_agent_configs_sync
+from modules.clients.community_agents.agent_store_db import get_agent_config_sync
 from src.modules.clients.community_agents.instructions import build_persona_instruction, combine_instructions
 
 

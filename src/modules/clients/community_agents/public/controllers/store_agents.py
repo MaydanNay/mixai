@@ -1,5 +1,4 @@
 # src/modules/clients/community_agents/public/controllers/store_agents.py
-
 import time
 import uuid
 import json
@@ -15,18 +14,21 @@ from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.community_agents.agent_orda import AgentManager
 from src.modules.clients.community_agents.create_agents import create_agent
 from src.modules.clients.community_agents.dispatch_community import DispatchCommunity
-from src.modules.clients.community_agents.agent_store_sqlite import list_agent_configs_sync
-from src.modules.clients.community_agents.agent_store_sqlite import get_agent_config_sync, upsert_agent_config_sync
+
+# new async DB store
+from src.modules.clients.community_agents.agent_store_db import (
+    get_agent_config,
+    upsert_agent_config,
+    list_agent_configs,
+)
 
 # Храним задачи (task_id -> status info)
 TASKS: Dict[str, Dict[str, Any]] = {}
-
 
 def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
     @agent_router.get("/store/agents/create", response_class=HTMLResponse)
     async def new_agent_page(request: Request):
         return templates.TemplateResponse("new-agents.html", {"request": request})
-
 
     @agent_router.post("/store/agents/create")
     async def create_agent_endpoint(payload: Dict[str, Any], request: Request) -> JSONResponse:
@@ -63,10 +65,10 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 }
             }
 
-            # Сохраняем конфиг
-            upsert_agent_config_sync(agent_id, cfg)
+            # Сохраняем конфиг в Postgres
+            await upsert_agent_config(agent_id, cfg)
 
-            saved = get_agent_config_sync(agent_id) or {}
+            saved = await get_agent_config(agent_id) or {}
             return JSONResponse({"ok": True, "agent_saved": saved})
         except Exception as e:
             logging.exception("create_agent_endpoint failed")
@@ -151,7 +153,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         Optional query param: ?business_id=...
         """
         try:
-            items = list_agent_configs_sync()
+            items = await list_agent_configs()
             return JSONResponse({"ok": True, "count": len(items), "agents": items})
         except Exception as e:
             logging.exception("list_agents_json failed")
@@ -167,8 +169,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
     async def get_agent_json(agent_id: str):
         """Вернуть сохранённый config агента."""
         try:
-            loop = asyncio.get_running_loop()
-            cfg = await loop.run_in_executor(None, get_agent_config_sync, agent_id)
+            cfg = await get_agent_config(agent_id)
             if not cfg:
                 return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
             return JSONResponse({"ok": True, "agent": cfg})
@@ -184,7 +185,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         Сливает с существующим config и делает upsert.
         """
         try:
-            existing = get_agent_config_sync(str(agent_id))
+            existing = await get_agent_config(str(agent_id))
             if not existing:
                 return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
 
@@ -215,9 +216,11 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             cfg["agent_role"] = agent_role
             cfg["profile"] = profile
 
-            upsert_agent_config_sync(str(agent_id), cfg)
-            saved = get_agent_config_sync(str(agent_id))
+            await upsert_agent_config(str(agent_id), cfg)
+            saved = await get_agent_config(str(agent_id))
             return JSONResponse({"ok": True, "agent_saved": saved})
         except Exception as e:
             logging.exception("update_agent_endpoint failed")
             return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
+
+    return agent_router

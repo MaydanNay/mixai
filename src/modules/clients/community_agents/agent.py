@@ -22,7 +22,7 @@ from src.server.mcp.mcp_memory import MemoryServer
 from src.modules.base.utils.openai_client import OpenAIWrapper
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
 from src.database.db_queries_history import _normalize_to_role_content
-from src.modules.clients.community_agents.agent_store_sqlite import get_agent_config_sync
+from modules.clients.community_agents.agent_store_db import get_agent_config_sync
 
 from src.modules.clients.community_agents.create_agents import create_agent
 from src.modules.clients.business_platform.controllers.agent_instructions import agent_instruction

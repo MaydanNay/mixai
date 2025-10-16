@@ -146,3 +146,17 @@ async def setup_tables_mixlink(db_conn):
         CREATE INDEX IF NOT EXISTS idx_mxr_knowledge_owner_created 
             ON mxr.knowledge(owner_id, created_at DESC);
     """)
+
+    await db_conn.execute_query("""
+        CREATE SCHEMA IF NOT EXISTS agents;
+        CREATE TABLE IF NOT EXISTS agents.community_agents (
+            agent_id TEXT PRIMARY KEY,
+            business_id TEXT,
+            agent_name TEXT,
+            agent_role TEXT,
+            agent_tools JSONB,
+            config JSONB,
+            created_at TIMESTAMPTZ DEFAULT now(),
+            updated_at TIMESTAMPTZ DEFAULT now()
+        );
+    """)

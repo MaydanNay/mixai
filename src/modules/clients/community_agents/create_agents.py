@@ -3,7 +3,7 @@
 import json
 import logging
 from agents import function_tool
-from src.modules.clients.community_agents.agent_store_sqlite import (
+from modules.clients.community_agents.agent_store_db import (
     upsert_agent_config_sync,
     get_agent_config_sync,
 )
@@ -18,6 +18,7 @@ def create_agent(
     try:
         if not (agent_id and business_id and agent_name and agent_role):
             raise ValueError("agent_id, business_id, agent_name and agent_role are required")
+        
         cfg = {
             "agent_id": str(agent_id),
             "business_id": str(business_id),
