@@ -102,23 +102,19 @@ class DispatchCommunity():
                 agent = self._agents.get(cid)
                 if agent:
                     try:
-                        loop = asyncio.get_running_loop()
                         stop_coro = None
-                        for name in ("stop","shutdown","close"):
+                        for name in ("stop", "shutdown", "close"):
                             if hasattr(agent, name):
                                 maybe = getattr(agent, name)
                                 if asyncio.iscoroutinefunction(maybe):
                                     stop_coro = maybe()
                                     break
                                 else:
-                                    try:
-                                        maybe()
-                                    except Exception:
-                                        logging.exception("Error while closing agent sync")
+                                    logging.warning("cleanup: found non-async %s on agent %s; ignoring (sync paths removed)", name, cid)
                                     stop_coro = None
                                     break
                         if stop_coro:
-                            loop.create_task(stop_coro)
+                            asyncio.create_task(stop_coro)
                     except Exception:
                         logging.exception("Failed to schedule agent cleanup")
                 self._agents.pop(cid, None)
@@ -315,10 +311,6 @@ class DispatchCommunity():
                 self._last_used.pop(evicted_key, None)
 
                 try:
-                    # Попробуем корректно остановить эвиктнутый агент в фоне
-                    loop = asyncio.get_running_loop()
-
-                    # Если agent.stop возвращает coroutine - запустим её
                     stop_coro = None
                     for name in ("stop", "shutdown", "close"):
                         if hasattr(evicted_agent, name):
@@ -327,15 +319,11 @@ class DispatchCommunity():
                                 stop_coro = maybe()
                                 break
                             else:
-                                loop = asyncio.get_running_loop()
-                                try:
-                                    await loop.run_in_executor(None, maybe)
-                                except Exception:
-                                    logging.exception("Error while closing evicted agent sync")
+                                logging.warning("evict: found non-async %s on agent %s; ignoring", name, evicted_key)
                                 stop_coro = None
                                 break
                     if stop_coro:
-                        loop.create_task(stop_coro)
+                        asyncio.create_task(stop_coro)
                 except Exception:
                     logging.exception("Failed to schedule evicted agent cleanup")
 

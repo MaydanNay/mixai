@@ -23,13 +23,14 @@ class Agent:
 
     async def run(self,
         handler: Callable[[AgentContext], Any],
-        executor: Optional[ThreadPoolExecutor] = None,
         *args, **kwargs
     ):
-        if asyncio.iscoroutinefunction(handler):
-            return await handler(self.ctx, *args, **kwargs)
-        loop = asyncio.get_running_loop()
-        return await loop.run_in_executor(executor, functools.partial(handler, self.ctx, *args, **kwargs))
+        """handler must be an async function accepting (AgentContext, *args, **kwargs)
+        Synchronous handlers are NOT supported anymore.
+        """
+        if not asyncio.iscoroutinefunction(handler):
+            raise RuntimeError("handler must be an async function; synchronous handlers removed")
+        return await handler(self.ctx, *args, **kwargs)
 
 
 class AgentManager:
@@ -37,15 +38,12 @@ class AgentManager:
         handler: Callable[[AgentContext], Any],
         concurrency: int = 30,
         timeout: Optional[float] = None,
-        thread_pool_workers: int = 50
+        thread_pool_workers: int = 0
     ):
         self.handler = handler
         self.concurrency = max(1, concurrency)
         self.timeout = timeout
         self.agents: List[Agent] = []
-
-        self._thread_pool = ThreadPoolExecutor(max_workers=max(1, thread_pool_workers))
-        self._process_pool: Optional[ProcessPoolExecutor] = None
 
         self._completed = 0
         self._errors = 0
@@ -70,7 +68,8 @@ class AgentManager:
             if asyncio.iscoroutinefunction(progress_cb):
                 await progress_cb(done, errors)
             else:
-                progress_cb(done, errors)
+                loop = asyncio.get_running_loop()
+                await loop.run_in_executor(None, lambda: progress_cb(done, errors))
         except Exception:
             logging.exception("progress_cb failed")
 
@@ -83,18 +82,22 @@ class AgentManager:
         start = time.monotonic()
         async with sem:
             try:
-                res = await agent.run(self.handler, executor=self._thread_pool)
+                res = await agent.run(self.handler)
                 elapsed = time.monotonic() - start
+
                 async with self._lock:
                     self._completed += 1
                     done, errors = self._completed, self._errors
+
                 await self._maybe_call_progress(progress_cb, done, errors)
                 return (agent.ctx, res, None, elapsed)
             except Exception as e:
                 elapsed = time.monotonic() - start
+
                 async with self._lock:
                     self._errors += 1
                     done, errors = self._completed, self._errors
+
                 await self._maybe_call_progress(progress_cb, done, errors)
                 logging.exception("agent run failed: %s", e)
                 return (agent.ctx, None, e, elapsed)
@@ -131,27 +134,4 @@ class AgentManager:
 
 
     async def shutdown(self, wait: bool = True):
-        loop = asyncio.get_running_loop()
-        await loop.run_in_executor(None, self._thread_pool.shutdown, wait)
-        if self._process_pool:
-            await loop.run_in_executor(None, self._process_pool.shutdown, wait)
-
-
-    async def run_cpu_bound(self, max_workers: Optional[int] = None):
-        if not self._process_pool:
-            self._process_pool = ProcessPoolExecutor(max_workers=max_workers)
-        loop = asyncio.get_running_loop()
-
-        def _submit_and_collect(agents, pool, handler):
-            futures = {pool.submit(handler, a.ctx): a for a in agents}
-            out = []
-            for fut in cf.as_completed(futures):
-                a = futures[fut]
-                try:
-                    res = fut.result()
-                    out.append((a.ctx, res, None, None))
-                except Exception as e:
-                    out.append((a.ctx, None, e, None))
-            return out
-
-        return await loop.run_in_executor(None, functools.partial(_submit_and_collect, self.agents, self._process_pool, self.handler))
+        return

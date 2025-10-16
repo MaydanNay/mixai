@@ -1,8 +1,8 @@
 # src/modules/clients/community_agents/agent.py
 
 import os
-import json
 import re
+import json
 import time
 import httpx
 import base64
@@ -26,6 +26,21 @@ from src.modules.clients.community_agents.agent_store_db import get_agent_config
 
 from src.modules.clients.community_agents.create_agents import create_agent
 from src.modules.clients.business_platform.controllers.agent_instructions import agent_instruction
+
+async def _maybe_shutdown(agent):
+    if not agent:
+        return
+    
+    for name in ("shutdown", "stop", "close"):
+        if hasattr(agent, name):
+            fn = getattr(agent, name)
+            if asyncio.iscoroutinefunction(fn):
+                await fn()
+            else:
+                loop = asyncio.get_running_loop()
+                await loop.run_in_executor(None, fn)
+            return
+
 
 
 class AI_agents(OpenAIAgents):
@@ -52,59 +67,67 @@ class AI_agents(OpenAIAgents):
         self._call_context: dict = {}
         self._agent_setup_lock = asyncio.Lock()
         self._last_system_instruction = None
+        self._heavy_init_lock = asyncio.Lock()
 
         self.openai_client = None
         self.openai_wrapper = None
         self.qdrant = None
         self._heavy_inited = False
-
-        try:
-            self.mcp_memory = MemoryServer(agent_id=str(agent_id))
-        except Exception:
-            logging.exception("[AI_agent]: failed to init MemoryServer, using stub")
-            self.mcp_memory = None
-
-        try:
-            self.mcp_rag = RAGServer()
-        except Exception:
-            self.mcp_rag = None
+        self.mcp_memory = None
+        self.mcp_rag = None
 
         self.collection = os.getenv("QDRANT_COLLECTION", "knowledge")
         self.vector_name = os.getenv("QDRANT_VECTOR_NAME", "text_dense")
 
     async def _heavy_init_if_needed(self):
-        if self._heavy_inited:
-            return
-        loop = asyncio.get_running_loop()
-
-        # делаем в executor if constructor is sync, но AsyncOpenAI создаётся синхронно — безопасно из loop
-        try:
+        async with self._heavy_init_lock:
+            if self._heavy_inited:
+                return
+    
+            loop = asyncio.get_running_loop()
             openai_key = os.getenv("OPENAI_KEY")
             if not openai_key:
-                raise ValueError("[agent.py] OPENAI_KEY не найден в .env файле!")
-            # если AsyncOpenAI может быть создан здесь (не блокир.), можно создать прямо
-            self.openai_client = AsyncOpenAI(api_key=openai_key)
-        except Exception:
-            logging.exception("[AI_agent] failed to init openai client")
-            self.openai_client = None
+                logging.error("[agent.py] OPENAI_KEY not found in env")
+                openai_key = None
 
-        try:
-            self.openai_wrapper = OpenAIWrapper(api_key=openai_key)
-        except Exception:
-            logging.exception("[AI_agent]: failed to create OpenAIWrapper")
-            self.openai_wrapper = None
+            try:
+                self.openai_client = AsyncOpenAI(api_key=openai_key) if openai_key else None
+            except Exception:
+                logging.exception("[AI_agent] failed to init openai client")
+                self.openai_client = None
 
-        try:
-            qdrant_url = os.getenv("QDRANT_URL")
-            if qdrant_url:
-                self.qdrant = AsyncQdrantClient(url=qdrant_url)
-            else:
+            try:
+                if openai_key:
+                    self.openai_wrapper = await loop.run_in_executor(None, lambda: OpenAIWrapper(api_key=openai_key))
+                else:
+                    self.openai_wrapper = None
+            except Exception:
+                logging.exception("[AI_agent]: failed to create OpenAIWrapper")
+                self.openai_wrapper = None
+
+            try:
+                qdrant_url = os.getenv("QDRANT_URL")
+                if qdrant_url:
+                    self.qdrant = AsyncQdrantClient(url=qdrant_url)
+                else:
+                    self.qdrant = None
+            except Exception:
+                logging.exception("[AI_agent]: failed to create qdrant client")
                 self.qdrant = None
-        except Exception:
-            logging.exception("[AI_agent]: failed to create qdrant client")
-            self.qdrant = None
 
-        self._heavy_inited = True
+            try:
+                self.mcp_memory = await loop.run_in_executor(None, lambda: MemoryServer(agent_id=str(self.agent_id)))
+            except Exception:
+                logging.exception("[AI_agent]: failed to init MemoryServer; using stub")
+                self.mcp_memory = None
+
+            try:
+                self.mcp_rag = await loop.run_in_executor(None, lambda: RAGServer())
+            except Exception:
+                logging.exception("[AI_agent]: failed to init RAGServer; using stub")
+                self.mcp_rag = None
+
+            self._heavy_inited = True
 
 
     async def initialize(self):
@@ -131,7 +154,7 @@ class AI_agents(OpenAIAgents):
         AGENT_NAME = cfg.get('agent_name')
         AGENT_ROLE = cfg.get('agent_role')
 
-        tools = [create_agent]
+        # tools = [create_agent]
         reg_names = [getattr(t, "name", None) or getattr(t, "__name__", None) for t in tools]
         logging.info("Зарегистрированные имена инструментов для AI-агента: %r", reg_names)
 
@@ -151,7 +174,6 @@ class AI_agents(OpenAIAgents):
             mcp = mcp
         )
         return self.AI_agent
-
 
 
     async def ensure_initialized(self, all_project_tools = None, system_instruction = None):
@@ -176,6 +198,7 @@ class AI_agents(OpenAIAgents):
             return [str(x)]
 
         incoming_tools = _normalize_tools_list(all_project_tools)
+
         async with self._agent_setup_lock:
             try:
                 norm = lambda s: "".join(ch for ch in str(s).lower() if ch.isalnum())
@@ -194,8 +217,11 @@ class AI_agents(OpenAIAgents):
                 if self._initialized and (incoming_norm_tools != cur_norm_tools or norm_sys != prev_sys):
                     logging.info("[ensure_initialized] Инструменты/инструкция изменились, отключаем старого AI_agent")
                     try:
-                        if hasattr(self, "AI_agent") and hasattr(self.AI_agent, "shutdown"):
-                            await self.AI_agent.shutdown()
+                        try:
+                            if hasattr(self, "AI_agent"):
+                                await _maybe_shutdown(self.AI_agent)
+                        except Exception:
+                            logging.exception("...Не удалось завершить работу старого AI_agent")
                     except Exception:
                         logging.exception("[ensure_initialized] Не удалось завершить работу старого AI_agent")
                         
@@ -252,33 +278,6 @@ class AI_agents(OpenAIAgents):
             logging.exception("Failed to update _current_project_tools after ensure_initialized")
 
         history = []
-        # try:
-        #     # Загружаем историю диалога из MCP-памяти
-        #     tool_result = await self.mcp_memory.call_tool(
-        #         "get_memory", {
-        #             "business_id": str(business_id),
-        #             "business_name": business_name,
-        #             "agent_id": str(agent_id), 
-        #             "thread_id": str(thread_id),
-        #             "customer_id": str(customer_id),
-        #             "project_id": str(project_id)
-        #         }
-        #     )
-        # except Exception:
-        #     logging.exception("mcp_memory.get_memory failed, falling back to empty history")
-        #     tool_result = SimpleNamespace(content=[SimpleNamespace(text='[]')])
-
-        # Преобразуем в список
-        # raw = tool_result.content[0].text or '[]'
-        # try:
-        #     history_all = json.loads(raw)
-        # except json.JSONDecodeError:
-        #     history_all = []
-        # history = [
-        #     rec for rec in history_all
-        #     if rec.get("customer_message") or rec.get("assistant_response") or rec.get("business_response")
-        # ]
-        # logging.info(f"history {json.dumps(history, indent=4, ensure_ascii=False)}\n\n\n user_message: {user_message}\n\n\n")
 
         # Обработка истории
         input_messages: List[Dict] = []
@@ -338,10 +337,12 @@ class AI_agents(OpenAIAgents):
                         # Обычный HTTP / HTTPS URL
                         resp = await client.get(url, follow_redirects=True)
                         resp.raise_for_status()
-                        if int(resp.headers.get("content-length", 0)) > 5_000_000:
-                            raise ValueError("file too large")
-    
+                        # if int(resp.headers.get("content-length", 0)) > 5_000_000:
+                        #     raise ValueError("file too large")
+                        
                         content = resp.content
+                        if len(content) > 5_000_000:
+                            raise ValueError("file too large")
 
                         # Попробуем определить mime
                         mime = resp.headers.get("content-type") or "image/jpeg"
@@ -393,6 +394,9 @@ class AI_agents(OpenAIAgents):
 
         try:
             result = await Runner.run(self.AI_agent, input=input_messages, context=self.mcp_memory)
+            if result is None:
+                raise RuntimeError("Runner.run returned None")
+            final_output = getattr(result, "final_output", None) or getattr(result, "content", None) or str(result)
         finally:
             self._call_context = {}
 
@@ -436,4 +440,4 @@ class AI_agents(OpenAIAgents):
             logging.exception("Failed to normalize last_tools_used")
             tools_list = []
 
-        return {"final_output": result.final_output, "tools": tools_list}
+        return {"final_output": final_output, "tools": tools_list}
