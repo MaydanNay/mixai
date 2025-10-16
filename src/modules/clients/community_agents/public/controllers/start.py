@@ -105,9 +105,27 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
                                 body: JSON.stringify({ content })
                             });
 
-                            const j = await resp.json();
+                            let j = null;
+                            const ct = resp.headers.get('content-type') || '';
+                            if (ct.includes('application/json')) {
+                                try {
+                                    j = await resp.json();
+                                } catch (e) {
+                                    // invalid json despite header
+                                    const text = await resp.text();
+                                    resultBox.innerText = `Server returned invalid JSON (status ${resp.status}): ${text.slice(0,1000)}`;
+                                    setLoading(false);
+                                    return;
+                                }
+                            } else {
+                                // not JSON — show body for debugging
+                                const text = await resp.text();
+                                resultBox.innerText = `Server returned non-JSON response (status ${resp.status}):\n\n${text.slice(0,2000)}`;
+                                setLoading(false);
+                                return;
+                            }
                             if (!j || !j.ok) {
-                                resultBox.innerText = 'Ошибка: ' + (j && j.error ? j.error : 'неизвестная ошибка');
+                                resultBox.innerText = 'Ошибка: ' + (j && j.error ? j.error : `status ${resp.status}`);
                             } else {
                                 const s = j.summary || {};
                                 const lines = [
@@ -120,7 +138,7 @@ def community_agents_router(agent_router: APIRouter) -> APIRouter:
                                     'Подробности (первые 50):',
                                     JSON.stringify((s.details || []).slice(0,50), null, 2)
                                 ];
-                                resultBox.innerText = lines.join('\\n');
+                                resultBox.innerText = lines.join('\n');
                             }
                         } catch (e) {
                             resultBox.innerText = 'Fetch error: ' + String(e);
