@@ -16,6 +16,7 @@ async def init_db():
     await db_conn.execute_query("CREATE SCHEMA IF NOT EXISTS bots;", fetch=False)
     await db_conn.execute_query("CREATE SCHEMA IF NOT EXISTS role;", fetch=False)
     await db_conn.execute_query("CREATE SCHEMA IF NOT EXISTS chats;", fetch=False)
+    await db_conn.execute_query("CREATE SCHEMA IF NOT EXISTS agents;", fetch=False)
     await db_conn.execute_query("CREATE SCHEMA IF NOT EXISTS services;", fetch=False)
     await db_conn.execute_query("CREATE SCHEMA IF NOT EXISTS pasiflora;", fetch=False)
 

@@ -148,7 +148,6 @@ async def setup_tables_mixlink(db_conn):
     """)
 
     await db_conn.execute_query("""
-        CREATE SCHEMA IF NOT EXISTS agents;
         CREATE TABLE IF NOT EXISTS agents.community_agents (
             agent_id TEXT PRIMARY KEY,
             business_id TEXT,
