@@ -1,8 +1,10 @@
+<!-- src/modules/clients/community_agents/public/html/orda.html -->
+
 <!doctype html>
 <html>
 <head>
     <meta charset="utf-8" />
-    <title>Broadcast — community agents</title>
+    <title>Community agents</title>
     <style>
         body { font-family: Arial, Helvetica, sans-serif; padding:24px; max-width:800px; }
         .row { margin-bottom:12px; }
@@ -59,43 +61,76 @@
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ content })
                 });
-
-                let j = null;
-                const ct = resp.headers.get('content-type') || '';
-                if (ct.includes('application/json')) {
-                    try {
-                        j = await resp.json();
-                    } catch (e) {
-                        const text = await resp.text();
-                        resultBox.innerText = `Server returned invalid JSON (status ${resp.status}): ${text.slice(0,1000)}`;
-                        setLoading(false);
-                        return;
-                    }
-                } else {
-                    const text = await resp.text();
-                    resultBox.innerText = `Server returned non-JSON response (status ${resp.status}):\n\n${text.slice(0,2000)}`;
+                const j = await resp.json();
+                if (!j || !j.ok) {
+                    resultBox.innerText = 'Ошибка: ' + (j && j.error ? j.error : `status ${resp.status}`);
                     setLoading(false);
                     return;
                 }
-                if (!j || !j.ok) {
-                    resultBox.innerText = 'Ошибка: ' + (j && j.error ? j.error : `status ${resp.status}`);
-                } else {
-                    const s = j.summary || {};
-                    const lines = [
-                        `Всего агентов обработано: ${s.total || 0}`,
-                        `Положительных реакций: ${s.positive || 0}`,
-                        `Отрицательных реакций: ${s.negative || 0}`,
-                        `Нейтральных: ${s.neutral || 0}`,
-                        `Ошибок: ${s.errors || 0}`,
-                        '',
-                        'Подробности (первые 50):',
-                        JSON.stringify((s.details || []).slice(0,50), null, 2)
-                    ];
-                    resultBox.innerText = lines.join('\n');
+
+                const taskId = j.task_id;
+                if (!taskId) {
+                    resultBox.innerText = 'No task_id returned';
+                    setLoading(false);
+                    return;
                 }
+
+                // poll
+                const pollInterval = 1500;
+                const maxPolls = 120; // 3 мин
+                let polls = 0;
+
+                const poll = async () => {
+                    try {
+                        const r = await fetch(`/task/${taskId}`);
+                        if (r.status === 404) {
+                            resultBox.innerText = 'Task not found';
+                            setLoading(false);
+                            return;
+                        }
+                        const s = await r.json();
+                        if (s.status === 'running') {
+                            polls += 1;
+                            if (polls > maxPolls) {
+                                resultBox.innerText = 'Timeout waiting for result';
+                                setLoading(false);
+                                return;
+                            }
+                            setTimeout(poll, pollInterval);
+                            return;
+                        }
+                        if (s.status === 'done') {
+                            const summary = s.result || {};
+                            const out = summary.summary || summary;
+                            const lines = [
+                                `Всего агентов обработано: ${out.total || 0}`,
+                                `Положительных реакций: ${out.positive || 0}`,
+                                `Отрицательных реакций: ${out.negative || 0}`,
+                                `Нейтральных: ${out.neutral || 0}`,
+                                `Ошибок: ${out.errors || 0}`,
+                                '',
+                                'Подробности (первые 50):',
+                                JSON.stringify((out.details || []).slice(0,50), null, 2)
+                            ];
+                            resultBox.innerText = lines.join('\n');
+                            setLoading(false);
+                            return;
+                        }
+                        if (s.status === 'error') {
+                            resultBox.innerText = 'Ошибка в задаче: ' + (s.error || 'unknown');
+                            setLoading(false);
+                            return;
+                        }
+                        resultBox.innerText = 'Неожиданный статус: ' + JSON.stringify(s);
+                        setLoading(false);
+                    } catch (e) {
+                        resultBox.innerText = 'Poll error: ' + String(e);
+                        setLoading(false);
+                    }
+                };
+                poll();
             } catch (e) {
                 resultBox.innerText = 'Fetch error: ' + String(e);
-            } finally {
                 setLoading(false);
             }
         };
