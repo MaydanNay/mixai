@@ -15,11 +15,8 @@ from src.modules.clients.community_agents.agent_orda import AgentManager
 from src.modules.clients.community_agents.create_agents import create_agent
 from src.modules.clients.community_agents.dispatch_community import DispatchCommunity
 
-# new async DB store
 from src.modules.clients.community_agents.agent_store_db import (
-    get_agent_config,
-    upsert_agent_config,
-    list_agent_configs,
+    get_agent_config, upsert_agent_config, list_agent_configs,
 )
 
 # Храним задачи (task_id -> status info)

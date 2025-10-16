@@ -31,6 +31,23 @@ except Exception:
     openai_wrapper = None
 
 
+async def build_system_instruction_for_customer(customer_id: str) -> tuple[str | None, dict | None]:
+    """Возвращает (system_instruction, cfg).
+    Если конфига нет или произошла ошибка — возвращает (None, None) или (None, cfg).
+    """
+    try:
+        cfg = await get_agent_config(str(customer_id))
+    except Exception:
+        logging.exception("Failed to load agent config for %s", customer_id)
+        cfg = None
+
+    persona_meta = (cfg.get("persona") if isinstance(cfg, dict) else {}) or {}
+    personal_instr = build_persona_instruction(persona_meta)
+    system_instr = combine_instructions(personal_instr) if personal_instr else combine_instructions("")
+    return system_instr, cfg
+
+
+
 class DispatchCommunity():
     def __init__(self,
         business_id: str | UUID,
@@ -117,16 +134,7 @@ class DispatchCommunity():
         async def _init_one(cid):
             async with sem:
                 try:
-                    loop = asyncio.get_running_loop()
-                    cfg = None
-                    try:
-                        cfg = await loop.run_in_executor(None, get_agent_config, cid)
-                    except Exception:
-                        cfg = None
-
-                    persona_meta = (cfg.get("persona") if isinstance(cfg, dict) else {}) or {}
-                    personal_instr = build_persona_instruction(persona_meta)
-                    system_instr = combine_instructions(personal_instr)
+                    system_instr, cfg = await build_system_instruction_for_customer(cid)
 
                     agent = await self._get_agent(customer_id=cid, project_id=None)
                     try:
@@ -201,8 +209,6 @@ class DispatchCommunity():
 
         # Ждём выполнения всех (return_exceptions=True чтобы не ломало)
         results = await asyncio.gather(*tasks, return_exceptions=True)
-
-        # Собираем summary
         for r in results:
             if isinstance(r, Exception):
                 summary["errors"] += 1
@@ -234,10 +240,11 @@ class DispatchCommunity():
         Возвращает summary аналогично bulk_dispatch_messages.
         """
         # Загружаем все конфиги агентов
-        loop = asyncio.get_running_loop()
-        all_agents = await loop.run_in_executor(None, list_agent_configs)
-        if not all_agents:
-            return {"total": 0, "ok": 0, "errors": 0, "results": []}
+        try:
+            all_agents = await list_agent_configs()
+        except Exception:
+            logging.exception("broadcast_user_message: failed to load agent configs")
+            all_agents = []
 
         # Построим requests: customer_id = agent_id из config
         requests = []
@@ -247,10 +254,16 @@ class DispatchCommunity():
 
             # Простая детекция "нравится"/"не нравится"
             txt = (content or "").lower()
+            negative_phrases = ["не нравится", "не нрав", "dislike", "hate", "ужас", "плохо", "неok", "👎"]
+            positive_phrases = ["понрав", "нравится", "лайк", "лайкнул", "like", "good", "great", "ок", "ok", "👍", "круто", "супер", "хорош"]
+
+            negative = any(p in txt for p in negative_phrases)
+            positive = any(p in txt for p in positive_phrases) and not negative
+
             feedback = None
-            if ("нрав" in txt) or ("лайк" in txt) or ("like" in txt):
+            if positive:
                 feedback = "like"
-            if ("не нрав" in txt) or ("не нравится" in txt) or ("dislike" in txt):
+            elif negative:
                 feedback = "dislike"
 
             requests.append({
@@ -277,7 +290,6 @@ class DispatchCommunity():
     async def _get_agent(self, 
         customer_id: str | None = None, 
         project_id: str | None = None,
-        system_instruction: str = None
     ):
         """Возвращает существующего агента из кэша 
         или создаёт новый для customer_id.
@@ -360,18 +372,10 @@ class DispatchCommunity():
 
         # Сформируем system_instruction из конфига агента (если есть)
         try:
-            loop = asyncio.get_running_loop()
-            cfg = None
+            system_instr, cfg = (None, None)
             if customer_id:
-                try:
-                    cfg = await loop.run_in_executor(None, get_agent_config, customer_id)
-                except Exception:
-                    logging.exception("Failed to load agent config for %s", customer_id)
-                    cfg = None
+                system_instr, cfg = await build_system_instruction_for_customer(customer_id)
 
-            persona_meta = cfg.get("persona") if isinstance(cfg, dict) else {}
-            personal_instr = build_persona_instruction(persona_meta or {})
-            system_instr = combine_instructions(personal_instr)
             agent_name = (cfg.get("agent_name") if isinstance(cfg, dict) else None) or str(customer_id)
         except Exception:
             logging.exception("Failed to build system_instruction; falling back to empty")
@@ -427,13 +431,13 @@ class DispatchCommunity():
 
             text = response_to_text(assistant_response) or ""
             text_l = text.lower()
+            
+            negative_phrases = ["не нравится", "не нрав", "dislike", "hate", "ужас", "плохо", "неok", "👎"]
+            positive_phrases = ["понрав", "нравится", "лайк", "лайкнул", "like", "good", "great", "ок", "ok", "👍", "круто", "супер", "хорош"]
 
-            # Классификация реакции
-            positive_keywords = ["нрав", "понрав", "лайк", "like", "good", "great", "ok", "👍", "круто", "супер", "хорош"]
-            negative_keywords = ["не нрав", "не нравится", "досад", "плохо", "ужас", "неok", "dislike", "hate", "👎", "плохо"]
-
-            positive = any(k in text_l for k in positive_keywords)
-            negative = any(k in text_l for k in negative_keywords)
+            # простая word-boundary check: look for substring but prefer longer phrases first
+            negative = any(p in text_l for p in negative_phrases)
+            positive = any(p in text_l for p in positive_phrases) and not negative
 
             if positive and not negative:
                 reaction = "positive"
@@ -443,6 +447,19 @@ class DispatchCommunity():
                 reaction = "neutral"
             else:
                 reaction = "neutral"
+
+            txt = (content or "").lower()
+            negative_phrases = ["не нравится", "не нрав", "dislike", "hate", "ужас", "плохо", "неok", "👎"]
+            positive_phrases = ["понрав", "нравится", "лайк", "лайкнул", "like", "good", "great", "ок", "ok", "👍", "круто", "супер", "хорош"]
+
+            negative = any(p in txt for p in negative_phrases)
+            positive = any(p in txt for p in positive_phrases) and not negative
+
+            feedback = None
+            if positive:
+                feedback = "like"
+            elif negative:
+                feedback = "dislike"
 
         except asyncio.TimeoutError:
             logging.error("AI invoke timed out for agent=%s customer=%s", self.agent_id, customer_id)

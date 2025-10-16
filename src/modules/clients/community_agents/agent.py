@@ -1,11 +1,9 @@
 # src/modules/clients/community_agents/agent.py
 
-from datetime import datetime, timezone
 import os
 import json
 import re
 import time
-from types import SimpleNamespace
 import httpx
 import base64
 import logging
@@ -13,6 +11,8 @@ import asyncio
 from uuid import UUID
 from agents import Runner
 from openai import AsyncOpenAI
+from types import SimpleNamespace
+from datetime import datetime, timezone
 from typing import Dict, List, Optional
 from qdrant_client import AsyncQdrantClient
 
@@ -108,9 +108,9 @@ class AI_agents(OpenAIAgents):
 
 
     async def initialize(self):
-        loop = asyncio.get_running_loop()
+        """Загружает конфиг агента из БД."""
         try:
-            cfg = await loop.run_in_executor(None, get_agent_config, str(self.agent_id))
+            cfg = await get_agent_config(str(self.agent_id))
             if cfg:
                 return cfg
         except Exception:
@@ -396,15 +396,16 @@ class AI_agents(OpenAIAgents):
         finally:
             self._call_context = {}
 
+
         def _normalize_tool_meta(raw: dict) -> dict:
             try:
+                base_type = raw.get("type") or ""
                 rid = raw.get("id") or raw.get("tool") or f"t_{int(time.time())}"
                 tool_name = (raw.get("tool") or "").strip()
-                base_type = raw.get("type") or ""
                 title = raw.get("title") or tool_name or base_type
                 text = raw.get("text") or ""
                 created_at = raw.get("created_at") or raw.get("_pinned_at") or datetime.now(timezone.utc).isoformat()
-                
+
                 if raw.get("id"):
                     stable_id = str(raw.get("id"))
                 else:
@@ -420,7 +421,8 @@ class AI_agents(OpenAIAgents):
                     "created_at": created_at
                 }
             except Exception:
-                return {"id": f"t_err_{int(time.time())}", "tool": str(raw.get("tool") or ""), "type": base_type, "title": raw.get("title") or "", "text": str(raw.get("text") or "")}
+                logging.exception("normalize_tool_meta failed for raw=%r", raw)
+                return {"id": f"t_err_{int(time.time())}", "tool": str(raw.get("tool") or ""), "type": raw.get("type") or "", "title": raw.get("title") or "", "text": str(raw.get("text") or "")}
 
         try:
             tools_list = []
