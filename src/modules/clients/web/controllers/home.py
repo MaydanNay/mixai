@@ -16,6 +16,11 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 START_TIME = time.time()
 
 def home(web_router: APIRouter, templates: Jinja2Templates):
+    @web_router.get("/we", response_class=HTMLResponse)
+    async def landing_page(request: Request):
+        return templates.TemplateResponse("lending.html", {"request": request})
+
+
     @web_router.get("/", response_class=HTMLResponse)
     async def landing_page(request: Request):
         return templates.TemplateResponse("home.html", {"request": request})
