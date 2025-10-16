@@ -13,8 +13,8 @@ from datetime import datetime, timezone
 from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
-from modules.clients.community_agents.agent_store_db import list_agent_configs_sync
-from modules.clients.community_agents.agent_store_db import get_agent_config_sync
+from modules.clients.community_agents.agent_store_db import list_agent_configs
+from modules.clients.community_agents.agent_store_db import get_agent_config
 from src.modules.clients.community_agents.instructions import build_persona_instruction, combine_instructions
 
 
@@ -120,7 +120,7 @@ class DispatchCommunity():
                     loop = asyncio.get_running_loop()
                     cfg = None
                     try:
-                        cfg = await loop.run_in_executor(None, get_agent_config_sync, cid)
+                        cfg = await loop.run_in_executor(None, get_agent_config, cid)
                     except Exception:
                         cfg = None
 
@@ -235,7 +235,7 @@ class DispatchCommunity():
         """
         # Загружаем все конфиги агентов
         loop = asyncio.get_running_loop()
-        all_agents = await loop.run_in_executor(None, list_agent_configs_sync)
+        all_agents = await loop.run_in_executor(None, list_agent_configs)
         if not all_agents:
             return {"total": 0, "ok": 0, "errors": 0, "results": []}
 
@@ -364,7 +364,7 @@ class DispatchCommunity():
             cfg = None
             if customer_id:
                 try:
-                    cfg = await loop.run_in_executor(None, get_agent_config_sync, customer_id)
+                    cfg = await loop.run_in_executor(None, get_agent_config, customer_id)
                 except Exception:
                     logging.exception("Failed to load agent config for %s", customer_id)
                     cfg = None
