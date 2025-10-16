@@ -288,14 +288,53 @@ class DispatchCommunity():
                 "meta": {"agent_name": name, "from_broadcast": True, "feedback": feedback}
             })
 
-        summary = await self.bulk_dispatch_messages(
+        raw = await self.bulk_dispatch_messages(
             requests = requests,
             concurrency = concurrency,
             prewarm = prewarm,
             init_concurrency = init_concurrency,
             per_request_timeout = per_request_timeout
         )
-        return summary
+
+        # Соберём удобную summary-структуру для фронтенда
+        total = int(raw.get("total", 0))
+        errors = int(raw.get("errors", 0))
+        results = raw.get("results", []) or []
+
+        positive = 0
+        negative = 0
+        neutral = 0
+        details = []
+
+        for r in results:
+            react = (r.get("reaction") if isinstance(r, dict) else None) or None
+            if react == "positive":
+                positive += 1
+            elif react == "negative":
+                negative += 1
+            else:
+                neutral += 1
+
+            details.append({
+                "agent_id": r.get("agent_id"),
+                "agent_name": r.get("agent_name"),
+                "ok": bool(r.get("ok", False)),
+                "error": r.get("error"),
+                "reaction": react,
+                "response_text": (r.get("response_text") or "")[:200]
+            })
+
+        out_summary = {
+            "total": total,
+            "positive": positive,
+            "negative": negative,
+            "neutral": neutral,
+            "errors": errors,
+            "details": details
+        }
+
+        return {"summary": out_summary}
+
 
 
     async def _get_agent(self, 
