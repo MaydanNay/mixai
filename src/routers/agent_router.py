@@ -7,7 +7,7 @@ from src.modules.clients.business_platform.controllers.agent_data import agent_d
 from src.modules.clients.business_platform.controllers.agent_skills import agent_skills
 from src.modules.clients.business_platform.controllers.agent_access import agent_access
 from src.modules.clients.business_platform.controllers.agent_knowledge import agent_knowledge
-# from src.modules.clients.community_agents.start import community_agents_router
+from src.modules.clients.community_agents.start import community_agents_router
 from src.modules.clients.community_agents.public.controllers.store_agents import store_agents_router
 from src.modules.clients.business_platform.controllers.agent_instructions import agent_instructions
 
@@ -31,5 +31,5 @@ agent_skills(agent_router, templates)
 agent_access(agent_router, templates)
 agent(agent_router, templates)
 
-# community_agents_router(agent_router)
+community_agents_router(agent_router)
 store_agents_router(agent_router, templates)
