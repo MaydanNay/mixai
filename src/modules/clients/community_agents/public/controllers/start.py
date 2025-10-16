@@ -9,6 +9,7 @@ from typing import Dict, Any, List
 from fastapi import Depends, APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
+from src.modules.clients.community_agents.ws import WSManager
 from src.modules.clients.community_agents.dispatch_community import DispatchCommunity
 
 # Храним задачи (task_id -> status info)
@@ -18,14 +19,15 @@ _GLOBAL_DISPATCH: DispatchCommunity | None = None
 def get_global_dispatch() -> DispatchCommunity:
     global _GLOBAL_DISPATCH
     if _GLOBAL_DISPATCH is None:
+        ws_manager = WSManager.get_instance() 
         _GLOBAL_DISPATCH = DispatchCommunity(
             business_id = None,
             business_name = "global-broadcast",
             agent_id = None,
             agent_name = "broadcast",
             access_token = None,
-            channel = None,
-            manager = None,
+            channel = "ws",
+            manager = ws_manager,
             max_agents = 1000,
             cleanup_interval = 2000,
         )
