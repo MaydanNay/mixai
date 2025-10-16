@@ -4,11 +4,8 @@ import uuid
 import time
 import logging
 import asyncio
-import functools
-import concurrent.futures as cf
 from dataclasses import dataclass
 from typing import Callable, Any, List, Optional, Sequence
-from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
 
 @dataclass
 class AgentContext:
@@ -123,6 +120,9 @@ class AgentManager:
         done, pending = await asyncio.wait(tasks, timeout=timeout)
         for p in pending:
             p.cancel()
+            
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
 
         results = []
         for d in done:

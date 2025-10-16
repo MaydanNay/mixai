@@ -10,6 +10,7 @@ from typing import Any, List
 from collections import OrderedDict
 from datetime import datetime, timezone
 
+from src.modules.clients.community_agents.utils import detect_feedback
 from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
@@ -17,18 +18,29 @@ from src.modules.clients.community_agents.agent_store_db import list_agent_confi
 from src.modules.clients.community_agents.agent_store_db import get_agent_config
 from src.modules.clients.community_agents.instructions import build_persona_instruction, combine_instructions
 
+# Лениво инициализируем клиенты — не делать вызов при импорте модуля
+qdrant_client = None
+openai_wrapper = None
 
-try:
-    from src.modules.qdrant.client import get_qdrant_client_from_request
-    qdrant_client = get_qdrant_client_from_request()
-except Exception:
-    qdrant_client = None
+def _get_qdrant_client():
+    global qdrant_client
+    if qdrant_client is None:
+        try:
+            from src.modules.qdrant.client import get_qdrant_client_from_request
+            qdrant_client = get_qdrant_client_from_request()
+        except Exception:
+            qdrant_client = None
+    return qdrant_client
 
-try:
-    from src.modules.qdrant.client import get_openai_wrapper_from_request
-    openai_wrapper = get_openai_wrapper_from_request()
-except Exception:
-    openai_wrapper = None
+def _get_openai_wrapper():
+    global openai_wrapper
+    if openai_wrapper is None:
+        try:
+            from src.modules.qdrant.client import get_openai_wrapper_from_request
+            openai_wrapper = get_openai_wrapper_from_request()
+        except Exception:
+            openai_wrapper = None
+    return openai_wrapper
 
 
 async def build_system_instruction_for_customer(customer_id: str) -> tuple[str | None, dict | None]:
@@ -140,7 +152,7 @@ class DispatchCommunity():
                 except Exception:
                     logging.exception("prewarm: failed creating/initializing agent for %s", cid)
 
-        tasks = [asyncio.create_task(_init_one(cid)) for cid in set(customer_ids)]
+        tasks = [asyncio.create_task(_init_one(cid)) for cid in set(filter(None, customer_ids))]
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
 
@@ -152,10 +164,6 @@ class DispatchCommunity():
         init_concurrency: int = 10,
         per_request_timeout: int = 60
     ):
-        """requests: list of dicts with keys:
-            - thread_id, customer_id, content, images (opt), files (opt), project_id (opt)
-        Возвращает summary: {'total':n, 'ok':x, 'errors': y, 'results': [...]}
-        """
         if not isinstance(requests, (list, tuple)):
             raise ValueError("requests must be a list")
 
@@ -181,7 +189,6 @@ class DispatchCommunity():
                 project_id = req.get("project_id", None)
 
                 try:
-                    # timeout для каждого invoke: если медленно - отметим как ошибку
                     coro = self.dispatch_user_message(
                         thread_id = thread_id,
                         customer_id = customer_id,
@@ -200,11 +207,33 @@ class DispatchCommunity():
                     logging.exception("bulk_dispatch: error for customer=%s", customer_id)
                     return {"agent_id": customer_id, "ok": False, "error": str(e)}
 
-        # Создаём таски (но семафор ограничит одновременное выполнение)
-        tasks = [asyncio.create_task(_worker(req)) for req in requests]
+        # Worker-safe queue approach
+        q: asyncio.Queue = asyncio.Queue()
+        for req in requests:
+            await q.put(req)
 
-        # Ждём выполнения всех (return_exceptions=True чтобы не ломало)
-        results = await asyncio.gather(*tasks, return_exceptions=True)
+        results = []
+        results_lock = asyncio.Lock()
+
+        async def worker():
+            while True:
+                try:
+                    req = await q.get()
+                except asyncio.CancelledError:
+                    break
+                try:
+                    res = await _worker(req)
+                    async with results_lock:
+                        results.append(res)
+                finally:
+                    q.task_done()
+
+        workers = [asyncio.create_task(worker()) for _ in range(max(1, concurrency))]
+        await q.join()
+        for w in workers:
+            w.cancel()
+        await asyncio.gather(*workers, return_exceptions=True)
+
         for r in results:
             if isinstance(r, Exception):
                 summary["errors"] += 1
@@ -247,20 +276,7 @@ class DispatchCommunity():
         for i, cfg in enumerate(all_agents):
             aid = str(cfg.get("agent_id") or cfg.get("agent", {}).get("agent_id") or f"agent-{i}")
             name = cfg.get("agent_name") or (cfg.get("agent") or {}).get("agent_name") or aid
-
-            # Простая детекция "нравится"/"не нравится"
-            txt = (content or "").lower()
-            negative_phrases = ["не нравится", "не нрав", "dislike", "hate", "ужас", "плохо", "неok", "👎"]
-            positive_phrases = ["понрав", "нравится", "лайк", "лайкнул", "like", "good", "great", "ок", "ok", "👍", "круто", "супер", "хорош"]
-
-            negative = any(p in txt for p in negative_phrases)
-            positive = any(p in txt for p in positive_phrases) and not negative
-
-            feedback = None
-            if positive:
-                feedback = "like"
-            elif negative:
-                feedback = "dislike"
+            _, feedback = detect_feedback(content)
 
             requests.append({
                 "thread_id": str(thread_id) if thread_id else str(uuid.uuid4()),
@@ -272,7 +288,6 @@ class DispatchCommunity():
                 "meta": {"agent_name": name, "from_broadcast": True, "feedback": feedback}
             })
 
-        # Используем существующий bulk_dispatch_messages (prewarm + concurrency)
         summary = await self.bulk_dispatch_messages(
             requests = requests,
             concurrency = concurrency,
@@ -349,7 +364,8 @@ class DispatchCommunity():
         content: str, 
         images: List[str] = None, 
         files: List[str] = None,
-        project_id: str | UUID = None
+        project_id: str | UUID = None,
+        invoke_timeout: float | None = None,
     ):
         """Отправляет ответ AI-агента пользователю
         session_id определяет, какой экземпляр агента использовать.
@@ -371,115 +387,108 @@ class DispatchCommunity():
             agent_name = str(customer_id)
 
         try:
-            # Вызываем нужный метод агента
-            assistant_response = await asyncio.wait_for(
-                ai.invoke_for_user_agent(
-                    user_message = content,
-                    business_id = self.business_id,
-                    business_name = self.business_name,
-                    agent_id = self.agent_id,
-                    thread_id = thread_id,
-                    customer_id = customer_id,
-                    project_id = project_id,
-                    attachments = images, 
-                    files_meta = files,
-                    system_instruction = system_instr,
-                ), timeout=60
+            coro = ai.invoke_for_user_agent(
+                user_message = content,
+                business_id = self.business_id,
+                business_name = self.business_name,
+                agent_id = self.agent_id,
+                thread_id = thread_id,
+                customer_id = customer_id,
+                project_id = project_id,
+                attachments = images,
+                files_meta = files,
+                system_instruction = system_instr,
             )
 
-            # извлечь текст из ответа
-            def response_to_text(resp):
-                if resp is None:
-                    return ""
-                if isinstance(resp, str):
-                    return resp
-                if isinstance(resp, dict):
-                    for k in ("text_response", "content", "final_output", "answer"):
-                        if k in resp and isinstance(resp[k], (str, int, float)):
-                            return str(resp[k])
-                    try:
-                        return json.dumps(resp, ensure_ascii=False)
-                    except Exception:
-                        return str(resp)
-                if isinstance(resp, (list, tuple)):
-                    out = []
-                    for it in resp:
-                        if isinstance(it, (str, int, float)):
-                            out.append(str(it))
-                        elif isinstance(it, dict):
-                            for k in ("text_response", "content"):
-                                if k in it and isinstance(it[k], (str,int,float)):
-                                    out.append(str(it[k])); break
-                            else:
-                                out.append(json.dumps(it, ensure_ascii=False))
-                        else:
-                            out.append(str(it))
-                    return "\n".join(out)
-                return str(resp)
-
-            text = response_to_text(assistant_response) or ""
-            text_l = text.lower()
-            
-            negative_phrases = ["не нравится", "не нрав", "dislike", "hate", "ужас", "плохо", "неok", "👎"]
-            positive_phrases = ["понрав", "нравится", "лайк", "лайкнул", "like", "good", "great", "ок", "ok", "👍", "круто", "супер", "хорош"]
-
-            # простая word-boundary check: look for substring but prefer longer phrases first
-            negative = any(p in text_l for p in negative_phrases)
-            positive = any(p in text_l for p in positive_phrases) and not negative
-
-            if positive and not negative:
-                reaction = "positive"
-            elif negative and not positive:
-                reaction = "negative"
-            elif positive and negative:
-                reaction = "neutral"
+            if invoke_timeout is not None:
+                assistant_response = await asyncio.wait_for(coro, timeout=invoke_timeout)
             else:
-                reaction = "neutral"
-
-            txt = (content or "").lower()
-            negative_phrases = ["не нравится", "не нрав", "dislike", "hate", "ужас", "плохо", "неok", "👎"]
-            positive_phrases = ["понрав", "нравится", "лайк", "лайкнул", "like", "good", "great", "ок", "ok", "👍", "круто", "супер", "хорош"]
-
-            negative = any(p in txt for p in negative_phrases)
-            positive = any(p in txt for p in positive_phrases) and not negative
-
-            feedback = None
-            if positive:
-                feedback = "like"
-            elif negative:
-                feedback = "dislike"
+                assistant_response = await coro
 
         except asyncio.TimeoutError:
             logging.error("AI invoke timed out for agent=%s customer=%s", self.agent_id, customer_id)
+            
             try:
                 AI_INVOKE_TIMEOUTS.inc()
             except Exception:
                 logging.exception("Failed to inc AI_INVOKE_TIMEOUTS")
-            return {"agent_id": customer_id, "agent_name": agent_name, "ok": False, "error": "timeout"}
-        except Exception as e:
-            logging.exception("Error invoking agent for customer %s: %s", customer_id, e)
-            return {"agent_id": customer_id, "agent_name": agent_name, "ok": False, "error": str(e)}
             
-        try:
-            # Если вышла ошибка - отправим пользователю дружелюбный fallback
-            fallback_text = "Извините, временные проблемы с ассистентом - попробуйте чуть позже."
-            if self.channel == "ws" and self.manager:
-                await self.manager.send_agent_message(
-                    agent_id = str(self.agent_id),
-                    payload = {
-                        "type": "ai_response",
-                        "message": {"text_response": fallback_text, "attachments": []},
-                        "created_at": datetime.now(timezone.utc).isoformat(),
-                        "thread_id": str(thread_id) if thread_id else None,
-                        "project_id": str(project_id) if project_id else None
-                    }
-                )
+            # Отправка fallback клиенту
+            try:
+                fallback_text = "Извините, временные проблемы с ассистентом - попробуйте чуть позже."
+                if self.channel in ("ws", "ws_test") and self.manager:
+                    await self.manager.send_agent_message(
+                        agent_id = str(self.agent_id),
+                        payload = {
+                            "type": "ai_response",
+                            "message": {"text_response": fallback_text, "attachments": []},
+                            "created_at": datetime.now(timezone.utc).isoformat(),
+                            "thread_id": str(thread_id) if thread_id else None,
+                            "project_id": str(project_id) if project_id else None
+                        }
+                    )
+            except Exception:
+                logging.exception("Failed to send fallback message on timeout for %s", customer_id)
+            return {"agent_id": customer_id, "agent_name": agent_name, "ok": False, "error": "timeout"}
+
         except Exception as e:
             logging.exception("Error invoking agent for customer %s: %s", customer_id, e)
-            raise
+            
+            # отправляем fallback, затем возвращаем ошибку
+            try:
+                fallback_text = "Извините, временные проблемы с ассистентом - попробуйте чуть позже."
+                if self.channel in ("ws", "ws_test") and self.manager:
+                    await self.manager.send_agent_message(
+                        agent_id = str(self.agent_id),
+                        payload = {
+                            "type": "ai_response",
+                            "message": {"text_response": fallback_text, "attachments": []},
+                            "created_at": datetime.now(timezone.utc).isoformat(),
+                            "thread_id": str(thread_id) if thread_id else None,
+                            "project_id": str(project_id) if project_id else None
+                        }
+                    )
+            except Exception:
+                logging.exception("Failed to send fallback message on exception for %s", customer_id)
+            return {"agent_id": customer_id, "agent_name": agent_name, "ok": False, "error": str(e)}
 
+
+        # успешно получили assistant_response — нормализуем в текст
+        def response_to_text(resp):
+            if resp is None:
+                return ""
+            if isinstance(resp, str):
+                return resp
+            if isinstance(resp, dict):
+                for k in ("text_response", "content", "final_output", "answer"):
+                    if k in resp and isinstance(resp[k], (str, int, float)):
+                        return str(resp[k])
+                try:
+                    return json.dumps(resp, ensure_ascii=False)
+                except Exception:
+                    return str(resp)
+            if isinstance(resp, (list, tuple)):
+                out = []
+                for it in resp:
+                    if isinstance(it, (str, int, float)):
+                        out.append(str(it))
+                    elif isinstance(it, dict):
+                        for k in ("text_response", "content"):
+                            if k in it and isinstance(it[k], (str,int,float)):
+                                out.append(str(it[k])); break
+                        else:
+                            out.append(json.dumps(it, ensure_ascii=False))
+                    else:
+                        out.append(str(it))
+                return "\n".join(out)
+            return str(resp)
+
+        text = response_to_text(assistant_response) or ""
         if not text:
             return {"agent_id": customer_id, "agent_name": agent_name, "ok": False, "error": "empty_response"}
+
+        reaction, _ = detect_feedback(text)
+        _, feedback = detect_feedback(content)
 
         # assistant_messages = await assistant_response_handler.process_and_split_block_response(assistant_response, max_length=999)
 
@@ -510,24 +519,19 @@ class DispatchCommunity():
                 # нормализуем assistant_response в строку перед передачей в handler
                 def _coerce_assistant_response_to_text(resp):
                     try:
-                        # если это объект с attribute final_output (Runner.run возвращает объект)
                         if hasattr(resp, "final_output"):
                             val = resp.final_output
                         elif isinstance(resp, dict):
-                            # предпочитаем поля, которые часто используются
                             for k in ("final_output", "content", "answer", "text_response"):
                                 if k in resp and isinstance(resp[k], (str, int, float)):
                                     return str(resp[k])
-                            # если нет ожидаемых полей — сериализуем в понятную строку
                             return json.dumps(resp, ensure_ascii=False)
                         elif isinstance(resp, (list, tuple)):
-                            # конкатенируем простые элементы
                             out = []
                             for it in resp:
                                 if isinstance(it, (str, int, float)):
                                     out.append(str(it))
                                 elif isinstance(it, dict):
-                                    # попытка взять полезные поля из dict
                                     for k in ("final_output","content","text_response"):
                                         if k in it and isinstance(it[k], (str, int, float)):
                                             out.append(str(it[k])); break
@@ -546,7 +550,6 @@ class DispatchCommunity():
                 text_payload = _coerce_assistant_response_to_text(assistant_response)
 
                 assistant_messages = await assistant_response_handler.process_and_split_block_response(text_payload, max_length=999)
-
         except Exception:
             logging.exception("Failed to build assistant_messages; falling back to raw assistant_response")
             assistant_messages = [{"text_response": str(assistant_response), "image_response": ""}]
@@ -619,5 +622,4 @@ class DispatchCommunity():
                 logging.error(f"Dispatch: max retries reached for sending message to {customer_id}")
                 return {"agent_id": customer_id, "agent_name": agent_name, "ok": False, "error": "failed_to_send"}
             
-        # Успешно получили текст и отправили — возвращаем результат с reaction
         return {"agent_id": customer_id, "agent_name": agent_name, "ok": True, "reaction": reaction, "response_text": text[:1000]}
