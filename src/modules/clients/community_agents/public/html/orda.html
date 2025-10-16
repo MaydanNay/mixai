@@ -20,6 +20,14 @@
     <div class="row">
         <input id="message" type="text" placeholder="Введите текст запроса..." />
     </div>
+    
+    <div class="row">
+        <label>
+            <input type="checkbox" id="target_mode" /> 
+            Режим "Target" — агенты реагируют как человек (лайк/дизлайк/нейтрально) и дают короткий комментарий
+        </label>
+    </div>
+
     <div class="row">
         <button id="send">Отправить</button>
         <span id="loader" class="hidden">⏳ Обработка</span>
@@ -59,7 +67,7 @@
                 const resp = await fetch('/broadcast_message', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ content })
+                    body: JSON.stringify({ content, target })
                 });
                 const j = await resp.json();
                 if (!j || !j.ok) {

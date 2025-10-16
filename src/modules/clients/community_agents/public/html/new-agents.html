@@ -51,47 +51,75 @@
         <textarea id="notes" rows="4" placeholder="Любые дополнительные описания"></textarea>
     </label>
 
+    <h4>Ad / Targeting (optional)</h4>
+
+    <label>Целевая аудитория (кратко)
+        <input id="target_audience" placeholder="например: женщины 25-34, интересы: кофе, кондитерка"/>
+    </label>
+
+    <label>Каналы (comma separated)
+        <input id="preferred_channels" placeholder="например: instagram, tiktok, facebook"/>
+    </label>
+
+    <label>УТП (unique selling points) — comma separated
+        <input id="usps" placeholder="например: натуральные ингредиенты, бесплатная доставка"/>
+    </label>
+
+    <label>Болевые точки аудитории (comma)
+        <input id="pain_points" placeholder="например: нехватка времени, дорогостоимость услуг"/>
+    </label>
+
+    <label>Примеры фраз (каждую с новой строки)
+        <textarea id="sample_phrases" rows="3" placeholder="Например: 'Хочешь быстро продать? Я помогу...'"></textarea>
+    </label>
+
+
     <button id="create">Create</button>
     <div style="margin-top:12px">
         <strong>Response:</strong>
         <pre id="out">idle</pre>
     </div>
 
-<script>
-document.getElementById('create').addEventListener('click', async () => {
-    const agent_name = document.getElementById('agent_name').value.trim();
-    const agent_role = document.getElementById('agent_role').value.trim();
-    if (!agent_name || !agent_role) {
-        document.getElementById('out').innerText = 'agent_name and agent_role required';
-        return;
-    }
+    <script>
+        document.getElementById('create').addEventListener('click', async () => {
+            const agent_name = document.getElementById('agent_name').value.trim();
+            const agent_role = document.getElementById('agent_role').value.trim();
+            if (!agent_name || !agent_role) {
+                document.getElementById('out').innerText = 'agent_name and agent_role required';
+                return;
+            }
 
-    const payload = {
-        agent_name,
-        agent_role,
-        profile: {
-            personality: (document.getElementById('personality').value || "").trim(),
-            tastes: (document.getElementById('tastes').value || "").trim(),
-            age: (document.getElementById('age').value || "").trim(),
-            gender: (document.getElementById('gender').value || "").trim(),
-            notes: (document.getElementById('notes').value || "").trim()
-        }
-    };
+            const payload = {
+                agent_name,
+                agent_role,
+                profile: {
+                    personality: (document.getElementById('personality').value || "").trim(),
+                    tastes: (document.getElementById('tastes').value || "").trim(),
+                    age: (document.getElementById('age').value || "").trim(),
+                    gender: (document.getElementById('gender').value || "").trim(),
+                    notes: (document.getElementById('notes').value || "").trim(),
+                    target_audience: (document.getElementById('target_audience').value || "").trim(),
+                    preferred_channels: (document.getElementById('preferred_channels').value || "").trim(),
+                    usps: (document.getElementById('usps').value || "").trim(),
+                    pain_points: (document.getElementById('pain_points').value || "").trim(),
+                    sample_phrases: (document.getElementById('sample_phrases').value || "").trim()
+                }
+            };
 
-    document.getElementById('out').innerText = 'sending...';
+            document.getElementById('out').innerText = 'sending...';
 
-    try {
-        const res = await fetch('/store/agents/create', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+            try {
+                const res = await fetch('/store/agents/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const j = await res.json();
+                document.getElementById('out').innerText = JSON.stringify(j, null, 2);
+            } catch (e) {
+                document.getElementById('out').innerText = 'fetch error: ' + e;
+            }
         });
-        const j = await res.json();
-        document.getElementById('out').innerText = JSON.stringify(j, null, 2);
-    } catch (e) {
-        document.getElementById('out').innerText = 'fetch error: ' + e;
-    }
-});
-</script>
+    </script>
 </body>
 </html>

@@ -1,4 +1,5 @@
 # src/modules/clients/community_agents/public/controllers/store_agents.py
+
 import time
 import uuid
 import json
@@ -48,6 +49,18 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             tastes_raw = (profile.get("tastes") or "") if isinstance(profile, dict) else ""
             tastes = [t.strip() for t in str(tastes_raw).split(",") if t.strip()]
 
+            preferred_channels_raw = profile.get("preferred_channels") or ""
+            preferred_channels = [c.strip() for c in str(preferred_channels_raw).split(",") if c.strip()]
+
+            usps_raw = profile.get("usps") or ""
+            usps = [u.strip() for u in str(usps_raw).split(",") if u.strip()]
+
+            pain_raw = profile.get("pain_points") or ""
+            pain_points = [p.strip() for p in str(pain_raw).split(",") if p.strip()]
+
+            sample_phrases_raw = profile.get("sample_phrases") or ""
+            sample_phrases = [s.strip() for s in str(sample_phrases_raw).split("\n") if s.strip()]
+
             cfg = {
                 "agent_id": agent_id,
                 "business_id": business_id,
@@ -58,7 +71,12 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     "tastes": tastes,
                     "age": profile.get("age"),
                     "gender": profile.get("gender"),
-                    "notes": (profile.get("notes") or "")[:1000]
+                    "notes": (profile.get("notes") or "")[:1000],
+                    "target_audience": (profile.get("target_audience") or "")[:500],
+                    "preferred_channels": preferred_channels,
+                    "usps": usps,
+                    "pain_points": pain_points,
+                    "sample_phrases": sample_phrases
                 }
             }
 

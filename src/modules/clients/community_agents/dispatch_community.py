@@ -189,13 +189,15 @@ class DispatchCommunity():
                 project_id = req.get("project_id", None)
 
                 try:
+                    meta = req.get("meta") or {}
                     coro = self.dispatch_user_message(
                         thread_id = thread_id,
                         customer_id = customer_id,
                         content = content,
                         images = images,
                         files = files,
-                        project_id = project_id
+                        project_id = project_id,
+                        meta = meta
                     )
                     res = await asyncio.wait_for(coro, timeout=per_request_timeout)
                     logging.info("bulk_dispatch: success for customer=%s", customer_id)
@@ -257,7 +259,8 @@ class DispatchCommunity():
         concurrency: int = 30,
         prewarm: bool = True,
         init_concurrency: int = 10,
-        per_request_timeout: int = 60
+        per_request_timeout: int = 60,
+        target_mode: bool = False,
     ) -> dict:
         """Запускает обработку `content` параллельно на всех агентах,
         которые сохранены в agent_configs.
@@ -276,6 +279,7 @@ class DispatchCommunity():
         for i, cfg in enumerate(all_agents):
             aid = str(cfg.get("agent_id") or cfg.get("agent", {}).get("agent_id") or f"agent-{i}")
             name = cfg.get("agent_name") or (cfg.get("agent") or {}).get("agent_name") or aid
+            
             _, feedback = detect_feedback(content)
 
             requests.append({
@@ -285,10 +289,10 @@ class DispatchCommunity():
                 "images": images,
                 "files": files,
                 "project_id": project_id,
-                "meta": {"agent_name": name, "from_broadcast": True, "feedback": feedback}
+                "meta": {"agent_name": name, "from_broadcast": True, "feedback": feedback, "target_mode": bool(target_mode)}
             })
 
-        raw = await self.bulk_dispatch_messages(
+        summary  = await self.bulk_dispatch_messages(
             requests = requests,
             concurrency = concurrency,
             prewarm = prewarm,
@@ -296,45 +300,28 @@ class DispatchCommunity():
             per_request_timeout = per_request_timeout
         )
 
-        # Соберём удобную summary-структуру для фронтенда
-        total = int(raw.get("total", 0))
-        errors = int(raw.get("errors", 0))
-        results = raw.get("results", []) or []
-
-        positive = 0
-        negative = 0
-        neutral = 0
+        # Aggregate reactions from results into counts
+        results = summary.get("results", [])
+        counts = {"total": len(results), "positive": 0, "negative": 0, "neutral": 0, "errors": 0}
         details = []
-
         for r in results:
-            react = (r.get("reaction") if isinstance(r, dict) else None) or None
-            if react == "positive":
-                positive += 1
-            elif react == "negative":
-                negative += 1
-            else:
-                neutral += 1
+            # r должен быть dict, который мы возвращаем в dispatch_user_message
+            if not isinstance(r, dict):
+                counts["errors"] += 1
+                details.append({"ok": False, "raw": str(r)})
+                continue
+            reaction = (r.get("reaction") or "").lower() if r.get("reaction") else ""
+            if reaction in ("like", "positive", "positive_reaction", "positive"):
+                counts["positive"] += 1
+            elif reaction in ("dislike", "negative"):
+                counts["negative"] += 1
+            elif reaction in ("neutral", ""):
+                counts["neutral"] += 1
+            if not r.get("ok"):
+                counts["errors"] += 1
+            details.append(r)
 
-            details.append({
-                "agent_id": r.get("agent_id"),
-                "agent_name": r.get("agent_name"),
-                "ok": bool(r.get("ok", False)),
-                "error": r.get("error"),
-                "reaction": react,
-                "response_text": (r.get("response_text") or "")[:200]
-            })
-
-        out_summary = {
-            "total": total,
-            "positive": positive,
-            "negative": negative,
-            "neutral": neutral,
-            "errors": errors,
-            "details": details
-        }
-
-        return {"summary": out_summary}
-
+        return {"summary": {**counts}, "details": details}
 
 
     async def _get_agent(self, 
@@ -404,6 +391,7 @@ class DispatchCommunity():
         images: List[str] = None, 
         files: List[str] = None,
         project_id: str | UUID = None,
+        meta: dict | None = None,
         invoke_timeout: float | None = None,
     ):
         """Отправляет ответ AI-агента пользователю
@@ -425,6 +413,22 @@ class DispatchCommunity():
             system_instr = None
             agent_name = str(customer_id)
 
+        meta = meta or {}
+        target_mode = bool(meta.get("target_mode"))
+        if target_mode:
+            override_prompt = (
+                "Внимание: сейчас вам нужно НЕ улучшать текст и не давать советы. "
+                "Вместо этого отреагируй как обычный человек (от первого лица) на представленный рекламный текст / идею. "
+                "Верни ТОЛЬКО JSON-объект с двумя полями: "
+                "\"reaction\" — одно из 'like', 'dislike' или 'neutral'; "
+                "\"comment\" — короткая причина (1-2 предложения), почему тебе понравилось/не понравилось/нейтрально. "
+                "Никаких лишних пояснений и текста — только JSON."
+            )
+            if system_instr:
+                system_instr = f"{system_instr}\n\n{override_prompt}"
+            else:
+                system_instr = override_prompt
+
         try:
             coro = ai.invoke_for_user_agent(
                 user_message = content,
@@ -443,6 +447,63 @@ class DispatchCommunity():
                 assistant_response = await asyncio.wait_for(coro, timeout=invoke_timeout)
             else:
                 assistant_response = await coro
+
+            if target_mode:
+                reaction = None
+                comment = None
+                # try parse JSON from agent
+                try:
+                    parsed = json.loads(text)
+                    if isinstance(parsed, dict):
+                        reaction = (parsed.get("reaction") or parsed.get("reaction_text") or "").strip().lower()
+                        comment = parsed.get("comment") or parsed.get("reason") or parsed.get("explanation") or ""
+                except Exception:
+                    parsed = None
+
+                # fallback: если JSON не вернулся — попробуем детектировать ключевые слова и взять весь текст как комментарий
+                if not reaction:
+                    # use detect_feedback heuristic on assistant text to guess reaction
+                    rkind, _ = detect_feedback(text)
+                    if rkind == "positive":
+                        reaction = "like"
+                    elif rkind == "negative":
+                        reaction = "dislike"
+                    else:
+                        reaction = "neutral"
+                    # comment = whole assistant text if nothing more explicit
+                    comment = text.strip()
+
+                # подготовим ответный объект и отправим/вернём
+                result = {
+                    "agent_id": customer_id,
+                    "agent_name": agent_name,
+                    "ok": True,
+                    "reaction": reaction,
+                    "comment": comment,
+                    "raw_response": text[:4000]
+                }
+
+                # Отправка в WS: включим reaction и comment в payload message
+                if self.channel in ("ws", "ws_test"):
+                    try:
+                        await self.manager.send_agent_message(
+                            agent_id = str(self.agent_id),
+                            payload = {
+                                "type": "ai_response",
+                                "project_id": str(project_id) if project_id else None,
+                                "thread_id": str(thread_id) if thread_id else None,
+                                "message": {
+                                    "text_response": comment or "",
+                                    "attachments": [],
+                                    "reaction": reaction
+                                },
+                                "created_at": datetime.now(timezone.utc).isoformat()
+                            }
+                        )
+                    except Exception:
+                        logging.exception("Dispatch: manager.send_agent_message failed for target_mode %s", customer_id)
+
+                return result
 
         except asyncio.TimeoutError:
             logging.error("AI invoke timed out for agent=%s customer=%s", self.agent_id, customer_id)
