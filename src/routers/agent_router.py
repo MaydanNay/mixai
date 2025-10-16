@@ -31,5 +31,5 @@ agent_skills(agent_router, templates)
 agent_access(agent_router, templates)
 agent(agent_router, templates)
 
-community_agents_router(agent_router)
+community_agents_router(agent_router, templates)
 store_agents_router(agent_router, templates)

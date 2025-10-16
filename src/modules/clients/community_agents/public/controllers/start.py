@@ -6,7 +6,7 @@ import json
 import asyncio
 import logging
 from typing import Dict, Any, List
-from fastapi import Depends, APIRouter
+from fastapi import Depends, APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from src.modules.clients.community_agents.dispatch_community import DispatchCommunity
@@ -38,120 +38,10 @@ def get_global_dispatch() -> DispatchCommunity:
     return _GLOBAL_DISPATCH
 
 
-def community_agents_router(agent_router: APIRouter) -> APIRouter:
+def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
     @agent_router.get("/orda", response_class=HTMLResponse)
-    async def index():
-        HTML_PAGE = """
-            <!doctype html>
-            <html>
-            <head>
-                <meta charset="utf-8" />
-                <title>Broadcast — community agents</title>
-                <style>
-                    body { font-family: Arial, Helvetica, sans-serif; padding:24px; max-width:800px; }
-                    .row { margin-bottom:12px; }
-                    #message { width:100%; padding:8px; font-size:16px; }
-                    #send { padding:8px 16px; font-size:16px; }
-                    #loader { display:inline-block; margin-left:10px; vertical-align:middle; }
-                    .hidden { display:none; }
-                    #result { margin-top:16px; white-space:pre-wrap; background:#f7f7f7; padding:12px; border-radius:6px; }
-                </style>
-            </head>
-            <body>
-                <h2>Отправить запрос всем агентам</h2>
-                <div class="row">
-                    <input id="message" type="text" placeholder="Введите текст запроса..." />
-                </div>
-                <div class="row">
-                    <button id="send">Отправить</button>
-                    <span id="loader" class="hidden">⏳ Обработка...</span>
-                </div>
-
-                <div id="result" class="hidden"></div>
-
-                <script>
-                    const sendBtn = document.getElementById('send');
-                    const msgEl = document.getElementById('message');
-                    const loader = document.getElementById('loader');
-                    const resultBox = document.getElementById('result');
-
-                    function setLoading(on) {
-                        if (on) {
-                            sendBtn.disabled = true;
-                            loader.classList.remove('hidden');
-                            resultBox.classList.add('hidden');
-                        } else {
-                            sendBtn.disabled = false;
-                            loader.classList.add('hidden');
-                            resultBox.classList.remove('hidden');
-                        }
-                    }
-
-                    sendBtn.onclick = async () => {
-                        const content = (msgEl.value || '').trim();
-                        if (!content) {
-                            alert('Введите текст запроса');
-                            return;
-                        }
-
-                        setLoading(true);
-                        resultBox.innerText = '';
-
-                        try {
-                            // POST запрос; сервер ждёт завершения всех агентов и возвращает summary
-                            const resp = await fetch('/broadcast_message', {
-                                method: 'POST',
-                                headers: {'Content-Type': 'application/json'},
-                                body: JSON.stringify({ content })
-                            });
-
-                            let j = null;
-                            const ct = resp.headers.get('content-type') || '';
-                            if (ct.includes('application/json')) {
-                                try {
-                                    j = await resp.json();
-                                } catch (e) {
-                                    // invalid json despite header
-                                    const text = await resp.text();
-                                    resultBox.innerText = `Server returned invalid JSON (status ${resp.status}): ${text.slice(0,1000)}`;
-                                    setLoading(false);
-                                    return;
-                                }
-                            } else {
-                                // not JSON — show body for debugging
-                                const text = await resp.text();
-                                resultBox.innerText = `Server returned non-JSON response (status ${resp.status}):\n\n${text.slice(0,2000)}`;
-                                setLoading(false);
-                                return;
-                            }
-                            if (!j || !j.ok) {
-                                resultBox.innerText = 'Ошибка: ' + (j && j.error ? j.error : `status ${resp.status}`);
-                            } else {
-                                const s = j.summary || {};
-                                const lines = [
-                                    `Всего агентов обработано: ${s.total || 0}`,
-                                    `Положительных реакций: ${s.positive || 0}`,
-                                    `Отрицательных реакций: ${s.negative || 0}`,
-                                    `Нейтральных: ${s.neutral || 0}`,
-                                    `Ошибок: ${s.errors || 0}`,
-                                    '',
-                                    'Подробности (первые 50):',
-                                    JSON.stringify((s.details || []).slice(0,50), null, 2)
-                                ];
-                                resultBox.innerText = lines.join('\n');
-                            }
-                        } catch (e) {
-                            resultBox.innerText = 'Fetch error: ' + String(e);
-                        } finally {
-                            setLoading(false);
-                        }
-                    };
-                </script>
-            </body>
-            </html>
-        """
-        return HTML_PAGE
-
+    async def index(request: Request):
+        return templates.TemplateResponse("orda.html", {"request": request})
 
     @agent_router.post("/broadcast_message")
     async def broadcast_message(payload: Dict[str, Any]):
