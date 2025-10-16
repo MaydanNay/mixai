@@ -3,10 +3,7 @@
 import json
 import logging
 from agents import function_tool
-from modules.clients.community_agents.agent_store_db import (
-    upsert_agent_config_sync,
-    get_agent_config_sync,
-)
+from src.modules.clients.community_agents.agent_store_db import upsert_agent_config, get_agent_config
 
 @function_tool(name_override="create_agent", description_override="Create or update an agent config")
 def create_agent(
@@ -25,8 +22,8 @@ def create_agent(
             "agent_name": str(agent_name),
             "agent_role": str(agent_role),
         }
-        upsert_agent_config_sync(cfg["agent_id"], cfg)
-        saved = get_agent_config_sync(cfg["agent_id"]) or {}
+        upsert_agent_config(cfg["agent_id"], cfg)
+        saved = get_agent_config(cfg["agent_id"]) or {}
         return json.dumps({"ok": True, "agent": saved})
     except Exception as e:
         logging.exception("create_agent failed")
