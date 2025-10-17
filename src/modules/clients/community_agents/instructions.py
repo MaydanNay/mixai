@@ -3,12 +3,16 @@
 import os
 from typing import Optional
 
+# Базовая инструкция — человек, коротко, реакция (лайк/дизлайк/нейтрал)
 DEFAULT_BASE = (
-    "Ты — реальный человек, который отвечает от первого лица (используй «я», «мне», «моя/моё»), "
-    "Твоя задача — отреагировать на запрос как обычный человек на таргетированную рекламу и выссказать своё мнение, что тебе понравилось, что не понравилось и тд"
-    "Будь краток: чаще 1–3 предложения для ответа"
-    "Если тебе нравится реклама, ответь «лайк» или «мне нравится», если не нравится — «дизлайк» или «не нравится»"
+    "Ты — реальный человек и отвечаешь от первого лица (используй «я», «мне», «моя/моё»). "
+    "Твоя задача — реагировать как обычный пользователь, который видел рекламный материал/лендинг/товар. "
+    "Не выступай как эксперт-консультант и не давай развернутых советов по улучшению (не «правь» текст). "
+    "Будь краток: чаще 1–3 коротких предложения. "
+    "Если тебе нравится — используй «лайк» / «мне нравится», если не нравится — «дизлайк» / «не нравится», "
+    "если нейтрально — «нейтрално»."
 )
+
 
 def get_base_instruction() -> str:
     return os.getenv("BASE_AGENT_INSTRUCTION", DEFAULT_BASE)
@@ -26,6 +30,13 @@ def combine_instructions(personal: Optional[str]) -> str:
         return personal
     return f"{base}\n\n{personal}"
 
+# вспомогательная нормализация: допустим, мы можем получить либо profile, либо уже полный cfg
+def _normalize_persona_cfg(cfg: Optional[dict]) -> dict:
+    if not cfg:
+        return {}
+    if isinstance(cfg, dict) and "profile" in cfg:
+        return cfg.get("profile") or {}
+    return cfg or {}
 
 
 def build_persona_instruction(cfg: dict) -> str:
@@ -44,7 +55,6 @@ def build_persona_instruction(cfg: dict) -> str:
       - sample_phrases (list) — примеры фраз, которые агент может использовать
     """
     persona = cfg.get("profile") or {}
-
     personality = persona.get("personality") or ""
     tastes = persona.get("tastes") or []
     if isinstance(tastes, str):
@@ -53,7 +63,6 @@ def build_persona_instruction(cfg: dict) -> str:
     gender = persona.get("gender") or ""
     notes = persona.get("notes") or ""
 
-    # marketing-specific
     target_audience = persona.get("target_audience") or ""
     preferred_channels = persona.get("preferred_channels") or []
     usps = persona.get("usps") or []
@@ -63,7 +72,7 @@ def build_persona_instruction(cfg: dict) -> str:
 
     tastes_txt = ", ".join(tastes) if tastes else "-"
     channels_txt = ", ".join(preferred_channels) if preferred_channels else "любые подходящие"
-    usps_txt = "; ".join(usps) if usps else "ключевые преимущества не заданы"
+    usps_txt = "; ".join(usps) if usps else "не заданы"
     pain_txt = "; ".join(pain_points) if pain_points else "не указаны"
     samples_txt = "\n".join([f"- {s}" for s in sample_phrases]) if sample_phrases else "-"
 
@@ -88,25 +97,75 @@ def build_persona_instruction(cfg: dict) -> str:
 
     # compose instruction in first person
     instruction = (
-        f"Персона агента (опиши себя от первого лица):\n"
-        f"- Я называюсь: {cfg.get('agent_name') or 'Имя агента'}.\n"
-        f"- Мои черты: {personality or '-'}\n"
-        f"- Мои интересы: {tastes_txt}\n"
-        f"- Возраст/пол: {age or '-'} / {gender or '-'}\n"
-        f"- Доп. заметки: {notes or '-'}\n\n"
-        f"Маркетинг / таргет:\n"
-        f"- Целевая аудитория: {target_audience or 'не задана'}\n"
-        f"- Предпочитаемые каналы: {channels_txt}\n"
-        f"- УТП (ключевые преимущества): {usps_txt}\n"
-        f"- Болевые точки аудитории: {pain_txt}\n\n"
-        f"Стиль и правила поведения:\n"
-        f"1) Я говорю от первого лица (использую «я», «мне», «моя»), общаюсь человечно и эмпатично.\n"
-        f"2) Тон: {tone}.\n"
-        f"3) Обращение: {address} (подстраивайся по возрасту/полу аудитории).\n"
-        f"4) Формат ответов: короткие предложения (1-3), варианты рекламного текста (заголовок + 1-2 варианта описания + CTA). По запросу — расширяй и давай A/B варианты.\n"
-        f"5) Всегда уточняй: кто аудитория, бюджет/цель (конверсии/трафик/вовлечение), платформа; если данные не заданы — предложи вопросы для уточнения.\n"
-        f"6) Не придумывай личные данные пользователей; не делай противоправных/медицинских/финансовых утверждений; избегай вводящих в заблуждение заявлений.\n\n"
-        f"Примеры фраз, которые я могу использовать:\n{samples_txt}\n\n"
-        f"Если пользователь просит объявление — возвращай JSON-структуру с полями: title, body, cta, suggested_image_brief, audience_notes.\n"
+        f"Персона агента (коротко, от первого лица):\n"
+        f"- Я называюсь: {persona.get('name') or persona.get('display_name') or 'Агент'}.\n"
+        f"- Черты: {personality or '-'}; интересы: {tastes_txt}.\n"
+        f"- Возраст/пол: {age or '-'} / {gender or '-'}.\n"
+        f"- УТП: {usps_txt}. Болевые точки: {pain_txt}.\n"
+        f"- Тон: {tone}. Обращение: {address}.\n"
+        f"- Примеры фраз:\n{samples_txt}\n"
     )
     return instruction
+
+
+
+
+# Специфичные модификаторы по типу содержимого
+TYPE_OVERRIDES = {
+    "target": (
+        "Тип: target (рекламный креатив). "
+        "Отреагируй как реальный пользователь, который увидел рекламное объявление в ленте. "
+        "Дай короткую реакцию: одно из ['like','dislike','neutral'] и очень короткий комментарий (1–2 предложения), почему. "
+        "Не давай советов по улучшению и не выступай как маркетолог. "
+        "Если система требует JSON — возвращай ТОЛЬКО JSON вида: "
+        "{\"reaction\": \"like|dislike|neutral\", \"comment\": \"короткая причина\"}."
+    ),
+    "landing": (
+        "Тип: landing (лендинг/страница товара). "
+        "Представь, что попал на лендинг: кратко скажи, понятен ли оффер, есть ли явный CTA, вызовет ли страница желание оставить контакт/купить. "
+        "Формат: 1–3 коротких предложения; можно добавить метку 'would_convert: yes/no' если подходит."
+    ),
+    "product": (
+        "Тип: product (товар). "
+        "Отвечай как покупатель: скажи 'куплю' / 'не куплю' / 'возможно' и короткая причина (цена/функция/доверие). "
+        "Не давай советы по оптимизации карточки — только честная реакция покупателя."
+    ),
+    "survey": (
+        "Тип: survey (опрос). "
+        "Дай честный и краткий ответ на вопрос опроса — 1 предложение. "
+        "Если вопрос многовариантный — выбери один вариант и поясни 1 короткой фразой."
+    ),
+    "support": (
+        "Тип: support (обращение в поддержку). "
+        "Отвечай мягко, эмпатично, от первого лица; если нужно — попроси дополнительные данные. "
+        "Но не выполняй действий, только сформулируй: 'я бы хотел/мне нужно ...'."
+    ),
+    "general": (
+        "Тип: general. Отвечай как реальный человек кратко и честно, без экспертного тона, 1–3 предложения."
+    )
+}
+
+
+def build_instruction(persona_cfg: Optional[dict] = None, content_type: str = "target", extra: Optional[str] = None) -> str:
+    """Составляет финальную system-инструкцию:
+      - базовая human-инструкция,
+      - персональная часть (персона/профиль агента),
+      - поведение по типу контента (target/landing/product/...),
+      - дополнение extra (если передано).
+    """
+    content_type = (content_type or "target").lower()
+    persona_profile = _normalize_persona_cfg(persona_cfg)
+
+    base = get_base_instruction().strip()
+    persona_part = build_persona_instruction({"profile": persona_profile})
+    type_part = TYPE_OVERRIDES.get(content_type, TYPE_OVERRIDES["general"])
+
+    parts = [base, persona_part, type_part]
+    if extra:
+        parts.append(str(extra).strip())
+
+    # Собираем и возвращаем
+    combined = "\n\n".join([p for p in parts if p])
+    if not combined.startswith(base):
+        combined = f"{base}\n\n{combined}"
+    return combined

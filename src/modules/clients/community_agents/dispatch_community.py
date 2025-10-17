@@ -10,9 +10,10 @@ from typing import Any, List
 from collections import OrderedDict
 from datetime import datetime, timezone
 
-from src.modules.clients.community_agents.utils import detect_feedback
 from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
+from src.modules.clients.community_agents.utils import detect_feedback
+from src.modules.clients.community_agents.instructions import build_instruction
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 from src.modules.clients.community_agents.agent_store_db import list_agent_configs
 from src.modules.clients.community_agents.agent_store_db import get_agent_config
@@ -43,9 +44,10 @@ def _get_openai_wrapper():
     return openai_wrapper
 
 
+
 async def build_system_instruction_for_customer(customer_id: str) -> tuple[str | None, dict | None]:
     """Возвращает (system_instruction, cfg).
-    Если конфига нет или произошла ошибка — возвращает (None, None) или (None, cfg).
+    Использует поле cfg['instruction_type'] или cfg['persona'].get('default_type') для выбора типа.
     """
     try:
         cfg = await get_agent_config(str(customer_id))
@@ -53,10 +55,26 @@ async def build_system_instruction_for_customer(customer_id: str) -> tuple[str |
         logging.exception("Failed to load agent config for %s", customer_id)
         cfg = None
 
+    # persona_meta может быть либо весь cfg, либо cfg.get("persona"), делаем гибкую нормализацию
     persona_meta = (cfg.get("persona") if isinstance(cfg, dict) else {}) or {}
-    personal_instr = build_persona_instruction(persona_meta)
-    system_instr = combine_instructions(personal_instr) if personal_instr else combine_instructions("")
+
+    # Определяем тип инструкции: сначала явное поле в конфиге, потом default_type в persona, иначе 'target'
+    instr_type = None
+    if isinstance(cfg, dict):
+        instr_type = cfg.get("instruction_type") or cfg.get("type")
+    if not instr_type:
+        instr_type = persona_meta.get("default_type")
+    if not instr_type:
+        instr_type = "target"
+
+    try:
+        system_instr = build_instruction(persona_meta, content_type=instr_type)
+    except Exception:
+        logging.exception("Failed to build instruction for %s with type=%s", customer_id, instr_type)
+        # fallback — базовая инструкция
+        system_instr = combine_instructions("")
     return system_instr, cfg
+
 
 
 
