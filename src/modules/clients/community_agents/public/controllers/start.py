@@ -119,6 +119,8 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         if not content:
             return JSONResponse({"ok": False, "error": "content_required"}, status_code=400)
 
+        instruction_type = payload.get("type") or payload.get("instruction_type") 
+
         try:
             # Валидация числовых параметров с безопасными лимитами
             concurrency = int(payload.get("concurrency", 30))
@@ -151,7 +153,9 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     concurrency = concurrency,
                     prewarm = bool(pl.get("prewarm", True)),
                     init_concurrency = init_concurrency,
-                    per_request_timeout = per_request_timeout
+                    per_request_timeout = per_request_timeout,
+                    instruction_type = pl.get("type") or pl.get("instruction_type"),
+                    target_mode = bool(pl.get("target", False) or pl.get("target_mode", False))
                 )
                 await _update_task(tid, status="done", result=summary, finished=time.time())
             except Exception as e:

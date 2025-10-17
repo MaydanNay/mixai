@@ -9,7 +9,7 @@ import base64
 import logging
 import asyncio
 from uuid import UUID
-from agents import Runner
+from agents import ModelSettings, Runner
 from openai import AsyncOpenAI
 from types import SimpleNamespace
 from datetime import datetime, timezone
@@ -171,7 +171,12 @@ class AI_agents(OpenAIAgents):
             model = model, 
             instruction = system_instruction,
             tools = tools,
-            mcp = mcp
+            mcp = mcp,
+            model_settings = ModelSettings(
+                reasoning = {"effort": "medium"},
+                text = {"verbosity": "medium"},
+                sampling = {"temperature": 0.7, "top_p": 0.9}
+            )
         )
         return self.AI_agent
 

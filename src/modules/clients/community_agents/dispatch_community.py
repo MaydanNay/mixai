@@ -13,39 +13,15 @@ from datetime import datetime, timezone
 from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
 from src.modules.clients.community_agents.utils import detect_feedback
-from src.modules.clients.community_agents.instructions import build_instruction
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 from src.modules.clients.community_agents.agent_store_db import list_agent_configs
 from src.modules.clients.community_agents.agent_store_db import get_agent_config
-from src.modules.clients.community_agents.instructions import build_persona_instruction, combine_instructions
+from src.modules.clients.community_agents.instructions import build_instruction, build_persona_instruction, combine_instructions
 
-# Лениво инициализируем клиенты
-qdrant_client = None
-openai_wrapper = None
+# qdrant_client = None
+# openai_wrapper = None
 
-def _get_qdrant_client():
-    global qdrant_client
-    if qdrant_client is None:
-        try:
-            from src.modules.qdrant.client import get_qdrant_client_from_request
-            qdrant_client = get_qdrant_client_from_request()
-        except Exception:
-            qdrant_client = None
-    return qdrant_client
-
-def _get_openai_wrapper():
-    global openai_wrapper
-    if openai_wrapper is None:
-        try:
-            from src.modules.qdrant.client import get_openai_wrapper_from_request
-            openai_wrapper = get_openai_wrapper_from_request()
-        except Exception:
-            openai_wrapper = None
-    return openai_wrapper
-
-
-
-async def build_system_instruction_for_customer(customer_id: str) -> tuple[str | None, dict | None]:
+async def build_system_instruction_for_customer(customer_id: str, override_type: str | None = None) -> tuple[str | None, dict | None]:
     """Возвращает (system_instruction, cfg).
     Использует поле cfg['instruction_type'] или cfg['persona'].get('default_type') для выбора типа.
     """
@@ -59,19 +35,12 @@ async def build_system_instruction_for_customer(customer_id: str) -> tuple[str |
     persona_meta = (cfg.get("persona") if isinstance(cfg, dict) else {}) or {}
 
     # Определяем тип инструкции: сначала явное поле в конфиге, потом default_type в persona, иначе 'target'
-    instr_type = None
-    if isinstance(cfg, dict):
-        instr_type = cfg.get("instruction_type") or cfg.get("type")
-    if not instr_type:
-        instr_type = persona_meta.get("default_type")
-    if not instr_type:
-        instr_type = "target"
+    instr_type = override_type or (cfg.get("instruction_type") if isinstance(cfg, dict) else None) or persona_meta.get("default_type") or "target"
 
     try:
         system_instr = build_instruction(persona_meta, content_type=instr_type)
     except Exception:
         logging.exception("Failed to build instruction for %s with type=%s", customer_id, instr_type)
-        # fallback — базовая инструкция
         system_instr = combine_instructions("")
     return system_instr, cfg
 
@@ -152,7 +121,12 @@ class DispatchCommunity():
                 logging.info(f"Удалён агент для {cid} из-за неактивности")
 
 
-    async def _prewarm_agents(self, customer_ids: list, init_concurrency: int = 10, init_timeout: float = 30.0):
+    async def _prewarm_agents(self, 
+        customer_ids: list, 
+        init_concurrency: int = 10, 
+        init_timeout: float = 30.0,
+        default_instruction_type: str | None = None
+    ):
         """Прогрев: создаём/инициализируем агентов для customer_id параллельно, но с ограничением init_concurrency.
         Minimize spike при массовой инициализации компонентов (OpenAI clients, qdrant и т.п.).
         """
@@ -160,8 +134,7 @@ class DispatchCommunity():
         async def _init_one(cid):
             async with sem:
                 try:
-                    system_instr, cfg = await build_system_instruction_for_customer(cid)
-
+                    system_instr, cfg = await build_system_instruction_for_customer(cid, override_type=default_instruction_type)
                     agent = await self._get_agent(customer_id=cid, project_id=None)
                     try:
                         await asyncio.wait_for(agent.ensure_initialized(all_project_tools=None, system_instruction=system_instr), timeout=init_timeout)
@@ -279,6 +252,7 @@ class DispatchCommunity():
         init_concurrency: int = 10,
         per_request_timeout: int = 60,
         target_mode: bool = False,
+        instruction_type: str | None = None,
     ) -> dict:
         """Запускает обработку `content` параллельно на всех агентах,
         которые сохранены в agent_configs.
@@ -307,8 +281,22 @@ class DispatchCommunity():
                 "images": images,
                 "files": files,
                 "project_id": project_id,
-                "meta": {"agent_name": name, "from_broadcast": True, "feedback": feedback, "target_mode": bool(target_mode)}
+                "meta": {
+                    "agent_name": name, 
+                    "from_broadcast": True, 
+                    "feedback": feedback, 
+                    "target_mode": bool(target_mode), 
+                    "instruction_type": instruction_type
+                }
             })
+
+        # Prewarm agents
+        if prewarm:
+            customer_ids = [r.get("customer_id") for r in requests if r.get("customer_id")]
+            try:
+                await self._prewarm_agents(customer_ids, init_concurrency=init_concurrency, init_timeout=30.0, default_instruction_type=instruction_type)
+            except Exception:
+                logging.exception("bulk_dispatch: prewarm failed; continuing")
 
         summary  = await self.bulk_dispatch_messages(
             requests = requests,
@@ -418,6 +406,11 @@ class DispatchCommunity():
         ai = await self._get_agent(customer_id, project_id)
         logging.info(f"Всего агентов в кеше: {len(self._agents)}")
 
+        # Нормализуем meta ДО построения system_instruction, чтобы можно было прокинуть override_type
+        meta = meta or {}
+        override_type = meta.get("instruction_type") or None
+        target_mode = bool(meta.get("target_mode") or meta.get("target", False))
+
         # Сформируем system_instruction из конфига агента
         try:
             system_instr, cfg = (None, None)
@@ -429,19 +422,6 @@ class DispatchCommunity():
             logging.exception("Failed to build system_instruction; falling back to empty")
             system_instr = None
             agent_name = str(customer_id)
-
-        meta = meta or {}
-        target_mode = bool(meta.get("target_mode"))
-        if target_mode:
-            override_prompt = (
-                "Внимание: сейчас вам нужно НЕ улучшать текст и не давать советы. "
-                "Вместо этого отреагируй как обычный человек (от первого лица) на представленный рекламный текст / идею. "
-                "Верни ТОЛЬКО JSON-объект с двумя полями: "
-                "\"reaction\" — одно из 'like', 'dislike' или 'neutral'; "
-                "\"comment\" — короткая причина (1-2 предложения), почему тебе понравилось/не понравилось/нейтрально. "
-                "Никаких лишних пояснений и текста — только JSON."
-            )
-            system_instr = f"{system_instr}\n\n{override_prompt}"
 
         try:
             coro = ai.invoke_for_user_agent(
@@ -462,106 +442,15 @@ class DispatchCommunity():
             else:
                 assistant_response = await coro
 
-            if target_mode:
-                reaction = None
-                comment = None
-                try:
-                    parsed = json.loads(text)
-                    if isinstance(parsed, dict):
-                        reaction = (parsed.get("reaction") or parsed.get("reaction_text") or "").strip().lower()
-                        comment = parsed.get("comment") or parsed.get("reason") or parsed.get("explanation") or ""
-                except Exception:
-                    parsed = None
-
-                # fallback: если JSON не вернулся — попробуем детектировать ключевые слова и взять весь текст как комментарий
-                if not reaction:
-                    rkind, _ = detect_feedback(text)
-                    if rkind == "positive":
-                        reaction = "like"
-                    elif rkind == "negative":
-                        reaction = "dislike"
-                    else:
-                        reaction = "neutral"
-                    comment = text.strip()
-
-                # подготовим ответный объект и отправим/вернём
-                result = {
-                    "agent_id": customer_id,
-                    "agent_name": agent_name,
-                    "ok": True,
-                    "reaction": reaction,
-                    "comment": comment,
-                    "raw_response": text[:4000]
-                }
-
-                # Отправка в WS: включим reaction и comment в payload message
-                if self.channel in ("ws", "ws_test"):
-                    try:
-                        await self.manager.send_agent_message(
-                            agent_id = str(self.agent_id),
-                            payload = {
-                                "type": "ai_response",
-                                "project_id": str(project_id) if project_id else None,
-                                "thread_id": str(thread_id) if thread_id else None,
-                                "message": {
-                                    "text_response": comment or "",
-                                    "attachments": [],
-                                    "reaction": reaction
-                                },
-                                "created_at": datetime.now(timezone.utc).isoformat()
-                            }
-                        )
-                    except Exception:
-                        logging.exception("Dispatch: manager.send_agent_message failed for target_mode %s", customer_id)
-
-                return result
-
         except asyncio.TimeoutError:
-            logging.error("AI invoke timed out for agent=%s customer=%s", self.agent_id, customer_id)
-            
             try:
                 AI_INVOKE_TIMEOUTS.inc()
             except Exception:
                 logging.exception("Failed to inc AI_INVOKE_TIMEOUTS")
-            
-            # Отправка fallback клиенту
-            try:
-                fallback_text = "Извините, временные проблемы с ассистентом - попробуйте чуть позже."
-                if self.channel in ("ws", "ws_test") and self.manager:
-                    await self.manager.send_agent_message(
-                        agent_id = str(self.agent_id),
-                        payload = {
-                            "type": "ai_response",
-                            "message": {"text_response": fallback_text, "attachments": []},
-                            "created_at": datetime.now(timezone.utc).isoformat(),
-                            "thread_id": str(thread_id) if thread_id else None,
-                            "project_id": str(project_id) if project_id else None
-                        }
-                    )
-            except Exception:
-                logging.exception("Failed to send fallback message on timeout for %s", customer_id)
             return {"agent_id": customer_id, "agent_name": agent_name, "ok": False, "error": "timeout"}
         except Exception as e:
             logging.exception("Error invoking agent for customer %s: %s", customer_id, e)
-            
-            # отправляем fallback, затем возвращаем ошибку
-            try:
-                fallback_text = "Извините, временные проблемы с ассистентом - попробуйте чуть позже."
-                if self.channel in ("ws", "ws_test") and self.manager:
-                    await self.manager.send_agent_message(
-                        agent_id = str(self.agent_id),
-                        payload = {
-                            "type": "ai_response",
-                            "message": {"text_response": fallback_text, "attachments": []},
-                            "created_at": datetime.now(timezone.utc).isoformat(),
-                            "thread_id": str(thread_id) if thread_id else None,
-                            "project_id": str(project_id) if project_id else None
-                        }
-                    )
-            except Exception:
-                logging.exception("Failed to send fallback message on exception for %s", customer_id)
             return {"agent_id": customer_id, "agent_name": agent_name, "ok": False, "error": str(e)}
-
 
         # успешно получили assistant_response — нормализуем в текст
         def response_to_text(resp):
@@ -600,8 +489,61 @@ class DispatchCommunity():
         reaction, _ = detect_feedback(text)
         _, feedback = detect_feedback(content)
 
-        # assistant_messages = await assistant_response_handler.process_and_split_block_response(assistant_response, max_length=999)
+        # Если meta просил target/строгий режим — парсим JSON из text здесь
+        meta = meta or {}
+        if target_mode or (meta.get("instruction_type") == "target"):
+            reaction = None
+            comment = None
+            try:
+                parsed = json.loads(text)
+                if isinstance(parsed, dict):
+                    reaction = (parsed.get("reaction") or parsed.get("reaction_text") or "").strip().lower()
+                    comment = parsed.get("comment") or parsed.get("reason") or parsed.get("explanation") or ""
+            except Exception:
+                parsed = None
 
+            # fallback: если JSON не вернулся — попробуем детектировать ключевые слова и взять весь текст как комментарий
+            if not reaction:
+                rkind, _ = detect_feedback(text)
+                if rkind == "positive":
+                    reaction = "like"
+                elif rkind == "negative":
+                    reaction = "dislike"
+                else:
+                    reaction = "neutral"
+                comment = text.strip()
+
+            result = {
+                "agent_id": customer_id,
+                "agent_name": agent_name,
+                "ok": True,
+                "reaction": reaction,
+                "comment": comment,
+                "raw_response": text[:4000]
+            }
+
+            # отправляем в WS
+            if self.channel in ("ws", "ws_test"):
+                try:
+                    await self.manager.send_agent_message(
+                        agent_id = str(self.agent_id),
+                        payload = {
+                            "type": "ai_response",
+                            "project_id": str(project_id) if project_id else None,
+                            "thread_id": str(thread_id) if thread_id else None,
+                            "message": {
+                                "text_response": comment or "",
+                                "attachments": [],
+                                "reaction": reaction
+                            },
+                            "created_at": datetime.now(timezone.utc).isoformat()
+                        }
+                    )
+                except Exception:
+                    logging.exception("Dispatch: manager.send_agent_message failed for target_mode %s", customer_id)
+
+            return result
+        
         # Обработка ответа AI-агента
         assistant_messages = []
         try:

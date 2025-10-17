@@ -23,10 +23,14 @@
     
     <div class="row">
         <label>
-            <input type="checkbox" id="target_mode" /> 
-            Режим "Target" - агенты реагируют как человек (лайк / дизлайк) и дают короткий комментарий
+            Тип запроса:
+            <select id="request_type">
+                <option value="target" selected>Рекламный креатив</option>
+                <option value="landing">Лендинг</option>
+            </select>
         </label>
     </div>
+
 
     <div class="row">
         <button id="send">Отправить</button>
@@ -61,6 +65,7 @@
             }
 
             const target = !!document.getElementById('target_mode').checked;
+            const type = document.getElementById('request_type').value;
             setLoading(true);
             resultBox.innerText = '';
 
@@ -68,7 +73,7 @@
                 const resp = await fetch('/broadcast_message', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ content, target })
+                    body: JSON.stringify({ content, target, type })
                 });
                 const j = await resp.json();
                 if (!j || !j.ok) {
