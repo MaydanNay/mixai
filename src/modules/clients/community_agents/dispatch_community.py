@@ -18,7 +18,7 @@ from src.modules.clients.community_agents.agent_store_db import list_agent_confi
 from src.modules.clients.community_agents.agent_store_db import get_agent_config
 from src.modules.clients.community_agents.instructions import build_persona_instruction, combine_instructions
 
-# Лениво инициализируем клиенты — не делать вызов при импорте модуля
+# Лениво инициализируем клиенты
 qdrant_client = None
 openai_wrapper = None
 
@@ -305,7 +305,6 @@ class DispatchCommunity():
         counts = {"total": len(results), "positive": 0, "negative": 0, "neutral": 0, "errors": 0}
         details = []
         for r in results:
-            # r должен быть dict, который мы возвращаем в dispatch_user_message
             if not isinstance(r, dict):
                 counts["errors"] += 1
                 details.append({"ok": False, "raw": str(r)})
@@ -401,7 +400,7 @@ class DispatchCommunity():
         ai = await self._get_agent(customer_id, project_id)
         logging.info(f"Всего агентов в кеше: {len(self._agents)}")
 
-        # Сформируем system_instruction из конфига агента (если есть)
+        # Сформируем system_instruction из конфига агента
         try:
             system_instr, cfg = (None, None)
             if customer_id:
@@ -424,10 +423,7 @@ class DispatchCommunity():
                 "\"comment\" — короткая причина (1-2 предложения), почему тебе понравилось/не понравилось/нейтрально. "
                 "Никаких лишних пояснений и текста — только JSON."
             )
-            if system_instr:
-                system_instr = f"{system_instr}\n\n{override_prompt}"
-            else:
-                system_instr = override_prompt
+            system_instr = f"{system_instr}\n\n{override_prompt}"
 
         try:
             coro = ai.invoke_for_user_agent(
@@ -451,7 +447,6 @@ class DispatchCommunity():
             if target_mode:
                 reaction = None
                 comment = None
-                # try parse JSON from agent
                 try:
                     parsed = json.loads(text)
                     if isinstance(parsed, dict):
@@ -462,7 +457,6 @@ class DispatchCommunity():
 
                 # fallback: если JSON не вернулся — попробуем детектировать ключевые слова и взять весь текст как комментарий
                 if not reaction:
-                    # use detect_feedback heuristic on assistant text to guess reaction
                     rkind, _ = detect_feedback(text)
                     if rkind == "positive":
                         reaction = "like"
@@ -470,7 +464,6 @@ class DispatchCommunity():
                         reaction = "dislike"
                     else:
                         reaction = "neutral"
-                    # comment = whole assistant text if nothing more explicit
                     comment = text.strip()
 
                 # подготовим ответный объект и отправим/вернём
@@ -530,7 +523,6 @@ class DispatchCommunity():
             except Exception:
                 logging.exception("Failed to send fallback message on timeout for %s", customer_id)
             return {"agent_id": customer_id, "agent_name": agent_name, "ok": False, "error": "timeout"}
-
         except Exception as e:
             logging.exception("Error invoking agent for customer %s: %s", customer_id, e)
             
@@ -690,29 +682,6 @@ class DispatchCommunity():
                         except Exception:
                             logging.exception("Dispatch: manager.send_agent_message failed for %s", customer_id)
                             raise
-
-                        if not is_test:
-                            logging.info(f"Dispatch: message sent to {customer_id} via WS channel")
-                            # try:
-                            #     await bot_db.insert_bot_user_messages(
-                            #         business_id = self.business_id,
-                            #         business_name = self.business_name,
-                            #         agent_id = self.agent_id,
-                            #         service = "ws",
-                            #         thread_id = thread_id,
-                            #         customer_id = str(customer_id),
-                            #         assistant_response = {"role": "assistant", "content": response_text},
-                            #         business_response = None,
-                            #         project_id = project_id
-                            #     )
-                            # except Exception:
-                            #     logging.exception("bot_db.insert_bot_user_messages failed; continuing (won't retry sending to client)")
-                        else:
-                            try:
-                                if hasattr(self.manager, "append_to_buffer"):
-                                    self.manager.append_to_buffer(self.agent_id, role="assistant", message={"text_response": response_text, "attachments": assistant_images})
-                            except Exception:
-                                logging.exception("Не удалось добавить assistant_message в тестовый буфер")
                         break
                 except Exception:
                     RETRIES += 1
