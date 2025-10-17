@@ -174,8 +174,9 @@ class AI_agents(OpenAIAgents):
             mcp = mcp,
             model_settings = ModelSettings(
                 reasoning = {"effort": "medium"},
-                text = {"verbosity": "medium"},
-                sampling = {"temperature": 0.7, "top_p": 0.9}
+                verbosity = "low",
+                temperature = 0.7,
+                top_p = 0.9
             )
         )
         return self.AI_agent
