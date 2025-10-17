@@ -1,5 +1,3 @@
-<!-- src/modules/clients/community_agents/public/html/orda.html -->
-
 <!doctype html>
 <html>
 <head>
@@ -17,6 +15,7 @@
 </head>
 <body>
     <h2>Отправить запрос всем агентам</h2>
+
     <div class="row">
         <input id="message" type="text" placeholder="Введите текст запроса..." />
     </div>
@@ -30,7 +29,6 @@
             </select>
         </label>
     </div>
-
 
     <div class="row">
         <button id="send">Отправить</button>
@@ -64,8 +62,12 @@
                 return;
             }
 
-            const target = !!document.getElementById('target_mode').checked;
-            const type = document.getElementById('request_type').value;
+            const typeEl = document.getElementById('request_type');
+            const type = typeEl ? typeEl.value : 'target';
+
+            // target режим — когда выбран 'target'
+            const target = (type === 'target');
+
             setLoading(true);
             resultBox.innerText = '';
 
