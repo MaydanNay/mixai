@@ -61,7 +61,10 @@ multidict==6.4.3
 mutagen==1.47.0
 numpy==2.2.5
 openai==1.85.0
-openai-agents==0.0.17
+# openai-agents==0.0.17
+
+openai-agents==0.4.0
+
 openpyxl==3.1.5
 ordered-set==4.1.0
 pandas==2.2.3
