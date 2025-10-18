@@ -54,7 +54,7 @@ class MemoryServer(MCPServer):
     async def cleanup(self):
         pass
 
-    async def list_tools(self):
+    async def list_tools(self, run_context=None, agent=None, **kwargs):
         return [
             Tool(
                 name="get_memory",
