@@ -60,7 +60,7 @@ msgpack==1.1.0
 multidict==6.4.3
 mutagen==1.47.0
 numpy==2.2.5
-openai==1.85.0
+openai==2.2.0
 # openai-agents==0.0.17
 
 openai-agents==0.4.0
