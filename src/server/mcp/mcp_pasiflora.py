@@ -165,7 +165,7 @@ class PasifloraServer(MCPServer):
         """Очистка ресурсов сервера"""
         pass
 
-    async def list_tools(self):
+    async def list_tools(self,  run_context=None, agent=None, **kwargs):
         """Список функций"""
         if self._cached_tools is None:
             self._cached_tools = []

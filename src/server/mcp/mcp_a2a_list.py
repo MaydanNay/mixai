@@ -117,7 +117,7 @@ class A2AList(MCPServer):
     async def get_prompt(self, prompt_id: str):
         return None
     
-    async def list_tools(self):
+    async def list_tools(self,  run_context=None, agent=None, **kwargs):
         return [
             Tool(
                 name="determine_a2a_agent",
