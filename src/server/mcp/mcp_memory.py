@@ -89,6 +89,29 @@ class MemoryServer(MCPServer):
         ]
 
 
+    def get_prompt(self, prompt_id: str | None = None, *args, **kwargs):
+        """Возвращает prompt (строку) по id или None.
+        Сейчас — заглушка: логируем вызов и возвращаем None.
+        При необходимости заменить на чтение из БД/файла.
+        """
+        try:
+            logging.debug("MemoryServer.get_prompt called prompt_id=%r", prompt_id)
+        except Exception:
+            pass
+        return None
+
+
+    def list_prompts(self, *args, **kwargs):
+        """Возвращает список доступных prompt'ов.
+        Сейчас — заглушка: пустой список.
+        """
+        try:
+            logging.debug("MemoryServer.list_prompts called")
+        except Exception:
+            pass
+        return []
+
+
     async def call_tool(self, tool_name: str, parameters: dict) -> CallToolResult:
         try:
             if tool_name == "get_memory":
