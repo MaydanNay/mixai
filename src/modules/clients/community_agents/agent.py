@@ -167,7 +167,7 @@ class AI_agents(OpenAIAgents):
         # Создаем AI-агента
         self.AI_agent = Agent(
             name = f"{AGENT_NAME} {AGENT_ROLE}",
-            instruction = system_instruction,
+            instructions = system_instruction,
             model = model, 
             tools = tools,
             mcp_servers = mcp,
