@@ -9,12 +9,12 @@ import base64
 import logging
 import asyncio
 from uuid import UUID
-from agents import ModelSettings, Runner
 from openai import AsyncOpenAI
 from types import SimpleNamespace
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 from qdrant_client import AsyncQdrantClient
+from agents import Agent, ModelSettings, Runner
 
 from src.server.mcp.mcp_rag import RAGServer
 from src.modules.bots.agent_role import agent_role
@@ -165,7 +165,7 @@ class AI_agents(OpenAIAgents):
         logging.info(f"\nЗапускаем AI-агента {AGENT_NAME} с ролью {AGENT_ROLE} и инструкцией:\n\n{system_instruction}")
 
         # Создаем AI-агента
-        self.AI_agent = await agent_role(
+        self.AI_agent = Agent(
             name = AGENT_NAME,
             role = AGENT_ROLE,
             model = model, 
