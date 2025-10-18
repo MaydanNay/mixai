@@ -40,13 +40,9 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             if not agent_name:
                 return JSONResponse({"ok": False, "error": "agent_name required"}, status_code=400)
 
-            display_name = payload.get("display_name") or agent_name
-            declaration = str(payload.get("declaration") or "").strip()
-            if not declaration:
-                declaration = "Я - виртуальный помощник. У меня есть личность, но я не человек."
+            declaration = "Я - виртуальный помощник. У меня есть личность, но я не человек."
 
             profile_in = payload.get("profile") or {}
-            tech_in = payload.get("tech") or {}
 
             def to_list(v, sep=','):
                 if v is None: return []
@@ -56,13 +52,111 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     return [s.strip() for s in v.split(sep) if s.strip()]
                 return [v]
 
+            # ---- helper: safe numeric parse ----
+            def to_number(v, default=None):
+                try:
+                    if v is None or v == "": return default
+                    return float(v)
+                except Exception:
+                    return default
+            
+
+            # ---- financial section: для оценки бюджета и реакции на цену ----
+            fin = profile_in.get("financial") or {}
+
+            # поддерживаем оба формата: прямные поля или flat поля из формы
+            income_monthly = to_number(fin.get("income_monthly") or profile_in.get("income_monthly"))
+            expenses_monthly = to_number(fin.get("expenses_monthly") or profile_in.get("expenses_monthly"))
+            expenses_breakdown = fin.get("expenses_breakdown") or profile_in.get("expenses_breakdown") or {}
+            if isinstance(expenses_breakdown, str):
+                try:
+                    parts = [p.strip() for p in expenses_breakdown.split(',') if p.strip()]
+                    d = {}
+                    for p in parts:
+                        if ':' in p:
+                            k,v = p.split(':',1)
+                            d[k.strip()] = float(v.strip())
+                    expenses_breakdown = d
+                except Exception:
+                    expenses_breakdown = {}
+
+            savings_rate = to_number(fin.get("savings_rate") or profile_in.get("savings_rate"), default=0.0)
+            debt_total = to_number(fin.get("debt_total") or profile_in.get("debt_total"), default=0.0)
+            credit_score_sim = int(to_number(fin.get("credit_score_sim") or profile_in.get("credit_score_sim") or 0))
+            budget_for_product = to_number(fin.get("budget_for_product") or profile_in.get("budget_for_product"))
+
+            # вычисляем disposable и budget, если не предоставлены
+            disposable_income = None
+            if income_monthly is not None and expenses_monthly is not None:
+                disposable_income = max(0.0, income_monthly - expenses_monthly)
+
+            # базовый price_sensitivity вычисляем по простому правилу: больше долг -> выше чувствительность
+            price_sensitivity = min(1.0, max(0.0, (debt_total / max(1.0, income_monthly or 1.0)) * 0.5))
+
+            if budget_for_product is None:
+                # простое эмпирическое правило: часть disposable уходит на покупки, зависит от savings_rate и price_sensitivity
+                if disposable_income is not None:
+                    k = 0.4 * (1.0 - (savings_rate or 0.0)) * (1.0 - price_sensitivity)
+                    budget_for_product = round(disposable_income * k, 2)
+                else:
+                    budget_for_product = None
+
+            financial = {
+                "income_monthly": income_monthly,
+                "income_type": fin.get("income_type") or profile_in.get("income_type"),
+                "income_sources": to_list(fin.get("income_sources") or profile_in.get("income_sources")),
+                "expenses_monthly": expenses_monthly,
+                "expenses_breakdown": expenses_breakdown,
+                "disposable_income": disposable_income,
+                "savings_rate": savings_rate,
+                "debt_total": debt_total,
+                "credit_score_sim": credit_score_sim,
+                "financial_shock_resilience_months": None,  # можно заполнить отдельно
+                "budget_for_product": budget_for_product,
+                "price_sensitivity": price_sensitivity
+            }
+
+            # ---- behavioral section: для моделирования реакции на офферы ----
+            beh = profile_in.get("behavioral") or {}
+            behavioral = {
+                "purchase_frequency": beh.get("purchase_frequency") or profile_in.get("purchase_frequency"),
+                "avg_order_value": to_number(beh.get("avg_order_value") or profile_in.get("avg_order_value")),
+                "preferred_channels": to_list(beh.get("preferred_channels") or profile_in.get("preferred_channels")),
+                "decision_time_days": int(to_number(beh.get("decision_time_days") or profile_in.get("decision_time_days") or 0)),
+                "brand_loyalty": float(to_number(beh.get("brand_loyalty") or profile_in.get("brand_loyalty") or 0.0)),
+                "trust_level": float(to_number(beh.get("trust_level") or profile_in.get("trust_level") or 0.0)),
+                "tech_savviness": int(to_number(beh.get("tech_savviness") or profile_in.get("tech_savviness") or 1)),
+                "responsiveness": float(to_number(beh.get("responsiveness") or profile_in.get("responsiveness") or 0.5)),
+                "peak_contact_hours": beh.get("peak_contact_hours") or profile_in.get("peak_contact_hours") or []
+            }
+
+            # ---- demographics / family: влияет на расходы и потребности ----
+            demo = profile_in.get("demographics") or {}
+
+            # поддерживаем и плоские поля из формы
+            household_size = int(to_number(demo.get("household_size") or profile_in.get("household_size") or 1))
+            marital_status = demo.get("marital_status") or profile_in.get("marital_status") or None
+            children_count = int(to_number(demo.get("children_count") or profile_in.get("children_count") or 0))
+            home_owner = (demo.get("home_owner") or profile_in.get("home_owner")) in (True, "true", "True", "True")
+            vehicle = (demo.get("vehicle") or profile_in.get("vehicle")) in (True, "true", "True", "True")
+            commute_minutes = int(to_number(demo.get("commute_minutes") or profile_in.get("commute_minutes") or 0))
+
+            demographics = {
+                "household_size": household_size,
+                "marital_status": marital_status,
+                "children_count": children_count,
+                "home_owner": home_owner,
+                "vehicle": vehicle,
+                "commute_minutes": commute_minutes,
+            }
+
+            # ---- остальная часть профайла (bio, skills и т.д.) ----
             cfg_profile = {
                 # идентификация/био
                 "age": profile_in.get("age"),
-                "age_range": profile_in.get("age_range"),
-                "birth_year": profile_in.get("birth_year"),
-                "place_of_origin": profile_in.get("place_of_origin"),
-                "residence": profile_in.get("residence"),
+                "birth": profile_in.get("birth"),
+                "country": profile_in.get("country"),
+                "city": profile_in.get("city"),
                 "education": to_list(profile_in.get("education", [])),
                 "occupation_history": to_list(profile_in.get("occupation_history", []), sep='\n'),
                 "current_occupation": profile_in.get("current_occupation"),
@@ -86,67 +180,18 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 "tone": profile_in.get("tone") or "concise",
                 "verbosity": profile_in.get("verbosity") or "medium",
                 "humor_style": profile_in.get("humor_style") or "",
-                "sentence_length": profile_in.get("sentence_length") or "medium",
                 "use_emojis": bool(profile_in.get("use_emojis")),
-                "preferred_greeting": profile_in.get("preferred_greeting"),
-                "signoff": profile_in.get("signoff"),
                 "quirks": to_list(profile_in.get("quirks", [])),
 
-                # шаблоны
-                "sample_greetings": to_list(profile_in.get("sample_greetings", []), sep='\n'),
-                "sample_refusals": to_list(profile_in.get("sample_refusals", []), sep='\n'),
-                "fallback_phrases": to_list(profile_in.get("fallback_phrases", []), sep='\n'),
-                "conflict_response": profile_in.get("conflict_response"),
-
-                # память и приватность
-                "memory_keys": to_list(profile_in.get("memory_keys", [])),
-                "memory_expiry_days": int(profile_in.get("memory_expiry_days") or 90),
-                "privacy_rules": to_list(profile_in.get("privacy_rules", []), sep='\n'),
-                "refusal_rules": to_list(profile_in.get("refusal_rules", []), sep='\n'),
-                "data_rules": profile_in.get("data_rules"),
-
-                # интеграции
-                "preferred_channels": to_list(profile_in.get("preferred_channels", [])),
-                "allowed_tools": to_list(profile_in.get("allowed_tools", [])),
-                "tool_use_policy": profile_in.get("tool_use_policy"),
-                "allowed_sources": to_list(profile_in.get("allowed_sources", [])),
-
-                # маркетинг
-                "target_audience": profile_in.get("target_audience"),
-                "usps": to_list(profile_in.get("usps", [])),
-                "pain_points": to_list(profile_in.get("pain_points", [])),
+                # добавляем новые секции
+                "financial": financial,
+                "behavioral": behavioral,
+                "demographics": demographics,
 
                 # доп.
                 "favorite_topics": to_list(profile_in.get("favorite_topics", [])),
                 "disliked_topics": to_list(profile_in.get("disliked_topics", [])),
-                "seed_dialogues": to_list(profile_in.get("seed_dialogues", []), sep='\n'),
-                "training_links": to_list(profile_in.get("training_links", []), sep='\n'),
-                "legal_disclaimers": profile_in.get("legal_disclaimers"),
                 "persona_notes": profile_in.get("persona_notes"),
-            }
-
-            cfg = {
-                "agent_id": agent_id,
-                "business_id": business_id,
-                "agent_name": agent_name,
-                "display_name": display_name,
-                "preferred_name": payload.get("preferred_name"),
-                "pronouns": payload.get("pronouns"),
-                "avatar": payload.get("avatar"),
-                "declaration": declaration,
-                "agent_role": payload.get("agent_role") or "assistant",
-                "profile": cfg_profile,
-                "tech": {
-                    "max_response_tokens": int(tech_in.get("max_response_tokens") or 800),
-                    "default_temperature": float(tech_in.get("default_temperature") or 0.2),
-                    "default_top_p": float(tech_in.get("default_top_p") or 1.0),
-                    "reply_timeout_seconds": int(tech_in.get("reply_timeout_seconds") or 30),
-                    "timezone": tech_in.get("timezone") or "UTC",
-                    "locale": tech_in.get("locale") or "ru_RU",
-                    "date_format": tech_in.get("date_format") or "DD.MM.YYYY",
-                    "currency": tech_in.get("currency")
-                },
-                "created_at": int(time.time())
             }
 
             # Дополнительная валидация безопасности: запрет на сохранение чувствительных личных данных в persona_notes
@@ -156,7 +201,16 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 cfg_profile["persona_notes"] = ""
 
             # Сохраняем конфиг в Postgres
-            await upsert_agent_config(agent_id, cfg)
+            await upsert_agent_config(agent_id, {
+                "agent_id": agent_id,
+                "business_id": business_id,
+                "agent_name": agent_name,
+                "avatar": payload.get("avatar"),
+                "declaration": declaration,
+                "agent_role": payload.get("agent_role") or "assistant",
+                "profile": cfg_profile,
+                "created_at": int(time.time())
+            })
 
             saved = await get_agent_config(agent_id) or {}
             return JSONResponse({"ok": True, "agent_saved": saved})
