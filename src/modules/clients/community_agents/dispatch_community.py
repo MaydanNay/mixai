@@ -118,7 +118,7 @@ class DispatchCommunity():
                 async with self._agents_lock:
                     self._agents.pop(cid, None)
                     self._last_used.pop(cid, None)
-                    
+
                 logging.info(f"Удалён агент для {cid} из-за неактивности")
 
 
@@ -548,8 +548,9 @@ class DispatchCommunity():
             # отправляем в WS
             if self.channel in ("ws", "ws_test"):
                 try:
+                    dispatch_key = str(self.business_id or "global-broadcast")
                     await self.manager.send_agent_message(
-                        agent_id = str(self.agent_id),
+                        agent_id = dispatch_key,
                         payload = {
                             "type": "ai_response",
                             "project_id": str(project_id) if project_id else None,
@@ -588,8 +589,6 @@ class DispatchCommunity():
                     })
                 else:
                     assistant_messages.append({"text_response": str(assistant_response), "image_response": ""})
-            else:
-                # assistant_messages = await assistant_response_handler.process_and_split_block_response(assistant_response, max_length=999)
 
                 # нормализуем assistant_response в строку перед передачей в handler
                 def _coerce_assistant_response_to_text(resp):
@@ -638,7 +637,6 @@ class DispatchCommunity():
             while RETRIES < MAX_RETRIES:
                 try:
                     response_text = assistant_message["text_response"]
-                    is_test = getattr(self, "test_mode", False)
 
                     # Подготовка attachments / images
                     assistant_images = []
@@ -649,8 +647,9 @@ class DispatchCommunity():
                     # Отправка в WebSocket
                     if self.channel in ("ws", "ws_test"):
                         try:
+                            dispatch_key = str(self.business_id or "global-broadcast")
                             await self.manager.send_agent_message(
-                                agent_id = str(self.agent_id),
+                                agent_id = dispatch_key,
                                 payload = {
                                     "type": "ai_response",
                                     "project_id": str(project_id) if project_id else None,
@@ -658,6 +657,7 @@ class DispatchCommunity():
                                     "message": {
                                         "text_response": response_text or "",
                                         "attachments": assistant_images or [],
+                                        "reaction": reaction
                                     },
                                     "created_at": datetime.now(timezone.utc).isoformat()
                                 }
