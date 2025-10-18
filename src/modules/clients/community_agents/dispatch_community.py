@@ -11,33 +11,34 @@ from collections import OrderedDict
 from datetime import datetime, timezone
 
 from src.modules.clients.community_agents.agent import AI_agents
-from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
 from src.modules.clients.community_agents.utils import detect_feedback
+from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
-from src.modules.clients.community_agents.agent_store_db import list_agent_configs
-from src.modules.clients.community_agents.agent_store_db import get_agent_config
-from src.modules.clients.community_agents.instructions import build_instruction, build_persona_instruction, combine_instructions
+from src.modules.clients.community_agents.agent_store_db import get_agent_config, list_agent_configs
+from src.modules.clients.community_agents.instructions import _normalize_persona_cfg, build_instruction, combine_instructions
 
-async def build_system_instruction_for_customer(customer_id: str, override_type: str | None = None) -> tuple[str | None, dict | None]:
+async def build_system_instruction_for_customer(agent_id: str, override_type: str | None = None) -> tuple[str | None, dict | None]:
     """Возвращает (system_instruction, cfg).
     Использует поле cfg['instruction_type'] или cfg['persona'].get('default_type') для выбора типа.
     """
     try:
-        cfg = await get_agent_config(str(customer_id))
+        cfg = await get_agent_config(str(agent_id))
     except Exception:
-        logging.exception("Failed to load agent config for %s", customer_id)
+        logging.exception("Failed to load agent config for %s", agent_id)
         cfg = None
 
-    # persona_meta может быть либо весь cfg, либо cfg.get("persona"), делаем гибкую нормализацию
-    persona_meta = (cfg.get("persona") if isinstance(cfg, dict) else {}) or {}
+    logging.info(f"[build_system_instruction_for_customer] cfg: {cfg}")
+    
+    # Нормализуем profile из cfg (поддерживает cfg.profile, cfg.persona, плоскую структуру)
+    persona_meta = _normalize_persona_cfg(cfg if isinstance(cfg, dict) else {})
 
-    # Определяем тип инструкции: сначала явное поле в конфиге, потом default_type в persona, иначе 'target'
-    instr_type = override_type or (cfg.get("instruction_type") if isinstance(cfg, dict) else None) or persona_meta.get("default_type") or "target"
+    # Определяем тип инструкции: явное поле в конфиге, потом default_type в profile, иначе 'target'
+    instr_type = override_type or (cfg.get("instruction_type") if isinstance(cfg, dict) and cfg.get("instruction_type") else persona_meta.get("default_type"))
 
     try:
         system_instr = build_instruction(persona_meta, content_type=instr_type)
     except Exception:
-        logging.exception("Failed to build instruction for %s with type=%s", customer_id, instr_type)
+        logging.exception("Failed to build instruction for %s with type=%s", agent_id, instr_type)
         system_instr = combine_instructions("")
     return system_instr, cfg
 
@@ -135,8 +136,8 @@ class DispatchCommunity():
         async def _init_one(cid):
             async with sem:
                 try:
-                    system_instr, cfg = await build_system_instruction_for_customer(cid, override_type=default_instruction_type)
-                    agent = await self._get_agent(customer_id=cid, project_id=None)
+                    system_instr, cfg = await build_system_instruction_for_customer(agent_id = cid, override_type = default_instruction_type)
+                    agent = await self._get_agent(customer_id = cid, project_id = None)
                     try:
                         await asyncio.wait_for(agent.ensure_initialized(all_project_tools=None, system_instruction=system_instr), timeout=init_timeout)
                     except Exception:
@@ -438,7 +439,7 @@ class DispatchCommunity():
         try:
             system_instr, cfg = (None, None)
             if customer_id:
-                system_instr, cfg = await build_system_instruction_for_customer(customer_id, override_type = override_type)
+                system_instr, cfg = await build_system_instruction_for_customer(agent_id = customer_id, override_type = override_type)
 
             agent_name = (cfg.get("agent_name") if isinstance(cfg, dict) else None) or str(customer_id)
         except Exception:

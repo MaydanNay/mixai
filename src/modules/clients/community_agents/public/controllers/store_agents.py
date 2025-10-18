@@ -59,7 +59,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     return float(v)
                 except Exception:
                     return default
-            
 
             # ---- financial section: для оценки бюджета и реакции на цену ----
             fin = profile_in.get("financial") or {}
@@ -111,7 +110,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 "savings_rate": savings_rate,
                 "debt_total": debt_total,
                 "credit_score_sim": credit_score_sim,
-                "financial_shock_resilience_months": None,  # можно заполнить отдельно
+                "financial_shock_resilience_months": None,
                 "budget_for_product": budget_for_product,
                 "price_sensitivity": price_sensitivity
             }
