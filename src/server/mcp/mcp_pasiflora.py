@@ -5,7 +5,7 @@ from mcp import Tool
 from datetime import datetime
 from mcp.types import TextContent
 from pydantic import ValidationError
-from typing import List, Optional, Set, Union
+from typing import Dict, List, Optional, Set, Union
 from agents.mcp.server import MCPServer, CallToolResult
 
 from src.modules.bots.models.order_data import OrderData
@@ -183,6 +183,61 @@ class PasifloraServer(MCPServer):
                 )
         return self._cached_tools
 
+    async def list_prompts(self) -> List[Dict]:
+        """Вернуть список доступных "prompt" как список словарей.
+        Использует self.specifications и self.bouquets если они загружены.
+        """
+        prompts: List[Dict] = []
+
+        # из specifications (id -> spec)
+        for spec_id, spec in (self.specifications or {}).items():
+            prompts.append({
+                "id": spec_id,
+                "title": spec.get("bouquet_title") or spec.get("_title_norm"),
+                "text": spec.get("prompt") or spec.get("description", "")
+            })
+
+        # из витрины (title -> bouquet)
+        for title, b in (self.bouquets or {}).items():
+            prompts.append({
+                "id": str(b.get("bouquet_id", title)),
+                "title": title,
+                "text": b.get("description", "") or b.get("short_description", "")
+            })
+
+        logging.debug(f"[list_prompts] found {len(prompts)} prompts")
+        return prompts
+
+    async def get_prompt(self, prompt_id: str) -> Optional[Dict]:
+        """Вернуть prompt по id (или None).
+        Попробовать сначала specifications по ключу, затем искать по bouquet_id в bouquets.
+        """
+        if not prompt_id:
+            return None
+
+        # прямой поиск в specifications
+        spec = (self.specifications or {}).get(prompt_id)
+        if isinstance(spec, dict):
+            return {
+                "id": prompt_id,
+                "title": spec.get("bouquet_title"),
+                "text": spec.get("prompt") or spec.get("description", "")
+            }
+
+        # поиск по bouquet_id в specifications (значения внутри)
+        for k, v in (self.specifications or {}).items():
+            if isinstance(v, dict) and str(v.get("bouquet_id")) == str(prompt_id):
+                return {"id": k, "title": v.get("bouquet_title"), "text": v.get("prompt") or v.get("description", "")}
+
+        # поиск в bouquets по bouquet_id
+        for title, b in (self.bouquets or {}).items():
+            if str(b.get("bouquet_id")) == str(prompt_id) or title == prompt_id:
+                return {"id": str(b.get("bouquet_id", title)), "title": title, "text": b.get("description", "")}
+
+        logging.debug(f"[get_prompt] prompt {prompt_id} not found")
+        return None
+    
+    
     async def call_tool(self, tool_name: str, parameters: dict):
         """Выполняет вызов инструмента"""
         self._current_tool = tool_name

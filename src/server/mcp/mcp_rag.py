@@ -37,7 +37,12 @@ class RAGServer(MCPServer):
             )
         ]
 
+    async def list_prompts(self) -> list:
+        return []
 
+    async def get_prompt(self, prompt_id: str):
+        return None
+    
     async def _ensure_clients(self):
         if self.qdrant is None:
             try:

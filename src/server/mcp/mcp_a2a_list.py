@@ -111,6 +111,12 @@ class A2AList(MCPServer):
         # Освобождение ресурсов при остановке
         logger.info("Cleaning up A2AList MCPServer...")
 
+    async def list_prompts(self) -> list:
+        return []
+
+    async def get_prompt(self, prompt_id: str):
+        return None
+    
     async def list_tools(self):
         return [
             Tool(
