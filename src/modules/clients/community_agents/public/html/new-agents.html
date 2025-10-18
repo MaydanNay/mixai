@@ -98,48 +98,48 @@
     </fieldset>
 
     <fieldset>
-        <legend>Финансы (financial) — нужны для оценки платёжеспособности и реакции на цену продукта</legend>
-        <label>Ежемесячный доход (income_monthly)<input id="income_monthly" class="small" placeholder="число в местной валюте"/></label>
-        <label>Тип дохода (income_type)
+        <legend>Финансы - нужны для оценки платёжеспособности и реакции на цену продукта</legend>
+        <label>Ежемесячный доход<input id="income_monthly" class="small" placeholder="число в местной валюте"/></label>
+        <label>Тип дохода
             <select id="income_type">
-                <option value="salary">salary</option>
-                <option value="freelance">freelance</option>
-                <option value="business">business</option>
-                <option value="pension">pension</option>
-                <option value="student">student</option>
-                <option value="unemployed">unemployed</option>
+                <option value="salary">Зарплата</option>
+                <option value="freelance">Фриланс</option>
+                <option value="business">Бизнес</option>
+                <option value="pension">Пенсия</option>
+                <option value="student">Студент</option>
+                <option value="unemployed">Безработный</option>
             </select>
         </label>
-        <label>Источники дохода (income_sources)<input id="income_sources" placeholder="employer, side_gig"/></label>
-        <label>Ежемесячные расходы (expenses_monthly)<input id="expenses_monthly" class="small" placeholder="число"/></label>
-        <label>Разбивка расходов (expenses_breakdown) — JSON или запятая: rent:400,food:200<input id="expenses_breakdown" placeholder="rent:400,food:200,..."/></label>
-        <label>Сбережения rate (savings_rate) <input id="savings_rate" placeholder="0.05"/></label>
-        <label>Общий долг (debt_total)<input id="debt_total" class="small" placeholder="число"/></label>
-        <label>Credit score (credit_score_sim)<input id="credit_score_sim" class="small" placeholder="300-850"/></label>
-        <label>Готовый бюджет на продукт (budget_for_product)<input id="budget_for_product" class="small" placeholder="число (если пусто вычисляем автоматически)"/></label>
+        <label>Источники дохода<input id="income_sources" placeholder="employer, side_gig"/></label>
+        <label>Ежемесячные расходы<input id="expenses_monthly" class="small" placeholder="число"/></label>
+        <label>Разбивка расходов - JSON или запятая: rent:400,food:200<input id="expenses_breakdown" placeholder="rent:400,food:200,..."/></label>
+        <label>Сбережения rate<input id="savings_rate" placeholder="0.05"/></label>
+        <label>Общий долг<input id="debt_total" class="small" placeholder="число"/></label>
+        <label>Кредитный рейтинг<input id="credit_score_sim" class="small" placeholder="300-850"/></label>
+        <label>Готовый бюджет на продукт<input id="budget_for_product" class="small" placeholder="число (если пусто вычисляем автоматически)"/></label>
     </fieldset>
 
     <fieldset>
-        <legend>Поведение покупателя (behavioral) — нужен для симуляции конверсии и каналов</legend>
-        <label>Частота покупок (purchase_frequency)<input id="purchase_frequency" placeholder="monthly/quarterly/one-off"/></label>
-        <label>Средний чек (avg_order_value)<input id="avg_order_value" placeholder="число"/></label>
-        <label>Предпочитаемые каналы (preferred_channels)<input id="preferred_channels" placeholder="instagram,whatsapp,email"/></label>
-        <label>Время принятия решения, дней (decision_time_days)<input id="decision_time_days" class="small" placeholder="число"/></label>
-        <label>Лояльность бренду (brand_loyalty) 0..1 <input id="brand_loyalty" placeholder="0.3"/></label>
-        <label>Уровень доверия (trust_level) 0..1 <input id="trust_level" placeholder="0.5"/></label>
-        <label>Техническая грамотность (tech_savviness) 1..5 <input id="tech_savviness" placeholder="3"/></label>
-        <label>Отзывчивость (responsiveness) 0..1 <input id="responsiveness" placeholder="0.6"/></label>
-        <label>Часы пик (peak_contact_hours) — запятая<input id="peak_contact_hours" placeholder="19,20"/></label>
+        <legend>Поведение покупателя - нужен для симуляции конверсии и каналов</legend>
+        <label>Частота покупок<input id="purchase_frequency" placeholder="monthly/quarterly/one-off"/></label>
+        <label>Средний чек<input id="avg_order_value" placeholder="число"/></label>
+        <label>Предпочитаемые каналы<input id="preferred_channels" placeholder="instagram,whatsapp,email"/></label>
+        <label>Время принятия решения, дней<input id="decision_time_days" class="small" placeholder="число"/></label>
+        <label>Лояльность бренду 0..1 <input id="brand_loyalty" placeholder="0.3"/></label>
+        <label>Уровень доверия 0..1 <input id="trust_level" placeholder="0.5"/></label>
+        <label>Техническая грамотность 1..5 <input id="tech_savviness" placeholder="3"/></label>
+        <label>Отзывчивость 0..1 <input id="responsiveness" placeholder="0.6"/></label>
+        <label>Часы пик<input id="peak_contact_hours" placeholder="19,20"/></label>
     </fieldset>
 
     <fieldset>
-        <legend>Демография и семья (demographics/family) — влияет на расходы и предпочтения</legend>
-        <label>Размер домохозяйства (household_size) <input id="household_size" class="small" placeholder="число"/></label>
-        <label>Семейное положение (marital_status) <input id="marital_status" placeholder="single/married"/></label>
-        <label>Количество детей (children_count) <input id="children_count" class="small" placeholder="0"/></label>
-        <label>Владеет жильём (home_owner) <select id="home_owner"><option value="false">Нет</option><option value="true">Да</option></select></label>
-        <label>Есть авто (vehicle) <select id="vehicle"><option value="false">Нет</option><option value="true">Да</option></select></label>
-        <label>Время в пути до работы, мин (commute_minutes) <input id="commute_minutes" class="small" placeholder="число"/></label>
+        <legend>Демография и семья - влияет на расходы и предпочтения</legend>
+        <label>Размер домохозяйства<input id="household_size" class="small" placeholder="число"/></label>
+        <label>Семейное положение<input id="marital_status" placeholder="single/married"/></label>
+        <label>Количество детей<input id="children_count" class="small" placeholder="0"/></label>
+        <label>Владеет жильём<select id="home_owner"><option value="false">Нет</option><option value="true">Да</option></select></label>
+        <label>Есть авто<select id="vehicle"><option value="false">Нет</option><option value="true">Да</option></select></label>
+        <label>Время в пути до работы (мин)<input id="commute_minutes" class="small" placeholder="число"/></label>
     </fieldset>
 
     <fieldset>
