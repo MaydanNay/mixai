@@ -1,99 +1,342 @@
-import logging
-from typing import Dict, List
+# src/modules/clients/community_agents/ws.py
 
+import asyncio
+import logging
+import secrets
+from uuid import UUID
+from typing import Dict, List
+from datetime import datetime, timezone
 from fastapi import WebSocket, WebSocketDisconnect
 
+MAX_BUF_PER_KEY = 500
 
 class WSConnectionDispatch:
-    """Лёгкий менеджер для подписки на события dispatch (broadcast).
-    Ключ — произвольный dispatch_id (например task_id или business_id).
-    """
     def __init__(self):
-        self.active_connections: Dict[str, List[WebSocket]] = {}
+        self.active_connections: Dict[str, List[dict]] = {}
+        self.message_buffers: Dict[str, List[dict]] = {}
+        self._lock = asyncio.Lock()
 
-
-    async def connect(self, websocket: WebSocket, dispatch_id: str):
-        key = str(dispatch_id)
-        logging.info(f"WSCONN_DISPATCH: подключение для dispatch_id: {key}")
+    async def connect_agent(self, 
+        websocket: WebSocket, 
+        agent_id: str | UUID, 
+        thread_id: str | UUID = None, 
+        project_id: str | UUID = None
+    ):
+        key = str(agent_id)
+        entry = {
+            "websocket": websocket,
+            "thread_id": str(thread_id) if thread_id is not None else None,
+            "project_id": str(project_id) if project_id is not None else None,
+            "connected_at": datetime.now(timezone.utc).isoformat()
+        }
         try:
             await websocket.accept()
         except RuntimeError:
             pass
-        if key not in self.active_connections:
-            self.active_connections[key] = []
-        self.active_connections[key].append(websocket)
-        logging.info(f"WSCONN_DISPATCH: соединений для {key} = {len(self.active_connections[key])}")
+        except Exception as e:
+            logging.exception("Failed to accept websocket for agent %s: %s", key, e)
+
+        async with self._lock:
+            self.active_connections.setdefault(key, []).append(entry)
+            self.message_buffers.setdefault(key, [])
+
+        # Доставляем буфер по thread / project
+        await self._deliver_buffer_for_connection(key, entry)
+
+        logging.info(f"WSCONN_AGENT: зарегистрировано соединение для {key}")
 
 
-    def disconnect(self, websocket: WebSocket, dispatch_id: str):
-        key = str(dispatch_id)
-        if key in self.active_connections:
-            try:
-                self.active_connections[key].remove(websocket)
-            except ValueError:
-                logging.warning("disconnect: websocket not found in list for %s", key)
-            if not self.active_connections[key]:
-                del self.active_connections[key]
-        logging.info(f"WSCONN_DISPATCH: отключено соединение для {key}")
+    async def disconnect_agent(self, 
+        websocket: WebSocket | None,
+        agent_id: str | UUID,
+    ):
+        key = str(agent_id) 
+        async with self._lock:
+            conns = self.active_connections.get(key) or []
+        
+            if websocket is None:
+                self.active_connections.pop(key, None)
+                return
+            
+            # Удаляем только те записи, что соответствуют websocket
+            new_conns = [c for c in conns if c.get("websocket") is not websocket]
+            if new_conns:
+                self.active_connections[key] = new_conns
+            else:
+                self.active_connections.pop(key, None)
 
 
-    async def send_message(self, dispatch_id: str, message: dict):
-        """Отправляет сообщение всем подписчикам dispatch_id"""
-        key = str(dispatch_id)
-        if key not in self.active_connections:
-            logging.debug(f"WSCONN_DISPATCH: нет подписчиков для {key}")
+    async def append_to_buffer(self, 
+        agent_id: str | UUID, 
+        role: str, 
+        message: dict, 
+        created_at = None,
+        thread_id: str | UUID = None, 
+        project_id: str | UUID = None
+    ):
+        key = str(agent_id)
+        entry = {
+            "uid": f"{datetime.now(timezone.utc).isoformat()}_{secrets.token_hex(6)}",
+            "role": role,
+            "message": message,
+            "created_at": created_at or datetime.now(timezone.utc).isoformat(),
+            "thread_id": str(thread_id) if thread_id is not None else None,
+            "project_id": str(project_id) if project_id is not None else None,
+        }
+
+        async with self._lock:
+            self.message_buffers.setdefault(key, []).append(entry)
+            if len(self.message_buffers[key]) > MAX_BUF_PER_KEY:
+                self.message_buffers[key] = self.message_buffers[key][-MAX_BUF_PER_KEY:]
+
+
+    async def get_buffer(self, 
+        agent_id: str | UUID, 
+        thread_id: str | UUID = None, 
+        project_id: str | UUID = None
+    ):
+        out = []
+        tid = str(thread_id) if thread_id is not None else None
+        pid = str(project_id) if project_id is not None else None
+        async with self._lock:
+            buf = list(self.message_buffers.get(str(agent_id), []))
+
+        for e in buf:
+            if tid and e.get("thread_id") and e.get("thread_id") != tid:
+                continue
+            if pid and e.get("project_id") and e.get("project_id") != pid:
+                continue
+            msg = e.get("message", {})
+            out.append({
+                "role": e.get("role"),
+                "text_response": msg.get("text_response") or msg.get("content") or "",
+                "attachments": msg.get("attachments", []),
+                "created_at": e.get("created_at"),
+                "thread_id": e.get("thread_id"),
+                "project_id": e.get("project_id"),
+            })
+        return out
+
+
+    async def clear_buffer(self, 
+        agent_id: str, 
+        thread_id: str | UUID = None, 
+        project_id: str | UUID = None
+    ):
+        key = str(agent_id)
+        tid = str(thread_id) if thread_id is not None else None
+        pid = str(project_id) if project_id is not None else None
+        async with self._lock:
+            if key not in self.message_buffers:
+                return
+            if not tid and not pid:
+                self.message_buffers.pop(key, None)
+                return
+
+            new_buf = []
+            for e in self.message_buffers.get(key, []):
+                if tid and e.get("thread_id") == tid:
+                    continue
+                if pid and e.get("project_id") == pid:
+                    continue
+                new_buf.append(e)
+            self.message_buffers[key] = new_buf
+
+
+    async def _deliver_buffer_for_connection(self, key: str, conn_entry: dict):
+        """Отправляет buffered сообщения
+        подходящие под thread / project соединения
+        """
+        delivered_uids = set()
+        async with self._lock:
+            buf = list(self.message_buffers.get(key, []))
+        if not buf:
             return
-        conns = list(self.active_connections.get(key, []))
-        for ws in conns:
+        
+        websocket = conn_entry.get("websocket")
+        thread_id = conn_entry.get("thread_id")
+        project_id = conn_entry.get("project_id")
+
+        for e in buf:
+            if thread_id and e.get("thread_id") and e["thread_id"] != str(thread_id):
+                continue
+            if project_id and e.get("project_id") and e["project_id"] != str(project_id):
+                continue
+
+            try:
+                msg = e.get("message") or {}
+                payload = {
+                    "type": "ai_response" if e.get("role") != "user" else "sent_message",
+                    "message": msg.get("message") if "message" in msg else msg,
+                    "created_at": e.get("created_at"),
+                    "thread_id": e.get("thread_id"),
+                    "project_id": e.get("project_id")
+                }
+
+                top_idemp = msg.get("idempotency_key") or msg.get("message", {}).get("idempotency_key")
+                if top_idemp:
+                    payload["idempotency_key"] = top_idemp
+                    payload["message"] = payload["message"] or {}
+                    payload["message"]["idempotency_key"] = top_idemp
+
+                await websocket.send_json(payload)
+                delivered_uids.add(e.get("uid"))
+            except Exception:
+                logging.exception("Ошибка при доставке buffered message для %s", key)
+
+        if delivered_uids:
+            async with self._lock:
+                self.message_buffers[key] = [e for e in self.message_buffers.get(key, []) if e.get("uid") not in delivered_uids]
+
+
+    async def update_subscription(self, 
+        agent_id: str,
+        websocket: WebSocket, 
+        project_id: str | UUID = None, 
+        thread_id: str | UUID = None
+    ):
+        """Обновить project_id/thread_id для конкретного соединения (по agent_id + websocket).
+        Вызывается когда UI переключился на другой проект.
+        """
+        key = str(agent_id)
+        updated_entries = []
+        async with self._lock:
+            conns = self.active_connections.get(key) or []
+            for entry in conns:
+                if entry.get("websocket") is websocket:
+                    if project_id is not None:
+                        entry["project_id"] = str(project_id) if project_id is not None else None
+                    if thread_id is not None:
+                        entry["thread_id"] = str(thread_id) if thread_id is not None else None
+                    entry["updated_at"] = datetime.now(timezone.utc).isoformat()
+                    updated_entries.append(entry)
+
+        if not updated_entries:
+            logging.info("update_subscription: connection entry for agent %s not found (will ignore)", key)
+            return
+        
+        for entry in updated_entries:
+            try:
+                await self._deliver_buffer_for_connection(key, entry)
+            except Exception:
+                logging.exception("update_subscription: failed to deliver buffer for %s", key)
+
+
+    async def send_agent_message(self, agent_id: str, payload: dict):
+        """Отправить сообщение в UI агента. Ключ поиска — agent_id.
+        payload должен содержать project_id/thread_id/message и т.д.
+        """
+        key = str(agent_id)
+        async with self._lock:
+            conns = self.active_connections.get(key) or []
+        if not conns:
+            logging.warning("send_agent_message: websocket for agent %s not found", agent_id)
+            
+            # Буферизуем сообщение
+            await self.append_to_buffer(
+                agent_id = agent_id, 
+                role = payload.get("role") or "assistant", 
+                message = payload, 
+                created_at = payload.get("created_at"), 
+                thread_id = payload.get("thread_id"), 
+                project_id = payload.get("project_id")
+            )
+            return
+
+        for entry in conns:
+            websocket = entry.get("websocket")
+            if payload.get("thread_id") is not None and entry.get("thread_id") != str(payload.get("thread_id")):
+                continue
+            if payload.get("project_id") is not None and entry.get("project_id") != str(payload.get("project_id")):
+                continue
+            
+            try:
+                await websocket.send_json(payload)
+            except WebSocketDisconnect:
+                logging.info("WebSocketDisconnect when sending to agent %s — removing connection", key)
+                async with self._lock:
+                    self.active_connections[key] = [c for c in self.active_connections.get(key, []) if c.get("websocket") is not websocket]
+                
+                # буферизуем payload
+                await self.append_to_buffer(
+                    agent_id = agent_id, 
+                    role = payload.get("role") or "assistant", 
+                    message = payload, 
+                    created_at = payload.get("created_at"), 
+                    thread_id = payload.get("thread_id"), 
+                    project_id = payload.get("project_id")
+                )
+            except Exception:
+                logging.exception("Ошибка при отправке сообщения агенту %s — буферизуем", key)
+                
+                # Буферизуем сообщение
+                await self.append_to_buffer(
+                    agent_id = agent_id, 
+                    role = payload.get("role") or "assistant", 
+                    message = payload, 
+                    created_at = payload.get("created_at"), 
+                    thread_id = payload.get("thread_id"), 
+                    project_id = payload.get("project_id")
+                )
+
+
+    async def send_personal_message(self, 
+        message: dict, 
+        agent_id: str | UUID, 
+        thread_id: str | UUID = None, 
+        project_id: str | UUID = None
+    ):
+        key = str(agent_id)
+        async with self._lock:
+            conns = self.active_connections.get(key) or []
+        if not conns:
+            logging.warning(f"Нет активных соединений для agent_id: {key}")
+            
+            # Буферизуем сообщение
+            await self.append_to_buffer(
+                agent_id = agent_id, 
+                role = message.get("role") or "assistant", 
+                message = message, 
+                created_at = message.get("created_at"), 
+                thread_id = thread_id, 
+                project_id = project_id
+            )
+            return
+
+        for entry in conns:
+            ws = entry.get("websocket")
+            if thread_id is not None and entry.get("thread_id") != str(thread_id):
+                continue
+            if project_id is not None and entry.get("project_id") != str(project_id):
+                continue
+
             try:
                 await ws.send_json(message)
             except WebSocketDisconnect:
-                logging.info("WSCONN_DISPATCH: WebSocketDisconnect при отправке для %s", key)
-                self.disconnect(ws, key)
+                logging.info("WebSocketDisconnect when sending to agent %s — removing connection", key)
+                async with self._lock:
+                    self.active_connections[key] = [c for c in self.active_connections.get(key, []) if c.get("websocket") is not ws]
+                
+                # Буферизуем сообщение
+                await self.append_to_buffer(
+                    agent_id = agent_id, 
+                    role = message.get("role") or "assistant", 
+                    message = message, 
+                    created_at = message.get("created_at"), 
+                    thread_id = thread_id, 
+                    project_id = project_id
+                )
             except Exception:
-                logging.exception("WSCONN_DISPATCH: Ошибка отправки для %s", key)
-                self.disconnect(ws, key)
-
+                logging.exception("Ошибка при отправке сообщения агенту %s — буферизуем", key)
+                
+                # Буферизуем сообщение
+                await self.append_to_buffer(
+                    agent_id = agent_id, 
+                    role = message.get("role") or "assistant", 
+                    message = message, 
+                    created_at = message.get("created_at"), 
+                    thread_id = thread_id, 
+                    project_id = project_id
+                )
 
 WSCONN_DISPATCH = WSConnectionDispatch()
-
-import logging
-from typing import Any
-from fastapi import WebSocket
-
-from src.modules.clients.chat.controllers.conn_manager import WSCONN_AGENT
-
-class WSConnectionUnified:
-    """Адаптер: единый manager, который предоставляет оба метода:
-       - send_message(dispatch_id, message)   -> broadcast (WSCONN_DISPATCH)
-       - send_agent_message(agent_id, payload)-> per-agent (WSCONN_AGENT)
-       Также можно расширить/логировать здесь.
-    """
-    def __init__(self, agent_manager=None, dispatch_manager=None):
-        self.agent_manager = agent_manager
-        self.dispatch_manager = dispatch_manager
-
-    # broadcast
-    async def send_message(self, dispatch_id: str, message: dict):
-        if not self.dispatch_manager:
-            logging.warning("WSConnectionUnified: dispatch_manager not configured")
-            return
-        await self.dispatch_manager.send_message(dispatch_id, message)
-
-    # per-agent (existing API expected by dispatch_community)
-    async def send_agent_message(self, agent_id: str, payload: dict):
-        if not self.agent_manager:
-            logging.warning("WSConnectionUnified: agent_manager not configured")
-            return
-        # WSCONN_AGENT has send_agent_message/send_personal_message etc.
-        # prefer send_agent_message if exists, fallback to send_personal_message
-        if hasattr(self.agent_manager, "send_agent_message"):
-            await self.agent_manager.send_agent_message(agent_id=agent_id, payload=payload)
-        elif hasattr(self.agent_manager, "send_personal_message"):
-            # adapt signature: send_personal_message(message, agent_id, ...)
-            await self.agent_manager.send_personal_message(message=payload, agent_id=agent_id)
-        else:
-            logging.warning("agent_manager has no send_agent_message/send_personal_message")
-
-# Создаём глобальный экземпляр, который можно импортировать
-WSCONN_UNIFIED = WSConnectionUnified(agent_manager=WSCONN_AGENT, dispatch_manager=WSCONN_DISPATCH)

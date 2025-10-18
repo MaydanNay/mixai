@@ -18,9 +18,6 @@ from src.modules.clients.community_agents.agent_store_db import list_agent_confi
 from src.modules.clients.community_agents.agent_store_db import get_agent_config
 from src.modules.clients.community_agents.instructions import build_instruction, build_persona_instruction, combine_instructions
 
-# qdrant_client = None
-# openai_wrapper = None
-
 async def build_system_instruction_for_customer(customer_id: str, override_type: str | None = None) -> tuple[str | None, dict | None]:
     """Возвращает (system_instruction, cfg).
     Использует поле cfg['instruction_type'] или cfg['persona'].get('default_type') для выбора типа.
@@ -98,7 +95,8 @@ class DispatchCommunity():
             ]
 
             for cid in to_remove:
-                agent = self._agents.get(cid)
+                async with self._agents_lock:
+                    agent = self._agents.get(cid)
                 if agent:
                     try:
                         stop_coro = None
@@ -116,8 +114,11 @@ class DispatchCommunity():
                             asyncio.create_task(stop_coro)
                     except Exception:
                         logging.exception("Failed to schedule agent cleanup")
-                self._agents.pop(cid, None)
-                self._last_used.pop(cid, None)
+                
+                async with self._agents_lock:
+                    self._agents.pop(cid, None)
+                    self._last_used.pop(cid, None)
+                    
                 logging.info(f"Удалён агент для {cid} из-за неактивности")
 
 
@@ -269,7 +270,7 @@ class DispatchCommunity():
         try:
             if getattr(self, "manager", None):
                 dispatch_key = str(self.business_id or "global-broadcast")
-                await self.manager.send_message(dispatch_key, {
+                await self.manager.send_agent_message(dispatch_key, {
                     "type": "broadcast_started",
                     "task_thread": str(thread_id),
                     "total_agents": len(all_agents),
@@ -340,7 +341,7 @@ class DispatchCommunity():
         try:
             if getattr(self, "manager", None):
                 dispatch_key = str(self.business_id or "global-broadcast")
-                await self.manager.send_message(dispatch_key, {
+                await self.manager.send_agent_message(dispatch_key, {
                     "type": "broadcast_done",
                     "finished_at": datetime.now(timezone.utc).isoformat(),
                     "summary": summary
@@ -437,7 +438,7 @@ class DispatchCommunity():
         try:
             system_instr, cfg = (None, None)
             if customer_id:
-                system_instr, cfg = await build_system_instruction_for_customer(customer_id)
+                system_instr, cfg = await build_system_instruction_for_customer(customer_id, override_type = override_type)
 
             agent_name = (cfg.get("agent_name") if isinstance(cfg, dict) else None) or str(customer_id)
         except Exception:

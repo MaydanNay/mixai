@@ -7,11 +7,10 @@ import asyncio
 import logging
 from typing import Dict, Any, List
 from fastapi import Depends, APIRouter, Request
-from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi import WebSocket, WebSocketDisconnect
+from fastapi.responses import HTMLResponse, JSONResponse
 
-from src.modules.clients.community_agents.ws import WSCONN_DISPATCH, WSCONN_UNIFIED
-from src.modules.clients.chat.controllers.conn_manager import WSCONN_AGENT
+from src.modules.clients.community_agents.ws import WSCONN_DISPATCH
 from src.modules.clients.community_agents.dispatch_community import DispatchCommunity
 
 # Храним задачи (task_id -> status info)
@@ -54,7 +53,7 @@ def get_global_dispatch() -> DispatchCommunity:
             agent_name = "broadcast",
             access_token = None,
             channel = "ws",
-            manager = WSCONN_UNIFIED,
+            manager = WSCONN_DISPATCH,
             max_agents = 1000,
             cleanup_interval = 2000,
         )
@@ -111,15 +110,15 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         thread_id = params.get("thread_id")
         project_id = params.get("project_id")
         try:
-            await WSCONN_AGENT.connect_agent(websocket, agent_id, thread_id=thread_id, project_id=project_id)
+            await WSCONN_DISPATCH.connect_agent(websocket, agent_id, thread_id=thread_id, project_id=project_id)
             while True:
                 data = await websocket.receive_json()
                 if isinstance(data, dict) and data.get("type") == "subscribe":
-                    await WSCONN_AGENT.update_subscription(agent_id, websocket, project_id=data.get("project_id"), thread_id=data.get("thread_id"))
+                    await WSCONN_DISPATCH.update_subscription(agent_id, websocket, project_id=data.get("project_id"), thread_id=data.get("thread_id"))
         except WebSocketDisconnect:
-            WSCONN_AGENT.disconnect_agent(websocket, agent_id)
+            await WSCONN_DISPATCH.disconnect_agent(websocket, agent_id)
         except Exception:
-            WSCONN_AGENT.disconnect_agent(websocket, agent_id)
+            await WSCONN_DISPATCH.disconnect_agent(websocket, agent_id)
             raise
 
 
@@ -188,13 +187,13 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
     @agent_router.websocket("/ws/dispatch/{dispatch_id}")
     async def ws_dispatch_socket(websocket: WebSocket, dispatch_id: str):
         try:
-            await WSCONN_DISPATCH.connect(websocket, dispatch_id)
+            await WSCONN_DISPATCH.connect_agent(websocket, dispatch_id)
             while True:
                 data = await websocket.receive_json()
                 logging.debug("ws_dispatch_socket recv: %r", data)
         except WebSocketDisconnect:
-            WSCONN_DISPATCH.disconnect(websocket, dispatch_id)
+            await WSCONN_DISPATCH.disconnect_agent(websocket, dispatch_id)
         except Exception:
             logging.exception("ws_dispatch_socket exception")
-            WSCONN_DISPATCH.disconnect(websocket, dispatch_id)
+            await WSCONN_DISPATCH.disconnect_agent(websocket, dispatch_id)
             raise
