@@ -28,12 +28,20 @@ async def build_system_instruction_for_customer(agent_id: str, override_type: st
         cfg = None
 
     logging.info(f"[build_system_instruction_for_customer] cfg: {cfg}")
-    
+
+    logging.info(f"[build_system_instruction_for_customer] override_type: {override_type}")
+
     # Нормализуем profile из cfg (поддерживает cfg.profile, cfg.persona, плоскую структуру)
     persona_meta = _normalize_persona_cfg(cfg if isinstance(cfg, dict) else {})
 
+    
     # Определяем тип инструкции: явное поле в конфиге, потом default_type в profile, иначе 'target'
-    instr_type = override_type or (cfg.get("instruction_type") if isinstance(cfg, dict) and cfg.get("instruction_type") else persona_meta.get("default_type"))
+    instr_type = override_type or (cfg.get("instruction_type") if isinstance(cfg, dict) and cfg.get("instruction_type") else None)
+    
+    # Защита: если instr_type — не строка или — странная структура (dict/list) — дефолтим на 'target'
+    if not isinstance(instr_type, str):
+        logging.warning("[build_system_instruction_for_customer] malformed instruction type for %s: %r — defaulting to 'target'", agent_id, instr_type)
+        instr_type = "target"
 
     try:
         system_instr = build_instruction(persona_meta, content_type=instr_type)
@@ -253,7 +261,6 @@ class DispatchCommunity():
         prewarm: bool = True,
         init_concurrency: int = 10,
         per_request_timeout: int = 60,
-        target_mode: bool = False,
         instruction_type: str | None = None,
     ) -> dict:
         """Запускает обработку `content` параллельно на всех агентах,
@@ -298,7 +305,6 @@ class DispatchCommunity():
                     "agent_name": name, 
                     "from_broadcast": True, 
                     "feedback": feedback, 
-                    "target_mode": bool(target_mode), 
                     "instruction_type": instruction_type
                 }
             })
@@ -311,7 +317,7 @@ class DispatchCommunity():
             except Exception:
                 logging.exception("bulk_dispatch: prewarm failed; continuing")
 
-        summary  = await self.bulk_dispatch_messages(
+        summary = await self.bulk_dispatch_messages(
             requests = requests,
             concurrency = concurrency,
             prewarm = prewarm,
@@ -433,7 +439,6 @@ class DispatchCommunity():
         # Нормализуем meta ДО построения system_instruction, чтобы можно было прокинуть override_type
         meta = meta or {}
         override_type = meta.get("instruction_type") or None
-        target_mode = bool(meta.get("target_mode") or meta.get("target", False))
 
         # Сформируем system_instruction из конфига агента
         try:
@@ -513,62 +518,6 @@ class DispatchCommunity():
         reaction, _ = detect_feedback(text)
         _, feedback = detect_feedback(content)
 
-        # Если meta просил target/строгий режим — парсим JSON из text здесь
-        meta = meta or {}
-        if target_mode or (meta.get("instruction_type") == "target"):
-            reaction = None
-            comment = None
-            try:
-                parsed = json.loads(text)
-                if isinstance(parsed, dict):
-                    reaction = (parsed.get("reaction") or parsed.get("reaction_text") or "").strip().lower()
-                    comment = parsed.get("comment") or parsed.get("reason") or parsed.get("explanation") or ""
-            except Exception:
-                parsed = None
-
-            # fallback: если JSON не вернулся — попробуем детектировать ключевые слова и взять весь текст как комментарий
-            if not reaction:
-                rkind, _ = detect_feedback(text)
-                if rkind == "positive":
-                    reaction = "like"
-                elif rkind == "negative":
-                    reaction = "dislike"
-                else:
-                    reaction = "neutral"
-                comment = text.strip()
-
-            result = {
-                "agent_id": customer_id,
-                "agent_name": agent_name,
-                "ok": True,
-                "reaction": reaction,
-                "comment": comment,
-                "raw_response": text[:4000]
-            }
-
-            # отправляем в WS
-            if self.channel in ("ws", "ws_test"):
-                try:
-                    dispatch_key = str(self.business_id or "global-broadcast")
-                    await self.manager.send_agent_message(
-                        agent_id = dispatch_key,
-                        payload = {
-                            "type": "ai_response",
-                            "project_id": str(project_id) if project_id else None,
-                            "thread_id": str(thread_id) if thread_id else None,
-                            "message": {
-                                "text_response": comment or "",
-                                "attachments": [],
-                                "reaction": reaction
-                            },
-                            "created_at": datetime.now(timezone.utc).isoformat()
-                        }
-                    )
-                except Exception:
-                    logging.exception("Dispatch: manager.send_agent_message failed for target_mode %s", customer_id)
-
-            return result
-        
         # Обработка ответа AI-агента
         assistant_messages = []
         try:

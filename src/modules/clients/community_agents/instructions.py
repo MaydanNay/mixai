@@ -218,7 +218,6 @@ TYPE_OVERRIDES = {
     )
 }
 
-
 def build_instruction(persona_cfg: Optional[dict] = None, content_type: str = "target", extra: Optional[str] = None) -> str:
     """Составляет финальную system-инструкцию:
       - базовая human-инструкция,
@@ -226,18 +225,27 @@ def build_instruction(persona_cfg: Optional[dict] = None, content_type: str = "t
       - поведение по типу контента (target/landing/product/...),
       - дополнение extra (если передано).
     """
+    # --- normalize content_type robustly ---
+    if not isinstance(content_type, str):
+        # если кто-то прислал dict/list/None — дефолтим на target
+        try:
+            content_type = str(content_type)
+        except Exception:
+            content_type = "target"
     content_type = (content_type or "target").lower()
+
+    # Нормализуем профиль
     persona_profile = _normalize_persona_cfg(persona_cfg)
 
     base = get_base_instruction().strip()
-    persona_part = build_persona_instruction({"profile": persona_profile})
+    # --- передаём нормализованный profile (а не wrapper) ---
+    persona_part = build_persona_instruction(persona_profile)
     type_part = TYPE_OVERRIDES.get(content_type, TYPE_OVERRIDES["general"])
 
     parts = [base, persona_part, type_part]
     if extra:
         parts.append(str(extra).strip())
 
-    # Собираем и возвращаем
     combined = "\n\n".join([p for p in parts if p])
     if not combined.startswith(base):
         combined = f"{base}\n\n{combined}"
