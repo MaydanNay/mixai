@@ -166,12 +166,11 @@ class AI_agents(OpenAIAgents):
 
         # Создаем AI-агента
         self.AI_agent = Agent(
-            name = AGENT_NAME,
-            role = AGENT_ROLE,
-            model = model, 
+            name = f"{AGENT_NAME} {AGENT_ROLE}",
             instruction = system_instruction,
+            model = model, 
             tools = tools,
-            mcp = mcp,
+            mcp_servers = mcp,
             model_settings = ModelSettings(
                 reasoning = {"effort": "medium"},
                 verbosity = "low",
