@@ -17,7 +17,7 @@ from src.modules.clients.community_agents.create_agents import create_agent
 from src.modules.clients.community_agents.dispatch_community import DispatchCommunity
 
 from src.modules.clients.community_agents.agent_store_db import (
-    get_agent_config, upsert_agent_config, list_agent_configs,
+    get_agent_config, upsert_agent_config, list_agent_configs, delete_agent_config
 )
 
 # Храним задачи (task_id -> status info)
@@ -367,4 +367,18 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             logging.exception("update_agent_endpoint failed")
             return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
 
-    return agent_router
+    @agent_router.post("/store/agents/{agent_id}/delete")
+    async def delete_agent_endpoint(agent_id: str):
+        """Физическое удаление записи агента из БД.
+        Возвращает 404 если агента нет.
+        """
+        try:
+            existing = await get_agent_config(str(agent_id))
+            if not existing:
+                return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
+
+            await delete_agent_config(str(agent_id))
+            return JSONResponse({"ok": True})
+        except Exception as e:
+            logging.exception("delete_agent_endpoint failed for %s", agent_id)
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=500)

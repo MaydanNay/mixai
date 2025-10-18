@@ -86,3 +86,15 @@ async def list_agent_configs() -> List[Dict[str, Any]]:
     except Exception as e:
         logging.exception("list_agent_configs failed: %s", e)
         raise
+
+
+async def delete_agent_config(agent_id: str) -> None:
+    """Физически удалить запись агента из таблицы agents.community_agents."""
+    try:
+        await db_conn.execute_query("""
+            DELETE FROM agents.community_agents
+            WHERE agent_id = $1;
+        """, params=(str(agent_id),), fetch=False)
+    except Exception as e:
+        logging.exception("delete_agent_config failed: %s", e)
+        raise

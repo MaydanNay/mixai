@@ -1,3 +1,5 @@
+<!-- src/modules/clients/community_agents/public/html/agents-list.html -->
+
 <!doctype html>
 <html>
 <head>
@@ -34,7 +36,14 @@
 
     <table id="tbl">
         <thead>
-            <tr><th>agent_id</th><th>business_id</th><th>name</th><th>role</th><th>profile / raw</th><th>actions</th></tr>
+            <tr>
+                <th>agent_id</th>
+                <th>business_id</th>
+                <th>name</th>
+                <th>role</th>
+                <th>profile / raw</th>
+                <th>actions</th>
+            </tr>
         </thead>
         <tbody></tbody>
     </table>
@@ -90,9 +99,16 @@ async function load(business_id) {
             const profileObj = a.profile ? a.profile : (a.agent && a.agent.profile ? a.agent.profile : {});
             const profile = JSON.stringify(profileObj, null, 2);
             const tr = document.createElement('tr');
-            tr.innerHTML = `<td>${escapeHtml(pid)}</td><td>${escapeHtml(bid)}</td><td>${escapeHtml(name)}</td><td>${escapeHtml(role)}</td>
+            tr.innerHTML = `
+                <td>${escapeHtml(pid)}</td>
+                <td>${escapeHtml(bid)}</td>
+                <td>${escapeHtml(name)}</td>
+                <td>${escapeHtml(role)}</td>
                 <td><pre>${escapeHtml(profile)}</pre></td>
-                <td><button onclick="openEdit('${encodeURIComponent(pid)}')">Edit</button></td>`;
+                <td>
+                    <button onclick="openEdit('${encodeURIComponent(pid)}')">Edit</button>
+                    <button onclick="deleteAgent('${encodeURIComponent(pid)}')">Delete</button>
+                </td>`;
             tbody.appendChild(tr);
         }
     } catch(e) {
@@ -124,7 +140,6 @@ function showModal(show) {
 }
 
 async function openEdit(agent_id) {
-    // agent_id was encoded in button
     const id = decodeURIComponent(agent_id);
     try {
         const res = await fetch('/store/agents/' + encodeURIComponent(id) + '.json');
@@ -150,6 +165,26 @@ async function openEdit(agent_id) {
     } catch (e) {
         console.error(e);
         alert('failed to load agent');
+    }
+}
+
+async function deleteAgent(agent_id_encoded) {
+    const id = decodeURIComponent(agent_id_encoded);
+    if (!id) return alert('agent_id missing');
+    if (!confirm('Удалить агента ' + id + ' ?')) return;
+    try {
+        const res = await fetch('/store/agents/' + encodeURIComponent(id) + '/delete', {
+            method: 'POST'
+        });
+        const j = await res.json();
+        if (!j.ok) {
+            alert('delete failed: ' + (j.error || 'unknown'));
+            return;
+        }
+        load(document.getElementById('filter').value.trim());
+    } catch (e) {
+        console.error(e);
+        alert('delete failed');
     }
 }
 
