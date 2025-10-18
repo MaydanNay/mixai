@@ -5,7 +5,7 @@ import uuid
 import json
 import asyncio
 import logging
-from typing import Dict, Any, List
+from typing import Dict, Any
 from fastapi import Depends, APIRouter, Request
 from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -60,7 +60,7 @@ def get_global_dispatch() -> DispatchCommunity:
     return _GLOBAL_DISPATCH
 
 
-# Функции для регистрации в FastAPI startup/shutdown (main.py)
+# Функции для регистрации в FastAPI startup/shutdown
 async def start_global_dispatch_background_task():
     dispatch = get_global_dispatch()
     if getattr(dispatch, "_cleanup_task", None) is None:
@@ -128,8 +128,6 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         if not content:
             return JSONResponse({"ok": False, "error": "content_required"}, status_code=400)
 
-        instruction_type = payload.get("type") or payload.get("instruction_type") 
-
         try:
             # Валидация числовых параметров с безопасными лимитами
             concurrency = int(payload.get("concurrency", 30))
@@ -163,8 +161,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     prewarm = bool(pl.get("prewarm", True)),
                     init_concurrency = init_concurrency,
                     per_request_timeout = per_request_timeout,
-                    instruction_type = pl.get("type") or pl.get("instruction_type"),
-                    target_mode = bool(pl.get("target", False) or pl.get("target_mode", False))
+                    instruction_type = pl.get("type"),
                 )
                 await _update_task(tid, status="done", result=summary, finished=time.time())
             except Exception as e:

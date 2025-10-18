@@ -35,7 +35,6 @@ class AgentManager:
         handler: Callable[[AgentContext], Any],
         concurrency: int = 30,
         timeout: Optional[float] = None,
-        thread_pool_workers: int = 0
     ):
         self.handler = handler
         self.concurrency = max(1, concurrency)

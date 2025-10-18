@@ -64,12 +64,7 @@
                 return;
             }
 
-            const typeEl = document.getElementById('request_type');
-            const type = typeEl ? typeEl.value : 'target';
-
-            // target режим — когда выбран 'target'
-            const target = (type === 'target');
-
+            const type = document.getElementById('request_type');
             setLoading(true);
             resultBox.innerText = '';
 
@@ -77,8 +72,9 @@
                 const resp = await fetch('/broadcast_message', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ content, target, type })
+                    body: JSON.stringify({ content, type })
                 });
+
                 const j = await resp.json();
                 if (!j || !j.ok) {
                     resultBox.innerText = 'Ошибка: ' + (j && j.error ? j.error : `status ${resp.status}`);
@@ -122,12 +118,12 @@
                             const out = summary.summary || summary;
                             const lines = [
                                 `Всего агентов обработано: ${out.total || 0}`,
-                                `Положительных реакций: ${out.positive || 0}`,
-                                `Отрицательных реакций: ${out.negative || 0}`,
+                                `Положительных: ${out.positive || 0}`,
+                                `Отрицательных: ${out.negative || 0}`,
                                 `Нейтральных: ${out.neutral || 0}`,
                                 `Ошибок: ${out.errors || 0}`,
                                 '',
-                                'Подробности (первые 50):',
+                                'Подробности:',
                                 JSON.stringify((out.details || []).slice(0,50), null, 2)
                             ];
                             resultBox.innerText = lines.join('\n');
@@ -141,13 +137,13 @@
                         }
                         resultBox.innerText = 'Неожиданный статус: ' + JSON.stringify(s);
                         setLoading(false);
-                    } catch (e) {
+                    } catch(e) {
                         resultBox.innerText = 'Poll error: ' + String(e);
                         setLoading(false);
                     }
                 };
                 poll();
-            } catch (e) {
+            } catch(e) {
                 resultBox.innerText = 'Fetch error: ' + String(e);
                 setLoading(false);
             }

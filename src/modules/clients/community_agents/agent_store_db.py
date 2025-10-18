@@ -13,7 +13,6 @@ async def upsert_agent_config(agent_id: str, config: Dict[str, Any]) -> None:
     agent_id_str = str(agent_id)
     cfg = dict(config)
     cfg["agent_id"] = agent_id_str
-
     business_id = cfg.get("business_id")
     agent_name = cfg.get("agent_name")
     agent_role = cfg.get("agent_role")
