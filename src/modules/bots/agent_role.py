@@ -1,7 +1,7 @@
 from agents import Agent
 
 
-async def agent_role(name, role, model, instruction, tools, mcp = []):
+async def agent_role(name, role, model, instruction, tools, mcp = [], model_settings = {}):
     """Определяем AI-агента, его характеристики и функциональность"""
     if role == "Главный AI-агент":
         AI_agent = Agent(
@@ -9,7 +9,7 @@ async def agent_role(name, role, model, instruction, tools, mcp = []):
             instructions = instruction,
             model = model,
             tools = tools,
-            mcp_servers = mcp,
+            mcp_servers = mcp
         )
 
     elif role == "AI-консультант":
@@ -46,6 +46,7 @@ async def agent_role(name, role, model, instruction, tools, mcp = []):
             model = model,
             tools = tools,
             mcp_servers = mcp,
+            model_settings = model_settings
         )
 
     return AI_agent
