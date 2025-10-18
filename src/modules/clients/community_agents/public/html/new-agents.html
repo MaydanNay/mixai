@@ -1,78 +1,136 @@
-<!-- src/modules/clients/community_agents/public/html/new-agents.html -->
-
 <!doctype html>
 <html>
 <head>
     <meta charset="utf-8"/>
-    <title>Create Agents</title>
+    <title>Create Agent — Extended</title>
     <style>
-        body{font-family: Arial; margin:24px}
-        label{display:block; margin:8px 0}
-        input, textarea, select{width:480px; padding:6px}
+        body{font-family: Arial; margin:18px}
+        label{display:block; margin:6px 0}
+        input, textarea, select{width:680px; padding:6px; box-sizing:border-box}
+        .half{width:320px; display:inline-block; vertical-align:top}
+        .small{width:200px}
         button{padding:8px 12px; margin-top:12px}
-        pre{background:#f6f6f6; padding:12px}
+        pre{background:#f6f6f6; padding:12px; max-height:280px; overflow:auto}
+        fieldset{margin:12px 0; padding:10px}
     </style>
 </head>
 <body>
-    <h3>Create Agent (human-like)</h3>
+    <h3>Create Agent (full persona)</h3>
 
-    <label>Agent name
-        <input id="agent_name" placeholder="agent name (required)"/>
-    </label>
+    <fieldset>
+        <legend>Идентификация</legend>
+        <label>Agent name<input id="agent_name" placeholder="required"/></label>
+        <label>Display name<input id="display_name" placeholder="optional"/></label>
+        <label>Preferred name<input id="preferred_name" placeholder="optional"/></label>
+        <label>Pronouns<input id="pronouns" placeholder="e.g. he/him, they/them"/></label>
+        <label>Avatar URL / описание<input id="avatar" placeholder="URL or short description"/></label>
+        <label>Декларация (обязательно — агент не человек)<textarea id="declaration" rows="2" placeholder="Я — виртуальный помощник..."></textarea></label>
+    </fieldset>
 
-    <label>Agent role
-        <input id="agent_role" placeholder="agent role (required)"/>
-    </label>
+    <fieldset>
+        <legend>Биография и контекст</legend>
+        <label>Age / возраст (число или range)<input id="age" class="small" placeholder="30 или 30-35"/></label>
+        <label>Age range<input id="age_range" class="small" placeholder="30-35"/></label>
+        <label>Birth year<input id="birth_year" class="small"/></label>
+        <label>Place of origin<input id="place_of_origin" placeholder="регион"/></label>
+        <label>Residence / регион<input id="residence"/></label>
+        <label>Education (comma separated)<input id="education" placeholder="BSc CS, MSc AI"/></label>
+        <label>Occupation history (newline separated)<textarea id="occupation_history" rows="2"></textarea></label>
+        <label>Current occupation<input id="current_occupation"/></label>
+        <label>Major life events (short)<textarea id="major_events" rows="2"></textarea></label>
+    </fieldset>
 
-    <h4>Human profile (для создания агента-аналогa)</h4>
+    <fieldset>
+        <legend>Навыки / компетенции</legend>
+        <label>Expertise areas (comma separated)<input id="expertise" placeholder="backend, r&d, product"/></label>
+        <label>Hard skills (comma separated)<input id="hard_skills" placeholder="Python, SQL, Qdrant"/></label>
+        <label>Soft skills (comma separated)<input id="soft_skills" placeholder="empathy, clarity"/></label>
+        <label>Languages (code:level comma separated)<input id="languages" placeholder="ru:C2,en:B2"/></label>
+        <label>Certifications / credentials<textarea id="certs" rows="2"></textarea></label>
+    </fieldset>
 
-    <label>Характер (short)
-        <input id="personality" placeholder="пример: спокойный, дружелюбный, аналитик"/>
-    </label>
+    <fieldset>
+        <legend>Ценности, мотивации, цели</legend>
+        <label>Core values (comma separated)<input id="core_values" placeholder="clarity,security"/></label>
+        <label>Motivations (short)<input id="motivations" /></label>
+        <label>Short term goals<textarea id="st_goals" rows="2"></textarea></label>
+        <label>Long term goals<textarea id="lt_goals" rows="2"></textarea></label>
+        <label>Daily routine<textarea id="daily_routine" rows="2"></textarea></label>
+    </fieldset>
 
-    <label>Вкусы / интересы (comma separated)
-        <input id="tastes" placeholder="пример: кофе, музыка, походы"/>
-    </label>
+    <fieldset>
+        <legend>Поведение и стиль общения</legend>
+        <label>Personality (short)<input id="personality" placeholder="calm, analytical"/></label>
+        <label>Tone<select id="tone">
+            <option value="concise">concise</option>
+            <option value="detailed">detailed</option>
+            <option value="formal">formal</option>
+            <option value="informal">informal</option>
+        </select></label>
+        <label>Verbosity<select id="verbosity">
+            <option value="low">low</option><option value="medium">medium</option><option value="high">high</option>
+        </select></label>
+        <label>Humor style<input id="humor_style" placeholder="dry, witty, none"/></label>
+        <label>Sentence length<select id="sentence_length"><option>short</option><option>medium</option><option>long</option></select></label>
+        <label>Use emojis<select id="use_emojis"><option value="false">false</option><option value="true">true</option></select></label>
+        <label>Preferred greeting<input id="preferred_greeting" placeholder="Привет. Чем помочь?"/></label>
+        <label>Signoff<input id="signoff" placeholder="С уважением, ..."/></label>
+        <label>Quirks (comma separated)<input id="quirks" placeholder="starts answers with checklist"/></label>
+    </fieldset>
 
-    <label>Возраст
-        <input id="age" placeholder="пример: 30"/>
-    </label>
+    <fieldset>
+        <legend>Шаблоны и реакции</legend>
+        <label>Sample greetings (newline)<textarea id="sample_greetings" rows="2"></textarea></label>
+        <label>Sample refusals (newline)<textarea id="sample_refusals" rows="2"></textarea></label>
+        <label>Fallback phrases (newline)<textarea id="fallback_phrases" rows="2"></textarea></label>
+        <label>Conflict / complaint response<textarea id="conflict_response" rows="2"></textarea></label>
+    </fieldset>
 
-    <label>Пол
-        <select id="gender">
-            <option value="">не указано</option>
-            <option value="male">мужской</option>
-            <option value="female">женский</option>
-            <option value="other">другое</option>
-        </select>
-    </label>
+    <fieldset>
+        <legend>Память / приватность / правила</legend>
+        <label>Memory keys to keep (comma separated)<input id="memory_keys" placeholder="project prefs, name"/></label>
+        <label>Memory expiry days<input id="memory_expiry" class="small" placeholder="90"/></label>
+        <label>Privacy rules (newline)<textarea id="privacy_rules" rows="3" placeholder="do not store SSNs"></textarea></label>
+        <label>Refusal rules (newline)<textarea id="refusal_rules" rows="3" placeholder="medical diagnostics"></textarea></label>
+        <label>Data handling rules<textarea id="data_rules" rows="2"></textarea></label>
+    </fieldset>
 
-    <label>Доп. заметки
-        <textarea id="notes" rows="4" placeholder="Любые дополнительные описания"></textarea>
-    </label>
+    <fieldset>
+        <legend>Интеграции и инструменты</legend>
+        <label>Preferred channels (comma separated)<input id="preferred_channels" placeholder="web, email, slack"/></label>
+        <label>Allowed tools (comma separated)<input id="allowed_tools" placeholder="qdrant_search,calendar_create,send_email"/></label>
+        <label>Tool use policy<textarea id="tool_use_policy" rows="2" placeholder="ask before calling external tools"></textarea></label>
+        <label>Allowed data sources (comma)<input id="allowed_sources" placeholder="internal_docs,public_web"/></label>
+    </fieldset>
 
-    <h4>Ad / Targeting (optional)</h4>
+    <fieldset>
+        <legend>Технические параметры</legend>
+        <label>max_response_tokens<input id="max_tokens" class="small" value="800"/></label>
+        <label>default_temperature<input id="temperature" class="small" value="0.2"/></label>
+        <label>default_top_p<input id="top_p" class="small" value="1.0"/></label>
+        <label>reply_timeout_seconds<input id="reply_timeout" class="small" value="30"/></label>
+        <label>timezone<input id="timezone" class="small" value="UTC"/></label>
+        <label>locale<input id="locale" class="small" value="ru_RU"/></label>
+        <label>date_format<input id="date_format" class="small" value="DD.MM.YYYY"/></label>
+        <label>currency<input id="currency" class="small" value="KZT"/></label>
+    </fieldset>
 
-    <label>Целевая аудитория (кратко)
-        <input id="target_audience" placeholder="например: женщины 25-34, интересы: кофе, кондитерка"/>
-    </label>
+    <fieldset>
+        <legend>Маркетинг / целевая аудитория</legend>
+        <label>Target audience<textarea id="target_audience" rows="2"></textarea></label>
+        <label>USPs (comma separated)<input id="usps" placeholder="fast answers,technical depth"/></label>
+        <label>Pain points (comma separated)<input id="pain_points" placeholder="no docs,slow builds"/></label>
+    </fieldset>
 
-    <label>Каналы (comma separated)
-        <input id="preferred_channels" placeholder="например: instagram, tiktok, facebook"/>
-    </label>
-
-    <label>УТП (unique selling points) — comma separated
-        <input id="usps" placeholder="например: натуральные ингредиенты, бесплатная доставка"/>
-    </label>
-
-    <label>Болевые точки аудитории (comma)
-        <input id="pain_points" placeholder="например: нехватка времени, дорогостоимость услуг"/>
-    </label>
-
-    <label>Примеры фраз (каждую с новой строки)
-        <textarea id="sample_phrases" rows="3" placeholder="Например: 'Хочешь быстро продать? Я помогу...'"></textarea>
-    </label>
-
+    <fieldset>
+        <legend>Дополнительно</legend>
+        <label>Favorite topics (comma)<input id="favorite_topics"/></label>
+        <label>Disliked topics (comma)<input id="disliked_topics"/></label>
+        <label>Seed dialogues (one per line, format user|||agent)<textarea id="seed_dialogues" rows="4" placeholder="Как настроить CI? ||| Краткий план: 1) ..."></textarea></label>
+        <label>Training corpus links (newline)<textarea id="training_links" rows="2"></textarea></label>
+        <label>Legal disclaimers<textarea id="legal_disclaimers" rows="2"></textarea></label>
+        <label>Notes / persona_internal<textarea id="persona_notes" rows="3"></textarea></label>
+    </fieldset>
 
     <button id="create">Create</button>
     <div style="margin-top:12px">
@@ -81,28 +139,95 @@
     </div>
 
     <script>
+        function splitList(raw, sep=',') {
+            if (!raw) return [];
+            if (Array.isArray(raw)) return raw;
+            if (sep === '\n') return String(raw).split('\n').map(s=>s.trim()).filter(Boolean);
+            return String(raw).split(sep).map(s=>s.trim()).filter(Boolean);
+        }
+
         document.getElementById('create').addEventListener('click', async () => {
             const agent_name = document.getElementById('agent_name').value.trim();
-            const agent_role = document.getElementById('agent_role').value.trim();
-            if (!agent_name || !agent_role) {
-                document.getElementById('out').innerText = 'agent_name and agent_role required';
-                return;
-            }
+            if (!agent_name) { document.getElementById('out').innerText = 'agent_name required'; return; }
 
             const payload = {
                 agent_name,
-                agent_role,
+                display_name: document.getElementById('display_name').value.trim(),
+                preferred_name: document.getElementById('preferred_name').value.trim(),
+                pronouns: document.getElementById('pronouns').value.trim(),
+                avatar: document.getElementById('avatar').value.trim(),
+                declaration: document.getElementById('declaration').value.trim(),
+
                 profile: {
-                    personality: (document.getElementById('personality').value || "").trim(),
-                    tastes: (document.getElementById('tastes').value || "").trim(),
-                    age: (document.getElementById('age').value || "").trim(),
-                    gender: (document.getElementById('gender').value || "").trim(),
-                    notes: (document.getElementById('notes').value || "").trim(),
-                    target_audience: (document.getElementById('target_audience').value || "").trim(),
-                    preferred_channels: (document.getElementById('preferred_channels').value || "").trim(),
-                    usps: (document.getElementById('usps').value || "").trim(),
-                    pain_points: (document.getElementById('pain_points').value || "").trim(),
-                    sample_phrases: (document.getElementById('sample_phrases').value || "").trim()
+                    age: document.getElementById('age').value.trim(),
+                    age_range: document.getElementById('age_range').value.trim(),
+                    birth_year: document.getElementById('birth_year').value.trim(),
+                    place_of_origin: document.getElementById('place_of_origin').value.trim(),
+                    residence: document.getElementById('residence').value.trim(),
+                    education: splitList(document.getElementById('education').value),
+                    occupation_history: splitList(document.getElementById('occupation_history').value, '\n'),
+                    current_occupation: document.getElementById('current_occupation').value.trim(),
+                    major_events: document.getElementById('major_events').value.trim(),
+
+                    expertise: splitList(document.getElementById('expertise').value),
+                    hard_skills: splitList(document.getElementById('hard_skills').value),
+                    soft_skills: splitList(document.getElementById('soft_skills').value),
+                    languages: splitList(document.getElementById('languages').value),
+
+                    core_values: splitList(document.getElementById('core_values').value),
+                    motivations: document.getElementById('motivations').value.trim(),
+                    short_goals: document.getElementById('st_goals').value.trim(),
+                    long_goals: document.getElementById('lt_goals').value.trim(),
+                    daily_routine: document.getElementById('daily_routine').value.trim(),
+
+                    personality: document.getElementById('personality').value.trim(),
+                    tone: document.getElementById('tone').value,
+                    verbosity: document.getElementById('verbosity').value,
+                    humor_style: document.getElementById('humor_style').value.trim(),
+                    sentence_length: document.getElementById('sentence_length').value,
+                    use_emojis: document.getElementById('use_emojis').value === 'true',
+                    preferred_greeting: document.getElementById('preferred_greeting').value.trim(),
+                    signoff: document.getElementById('signoff').value.trim(),
+                    quirks: splitList(document.getElementById('quirks').value),
+
+                    sample_greetings: splitList(document.getElementById('sample_greetings').value, '\n'),
+                    sample_refusals: splitList(document.getElementById('sample_refusals').value, '\n'),
+                    fallback_phrases: splitList(document.getElementById('fallback_phrases').value, '\n'),
+                    conflict_response: document.getElementById('conflict_response').value.trim(),
+
+                    memory_keys: splitList(document.getElementById('memory_keys').value),
+                    memory_expiry_days: parseInt(document.getElementById('memory_expiry').value || '90', 10),
+                    privacy_rules: splitList(document.getElementById('privacy_rules').value, '\n'),
+                    refusal_rules: splitList(document.getElementById('refusal_rules').value, '\n'),
+                    data_rules: document.getElementById('data_rules').value.trim(),
+
+                    preferred_channels: splitList(document.getElementById('preferred_channels').value),
+                    allowed_tools: splitList(document.getElementById('allowed_tools').value),
+                    tool_use_policy: document.getElementById('tool_use_policy').value.trim(),
+                    allowed_sources: splitList(document.getElementById('allowed_sources').value),
+
+                    target_audience: document.getElementById('target_audience').value.trim(),
+                    usps: splitList(document.getElementById('usps').value),
+                    pain_points: splitList(document.getElementById('pain_points').value),
+
+                    favorite_topics: splitList(document.getElementById('favorite_topics').value),
+                    disliked_topics: splitList(document.getElementById('disliked_topics').value),
+
+                    seed_dialogues: splitList(document.getElementById('seed_dialogues').value, '\n'),
+                    training_links: splitList(document.getElementById('training_links').value, '\n'),
+                    legal_disclaimers: document.getElementById('legal_disclaimers').value.trim(),
+                    persona_notes: document.getElementById('persona_notes').value.trim(),
+                },
+
+                tech: {
+                    max_response_tokens: parseInt(document.getElementById('max_tokens').value || '800', 10),
+                    default_temperature: parseFloat(document.getElementById('temperature').value || '0.2'),
+                    default_top_p: parseFloat(document.getElementById('top_p').value || '1.0'),
+                    reply_timeout_seconds: parseInt(document.getElementById('reply_timeout').value || '30', 10),
+                    timezone: document.getElementById('timezone').value || 'UTC',
+                    locale: document.getElementById('locale').value || 'ru_RU',
+                    date_format: document.getElementById('date_format').value || 'DD.MM.YYYY',
+                    currency: document.getElementById('currency').value || ''
                 }
             };
 
