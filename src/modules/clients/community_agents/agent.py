@@ -174,7 +174,6 @@ class AI_agents(OpenAIAgents):
             model_settings = ModelSettings(
                 reasoning = {"effort": "medium"},
                 verbosity = "low",
-                top_p = 0.9
             )
         )
         return self.AI_agent
