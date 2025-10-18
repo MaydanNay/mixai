@@ -10,6 +10,7 @@ from fastapi import Depends, APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi import WebSocket, WebSocketDisconnect
 
+from src.modules.clients.community_agents.ws import WSCONN_DISPATCH, WSCONN_UNIFIED
 from src.modules.clients.chat.controllers.conn_manager import WSCONN_AGENT
 from src.modules.clients.community_agents.dispatch_community import DispatchCommunity
 
@@ -22,14 +23,17 @@ async def _set_task(task_id: str, data: Dict[str, Any]):
     async with TASKS_LOCK:
         TASKS[task_id] = data
 
+
 async def _update_task(task_id: str, **kwargs):
     async with TASKS_LOCK:
         if task_id in TASKS:
             TASKS[task_id].update(kwargs)
 
+
 async def _get_task(task_id: str) -> Dict[str, Any] | None:
     async with TASKS_LOCK:
         return TASKS.get(task_id)
+
 
 async def _clean_old_tasks():
     now = time.time()
@@ -37,6 +41,7 @@ async def _clean_old_tasks():
         to_del = [tid for tid, v in TASKS.items() if v.get("finished") and (now - v["finished"]) > TASKS_TTL]
         for tid in to_del:
             TASKS.pop(tid, None)
+
 
 _GLOBAL_DISPATCH: DispatchCommunity | None = None
 def get_global_dispatch() -> DispatchCommunity:
@@ -49,11 +54,12 @@ def get_global_dispatch() -> DispatchCommunity:
             agent_name = "broadcast",
             access_token = None,
             channel = "ws",
-            manager = WSCONN_AGENT,
+            manager = WSCONN_UNIFIED,
             max_agents = 1000,
             cleanup_interval = 2000,
         )
     return _GLOBAL_DISPATCH
+
 
 # Функции для регистрации в FastAPI startup/shutdown (main.py)
 async def start_global_dispatch_background_task():
@@ -61,6 +67,7 @@ async def start_global_dispatch_background_task():
     if getattr(dispatch, "_cleanup_task", None) is None:
         dispatch._cleanup_task = asyncio.create_task(dispatch.cleanup_community_agents())
         dispatch._tasks_cleaner = asyncio.create_task(_periodic_tasks_cleaner())
+
 
 async def stop_global_dispatch_background_task():
     dispatch = _GLOBAL_DISPATCH
@@ -80,6 +87,7 @@ async def stop_global_dispatch_background_task():
                 logging.exception("Failed to stop tasks_cleaner")
             dispatch._tasks_cleaner = None
 
+
 async def _periodic_tasks_cleaner(interval: int = 60*60):
     try:
         while True:
@@ -95,6 +103,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
     @agent_router.get("/orda", response_class=HTMLResponse)
     async def index(request: Request):
         return templates.TemplateResponse("orda.html", {"request": request})
+
 
     @agent_router.websocket("/ws/agent/{agent_id}")
     async def ws_agent_socket(websocket: WebSocket, agent_id: str):
@@ -112,6 +121,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         except Exception:
             WSCONN_AGENT.disconnect_agent(websocket, agent_id)
             raise
+
 
     @agent_router.post("/broadcast_message")
     async def broadcast_message(payload: Dict[str, Any]):
@@ -174,4 +184,17 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             return JSONResponse({"error": "task_not_found"}, status_code=404)
         return JSONResponse(info)
 
-    return agent_router
+
+    @agent_router.websocket("/ws/dispatch/{dispatch_id}")
+    async def ws_dispatch_socket(websocket: WebSocket, dispatch_id: str):
+        try:
+            await WSCONN_DISPATCH.connect(websocket, dispatch_id)
+            while True:
+                data = await websocket.receive_json()
+                logging.debug("ws_dispatch_socket recv: %r", data)
+        except WebSocketDisconnect:
+            WSCONN_DISPATCH.disconnect(websocket, dispatch_id)
+        except Exception:
+            logging.exception("ws_dispatch_socket exception")
+            WSCONN_DISPATCH.disconnect(websocket, dispatch_id)
+            raise

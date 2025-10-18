@@ -266,12 +266,23 @@ class DispatchCommunity():
             logging.exception("broadcast_user_message: failed to load agent configs")
             all_agents = []
 
+        try:
+            if getattr(self, "manager", None):
+                dispatch_key = str(self.business_id or "global-broadcast")
+                await self.manager.send_message(dispatch_key, {
+                    "type": "broadcast_started",
+                    "task_thread": str(thread_id),
+                    "total_agents": len(all_agents),
+                    "started_at": datetime.now(timezone.utc).isoformat()
+                })
+        except Exception:
+            logging.exception("notify broadcast_started failed")
+
         # Построим requests: customer_id = agent_id из config
         requests = []
         for i, cfg in enumerate(all_agents):
             aid = str(cfg.get("agent_id") or cfg.get("agent", {}).get("agent_id") or f"agent-{i}")
             name = cfg.get("agent_name") or (cfg.get("agent") or {}).get("agent_name") or aid
-            
             _, feedback = detect_feedback(content)
 
             requests.append({
@@ -325,6 +336,17 @@ class DispatchCommunity():
             if not r.get("ok"):
                 counts["errors"] += 1
             details.append(r)
+
+        try:
+            if getattr(self, "manager", None):
+                dispatch_key = str(self.business_id or "global-broadcast")
+                await self.manager.send_message(dispatch_key, {
+                    "type": "broadcast_done",
+                    "finished_at": datetime.now(timezone.utc).isoformat(),
+                    "summary": summary
+                })
+        except Exception:
+            logging.exception("notify broadcast_done failed")
 
         return {"summary": {**counts}, "details": details}
 
