@@ -52,7 +52,7 @@ async def get_agent_config(agent_id: str) -> Optional[Dict[str, Any]]:
         cfg = rec.get("config") if hasattr(rec, "get") else rec["config"]
         if isinstance(cfg, (dict, list)):
             return cfg
-        logging.info(f"[get_agent_config] agent_id={agent_id}: {cfg}")
+        # logging.info(f"[get_agent_config] agent_id={agent_id}: {cfg}")
         
         try:
             return json.loads(cfg)

@@ -4,7 +4,7 @@
 <html>
 <head>
     <meta charset="utf-8"/>
-    <title>Agents list</title>
+    <title>Список агентов</title>
     <style>
         body{font-family: Arial; margin:20px}
         table{border-collapse:collapse; width:100%}
@@ -23,14 +23,14 @@
     </style>
 </head>
 <body>
-    <h3>Saved agents</h3>
+    <h3>Список агентов</h3>
 
     <div style="margin-bottom:12px">
-        <button id="createManual">Create agent</button>
+        <button id="createManual">Создать агента</button>
         <label style="margin-left:12px">Filter by business_id:
             <input id="filter" placeholder="optional"/>
         </label>
-        <button id="refresh">Refresh</button>
+        <button id="refresh">Обновить</button>
         <span id="count" class="small"></span>
     </div>
 
@@ -49,30 +49,96 @@
     </table>
 
     <div id="modalOverlay"></div>
-    <div id="editModal" role="dialog" aria-hidden="true">
-        <h4>Edit agent</h4>
+    <div id="editModal" role="dialog" aria-hidden="true" style="display:none; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); background:#fff; padding:16px; border:1px solid #ccc; box-shadow:0 2px 10px rgba(0,0,0,.2); z-index:1000; width:880px; max-height:80vh; overflow:auto;">
+        <h4>Редактировать</h4>
         <div class="row"><label>Agent ID</label><input id="edit_agent_id" type="text" readonly/></div>
         <div class="row"><label>Business ID</label><input id="edit_business_id" type="text" readonly/></div>
         <div class="row"><label>Agent name</label><input id="edit_agent_name" type="text"/></div>
         <div class="row"><label>Agent role</label><input id="edit_agent_role" type="text"/></div>
 
         <h5>Profile</h5>
-        <div class="row"><label>Personality</label><input id="edit_personality" type="text"/></div>
-        <div class="row"><label>Tastes (comma separated)</label><input id="edit_tastes" type="text"/></div>
-        <div class="row"><label>Age</label><input id="edit_age" type="text"/></div>
-        <div class="row"><label>Gender</label>
+        <div class="row"><label>Пол</label>
             <select id="edit_gender">
                 <option value="">не указано</option>
                 <option value="male">male</option>
                 <option value="female">female</option>
-                <option value="other">other</option>
             </select>
         </div>
-        <div class="row"><label>Notes</label><textarea id="edit_notes" rows="4"></textarea></div>
+        <div class="row"><label>Дата рождения</label><input id="edit_birth" type="text"/></div>
+        <div class="row"><label>Страна</label><input id="edit_country" type="text"/></div>
+        <div class="row"><label>Город</label><input id="edit_city" type="text"/></div>
+        <div class="row"><label>Образование</label><input id="edit_education" type="text"/></div>
+        <div class="row"><label>Occupation history (newline separated)</label><textarea id="edit_occupation_history" rows="3"></textarea></div>
+        <div class="row"><label>Current occupation</label><input id="edit_current_occupation" type="text"/></div>
+        <div class="row"><label>Major events</label><textarea id="edit_major_events" rows="2"></textarea></div>
+
+        <div class="row"><label>Expertise (comma)</label><input id="edit_expertise" type="text"/></div>
+        <div class="row"><label>Hard skills (comma)</label><input id="edit_hard_skills" type="text"/></div>
+        <div class="row"><label>Soft skills (comma)</label><input id="edit_soft_skills" type="text"/></div>
+        <div class="row"><label>Languages (comma)</label><input id="edit_languages" type="text"/></div>
+
+        <div class="row"><label>Core values (comma)</label><input id="edit_core_values" type="text"/></div>
+        <div class="row"><label>Motivations</label><input id="edit_motivations" type="text"/></div>
+        <div class="row"><label>Short goals</label><textarea id="edit_short_goals" rows="2"></textarea></div>
+        <div class="row"><label>Long goals</label><textarea id="edit_long_goals" rows="2"></textarea></div>
+        <div class="row"><label>Daily routine</label><textarea id="edit_daily_routine" rows="2"></textarea></div>
+
+        <div class="row"><label>Personality</label><input id="edit_personality" type="text"/></div>
+        <div class="row"><label>Тон</label><input id="edit_tone" type="text"/></div>
+        <div class="row"><label>Verbosity</label><input id="edit_verbosity" type="text"/></div>
+        <div class="row"><label>Humor style</label><input id="edit_humor_style" type="text"/></div>
+        <div class="row"><label>Use emojis</label>
+            <select id="edit_use_emojis"><option value="false">false</option><option value="true">true</option></select>
+        </div>
+        <div class="row"><label>Quirks (comma)</label><input id="edit_quirks" type="text"/></div>
+
+        <h6>Financial</h6>
+        <div class="row"><label>Income monthly</label><input id="edit_income_monthly" type="text"/></div>
+        <div class="row"><label>Income type</label><input id="edit_income_type" type="text"/></div>
+        <div class="row"><label>Income sources (comma)</label><input id="edit_income_sources" type="text"/></div>
+        <div class="row"><label>Expenses monthly</label><input id="edit_expenses_monthly" type="text"/></div>
+        <div class="row"><label>Expenses breakdown (k:v, comma)</label><input id="edit_expenses_breakdown" type="text"/></div>
+        <div class="row"><label>Savings rate</label><input id="edit_savings_rate" type="text"/></div>
+        <div class="row"><label>Debt total</label><input id="edit_debt_total" type="text"/></div>
+        <div class="row"><label>Credit score sim</label><input id="edit_credit_score_sim" type="text"/></div>
+        <div class="row"><label>Budget for product</label><input id="edit_budget_for_product" type="text"/></div>
+
+        <h6>Behavioral</h6>
+        <div class="row"><label>Purchase frequency</label><input id="edit_purchase_frequency" type="text"/></div>
+        <div class="row"><label>Avg order value</label><input id="edit_avg_order_value" type="text"/></div>
+        <div class="row"><label>Preferred channels (comma)</label><input id="edit_preferred_channels" type="text"/></div>
+        <div class="row"><label>Decision time days</label><input id="edit_decision_time_days" type="text"/></div>
+        <div class="row"><label>Brand loyalty</label><input id="edit_brand_loyalty" type="text"/></div>
+        <div class="row"><label>Trust level</label><input id="edit_trust_level" type="text"/></div>
+        <div class="row"><label>Tech savviness</label><input id="edit_tech_savviness" type="text"/></div>
+        <div class="row"><label>Responsiveness</label><input id="edit_responsiveness" type="text"/></div>
+        <div class="row"><label>Peak contact hours (comma)</label><input id="edit_peak_contact_hours" type="text"/></div>
+
+        <h6>Demographics</h6>
+        <div class="row"><label>Household size</label><input id="edit_household_size" type="text"/></div>
+        <div class="row"><label>Marital status</label><input id="edit_marital_status" type="text"/></div>
+        <div class="row"><label>Children count</label><input id="edit_children_count" type="text"/></div>
+        <div class="row"><label>Home owner</label>
+            <select id="edit_home_owner">
+                <option value="false">false</option>
+                <option value="true">true</option>
+            </select>
+        </div>
+        <div class="row"><label>Vehicle</label>
+            <select id="edit_vehicle">
+                <option value="false">false</option>
+                <option value="true">true</option>
+            </select>
+        </div>
+        <div class="row"><label>Commute minutes</label><input id="edit_commute_minutes" type="text"/></div>
+
+        <div class="row"><label>Favorite topics (comma)</label><input id="edit_favorite_topics" type="text"/></div>
+        <div class="row"><label>Disliked topics (comma)</label><input id="edit_disliked_topics" type="text"/></div>
+        <div class="row"><label>Persona notes</label><textarea id="edit_persona_notes" rows="3"></textarea></div>
 
         <div style="margin-top:12px; text-align:right">
-            <button id="modalCancel">Cancel</button>
-            <button id="modalSave">Save</button>
+            <button id="modalCancel">Отмена</button>
+            <button id="modalSave">Сохранить</button>
         </div>
     </div>
 
@@ -155,14 +221,75 @@ async function openEdit(agent_id) {
         document.getElementById('edit_agent_role').value = a.agent_role || '';
 
         const p = a.profile || {};
-        document.getElementById('edit_personality').value = p.personality || '';
-        document.getElementById('edit_tastes').value = Array.isArray(p.tastes) ? p.tastes.join(', ') : (p.tastes || '');
-        document.getElementById('edit_age').value = p.age || '';
+
+        // простые поля
         document.getElementById('edit_gender').value = p.gender || '';
-        document.getElementById('edit_notes').value = p.notes || '';
+        document.getElementById('edit_age').value = p.age || '';
+        document.getElementById('edit_birth').value = p.birth || '';
+        document.getElementById('edit_country').value = p.country || '';
+        document.getElementById('edit_city').value = p.city || '';
+        document.getElementById('edit_education').value = Array.isArray(p.education) ? p.education.join(', ') : (p.education || '');
+        document.getElementById('edit_occupation_history').value = Array.isArray(p.occupation_history) ? p.occupation_history.join('\n') : (p.occupation_history || '');
+        document.getElementById('edit_current_occupation').value = p.current_occupation || '';
+        document.getElementById('edit_major_events').value = p.major_events || '';
+
+        document.getElementById('edit_expertise').value = Array.isArray(p.expertise) ? p.expertise.join(', ') : (p.expertise || '');
+        document.getElementById('edit_hard_skills').value = Array.isArray(p.hard_skills) ? p.hard_skills.join(', ') : (p.hard_skills || '');
+        document.getElementById('edit_soft_skills').value = Array.isArray(p.soft_skills) ? p.soft_skills.join(', ') : (p.soft_skills || '');
+        document.getElementById('edit_languages').value = Array.isArray(p.languages) ? p.languages.join(', ') : (p.languages || '');
+
+        document.getElementById('edit_core_values').value = Array.isArray(p.core_values) ? p.core_values.join(', ') : (p.core_values || '');
+        document.getElementById('edit_motivations').value = p.motivations || '';
+        document.getElementById('edit_short_goals').value = p.short_goals || '';
+        document.getElementById('edit_long_goals').value = p.long_goals || '';
+        document.getElementById('edit_daily_routine').value = p.daily_routine || '';
+
+        document.getElementById('edit_personality').value = p.personality || '';
+        document.getElementById('edit_tone').value = p.tone || '';
+        document.getElementById('edit_verbosity').value = p.verbosity || '';
+        document.getElementById('edit_humor_style').value = p.humor_style || '';
+        document.getElementById('edit_use_emojis').value = p.use_emojis ? 'true' : 'false';
+        document.getElementById('edit_quirks').value = Array.isArray(p.quirks) ? p.quirks.join(', ') : (p.quirks || '');
+
+        // financial (внутри profile.financial)
+        const fin = p.financial || {};
+        document.getElementById('edit_income_monthly').value = fin.income_monthly || '';
+        document.getElementById('edit_income_type').value = fin.income_type || '';
+        document.getElementById('edit_income_sources').value = Array.isArray(fin.income_sources) ? fin.income_sources.join(', ') : (fin.income_sources || '');
+        document.getElementById('edit_expenses_monthly').value = fin.expenses_monthly || '';
+        document.getElementById('edit_expenses_breakdown').value = (fin.expenses_breakdown && typeof fin.expenses_breakdown === 'object') ? Object.entries(fin.expenses_breakdown).map(([k,v]) => `${k}:${v}`).join(',') : (fin.expenses_breakdown || '');
+        document.getElementById('edit_savings_rate').value = fin.savings_rate || '';
+        document.getElementById('edit_debt_total').value = fin.debt_total || '';
+        document.getElementById('edit_credit_score_sim').value = fin.credit_score_sim || '';
+        document.getElementById('edit_budget_for_product').value = fin.budget_for_product || '';
+
+        // behavioral
+        const beh = p.behavioral || {};
+        document.getElementById('edit_purchase_frequency').value = beh.purchase_frequency || '';
+        document.getElementById('edit_avg_order_value').value = beh.avg_order_value || '';
+        document.getElementById('edit_preferred_channels').value = Array.isArray(beh.preferred_channels) ? beh.preferred_channels.join(', ') : (beh.preferred_channels || '');
+        document.getElementById('edit_decision_time_days').value = beh.decision_time_days || '';
+        document.getElementById('edit_brand_loyalty').value = beh.brand_loyalty || '';
+        document.getElementById('edit_trust_level').value = beh.trust_level || '';
+        document.getElementById('edit_tech_savviness').value = beh.tech_savviness || '';
+        document.getElementById('edit_responsiveness').value = beh.responsiveness || '';
+        document.getElementById('edit_peak_contact_hours').value = Array.isArray(beh.peak_contact_hours) ? beh.peak_contact_hours.join(',') : (beh.peak_contact_hours || '');
+
+        // demographics
+        const dem = p.demographics || {};
+        document.getElementById('edit_household_size').value = dem.household_size || '';
+        document.getElementById('edit_marital_status').value = dem.marital_status || '';
+        document.getElementById('edit_children_count').value = dem.children_count || '';
+        document.getElementById('edit_home_owner').value = dem.home_owner ? 'true' : 'false';
+        document.getElementById('edit_vehicle').value = dem.vehicle ? 'true' : 'false';
+        document.getElementById('edit_commute_minutes').value = dem.commute_minutes || '';
+
+        document.getElementById('edit_favorite_topics').value = Array.isArray(p.favorite_topics) ? p.favorite_topics.join(', ') : (p.favorite_topics || '');
+        document.getElementById('edit_disliked_topics').value = Array.isArray(p.disliked_topics) ? p.disliked_topics.join(', ') : (p.disliked_topics || '');
+        document.getElementById('edit_persona_notes').value = p.persona_notes || '';
 
         showModal(true);
-    } catch (e) {
+    } catch(e) {
         console.error(e);
         alert('failed to load agent');
     }
@@ -192,17 +319,76 @@ document.getElementById('modalCancel').addEventListener('click', () => showModal
 
 document.getElementById('modalSave').addEventListener('click', async () => {
     const agent_id = document.getElementById('edit_agent_id').value;
+    const profile = {
+        gender: document.getElementById('edit_gender').value || null,
+        age: document.getElementById('edit_age').value || null,
+        birth: document.getElementById('edit_birth').value || null,
+        country: document.getElementById('edit_country').value || null,
+        city: document.getElementById('edit_city').value || null,
+        education: document.getElementById('edit_education').value.trim(),
+        occupation_history: document.getElementById('edit_occupation_history').value.trim(),
+        current_occupation: document.getElementById('edit_current_occupation').value.trim(),
+        major_events: document.getElementById('edit_major_events').value.trim(),
+
+        expertise: document.getElementById('edit_expertise').value.trim(),
+        hard_skills: document.getElementById('edit_hard_skills').value.trim(),
+        soft_skills: document.getElementById('edit_soft_skills').value.trim(),
+        languages: document.getElementById('edit_languages').value.trim(),
+
+        core_values: document.getElementById('edit_core_values').value.trim(),
+        motivations: document.getElementById('edit_motivations').value.trim(),
+        short_goals: document.getElementById('edit_short_goals').value.trim(),
+        long_goals: document.getElementById('edit_long_goals').value.trim(),
+        daily_routine: document.getElementById('edit_daily_routine').value.trim(),
+
+        personality: document.getElementById('edit_personality').value.trim(),
+        tone: document.getElementById('edit_tone').value.trim(),
+        verbosity: document.getElementById('edit_verbosity').value.trim(),
+        humor_style: document.getElementById('edit_humor_style').value.trim(),
+        use_emojis: document.getElementById('edit_use_emojis').value === 'true',
+        quirks: document.getElementById('edit_quirks').value.trim(),
+
+        // финансы (плоско, сервер преобразует)
+        income_monthly: document.getElementById('edit_income_monthly').value.trim(),
+        income_type: document.getElementById('edit_income_type').value.trim(),
+        income_sources: document.getElementById('edit_income_sources').value.trim(),
+        expenses_monthly: document.getElementById('edit_expenses_monthly').value.trim(),
+        expenses_breakdown: document.getElementById('edit_expenses_breakdown').value.trim(),
+        savings_rate: document.getElementById('edit_savings_rate').value.trim(),
+        debt_total: document.getElementById('edit_debt_total').value.trim(),
+        credit_score_sim: document.getElementById('edit_credit_score_sim').value.trim(),
+        budget_for_product: document.getElementById('edit_budget_for_product').value.trim(),
+
+        // behavioral
+        purchase_frequency: document.getElementById('edit_purchase_frequency').value.trim(),
+        avg_order_value: document.getElementById('edit_avg_order_value').value.trim(),
+        preferred_channels: document.getElementById('edit_preferred_channels').value.trim(),
+        decision_time_days: document.getElementById('edit_decision_time_days').value.trim(),
+        brand_loyalty: document.getElementById('edit_brand_loyalty').value.trim(),
+        trust_level: document.getElementById('edit_trust_level').value.trim(),
+        tech_savviness: document.getElementById('edit_tech_savviness').value.trim(),
+        responsiveness: document.getElementById('edit_responsiveness').value.trim(),
+        peak_contact_hours: document.getElementById('edit_peak_contact_hours').value.trim(),
+
+        // demographics
+        household_size: document.getElementById('edit_household_size').value.trim(),
+        marital_status: document.getElementById('edit_marital_status').value.trim(),
+        children_count: document.getElementById('edit_children_count').value.trim(),
+        home_owner: document.getElementById('edit_home_owner').value,
+        vehicle: document.getElementById('edit_vehicle').value,
+        commute_minutes: document.getElementById('edit_commute_minutes').value.trim(),
+
+        favorite_topics: document.getElementById('edit_favorite_topics').value.trim(),
+        disliked_topics: document.getElementById('edit_disliked_topics').value.trim(),
+        persona_notes: document.getElementById('edit_persona_notes').value.trim()
+    };
+
     const payload = {
         agent_name: document.getElementById('edit_agent_name').value.trim(),
         agent_role: document.getElementById('edit_agent_role').value.trim(),
-        profile: {
-            personality: document.getElementById('edit_personality').value.trim(),
-            tastes: document.getElementById('edit_tastes').value.trim(),
-            age: document.getElementById('edit_age').value.trim(),
-            gender: document.getElementById('edit_gender').value.trim(),
-            notes: document.getElementById('edit_notes').value.trim()
-        }
+        profile
     };
+    
     try {
         const res = await fetch('/store/agents/' + encodeURIComponent(agent_id) + '/update', {
             method: 'POST',

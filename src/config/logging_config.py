@@ -14,8 +14,7 @@ class LoggingConfigurator:
 
     class DebugFilter(logging.Filter):
         def filter(self, record):
-            """
-            Фильтр, пропускающий только сообщения уровня DEBUG.
+            """Фильтр, пропускающий только сообщения уровня DEBUG.
             """
             return record.levelno == logging.DEBUG
 

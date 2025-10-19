@@ -147,14 +147,8 @@ class AI_agents(OpenAIAgents):
         if not cfg:
             return
         
-        business_id = cfg.get('business_id')
-
         AGENT_NAME = cfg.get('agent_name')
         AGENT_ROLE = cfg.get('agent_role')
-
-        # tools = [create_agent]
-        reg_names = [getattr(t, "name", None) or getattr(t, "__name__", None) for t in tools]
-        logging.info("Зарегистрированные имена инструментов для AI-агента: %r", reg_names)
 
         mcp = [x for x in (self.mcp_memory, self.mcp_rag) if x is not None]
 
@@ -183,7 +177,6 @@ class AI_agents(OpenAIAgents):
         Если all_project_tools передан, проверяет изменение набора инструментов
         и переинициализирует агент при необходимости.
         """
-        # Нормализатор
         def _normalize_tools_list(x):
             if not x:
                 return []

@@ -340,24 +340,141 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             profile_existing = existing.get("profile") or {}
             profile_in = payload.get("profile") or {}
 
-            tastes_raw = profile_in.get("tastes", profile_existing.get("tastes", "")) or ""
-            if isinstance(tastes_raw, list):
-                tastes = [str(t).strip() for t in tastes_raw if str(t).strip()]
-            else:
-                tastes = [t.strip() for t in str(tastes_raw).split(",") if t.strip()]
+            # helper: reuse small helpers from create endpoint (локально)
+            def to_list(v, sep=','):
+                if v is None: return []
+                if isinstance(v, list): return v
+                if isinstance(v, str):
+                    if '\n' in v and sep == '\n': return [s.strip() for s in v.split('\n') if s.strip()]
+                    return [s.strip() for s in v.split(sep) if s.strip()]
+                return [v]
 
-            profile = {
-                "personality": str(profile_in.get("personality", profile_existing.get("personality", "") or ""))[:200],
-                "tastes": tastes,
-                "age": profile_in.get("age", profile_existing.get("age")),
-                "gender": profile_in.get("gender", profile_existing.get("gender")),
-                "notes": str(profile_in.get("notes", profile_existing.get("notes", "") or ""))[:1000]
+            def to_number(v, default=None):
+                try:
+                    if v is None or v == "": return default
+                    return float(v)
+                except Exception:
+                    return default
+
+            def parse_breakdown(raw):
+                if not raw:
+                    return {}
+                if isinstance(raw, dict):
+                    return raw
+                parts = [p.strip() for p in str(raw).split(',') if p.strip()]
+                d = {}
+                for p in parts:
+                    if ':' in p:
+                        k, v = p.split(':', 1)
+                        try:
+                            d[k.strip()] = float(v.strip())
+                        except Exception:
+                            d[k.strip()] = v.strip()
+                return d
+            
+            fin_in = profile_in.get("financial") or {}
+            # allow flat fields in profile_in like in create form
+            income_monthly = to_number(fin_in.get("income_monthly") or profile_in.get("income_monthly") or profile_existing.get("financial", {}).get("income_monthly"))
+            expenses_monthly = to_number(fin_in.get("expenses_monthly") or profile_in.get("expenses_monthly") or profile_existing.get("financial", {}).get("expenses_monthly"))
+            expenses_breakdown_raw = fin_in.get("expenses_breakdown") or profile_in.get("expenses_breakdown") or profile_existing.get("financial", {}).get("expenses_breakdown")
+            expenses_breakdown = parse_breakdown(expenses_breakdown_raw)
+            savings_rate = to_number(fin_in.get("savings_rate") or profile_in.get("savings_rate") or profile_existing.get("financial", {}).get("savings_rate"), default=0.0)
+            debt_total = to_number(fin_in.get("debt_total") or profile_in.get("debt_total") or profile_existing.get("financial", {}).get("debt_total"), default=0.0)
+            credit_score_sim = int(to_number(fin_in.get("credit_score_sim") or profile_in.get("credit_score_sim") or profile_existing.get("financial", {}).get("credit_score_sim") or 0))
+            budget_for_product = to_number(fin_in.get("budget_for_product") or profile_in.get("budget_for_product") or profile_existing.get("financial", {}).get("budget_for_product"))
+
+            financial = {
+                "income_monthly": income_monthly,
+                "income_type": fin_in.get("income_type") or profile_in.get("income_type") or profile_existing.get("financial", {}).get("income_type"),
+                "income_sources": to_list(fin_in.get("income_sources") or profile_in.get("income_sources") or profile_existing.get("financial", {}).get("income_sources")),
+                "expenses_monthly": expenses_monthly,
+                "expenses_breakdown": expenses_breakdown,
+                "disposable_income": (None if income_monthly is None or expenses_monthly is None else max(0.0, income_monthly - expenses_monthly)),
+                "savings_rate": savings_rate,
+                "debt_total": debt_total,
+                "credit_score_sim": credit_score_sim,
+                "budget_for_product": budget_for_product,
+                "price_sensitivity": min(1.0, max(0.0, (debt_total / max(1.0, income_monthly or 1.0)) * 0.5))
+            }
+
+            # ----- behavioral (flat or nested)
+            beh_in = profile_in.get("behavioral") or {}
+            behavioral = {
+                "purchase_frequency": beh_in.get("purchase_frequency") or profile_in.get("purchase_frequency") or profile_existing.get("behavioral", {}).get("purchase_frequency"),
+                "avg_order_value": to_number(beh_in.get("avg_order_value") or profile_in.get("avg_order_value") or profile_existing.get("behavioral", {}).get("avg_order_value")),
+                "preferred_channels": to_list(beh_in.get("preferred_channels") or profile_in.get("preferred_channels") or profile_existing.get("behavioral", {}).get("preferred_channels")),
+                "decision_time_days": int(to_number(beh_in.get("decision_time_days") or profile_in.get("decision_time_days") or profile_existing.get("behavioral", {}).get("decision_time_days") or 0)),
+                "brand_loyalty": float(to_number(beh_in.get("brand_loyalty") or profile_in.get("brand_loyalty") or profile_existing.get("behavioral", {}).get("brand_loyalty") or 0.0)),
+                "trust_level": float(to_number(beh_in.get("trust_level") or profile_in.get("trust_level") or profile_existing.get("behavioral", {}).get("trust_level") or 0.0)),
+                "tech_savviness": int(to_number(beh_in.get("tech_savviness") or profile_in.get("tech_savviness") or profile_existing.get("behavioral", {}).get("tech_savviness") or 1)),
+                "responsiveness": float(to_number(beh_in.get("responsiveness") or profile_in.get("responsiveness") or profile_existing.get("behavioral", {}).get("responsiveness") or 0.5)),
+                "peak_contact_hours": to_list(beh_in.get("peak_contact_hours") or profile_in.get("peak_contact_hours") or profile_existing.get("behavioral", {}).get("peak_contact_hours"))
+            }
+
+            # ----- demographics
+            dem_in = profile_in.get("demographics") or {}
+            household_size = int(to_number(dem_in.get("household_size") or profile_in.get("household_size") or profile_existing.get("demographics", {}).get("household_size") or 1))
+            marital_status = dem_in.get("marital_status") or profile_in.get("marital_status") or profile_existing.get("demographics", {}).get("marital_status")
+            children_count = int(to_number(dem_in.get("children_count") or profile_in.get("children_count") or profile_existing.get("demographics", {}).get("children_count") or 0))
+            home_owner = (dem_in.get("home_owner") or profile_in.get("home_owner") or profile_existing.get("demographics", {}).get("home_owner")) in (True, "true", "True", "True")
+            vehicle = (dem_in.get("vehicle") or profile_in.get("vehicle") or profile_existing.get("demographics", {}).get("vehicle")) in (True, "true", "True", "True")
+            commute_minutes = int(to_number(dem_in.get("commute_minutes") or profile_in.get("commute_minutes") or profile_existing.get("demographics", {}).get("commute_minutes") or 0))
+
+            demographics = {
+                "household_size": household_size,
+                "marital_status": marital_status,
+                "children_count": children_count,
+                "home_owner": home_owner,
+                "vehicle": vehicle,
+                "commute_minutes": commute_minutes
+            }
+            
+            # ----- build final cfg_profile (take from profile_in when present, else fallback to existing)
+            def pick(k, default=None):
+                return profile_in.get(k, profile_existing.get(k, default))
+
+            cfg_profile = {
+                "gender": pick("gender"),
+                "age": pick("age"),
+                "birth": pick("birth"),
+                "country": pick("country"),
+                "city": pick("city"),
+                "education": to_list(pick("education", [])),
+                "occupation_history": to_list(pick("occupation_history", []), sep='\n'),
+                "current_occupation": pick("current_occupation"),
+                "major_events": pick("major_events"),
+
+                "expertise": to_list(pick("expertise", [])),
+                "hard_skills": to_list(pick("hard_skills", [])),
+                "soft_skills": to_list(pick("soft_skills", [])),
+                "languages": to_list(pick("languages", [])),
+
+                "core_values": to_list(pick("core_values", [])),
+                "motivations": pick("motivations"),
+                "short_goals": pick("short_goals"),
+                "long_goals": pick("long_goals"),
+                "daily_routine": pick("daily_routine"),
+
+                "personality": pick("personality") or "",
+                "tone": pick("tone") or "concise",
+                "verbosity": pick("verbosity") or "medium",
+                "humor_style": pick("humor_style") or "",
+                "use_emojis": bool(pick("use_emojis")),
+                "quirks": to_list(pick("quirks", [])),
+
+                "financial": financial,
+                "behavioral": behavioral,
+                "demographics": demographics,
+
+                "favorite_topics": to_list(pick("favorite_topics", [])),
+                "disliked_topics": to_list(pick("disliked_topics", [])),
+                "persona_notes": pick("persona_notes"),
             }
 
             cfg = dict(existing)
             cfg["agent_name"] = agent_name
             cfg["agent_role"] = agent_role
-            cfg["profile"] = profile
+            cfg["profile"] = cfg_profile
 
             await upsert_agent_config(str(agent_id), cfg)
             saved = await get_agent_config(str(agent_id))
