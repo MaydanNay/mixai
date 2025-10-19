@@ -69,7 +69,7 @@ async def list_agent_configs() -> List[Dict[str, Any]]:
         rows = await db_conn.execute_query("""
             SELECT config
             FROM agents.community_agents 
-            ORDER BY agent_id;
+            ORDER BY created_at DESC;
         """, params=None, fetch=True)
         out = []
         for rec in rows:
