@@ -1,5 +1,6 @@
 # src/modules/clients/community_agents/public/controllers/store_agents.py
 
+import re
 import time
 import uuid
 import json
@@ -411,6 +412,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             logging.exception("update_agent_endpoint failed")
             return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
 
+
     @agent_router.post("/store/agents/{agent_id}/delete")
     async def delete_agent_endpoint(agent_id: str):
         """Физическое удаление записи агента из БД.
@@ -426,6 +428,9 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         except Exception as e:
             logging.exception("delete_agent_endpoint failed for %s", agent_id)
             return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
+
+
+
 
 
 
@@ -463,24 +468,76 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             manager = AI_agents(agent_id=manager_agent_id, business_id=manager_business_id, customer_id=None)
 
             # подготовим строгую инструкцию (system + user) — требуем только JSON-ответ
-            system_instruction = (
-                "Ты — генератор конфигураций виртуальных агентов. "
-                "Верни ТОЛЬКО валидный JSON-массив length={count} с объектами-спецификациями агентов. "
-                "Каждый объект должен содержать ключи: agent_id (можно пустой), business_id (можно пустой), "
-                "agent_name, agent_role, avatar (opt), declaration (opt), profile (object). "
-                "profile должен включать все поля: gender, birth, country, city, education (array), occupation_history (array), "
-                "current_occupation, major_events, expertise (array), hard_skills (array), soft_skills (array), languages (array), "
-                "core_values (array), motivations, short_goals, long_goals, daily_routine, personality, tone, verbosity, humor_style, "
-                "use_emojis (bool), quirks (array), financial (object with income_monthly, income_type, income_sources (array), expenses_monthly, "
-                "expenses_breakdown (object), savings_rate, debt_total, credit_score_sim, budget_for_product), "
-                "behavioral (purchase_frequency, avg_order_value, preferred_channels (array), decision_time_days, brand_loyalty, trust_level, "
-                "tech_savviness, responsiveness, peak_contact_hours (array)), "
-                "demographics (household_size, marital_status, children_count, home_owner (bool), vehicle (bool), commute_minutes), "
-                "favorite_topics (array), disliked_topics (array), persona_notes (string). "
-                "Важно: поля, которые ожидаются как числа — возвращай числом или null. Массивы — возвращай как JSON-массивы. "
-                "Если agent_id или business_id не заданы — можно оставить пустую строку; сервер сгенерирует их при сохранении. "
-                "Никакого текста вне JSON. Ответ должен быть строго JSON."
-            ).replace("{count}", str(count))
+            system_instruction = ("""
+                Ты — генератор конфигураций виртуальных агентов.
+                Верни ТОЛЬКО валидный JSON-массив length={count} с объектами-спецификациями агентов.
+                Каждый объект должен содержать ключи:
+                    1. agent_name, 
+                    2. agent_role, 
+                    3. profile (object)
+                        profile должен включать все поля: 
+                            - gender (male / female), 
+                            - birth, 
+                            - country, 
+                            - city, 
+                            - education (array), 
+                            - occupation_history (array),
+                            - current_occupation, 
+                            - major_events, 
+                            - expertise (array), 
+                            - hard_skills (array), 
+                            - soft_skills (array), 
+                            - languages (array),
+                            - core_values (array), 
+                            - motivations, 
+                            - short_goals, 
+                            - long_goals, 
+                            - daily_routine, 
+                            - personality, 
+                            - tone (concise / detailed / formal / informal), 
+                            - verbosity, 
+                            - humor_style,
+                            - use_emojis (bool), 
+                            - quirks (array), 
+                    4. financial (object)
+                        financial должен включать все поля: 
+                        - income_monthly, 
+                        - income_type (salary / freelance / business / pension / student / unemployed), 
+                        - income_sources (array), 
+                        - expenses_monthly,
+                        - expenses_breakdown (object), 
+                        - savings_rate, 
+                        - debt_total, 
+                        - credit_score_sim, 
+                        - budget_for_product
+                    5. behavioral (object)
+                        behavioral должен включать все поля: 
+                            - purchase_frequency, 
+                            - avg_order_value, 
+                            - preferred_channels (array), 
+                            - decision_time_days, 
+                            - brand_loyalty, 
+                            - trust_level,
+                            - tech_savviness, 
+                            - responsiveness, 
+                            - peak_contact_hours (array)
+                    6. demographics (object)
+                        demographics должен включать все поля: 
+                            - household_size, 
+                            - marital_status, 
+                            - children_count, 
+                            - home_owner (bool), 
+                            - vehicle (bool), 
+                            - commute_minutes,
+                                    
+                    - favorite_topics (array), 
+                    - disliked_topics (array), 
+                    - persona_notes (string).
+                                  
+                Важно: поля, которые ожидаются как числа — возвращай числом или null. Массивы — возвращай как JSON-массивы.
+                Если agent_id или business_id не заданы — можно оставить пустую строку; сервер сгенерирует их при сохранении.
+                Никакого текста вне JSON. Ответ должен быть строго JSON.
+            """).replace("{count}", str(count))
 
             # попробуем подготовить агента: heavy init + ensure_initialized
             try:
@@ -488,8 +545,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 await manager.ensure_initialized(system_instruction=system_instruction)
             except Exception as e:
                 logging.exception("manager init failed")
-                # fallthrough: попробуем всё равно вызывать runner если AI_agent exists
-                # если нет AI_agent — вернём ошибку
                 if not getattr(manager, "AI_agent", None):
                     return JSONResponse({"ok": False, "error": f"manager init failed: {e}"}, status_code=500)
 
@@ -500,10 +555,15 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 "Верни ТОЛЬКО JSON-массив соответствующих объектов, без текста."
             )
 
-            # Запрос к LLM через Runner
             try:
-                run_res = await Runner.run(manager.AI_agent, input=[{"role": "user", "content": user_prompt}], context=manager.mcp_memory)
-                out = getattr(run_res, "final_output", None) or getattr(run_res, "content", None) or str(run_res)
+                # Запрос к LLM через Runner
+                run_res = await Runner.run(
+                    manager.AI_agent, 
+                    input = [{"role": "user", "content": user_prompt}], 
+                    context = manager.mcp_memory
+                )
+                out = getattr(run_res, "final_output", None)
+                # out = getattr(run_res, "final_output", None) or getattr(run_res, "content", None) or str(run_res)
             except Exception as e:
                 logging.exception("Runner.run failed")
                 return JSONResponse({"ok": False, "error": f"runner failed: {e}"}, status_code=500)
@@ -516,8 +576,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 try:
                     parsed = json.loads(out)
                 except Exception:
-                    # Попробуем найти JSON внутри текста (регекс)
-                    import re
                     m = re.search(r'(\[.*\])', str(out), flags=re.S)
                     if m:
                         try:
@@ -534,15 +592,15 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 try:
                     if not isinstance(item, dict):
                         continue
-                    # нормализуем поля
-                    aid = str(item.get("agent_id") or str(uuid.uuid4()))
-                    bid = str(item.get("business_id") or manager_business_id or str(uuid.uuid4()))
-                    name = str(item.get("agent_name") or f"AutoAgent-{aid[:8]}")
-                    role = str(item.get("agent_role") or payload.get("agent_role") or "assistant")
-                    avatar = item.get("avatar")
-                    declaration = item.get("declaration") or item.get("declaration") or f"Autogenerated by LLM ({aid[:8]})"
 
-                    profile = item.get("profile") or {}
+                    # нормализуем поля
+                    aid = str(uuid.uuid4())
+                    bid = str(uuid.uuid4())
+                    name = str(item.get("agent_name") or f"Agent-{aid[:8]}")
+                    # role = str(item.get("agent_role") or payload.get("agent_role") or "assistant")
+                    role = str(item.get("agent_role") or "assistant")
+                    avatar = ""
+                    declaration = "Я - виртуальный помощник. У меня есть личность, но я не человек."
 
                     # minimal normalization: ensure lists where expected
                     def as_list(v):
@@ -557,10 +615,10 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     def as_bool(v):
                         return bool(v) if not isinstance(v, str) else v.lower() in ("true","1","yes")
 
-                    # financial & nested normalization
-                    fin = profile.get("financial") or {}
-                    beh = profile.get("behavioral") or {}
-                    dem = profile.get("demographics") or {}
+                    profile = item.get("profile") or {}
+                    fin = item.get("financial") or {}
+                    beh = item.get("behavioral") or {}
+                    dem = item.get("demographics") or {}
 
                     cfg_profile = {
                         "gender": profile.get("gender"),
@@ -586,17 +644,18 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                         "humor_style": profile.get("humor_style") or "",
                         "use_emojis": as_bool(profile.get("use_emojis")),
                         "quirks": as_list(profile.get("quirks", [])),
+
                         "financial": {
-                            "income_monthly": profile.get("financial", {}).get("income_monthly"),
-                            "income_type": profile.get("financial", {}).get("income_type"),
+                            "income_monthly": fin.get("income_monthly"),
+                            "income_type": fin.get("income_type"),
                             "income_sources": as_list(fin.get("income_sources", [])),
-                            "expenses_monthly": profile.get("financial", {}).get("expenses_monthly"),
+                            "expenses_monthly": fin.get("expenses_monthly"),
                             "expenses_breakdown": fin.get("expenses_breakdown") or {},
                             "disposable_income": None,
-                            "savings_rate": profile.get("financial", {}).get("savings_rate"),
-                            "debt_total": profile.get("financial", {}).get("debt_total") or 0,
-                            "credit_score_sim": profile.get("financial", {}).get("credit_score_sim"),
-                            "budget_for_product": profile.get("financial", {}).get("budget_for_product"),
+                            "savings_rate": fin.get("savings_rate"),
+                            "debt_total": fin.get("debt_total") or 0,
+                            "credit_score_sim": fin.get("credit_score_sim"),
+                            "budget_for_product": fin.get("budget_for_product"),
                         },
                         "behavioral": {
                             "purchase_frequency": beh.get("purchase_frequency"),
