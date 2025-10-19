@@ -115,57 +115,27 @@
 
                 document.getElementById('status').innerText = 'running...';
                 document.getElementById('out').innerText = 'waiting for LLM... (this may take a few seconds)';
-                
-                const controller = new AbortController();
-                const CLIENT_TIMEOUT_MS = 120000; // 120s
-                const timeoutId = setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
-
                 try {
                     const res = await fetch('/store/agents/autocreate', {
                         method: 'POST',
                         headers: {'Content-Type':'application/json'},
-                        body: JSON.stringify(payload),
-                        signal: controller.signal
+                        body: JSON.stringify(payload)
                     });
-                    clearTimeout(timeoutId);
-
-                    const text = await res.text();
-                    
-                    // try parse JSON, else show raw (HTML / error page)
-                    let j;
-                    try {
-                        j = JSON.parse(text);
-                    } catch (parseErr) {
-                        document.getElementById('status').innerText = `server returned non-json (HTTP ${res.status})`;
-                        document.getElementById('out').innerText = text;
-                        alert('Server returned non-JSON response — see output for details.');
-                        return;
-                    }
-
+                    const j = await res.json();
                     if (!j.ok) {
                         document.getElementById('status').innerText = 'error';
                         document.getElementById('out').innerText = JSON.stringify(j, null, 2);
                         alert('autocreate failed: ' + (j.error || 'unknown'));
                         return;
                     }
-
                     document.getElementById('status').innerText = `created ${j.created}`;
                     document.getElementById('out').innerText = JSON.stringify(j.agents || j, null, 2);
-                    
-                    // можно автоматом перейти в список
-                    // window.location.href = '/store/agents';
+                    window.location.href = '/store/agents';
                 } catch(e) {
-                    clearTimeout(timeoutId);
-                    if (e.name === 'AbortError') {
-                        document.getElementById('status').innerText = 'client timeout';
-                        document.getElementById('out').innerText = 'client aborted request after ' + (CLIENT_TIMEOUT_MS/1000) + 's';
-                        alert('Request timed out on client side.');
-                    } else {
-                        document.getElementById('status').innerText = 'fetch error';
-                        document.getElementById('out').innerText = String(e);
-                        console.error(e);
-                        alert('fetch error: ' + e);
-                    }
+                    console.error(e);
+                    document.getElementById('status').innerText = 'fetch error';
+                    document.getElementById('out').innerText = 'fetch error: ' + e;
+                    alert('fetch error');
                 }
             });
         </script>

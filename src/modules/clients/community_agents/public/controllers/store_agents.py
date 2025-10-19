@@ -574,27 +574,20 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 "Верни ТОЛЬКО JSON-массив соответствующих объектов, без текста."
             )
 
-            LLM_TIMEOUT = 60  # seconds
             try:
-                run_res = await asyncio.wait_for(
-                    Runner.run(
-                        manager.AI_agent, 
-                        input = [{"role": "user", "content": user_prompt}], 
-                        context = manager.mcp_memory
-                    ), timeout=LLM_TIMEOUT
+                # Запрос к LLM через Runner
+                run_res = await Runner.run(
+                    manager.AI_agent, 
+                    input = [{"role": "user", "content": user_prompt}], 
+                    context = manager.mcp_memory
                 )
-            except asyncio.TimeoutError:
-                logging.exception("Runner.run timeout after %s seconds", LLM_TIMEOUT)
-                return JSONResponse({"ok": False, "error": f"LLM timeout after {LLM_TIMEOUT}s"}, status_code=504)
+                out = getattr(run_res, "final_output", None)
+                # out = getattr(run_res, "final_output", None) or getattr(run_res, "content", None) or str(run_res)
             except Exception as e:
                 logging.exception("Runner.run failed")
                 return JSONResponse({"ok": False, "error": f"runner failed: {e}"}, status_code=500)
 
-            out = getattr(run_res, "final_output", None)
-            logging.info("LLM raw output: %s", out if len(str(out))<2000 else str(out)[:2000] + "...")
-            
             # Попытаться распарсить JSON из вывода
-            out_str = str(out or "")
             parsed = None
             if isinstance(out, (dict, list)):
                 parsed = out
@@ -610,8 +603,8 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                             parsed = None
 
             if not isinstance(parsed, list):
-                logging.error("LLM did not return a JSON array, got: %r", out_str[:2000])
-                return JSONResponse({"ok": False, "error": "LLM returned non-list or unparsable JSON", "raw": out_str[:4000]}, status_code=500)
+                logging.error("LLM did not return a JSON array, got: %r", out)
+                return JSONResponse({"ok": False, "error": "LLM returned non-list or unparsable JSON", "raw": str(out)}, status_code=500)
 
             created = []
             for idx, item in enumerate(parsed):
