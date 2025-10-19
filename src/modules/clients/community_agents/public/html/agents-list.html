@@ -27,7 +27,7 @@
 
     <div style="margin-bottom:12px">
         <button id="createManual">Создать агента</button>
-        <button id="autoCreate5">Автосоздать 5 агентов (LLM)</button>
+        <button id="autoCreate">Автосоздание агентов (LLM)</button>
 
         <label style="margin-left:12px">Filter by business_id:
             <input id="filter" placeholder="optional"/>
@@ -231,38 +231,11 @@
     </div>
 
 <script>
-    document.getElementById('autoCreate5').addEventListener('click', async () => {
-        if (!confirm('Создать 5 агентов автоматически через LLM?')) return;
-        const filter = document.getElementById('filter').value.trim();
-        document.getElementById('count').innerText = 'creating...';
-        try {
-            const res = await fetch('/store/agents/autocreate', {
-                method: 'POST',
-                headers: {'Content-Type':'application/json'},
-                body: JSON.stringify({ count: 5 })
-            });
-            
-            const j = await res.json();
-            if (!j.ok) {
-                alert('autocreate failed: ' + (j.error || 'unknown'));
-                document.getElementById('count').innerText = 'error';
-                return;
-            }
-            document.getElementById('count').innerText = `created ${j.created} agents`;
-            
-            // Обновляем список
-            load(filter);
-
-            // показать результат если есть детали
-            if (j.agents && j.agents.length) {
-                console.log('created agents:', j.agents.map(a=>a.agent_id));
-            }
-        } catch(e) {
-            console.error(e);
-            alert('autocreate fetch error');
-            document.getElementById('count').innerText = 'fetch error';
-        }
-    });
+// заменить существующий обработчик autoCreate5 на это:
+document.getElementById('autoCreate').addEventListener('click', async () => {
+    // Переход на страницу автосоздания, где можно задать критерии
+    window.location.href = '/store/agents/autocreate';
+});
 
 async function load(business_id) {
     const q = business_id ? '?business_id=' + encodeURIComponent(business_id) : '';

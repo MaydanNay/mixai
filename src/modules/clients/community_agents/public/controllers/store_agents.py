@@ -432,6 +432,9 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
 
 
+    @agent_router.get("/store/agents/autocreate", response_class=HTMLResponse)
+    async def autocreate_page(request: Request):
+        return templates.TemplateResponse("autocreate.html", {"request": request})
 
 
     @agent_router.post("/store/agents/autocreate")
@@ -445,8 +448,11 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             if count <= 0:
                 return JSONResponse({"ok": False, "error": "count must be > 0"}, status_code=400)
 
+            criteria = payload.get("criteria") or {}
+            business_id_in = payload.get("business_id")
+
             manager_agent_id = str(uuid.uuid4())
-            manager_business_id = payload.get("business_id") or str(uuid.uuid4())
+            manager_business_id = business_id_in or str(uuid.uuid4())
             manager_cfg = {
                 "agent_id": manager_agent_id,
                 "business_id": manager_business_id,
@@ -548,10 +554,20 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 if not getattr(manager, "AI_agent", None):
                     return JSONResponse({"ok": False, "error": f"manager init failed: {e}"}, status_code=500)
 
+            # Собираем user prompt, включаем критерии в виде простого списка
+            criteria_lines = []
+            if isinstance(criteria, dict):
+                for k, v in criteria.items():
+                    if v is None or v == "":
+                        continue
+                    criteria_lines.append(f"{k}: {v}")
+            criteria_text = "\\n".join(criteria_lines) if criteria_lines else "no extra constraints"
+
             # Сформируем пользовательский prompt — просим массив с count элементами; кратко запросить уникальность имени
             user_prompt = (
                 f"Сгенерируй {count} уникальных агентов для бизнес-id {manager_business_id}. "
-                "Каждому агенту дай уникальное agent_name и краткую декларацию в поле declaration. "
+                f"Учитывай критерии:\\n{criteria_text}\\n"
+                "Каждому агенту дай уникальное agent_name и заполни все поля уникальными значениями"
                 "Верни ТОЛЬКО JSON-массив соответствующих объектов, без текста."
             )
 
@@ -613,8 +629,10 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                         return [v]
 
                     def as_bool(v):
-                        return bool(v) if not isinstance(v, str) else v.lower() in ("true","1","yes")
-
+                        if isinstance(v, bool): return v
+                        if v is None: return False
+                        return str(v).lower() in ("true","1","yes")
+                    
                     profile = item.get("profile") or {}
                     fin = item.get("financial") or {}
                     beh = item.get("behavioral") or {}

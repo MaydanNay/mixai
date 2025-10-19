@@ -1,0 +1,143 @@
+<!-- src/modules/clients/community_agents/public/html/autocreate.html -->
+
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Автосоздание агентов — Параметры</title>
+  <style>
+    body{font-family:Arial; margin:18px; max-width:980px}
+    label{display:block; margin:8px 0}
+    input, textarea, select{width:100%; box-sizing:border-box; padding:8px}
+    .row{margin:10px 0}
+    .two{display:inline-block; width:48%; vertical-align:top}
+    .two + .two{margin-left:4%}
+    button{padding:10px 14px; margin-top:12px}
+    pre{background:#f6f6f6; padding:12px; max-height:240px; overflow:auto}
+  </style>
+</head>
+<body>
+  <h3>Автосоздание агентов (LLM)</h3>
+
+  <p>Задай ключевые параметры — LLM сгенерирует профили агентов и сервер сохранит их.</p>
+
+  <div class="row two">
+    <label>Сколько агентов создать?
+      <input id="count" type="number" value="5" min="1" max="50"/>
+    </label>
+  </div>
+  <div class="row two">
+    <label>Business ID (опционально)
+      <input id="business_id" placeholder="оставь пустым чтобы сгенерировать новый"/>
+    </label>
+  </div>
+
+  <div class="row">
+    <label>Страна (или список стран через запятую)
+      <input id="country" placeholder="Kazakhstan, Russia, Uzbekistan"/>
+    </label>
+  </div>
+
+  <div class="row">
+    <label>Деятельность / профессия (например: Product Manager, Driver, Teacher)
+      <input id="occupation" placeholder="Product Manager"/>
+    </label>
+  </div>
+
+  <div class="row">
+    <label>Ключевые навыки / expertise (comma-separated)
+      <input id="expertise" placeholder="backend, product, sales"/>
+    </label>
+  </div>
+
+  <div class="row">
+    <label>Возраст / диапазон (опционально)
+      <input id="age" placeholder="25-40 или 30"/>
+    </label>
+  </div>
+
+  <div class="row">
+    <label>Пол (male/female/any)
+      <select id="gender">
+        <option value="any">any</option>
+        <option value="male">male</option>
+        <option value="female">female</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="row">
+    <label>Языки (comma-separated)
+      <input id="languages" placeholder="Russian: C2, English: B2"/>
+    </label>
+  </div>
+
+  <div class="row">
+    <label>Дополнительные пожелания / инструкция (напр. "генерируй агентов ориентированных на мобильный e-commerce")
+      <textarea id="free_text" rows="4" placeholder="Напиши дополнительные требования, которые LLM должен учесть"></textarea>
+    </label>
+  </div>
+
+  <div class="row" style="display:flex; gap:8px">
+    <button id="run">Запустить автосоздание</button>
+    <button id="back">Назад к списку</button>
+    <span id="status" style="margin-left:12px; align-self:center; color:#666"></span>
+  </div>
+
+  <h4>Результат</h4>
+  <pre id="out">idle</pre>
+
+<script>
+function splitList(raw) {
+    if (!raw) return [];
+    return String(raw).split(',').map(s=>s.trim()).filter(Boolean);
+}
+
+document.getElementById('back').addEventListener('click', ()=> {
+    window.location.href = '/store/agents';
+});
+
+document.getElementById('run').addEventListener('click', async () => {
+    const count = Number(document.getElementById('count').value) || 5;
+    const business_id = document.getElementById('business_id').value.trim() || null;
+    const criteria = {
+        country: splitList(document.getElementById('country').value),
+        occupation: document.getElementById('occupation').value.trim(),
+        expertise: splitList(document.getElementById('expertise').value),
+        age: document.getElementById('age').value.trim(),
+        gender: document.getElementById('gender').value,
+        languages: document.getElementById('languages').value.trim(),
+        free_text: document.getElementById('free_text').value.trim()
+    };
+
+    const payload = { count, business_id, criteria };
+
+    document.getElementById('status').innerText = 'running...';
+    document.getElementById('out').innerText = 'waiting for LLM... (this may take a few seconds)';
+    try {
+        const res = await fetch('/store/agents/autocreate', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(payload)
+        });
+        const j = await res.json();
+        if (!j.ok) {
+            document.getElementById('status').innerText = 'error';
+            document.getElementById('out').innerText = JSON.stringify(j, null, 2);
+            alert('autocreate failed: ' + (j.error || 'unknown'));
+            return;
+        }
+        document.getElementById('status').innerText = `created ${j.created}`;
+        document.getElementById('out').innerText = JSON.stringify(j.agents || j, null, 2);
+        // можно автоматом перейти в список
+        // window.location.href = '/store/agents';
+    } catch (e) {
+        console.error(e);
+        document.getElementById('status').innerText = 'fetch error';
+        document.getElementById('out').innerText = 'fetch error: ' + e;
+        alert('fetch error');
+    }
+});
+</script>
+</body>
+</html>
