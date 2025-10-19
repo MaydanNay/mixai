@@ -331,9 +331,6 @@ class AI_agents(OpenAIAgents):
                         # Обычный HTTP / HTTPS URL
                         resp = await client.get(url, follow_redirects=True)
                         resp.raise_for_status()
-                        # if int(resp.headers.get("content-length", 0)) > 5_000_000:
-                        #     raise ValueError("file too large")
-                        
                         content = resp.content
                         if len(content) > 5_000_000:
                             raise ValueError("file too large")
