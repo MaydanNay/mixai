@@ -224,7 +224,6 @@ async function openEdit(agent_id) {
 
         // простые поля
         document.getElementById('edit_gender').value = p.gender || '';
-        document.getElementById('edit_age').value = p.age || '';
         document.getElementById('edit_birth').value = p.birth || '';
         document.getElementById('edit_country').value = p.country || '';
         document.getElementById('edit_city').value = p.city || '';
@@ -321,7 +320,6 @@ document.getElementById('modalSave').addEventListener('click', async () => {
     const agent_id = document.getElementById('edit_agent_id').value;
     const profile = {
         gender: document.getElementById('edit_gender').value || null,
-        age: document.getElementById('edit_age').value || null,
         birth: document.getElementById('edit_birth').value || null,
         country: document.getElementById('edit_country').value || null,
         city: document.getElementById('edit_city').value || null,
@@ -388,7 +386,7 @@ document.getElementById('modalSave').addEventListener('click', async () => {
         agent_role: document.getElementById('edit_agent_role').value.trim(),
         profile
     };
-    
+
     try {
         const res = await fetch('/store/agents/' + encodeURIComponent(agent_id) + '/update', {
             method: 'POST',

@@ -373,6 +373,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 return d
             
             fin_in = profile_in.get("financial") or {}
+            
             # allow flat fields in profile_in like in create form
             income_monthly = to_number(fin_in.get("income_monthly") or profile_in.get("income_monthly") or profile_existing.get("financial", {}).get("income_monthly"))
             expenses_monthly = to_number(fin_in.get("expenses_monthly") or profile_in.get("expenses_monthly") or profile_existing.get("financial", {}).get("expenses_monthly"))
@@ -435,7 +436,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
             cfg_profile = {
                 "gender": pick("gender"),
-                "age": pick("age"),
                 "birth": pick("birth"),
                 "country": pick("country"),
                 "city": pick("city"),
