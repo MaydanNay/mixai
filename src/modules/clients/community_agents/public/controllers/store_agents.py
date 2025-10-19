@@ -445,8 +445,11 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         """
         try:
             count = int(payload.get("count") or 5)
+            max_count = 30
             if count <= 0:
                 return JSONResponse({"ok": False, "error": "count must be > 0"}, status_code=400)
+            if count > max_count:
+                count = max_count
 
             criteria = payload.get("criteria") or {}
             business_id_in = payload.get("business_id")
@@ -565,9 +568,9 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
             # Сформируем пользовательский prompt — просим массив с count элементами; кратко запросить уникальность имени
             user_prompt = (
-                f"Сгенерируй {count} уникальных агентов для бизнес-id {manager_business_id}. "
-                f"Учитывай критерии:\\n{criteria_text}\\n"
-                "Каждому агенту дай уникальное agent_name и заполни все поля уникальными значениями"
+                f"Сгенерируй {count} уникальных агентов для бизнес-id {manager_business_id}.\n"
+                f"Учитывай критерии:\n{criteria_text}\n"
+                "Каждому агенту дай уникальное agent_name и заполни все поля уникальными значениями.\n"
                 "Верни ТОЛЬКО JSON-массив соответствующих объектов, без текста."
             )
 
@@ -611,7 +614,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
                     # нормализуем поля
                     aid = str(uuid.uuid4())
-                    bid = str(uuid.uuid4())
                     name = str(item.get("agent_name") or f"Agent-{aid[:8]}")
                     # role = str(item.get("agent_role") or payload.get("agent_role") or "assistant")
                     role = str(item.get("agent_role") or "assistant")
@@ -701,7 +703,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
                     cfg = {
                         "agent_id": aid,
-                        "business_id": bid,
+                        "business_id": manager_business_id,
                         "agent_name": name,
                         "agent_role": role,
                         "avatar": avatar,
