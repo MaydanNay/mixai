@@ -26,6 +26,13 @@
 
     <fieldset>
         <legend>Биография и контекст</legend>
+        <label>Пол
+            <select id="gender" class="small">
+                <option value="">Не выбран</option>
+                <option value="male">Мужской</option>
+                <option value="female">Женский</option>
+            </select>
+        </label>
         <label>Возраст<input id="age" class="small" placeholder="от 16 лет до 70 лет"/></label>
         <label>Дата рождения<input id="birth" class="small"  placeholder="22.01.2000"/></label>
         <label>Страна<input id="country" placeholder="Страна в которой проживает агент"/></label>
@@ -205,6 +212,7 @@
 
                 profile: {
                     // Биография и контекст
+                    gender: document.getElementById('gender').value || null,
                     age: document.getElementById('age').value.trim(),
                     birth: document.getElementById('birth').value.trim(),
                     country: document.getElementById('country').value.trim(),

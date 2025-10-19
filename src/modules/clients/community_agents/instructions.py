@@ -164,6 +164,7 @@ def build_persona_instruction(cfg: dict) -> str:
     instruction = (
         f"Персона агента (коротко, от первого лица):\n"
         f"- Мое имя: {name}.\n"
+        f"- Мой пол: {gender}.\n"
         f"- Профессия/род занятий: {occupation}.\n"
         f"- Страна/Город: {country}/{city}.\n"
         f"- Черты/тон: {personality or '-'};\n" 
@@ -224,7 +225,6 @@ def build_instruction(persona_cfg: Optional[dict] = None, content_type: str = "t
       - поведение по типу контента (target/landing/product/...),
       - дополнение extra (если передано).
     """
-    # --- normalize content_type robustly ---
     if not isinstance(content_type, str):
         try:
             content_type = str(content_type)

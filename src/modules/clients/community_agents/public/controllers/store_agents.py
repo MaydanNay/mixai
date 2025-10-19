@@ -52,7 +52,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     return [s.strip() for s in v.split(sep) if s.strip()]
                 return [v]
 
-            # ---- helper: safe numeric parse ----
+            # helper: safe numeric parse
             def to_number(v, default=None):
                 try:
                     if v is None or v == "": return default
@@ -60,7 +60,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 except Exception:
                     return default
 
-            # ---- financial section: для оценки бюджета и реакции на цену ----
+            # financial section: для оценки бюджета и реакции на цену
             fin = profile_in.get("financial") or {}
 
             # поддерживаем оба формата: прямные поля или flat поля из формы
@@ -115,7 +115,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 "price_sensitivity": price_sensitivity
             }
 
-            # ---- behavioral section: для моделирования реакции на офферы ----
+            # behavioral section: для моделирования реакции на офферы
             beh = profile_in.get("behavioral") or {}
             behavioral = {
                 "purchase_frequency": beh.get("purchase_frequency") or profile_in.get("purchase_frequency"),
@@ -129,7 +129,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 "peak_contact_hours": beh.get("peak_contact_hours") or profile_in.get("peak_contact_hours") or []
             }
 
-            # ---- demographics / family: влияет на расходы и потребности ----
+            # demographics / family: влияет на расходы и потребности
             demo = profile_in.get("demographics") or {}
 
             # поддерживаем и плоские поля из формы
@@ -149,9 +149,10 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 "commute_minutes": commute_minutes,
             }
 
-            # ---- остальная часть профайла (bio, skills и т.д.) ----
+            # bio, skills и т.д.
             cfg_profile = {
                 # идентификация/био
+                "gender": profile_in.get("gender"),
                 "age": profile_in.get("age"),
                 "birth": profile_in.get("birth"),
                 "country": profile_in.get("country"),
