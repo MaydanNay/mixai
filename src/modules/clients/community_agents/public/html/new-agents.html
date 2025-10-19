@@ -33,7 +33,6 @@
                 <option value="female">Женский</option>
             </select>
         </label>
-        <label>Возраст<input id="age" class="small" placeholder="от 16 лет до 70 лет"/></label>
         <label>Дата рождения<input id="birth" class="small"  placeholder="22.01.2000"/></label>
         <label>Страна<input id="country" placeholder="Страна в которой проживает агент"/></label>
         <label>Город<input id="city" placeholder="Город в котором проживает агент"/></label>
@@ -183,7 +182,6 @@
         }
 
         document.getElementById('fill_sample').addEventListener('click', ()=>{
-            document.getElementById('age').value = "34";
             document.getElementById('country').value = "Kazakhstan";
             document.getElementById('city').value = "Almaty";
             document.getElementById('education').value = "Bachelor";
@@ -213,7 +211,6 @@
                 profile: {
                     // Биография и контекст
                     gender: document.getElementById('gender').value || null,
-                    age: document.getElementById('age').value.trim(),
                     birth: document.getElementById('birth').value.trim(),
                     country: document.getElementById('country').value.trim(),
                     city: document.getElementById('city').value.trim(),

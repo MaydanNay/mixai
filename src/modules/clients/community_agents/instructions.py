@@ -60,7 +60,7 @@ def _normalize_persona_cfg(cfg: Optional[dict]) -> dict:
 
         # копируем часто встречающиеся поля если есть
         for k in (
-            "age", "city", "country", "birth", "verbosity", "tone", "use_emojis",
+            "city", "country", "birth", "verbosity", "tone", "use_emojis",
             "current_occupation", "personality", "tastes", "languages"
         ):
             if k in cfg:
@@ -218,7 +218,7 @@ TYPE_OVERRIDES = {
     )
 }
 
-def build_instruction(persona_cfg: Optional[dict] = None, content_type: str = "target", extra: Optional[str] = None) -> str:
+def build_instruction(persona_cfg: Optional[dict] = None, content_type: str = None, extra: Optional[str] = None) -> str:
     """Составляет финальную system-инструкцию:
       - базовая human-инструкция,
       - персональная часть (персона/профиль агента),
@@ -226,11 +226,9 @@ def build_instruction(persona_cfg: Optional[dict] = None, content_type: str = "t
       - дополнение extra (если передано).
     """
     if not isinstance(content_type, str):
-        try:
-            content_type = str(content_type)
-        except Exception:
-            content_type = "target"
-    content_type = (content_type or "target").lower()
+        content_type = str(content_type)
+
+    content_type = content_type.lower()
 
     # Нормализуем профиль
     persona_profile = _normalize_persona_cfg(persona_cfg)

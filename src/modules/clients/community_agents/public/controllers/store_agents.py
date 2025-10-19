@@ -153,7 +153,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             cfg_profile = {
                 # идентификация/био
                 "gender": profile_in.get("gender"),
-                "age": profile_in.get("age"),
                 "birth": profile_in.get("birth"),
                 "country": profile_in.get("country"),
                 "city": profile_in.get("city"),
