@@ -21,32 +21,21 @@ async def build_system_instruction_for_customer(agent_id: str, override_type: st
     """Возвращает (system_instruction, cfg).
     Использует поле cfg['instruction_type'] или cfg['persona'].get('default_type') для выбора типа.
     """
+    logging.info(f"[build_system_instruction_for_customer] override_type: {override_type}")
+
     try:
         cfg = await get_agent_config(str(agent_id))
     except Exception:
         logging.exception("Failed to load agent config for %s", agent_id)
         cfg = None
 
-    logging.info(f"[build_system_instruction_for_customer] cfg: {cfg}")
-
-    logging.info(f"[build_system_instruction_for_customer] override_type: {override_type}")
-
     # Нормализуем profile из cfg (поддерживает cfg.profile, cfg.persona, плоскую структуру)
     persona_meta = _normalize_persona_cfg(cfg if isinstance(cfg, dict) else {})
-
     
-    # Определяем тип инструкции: явное поле в конфиге, потом default_type в profile, иначе 'target'
-    instr_type = override_type or (cfg.get("instruction_type") if isinstance(cfg, dict) and cfg.get("instruction_type") else None)
-    
-    # Защита: если instr_type — не строка или — странная структура (dict/list) — дефолтим на 'target'
-    if not isinstance(instr_type, str):
-        logging.warning("[build_system_instruction_for_customer] malformed instruction type for %s: %r — defaulting to 'target'", agent_id, instr_type)
-        instr_type = "target"
-
     try:
-        system_instr = build_instruction(persona_meta, content_type=instr_type)
+        system_instr = build_instruction(persona_meta, content_type=override_type)
     except Exception:
-        logging.exception("Failed to build instruction for %s with type=%s", agent_id, instr_type)
+        logging.exception("Failed to build instruction for %s with type=%s", agent_id, override_type)
         system_instr = combine_instructions("")
     return system_instr, cfg
 

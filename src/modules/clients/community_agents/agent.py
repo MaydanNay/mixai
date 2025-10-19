@@ -17,7 +17,6 @@ from qdrant_client import AsyncQdrantClient
 from agents import Agent, ModelSettings, Runner
 
 from src.server.mcp.mcp_rag import RAGServer
-from src.modules.bots.agent_role import agent_role
 from src.server.mcp.mcp_memory import MemoryServer
 from src.modules.base.utils.openai_client import OpenAIWrapper
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
@@ -25,7 +24,6 @@ from src.database.db_queries_history import _normalize_to_role_content
 from src.modules.clients.community_agents.agent_store_db import get_agent_config
 
 from src.modules.clients.community_agents.create_agents import create_agent
-from src.modules.clients.business_platform.controllers.agent_instructions import agent_instruction
 
 async def _maybe_shutdown(agent):
     if not agent:

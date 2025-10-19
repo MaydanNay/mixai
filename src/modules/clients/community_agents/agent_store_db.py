@@ -47,11 +47,13 @@ async def get_agent_config(agent_id: str) -> Optional[Dict[str, Any]]:
         """, params=(str(agent_id),), fetch=True)
         if not rows:
             return None
+        
         rec = rows[0]
         cfg = rec.get("config") if hasattr(rec, "get") else rec["config"]
-        logging.info(f"[get_agent_config] raw config for agent_id={agent_id}: {cfg}")
         if isinstance(cfg, (dict, list)):
             return cfg
+        logging.info(f"[get_agent_config] agent_id={agent_id}: {cfg}")
+        
         try:
             return json.loads(cfg)
         except Exception:

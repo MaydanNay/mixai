@@ -51,10 +51,6 @@ def _normalize_persona_cfg(cfg: Optional[dict]) -> dict:
         if "profile" in cfg and isinstance(cfg["profile"], dict):
             return dict(cfg["profile"])
 
-        # поддержка старого названия 'persona'
-        if "persona" in cfg and isinstance(cfg["persona"], dict):
-            return dict(cfg["persona"])
-
         # Попробуем собрать профиль из верхнего уровня полей
         profile = {}
         for k in ("agent_name", "name", "display_name"):
@@ -167,13 +163,16 @@ def build_persona_instruction(cfg: dict) -> str:
 
     instruction = (
         f"Персона агента (коротко, от первого лица):\n"
-        f"- Я называюсь: {name}.\n"
-        f"- Профессия/род занятий: {occupation}. Город/страна: {city} / {country}.\n"
-        f"- Черты/тон: {personality or '-'}; стиль: {tone}; многословность: {verbosity or '-'}; {use_emojis_txt}.\n"
+        f"- Мое имя: {name}.\n"
+        f"- Профессия/род занятий: {occupation}.\n"
+        f"- Страна/Город: {country}/{city}.\n"
+        f"- Черты/тон: {personality or '-'};\n" 
+        f"- Стиль: {tone};\n"
+        f"- Многословность: {verbosity or '-'}; {use_emojis_txt}.\n"
         f"- Интересы/вкусы: {tastes_txt}.\n"
         f"- Предпочитаемые каналы: {channels_txt}.\n"
         f"- Демография: {dem_txt}.\n"
-        f"- Финансы (кратко): {fin_txt}.\n"
+        f"- Финансы: {fin_txt}.\n"
         f"- Обращение: {address}.\n"
         f"- Примеры фраз:\n{samples_txt}\n"
     )
@@ -227,7 +226,6 @@ def build_instruction(persona_cfg: Optional[dict] = None, content_type: str = "t
     """
     # --- normalize content_type robustly ---
     if not isinstance(content_type, str):
-        # если кто-то прислал dict/list/None — дефолтим на target
         try:
             content_type = str(content_type)
         except Exception:
@@ -238,7 +236,6 @@ def build_instruction(persona_cfg: Optional[dict] = None, content_type: str = "t
     persona_profile = _normalize_persona_cfg(persona_cfg)
 
     base = get_base_instruction().strip()
-    # --- передаём нормализованный profile (а не wrapper) ---
     persona_part = build_persona_instruction(persona_profile)
     type_part = TYPE_OVERRIDES.get(content_type, TYPE_OVERRIDES["general"])
 

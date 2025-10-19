@@ -12,90 +12,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 
 from src.modules.clients.community_agents.ws import WSCONN_DISPATCH
 from src.modules.clients.community_agents.dispatch_community import DispatchCommunity
-
-# Храним задачи (task_id -> status info)
-TASKS: Dict[str, Dict[str, Any]] = {}
-TASKS_LOCK = asyncio.Lock()
-TASKS_TTL = 60 * 60 * 24  # 1 день
-
-async def _set_task(task_id: str, data: Dict[str, Any]):
-    async with TASKS_LOCK:
-        TASKS[task_id] = data
-
-
-async def _update_task(task_id: str, **kwargs):
-    async with TASKS_LOCK:
-        if task_id in TASKS:
-            TASKS[task_id].update(kwargs)
-
-
-async def _get_task(task_id: str) -> Dict[str, Any] | None:
-    async with TASKS_LOCK:
-        return TASKS.get(task_id)
-
-
-async def _clean_old_tasks():
-    now = time.time()
-    async with TASKS_LOCK:
-        to_del = [tid for tid, v in TASKS.items() if v.get("finished") and (now - v["finished"]) > TASKS_TTL]
-        for tid in to_del:
-            TASKS.pop(tid, None)
-
-
-_GLOBAL_DISPATCH: DispatchCommunity | None = None
-def get_global_dispatch() -> DispatchCommunity:
-    global _GLOBAL_DISPATCH
-    if _GLOBAL_DISPATCH is None:
-        _GLOBAL_DISPATCH = DispatchCommunity(
-            business_id = None,
-            business_name = "global-broadcast",
-            agent_id = None,
-            agent_name = "broadcast",
-            access_token = None,
-            channel = "ws",
-            manager = WSCONN_DISPATCH,
-            max_agents = 1000,
-            cleanup_interval = 2000,
-        )
-    return _GLOBAL_DISPATCH
-
-
-# Функции для регистрации в FastAPI startup/shutdown
-async def start_global_dispatch_background_task():
-    dispatch = get_global_dispatch()
-    if getattr(dispatch, "_cleanup_task", None) is None:
-        dispatch._cleanup_task = asyncio.create_task(dispatch.cleanup_community_agents())
-        dispatch._tasks_cleaner = asyncio.create_task(_periodic_tasks_cleaner())
-
-
-async def stop_global_dispatch_background_task():
-    dispatch = _GLOBAL_DISPATCH
-    if dispatch:
-        if getattr(dispatch, "_cleanup_task", None):
-            try:
-                dispatch._cleanup_task.cancel()
-                await asyncio.gather(dispatch._cleanup_task, return_exceptions=True)
-            except Exception:
-                logging.exception("Failed to stop global dispatch cleanup task")
-            dispatch._cleanup_task = None
-        if getattr(dispatch, "_tasks_cleaner", None):
-            try:
-                dispatch._tasks_cleaner.cancel()
-                await asyncio.gather(dispatch._tasks_cleaner, return_exceptions=True)
-            except Exception:
-                logging.exception("Failed to stop tasks_cleaner")
-            dispatch._tasks_cleaner = None
-
-
-async def _periodic_tasks_cleaner(interval: int = 60*60):
-    try:
-        while True:
-            await asyncio.sleep(interval)
-            await _clean_old_tasks()
-    except asyncio.CancelledError:
-        return
-    except Exception:
-        logging.exception("Tasks cleaner failed")
+from src.modules.clients.community_agents.tasks import _get_task, _set_task, _update_task, get_global_dispatch
 
 
 def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
@@ -110,11 +27,21 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         thread_id = params.get("thread_id")
         project_id = params.get("project_id")
         try:
-            await WSCONN_DISPATCH.connect_agent(websocket, agent_id, thread_id=thread_id, project_id=project_id)
+            await WSCONN_DISPATCH.connect_agent(
+                websocket, 
+                agent_id, 
+                thread_id = thread_id, 
+                project_id = project_id
+            )
             while True:
                 data = await websocket.receive_json()
                 if isinstance(data, dict) and data.get("type") == "subscribe":
-                    await WSCONN_DISPATCH.update_subscription(agent_id, websocket, project_id=data.get("project_id"), thread_id=data.get("thread_id"))
+                    await WSCONN_DISPATCH.update_subscription(
+                        agent_id, 
+                        websocket, 
+                        project_id = data.get("project_id"), 
+                        thread_id = data.get("thread_id")
+                    )
         except WebSocketDisconnect:
             await WSCONN_DISPATCH.disconnect_agent(websocket, agent_id)
         except Exception:

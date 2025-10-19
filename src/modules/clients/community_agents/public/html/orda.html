@@ -44,6 +44,88 @@
         const msgEl = document.getElementById('message');
         const loader = document.getElementById('loader');
         const resultBox = document.getElementById('result');
+        const statusEl = document.createElement('div');
+        statusEl.style.marginBottom = '8px';
+        document.body.insertBefore(statusEl, document.body.firstChild);
+
+        // dispatch id — должен совпадать с dispatch_key на сервере
+        const DISPATCH_ID = 'global-broadcast';
+        const wsProto = (location.protocol === 'https:') ? 'wss' : 'ws';
+        const dispatchUrl = `${wsProto}://${location.host}/ws/dispatch/${encodeURIComponent(DISPATCH_ID)}`;
+
+        let ws = null;
+        let reconnectTimer = null;
+        let connected = false;
+
+        function setStatus(text, color = 'black') {
+            statusEl.innerText = text;
+            statusEl.style.color = color;
+        }
+
+        function connectWS() {
+            if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+            setStatus('Connecting to dispatch WebSocket...', 'orange');
+
+            try {
+                ws = new WebSocket(dispatchUrl);
+            } catch(e) {
+                setStatus('WS init failed', 'red');
+                scheduleReconnect();
+                return;
+            }
+
+            ws.onopen = () => {
+                connected = true;
+                setStatus('Connected to dispatch (ready to receive agent messages)', 'green');
+                try { ws.send(JSON.stringify({type: 'hello', client: 'orda_front'})); } catch(e) {}
+            };
+
+            ws.onmessage = (ev) => {
+                try {
+                    const data = JSON.parse(ev.data);
+                    if (data && data.type === 'ai_response' && data.message) {
+                        const m = data.message;
+                        const when = data.created_at ? ` [${new Date(data.created_at).toLocaleTimeString()}]` : '';
+                        const reaction = m.reaction ? ` (${m.reaction})` : '';
+                        const text = (m.text_response || '').trim();
+                        const attachments = (m.attachments || []).length ? `\nAttachments: ${JSON.stringify(m.attachments)}` : '';
+                        appendResult(`${when} ${text}${reaction}${attachments}`);
+                    } else {
+                        appendResult(`RAW: ${JSON.stringify(data)}`);
+                    }
+                } catch(e) {
+                    appendResult('Invalid WS message: ' + ev.data);
+                }
+            };
+
+            ws.onclose = () => {
+                connected = false;
+                setStatus('Dispatch WS closed. Reconnecting...', 'orange');
+                scheduleReconnect();
+            };
+
+            ws.onerror = (err) => {
+                console.error('WS error', err);
+                setStatus('Dispatch WS error', 'red');
+                try { ws.close(); } catch(e) {}
+            };
+        }
+
+        function scheduleReconnect() {
+            if (reconnectTimer) return;
+            reconnectTimer = setTimeout(() => {
+                reconnectTimer = null;
+                connectWS();
+            }, 2000);
+        }
+
+        function appendResult(text) {
+            resultBox.classList.remove('hidden');
+            resultBox.innerText = (resultBox.innerText || '') + text + '\n';
+        }
+
+        // start WS on page load
+        connectWS();
 
         function setLoading(on) {
             if (on) {
@@ -57,6 +139,18 @@
             }
         }
 
+        // helper: ждём открытия ws (timeout ms)
+        function waitForWSOpen(timeout = 5000) {
+            return new Promise((resolve, reject) => {
+                const start = Date.now();
+                (function check() {
+                if (ws && ws.readyState === WebSocket.OPEN) return resolve(true);
+                if (Date.now() - start > timeout) return reject(new Error("WS open timeout"));
+                setTimeout(check, 100);
+                })();
+            });
+        }
+
         sendBtn.onclick = async () => {
             const content = (msgEl.value || '').trim();
             if (!content) {
@@ -68,6 +162,14 @@
             setLoading(true);
             resultBox.innerText = '';
 
+            // ждём подключения к dispatch WS
+            try {
+                await waitForWSOpen(5000);
+            } catch(e) {
+                appendResult('Warning: dispatch WS not connected yet. Продолжаем отправку, но сообщения могут не прийти в реальном времени.');
+                return;
+            }
+
             try {
                 const resp = await fetch('/broadcast_message', {
                     method: 'POST',
@@ -77,10 +179,12 @@
 
                 const j = await resp.json();
                 if (!j || !j.ok) {
-                    resultBox.innerText = 'Ошибка: ' + (j && j.error ? j.error : `status ${resp.status}`);
+                    appendResult('Ошибка: ' + (j && j.error ? j.error : `status ${resp.status}`));
                     setLoading(false);
                     return;
                 }
+
+                appendResult(`Broadcast started, task_id=${j.task_id}. Ждём сообщений от агентов...`);
 
                 const taskId = j.task_id;
                 if (!taskId) {
@@ -91,14 +195,14 @@
 
                 // poll
                 const pollInterval = 1500;
-                const maxPolls = 120; // 3 мин
+                const maxPolls = 120;
                 let polls = 0;
 
                 const poll = async () => {
                     try {
                         const r = await fetch(`/task/${taskId}`);
                         if (r.status === 404) {
-                            resultBox.innerText = 'Task not found';
+                            appendResult('Task not found'); 
                             setLoading(false);
                             return;
                         }
@@ -106,7 +210,7 @@
                         if (s.status === 'running') {
                             polls += 1;
                             if (polls > maxPolls) {
-                                resultBox.innerText = 'Timeout waiting for result';
+                                appendResult('Timeout waiting for result');
                                 setLoading(false);
                                 return;
                             }
@@ -126,25 +230,25 @@
                                 'Подробности:',
                                 JSON.stringify((out.details || []).slice(0,50), null, 2)
                             ];
-                            resultBox.innerText = lines.join('\n');
+                            appendResult('Broadcast finished. Summary: ' + JSON.stringify(s.result.summary || s.result));
                             setLoading(false);
                             return;
                         }
                         if (s.status === 'error') {
-                            resultBox.innerText = 'Ошибка в задаче: ' + (s.error || 'unknown');
+                            appendResult('Ошибка в задаче: ' + (s.error || 'unknown'));
                             setLoading(false);
                             return;
                         }
-                        resultBox.innerText = 'Неожиданный статус: ' + JSON.stringify(s);
+                        appendResult('Неожиданный статус: ' + JSON.stringify(s));
                         setLoading(false);
                     } catch(e) {
-                        resultBox.innerText = 'Poll error: ' + String(e);
+                        appendResult('Poll error: ' + String(e));
                         setLoading(false);
                     }
                 };
                 poll();
             } catch(e) {
-                resultBox.innerText = 'Fetch error: ' + String(e);
+                appendResult('Fetch error: ' + String(e));
                 setLoading(false);
             }
         };

@@ -27,6 +27,7 @@ from src.server.initializers.init_whatsapp import init_wa_sessions
 from src.modules.bots.handler.handler_bot import _periodic_cleanup_task
 from src.modules.qdrant.sparse_embedder_tfidf import TfidfSparseEmbedder
 from src.modules.auth.waba.auth_waba.waba_refresh_token import refresh_whatsapp_tokens_periodically
+from src.modules.clients.community_agents.tasks import start_global_dispatch_background_task, stop_global_dispatch_background_task
 
 # sub-apps агентов
 from src.modules.bots.assistant.agent_server import assistant
@@ -187,22 +188,14 @@ async def lifespan(app: FastAPI):
         # Инициализируем сессии WhatsApp
         # asyncio.create_task(init_wa_sessions(db_conn))
 
+        await start_global_dispatch_background_task()
+
         # Запускаем планировщик при старте приложения
         scheduler.start()
 
         yield
         
     finally:
-        try:
-            scheduler.shutdown()
-        except AttributeError:
-           logging.warning("Scheduler already shut down or loop missing")
-           pass
-
-        # Закрываем клиент при завершении работы приложения
-        await pool_http.aclose()
-        logging.info("HTTP-клиент закрыт.")
-
         # Закрываем фоновую задачу
         bg = getattr(app.state, "background_tasks", {})
         if bg:
@@ -215,6 +208,16 @@ async def lifespan(app: FastAPI):
             # Дожидаемся завершения задач
             await asyncio.gather(*bg.values(), return_exceptions=True)
             logging.info("Background tasks cancelled and awaited.")
+
+        try:
+            scheduler.shutdown()
+        except AttributeError:
+           logging.warning("Scheduler already shut down or loop missing")
+           pass
+
+        # Закрываем клиент при завершении работы приложения
+        await pool_http.aclose()
+        logging.info("HTTP-клиент закрыт.")
 
         # Закрываем Qdrant
         qc = getattr(app.state, "qdrant_client", None)
