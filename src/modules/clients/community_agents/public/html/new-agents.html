@@ -25,7 +25,7 @@
     </fieldset>
 
     <fieldset>
-        <legend>Биография и контекст</legend>
+        <legend>Биография</legend>
         <label>Пол
             <select id="gender" class="small">
                 <option value="">Не выбран</option>
@@ -76,17 +76,17 @@
         </label>
         <label>Тон общения
             <select id="tone">
-                <option value="concise">concise</option>
-                <option value="detailed">detailed</option>
-                <option value="formal">formal</option>
-                <option value="informal">informal</option>
+                <option value="concise">Лаконичный</option>
+                <option value="detailed">Подробный</option>
+                <option value="formal">Формальный</option>
+                <option value="informal">Неформальный</option>
             </select>
         </label>
         <label>Многословность
             <select id="verbosity">
-                <option value="low">low</option>
-                <option value="medium">medium</option>
-                <option value="high">high</option>
+                <option value="low">Маленькая</option>
+                <option value="medium">Средняя</option>
+                <option value="high">Большая</option>
             </select>
         </label>
         <label>Стиль юмора
@@ -118,8 +118,8 @@
         </label>
         <label>Источники дохода<input id="income_sources" placeholder="employer, side_gig"/></label>
         <label>Ежемесячные расходы<input id="expenses_monthly" class="small" placeholder="число"/></label>
-        <label>Разбивка расходов - JSON или запятая: rent:400,food:200<input id="expenses_breakdown" placeholder="rent:400,food:200,..."/></label>
-        <label>Сбережения rate<input id="savings_rate" placeholder="0.05"/></label>
+        <label>Разбивка расходов<input id="expenses_breakdown" placeholder="rent:400,food:200,..."/></label>
+        <label>Сбережения<input id="savings_rate" placeholder="0.05"/></label>
         <label>Общий долг<input id="debt_total" class="small" placeholder="число"/></label>
         <label>Кредитный рейтинг<input id="credit_score_sim" class="small" placeholder="300-850"/></label>
         <label>Готовый бюджет на продукт<input id="budget_for_product" class="small" placeholder="число (если пусто вычисляем автоматически)"/></label>
@@ -129,13 +129,13 @@
         <legend>Поведение покупателя - нужен для симуляции конверсии и каналов</legend>
         <label>Частота покупок<input id="purchase_frequency" placeholder="monthly/quarterly/one-off"/></label>
         <label>Средний чек<input id="avg_order_value" placeholder="число"/></label>
-        <label>Предпочитаемые каналы<input id="preferred_channels" placeholder="instagram,whatsapp,email"/></label>
+        <label>Предпочитаемые каналы связи<input id="preferred_channels" placeholder="instagram,whatsapp,email"/></label>
         <label>Время принятия решения, дней<input id="decision_time_days" class="small" placeholder="число"/></label>
-        <label>Лояльность бренду 0..1 <input id="brand_loyalty" placeholder="0.3"/></label>
-        <label>Уровень доверия 0..1 <input id="trust_level" placeholder="0.5"/></label>
-        <label>Техническая грамотность 1..5 <input id="tech_savviness" placeholder="3"/></label>
-        <label>Отзывчивость 0..1 <input id="responsiveness" placeholder="0.6"/></label>
-        <label>Часы пик<input id="peak_contact_hours" placeholder="19,20"/></label>
+        <label>Лояльность бренду<input id="brand_loyalty" placeholder="0.3"/></label>
+        <label>Уровень доверия<input id="trust_level" placeholder="0.5"/></label>
+        <label>Техническая грамотность<input id="tech_savviness" placeholder="3"/></label>
+        <label>Отзывчивость<input id="responsiveness" placeholder="0.6"/></label>
+        <label>Час пик<input id="peak_contact_hours" placeholder="19,20"/></label>
     </fieldset>
 
     <fieldset>
@@ -143,8 +143,20 @@
         <label>Размер домохозяйства<input id="household_size" class="small" placeholder="число"/></label>
         <label>Семейное положение<input id="marital_status" placeholder="single/married"/></label>
         <label>Количество детей<input id="children_count" class="small" placeholder="0"/></label>
-        <label>Владеет жильём<select id="home_owner"><option value="false">Нет</option><option value="true">Да</option></select></label>
-        <label>Есть авто<select id="vehicle"><option value="false">Нет</option><option value="true">Да</option></select></label>
+        <label>
+            Владеет жильём
+            <select id="home_owner">
+                <option value="false">Нет</option>
+                <option value="true">Да</option>
+            </select>
+        </label>
+        <label>
+            Есть авто
+            <select id="vehicle">
+                <option value="false">Нет</option>
+                <option value="true">Да</option>
+            </select>
+        </label>
         <label>Время в пути до работы (мин)<input id="commute_minutes" class="small" placeholder="число"/></label>
     </fieldset>
 
@@ -152,13 +164,13 @@
         <legend>Дополнительно</legend>
         <label>Любимые темы<input id="favorite_topics"/></label>
         <label>Нелюбимые темы<input id="disliked_topics"/></label>
-        <label>Примечание / persona_internal<textarea id="persona_notes" rows="3"></textarea></label>
+        <label>Примечание<textarea id="persona_notes" rows="3"></textarea></label>
     </fieldset>
 
-    <button id="fill_sample">Fill sample</button>
-    <button id="create">Create</button>
+    <button id="fill_sample">Автозаполнение</button>
+    <button id="create">Создать</button>
     <div style="margin-top:12px">
-        <strong>Response:</strong>
+        <strong>Ответ:</strong>
         <pre id="out">idle</pre>
     </div>
 

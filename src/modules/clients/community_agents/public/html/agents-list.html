@@ -56,85 +56,171 @@
         <div class="row"><label>Agent name</label><input id="edit_agent_name" type="text"/></div>
         <div class="row"><label>Agent role</label><input id="edit_agent_role" type="text"/></div>
 
-        <h5>Profile</h5>
-        <div class="row"><label>Пол</label>
+        <h5>Биография</h5>
+        <div class="row">
+            <label>Пол</label>
             <select id="edit_gender">
-                <option value="">не указано</option>
-                <option value="male">male</option>
-                <option value="female">female</option>
+                <option value="">Не выбран</option>
+                <option value="male">Мужской</option>
+                <option value="female">Женский</option>
             </select>
         </div>
         <div class="row"><label>Дата рождения</label><input id="edit_birth" type="text"/></div>
         <div class="row"><label>Страна</label><input id="edit_country" type="text"/></div>
         <div class="row"><label>Город</label><input id="edit_city" type="text"/></div>
         <div class="row"><label>Образование</label><input id="edit_education" type="text"/></div>
-        <div class="row"><label>Occupation history (newline separated)</label><textarea id="edit_occupation_history" rows="3"></textarea></div>
-        <div class="row"><label>Current occupation</label><input id="edit_current_occupation" type="text"/></div>
-        <div class="row"><label>Major events</label><textarea id="edit_major_events" rows="2"></textarea></div>
+        <div class="row"><label>История занятости</label><textarea id="edit_occupation_history" rows="3"></textarea></div>
+        <div class="row"><label>Текущая профессия</label><input id="edit_current_occupation" type="text"/></div>
+        <div class="row"><label>Важные события в жизни (кратко)</label><textarea id="edit_major_events" rows="2"></textarea></div>
 
-        <div class="row"><label>Expertise (comma)</label><input id="edit_expertise" type="text"/></div>
-        <div class="row"><label>Hard skills (comma)</label><input id="edit_hard_skills" type="text"/></div>
-        <div class="row"><label>Soft skills (comma)</label><input id="edit_soft_skills" type="text"/></div>
-        <div class="row"><label>Languages (comma)</label><input id="edit_languages" type="text"/></div>
+        <h5>Навыки и компетенции</h5>
+        <div class="row"><label>Области экспертизы</label><input id="edit_expertise" type="text"/></div>
+        <div class="row"><label>Hard-скиллы</label><input id="edit_hard_skills" type="text"/></div>
+        <div class="row"><label>Soft-скиллы</label><input id="edit_soft_skills" type="text"/></div>
+        <div class="row"><label>Языки</label><input id="edit_languages" type="text"/></div>
 
-        <div class="row"><label>Core values (comma)</label><input id="edit_core_values" type="text"/></div>
-        <div class="row"><label>Motivations</label><input id="edit_motivations" type="text"/></div>
-        <div class="row"><label>Short goals</label><textarea id="edit_short_goals" rows="2"></textarea></div>
-        <div class="row"><label>Long goals</label><textarea id="edit_long_goals" rows="2"></textarea></div>
-        <div class="row"><label>Daily routine</label><textarea id="edit_daily_routine" rows="2"></textarea></div>
+        <h5>Ценности, мотивации и цели</h5>
+        <div class="row"><label>Основные ценности</label><input id="edit_core_values" type="text"/></div>
+        <div class="row"><label>Мотивация</label><input id="edit_motivations" type="text"/></div>
+        <div class="row"><label>Краткосрочные цели</label><textarea id="edit_short_goals" rows="2"></textarea></div>
+        <div class="row"><label>Долгосрочные цели</label><textarea id="edit_long_goals" rows="2"></textarea></div>
+        <div class="row"><label>Ежедневная рутина</label><textarea id="edit_daily_routine" rows="2"></textarea></div>
 
-        <div class="row"><label>Personality</label><input id="edit_personality" type="text"/></div>
-        <div class="row"><label>Тон</label><input id="edit_tone" type="text"/></div>
-        <div class="row"><label>Verbosity</label><input id="edit_verbosity" type="text"/></div>
-        <div class="row"><label>Humor style</label><input id="edit_humor_style" type="text"/></div>
-        <div class="row"><label>Use emojis</label>
-            <select id="edit_use_emojis"><option value="false">false</option><option value="true">true</option></select>
+        <h5>Поведение и стиль общения</h5>
+        <div class="row">
+            <label>Личность</label>
+            <input id="edit_personality" type="text"/></div>
+        <div class="row">
+            <label>Тон общения</label>
+            <select id="edit_tone">
+                <option value="concise">Лаконичный</option>
+                <option value="detailed">Подробный</option>
+                <option value="formal">Формальный</option>
+                <option value="informal">Неформальный</option>
+            </select>
         </div>
-        <div class="row"><label>Quirks (comma)</label><input id="edit_quirks" type="text"/></div>
+        <div class="row">
+            <label>Многословность</label>
+            <select id="edit_verbosity">
+                <option value="low">Маленькая</option>
+                <option value="medium">Средняя</option>
+                <option value="high">Большая</option>
+            </select>
+        <div class="row">
+            <label>Стиль юмора</label>
+            <input id="edit_humor_style" type="text"/></div>
+        <div class="row">
+            <label>Использует смайлики в общение</label>
+            <select id="edit_use_emojis">
+                <option value="false">Нет</option>
+                <option value="true">Да</option>
+            </select>
+        </div>
+        <div class="row">
+            <label>Странности</label>
+            <input id="edit_quirks" type="text"/>
+        </div>
 
-        <h6>Financial</h6>
-        <div class="row"><label>Income monthly</label><input id="edit_income_monthly" type="text"/></div>
-        <div class="row"><label>Income type</label><input id="edit_income_type" type="text"/></div>
-        <div class="row"><label>Income sources (comma)</label><input id="edit_income_sources" type="text"/></div>
-        <div class="row"><label>Expenses monthly</label><input id="edit_expenses_monthly" type="text"/></div>
-        <div class="row"><label>Expenses breakdown (k:v, comma)</label><input id="edit_expenses_breakdown" type="text"/></div>
-        <div class="row"><label>Savings rate</label><input id="edit_savings_rate" type="text"/></div>
-        <div class="row"><label>Debt total</label><input id="edit_debt_total" type="text"/></div>
-        <div class="row"><label>Credit score sim</label><input id="edit_credit_score_sim" type="text"/></div>
-        <div class="row"><label>Budget for product</label><input id="edit_budget_for_product" type="text"/></div>
+        <h6>Финансы - нужны для оценки платёжеспособности и реакции на цену продукта</h6>
+        <div class="row">
+            <label>Ежемесячный доход</label>
+            <input id="edit_income_monthly" type="text"/>
+        </div>
+        <div class="row">
+            <label>Тип дохода</label>
+            <select id="edit_income_type">
+                <option value="salary">Зарплата</option>
+                <option value="freelance">Фриланс</option>
+                <option value="business">Бизнес</option>
+                <option value="pension">Пенсия</option>
+                <option value="student">Студент</option>
+                <option value="unemployed">Безработный</option>
+            </select>
+        </div>
+        <div class="row">
+            <label>Источники дохода</label>
+            <input id="edit_income_sources" type="text"/>
+        </div>
+        <div class="row">
+            <label>Ежемесячные расходы</label>
+            <input id="edit_expenses_monthly" type="text"/>
+        </div>
+        <div class="row">
+            <label>Разбивка расходов</label>
+            <input id="edit_expenses_breakdown" type="text"/>
+        </div>
+        <div class="row">
+            <label>Сбережения</label>
+            <input id="edit_savings_rate" type="text"/>
+        </div>
+        <div class="row">
+            <label>Общий долг</label>
+            <input id="edit_debt_total" type="text"/>
+        </div>
+        <div class="row">
+            <label>Кредитный рейтинг</label>
+            <input id="edit_credit_score_sim" type="text"/>
+        </div>
+        <div class="row">
+            <label>Готовый бюджет на продукт</label>
+            <input id="edit_budget_for_product" type="text"/>
+        </div>
 
-        <h6>Behavioral</h6>
-        <div class="row"><label>Purchase frequency</label><input id="edit_purchase_frequency" type="text"/></div>
-        <div class="row"><label>Avg order value</label><input id="edit_avg_order_value" type="text"/></div>
-        <div class="row"><label>Preferred channels (comma)</label><input id="edit_preferred_channels" type="text"/></div>
-        <div class="row"><label>Decision time days</label><input id="edit_decision_time_days" type="text"/></div>
-        <div class="row"><label>Brand loyalty</label><input id="edit_brand_loyalty" type="text"/></div>
-        <div class="row"><label>Trust level</label><input id="edit_trust_level" type="text"/></div>
-        <div class="row"><label>Tech savviness</label><input id="edit_tech_savviness" type="text"/></div>
-        <div class="row"><label>Responsiveness</label><input id="edit_responsiveness" type="text"/></div>
-        <div class="row"><label>Peak contact hours (comma)</label><input id="edit_peak_contact_hours" type="text"/></div>
+        <h6>Поведение покупателя - нужен для симуляции конверсии и каналов</h6>
+        <div class="row"><label>Частота покупок</label><input id="edit_purchase_frequency" type="text"/></div>
+        <div class="row"><label>Средний чек</label><input id="edit_avg_order_value" type="text"/></div>
+        <div class="row"><label>Предпочитаемые каналы связи</label><input id="edit_preferred_channels" type="text"/></div>
+        <div class="row"><label>Время принятия решения, дней</label><input id="edit_decision_time_days" type="text"/></div>
+        <div class="row"><label>Лояльность бренду</label><input id="edit_brand_loyalty" type="text"/></div>
+        <div class="row"><label>Уровень доверия</label><input id="edit_trust_level" type="text"/></div>
+        <div class="row"><label>Техническая грамотность</label><input id="edit_tech_savviness" type="text"/></div>
+        <div class="row"><label>Отзывчивость</label><input id="edit_responsiveness" type="text"/></div>
+        <div class="row"><label>Час пик</label><input id="edit_peak_contact_hours" type="text"/></div>
 
-        <h6>Demographics</h6>
-        <div class="row"><label>Household size</label><input id="edit_household_size" type="text"/></div>
-        <div class="row"><label>Marital status</label><input id="edit_marital_status" type="text"/></div>
-        <div class="row"><label>Children count</label><input id="edit_children_count" type="text"/></div>
-        <div class="row"><label>Home owner</label>
+        <h6>Демография и семья - влияет на расходы и предпочтения</h6>
+        <div class="row">
+            <label>Размер домохозяйства</label>
+            <input id="edit_household_size" type="text"/>
+        </div>
+        <div class="row">
+            <label>Семейное положение</label>
+            <input id="edit_marital_status" type="text"/>
+        </div>
+        <div class="row">
+            <label>Количество детей</label>
+            <input id="edit_children_count" type="text"/>
+        </div>
+        <div class="row"><label>Владеет жильём</label>
             <select id="edit_home_owner">
-                <option value="false">false</option>
-                <option value="true">true</option>
+                <option value="false">Нет</option>
+                <option value="true">Да</option>
             </select>
         </div>
-        <div class="row"><label>Vehicle</label>
+        <div class="row">
+            <label>Есть авто</label>
             <select id="edit_vehicle">
-                <option value="false">false</option>
-                <option value="true">true</option>
+                <option value="false">Нет</option>
+                <option value="true">Да</option>
             </select>
         </div>
-        <div class="row"><label>Commute minutes</label><input id="edit_commute_minutes" type="text"/></div>
+        <div class="row">
+            <label>Время в пути до работы (мин)</label>
+            <input id="edit_commute_minutes" type="text"/>
+        </div>
 
-        <div class="row"><label>Favorite topics (comma)</label><input id="edit_favorite_topics" type="text"/></div>
-        <div class="row"><label>Disliked topics (comma)</label><input id="edit_disliked_topics" type="text"/></div>
-        <div class="row"><label>Persona notes</label><textarea id="edit_persona_notes" rows="3"></textarea></div>
+        <h6>Дополнительно</h6>
+        <div class="row">
+            <label>Любимые темы</label>
+            <input id="edit_favorite_topics" type="text"/>
+        </div>
+        <div class="row">
+            <label>Нелюбимые темы</label>
+            <input id="edit_disliked_topics" type="text"/>
+        </div>
+        <div class="row">
+            <label>Примечание</label>
+            <textarea id="edit_persona_notes" rows="3"></textarea>
+        </div>
 
         <div style="margin-top:12px; text-align:right">
             <button id="modalCancel">Отмена</button>
