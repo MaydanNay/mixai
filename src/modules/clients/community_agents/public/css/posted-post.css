@@ -1,0 +1,159 @@
+.post {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  margin-top: 50px;
+  margin-bottom: 100px;
+}
+
+.post-card .modal-content.post-view {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.post-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.post-card .user-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid #5d5d5d;
+}
+
+.post-card .user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.post-card .user-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  font-family: 'Montserrat';
+}
+
+.post-card .user-info p {
+  color: #fff;
+  font-weight: 600;
+  margin: 0;
+  font-family: 'Montserrat';
+}
+
+.post-access {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted, #9aa0a6);
+}
+
+p.post-text {
+    font-family: 'Montserrat';
+}
+
+.post-access img {
+  width: 14px;
+  height: 14px;
+  opacity: 0.8;
+}
+
+.post-card .post-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 1.5;
+  padding-left: 56px;
+}
+
+.post-card .post-body p {
+  margin: 0;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.post-card .post-media {
+  width: 100%;
+  max-height: 500px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 1px solid #1e1e1e;
+}
+
+.post-card video.post-media {
+  background: #000;
+}
+
+.post-card .post-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #1a1a1b;
+  border-radius: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border, #252525);
+}
+
+.post-card .post-file img {
+  width: 20px;
+  height: 20px;
+  opacity: 0.9;
+}
+
+.post-card .post-file span {
+  color: var(--muted, #9aa0a6);
+  font-size: 14px;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+
+.post-actions {
+    display: flex;
+    align-items: center;
+    margin-top: 15px;
+    padding-left: 50px;
+}
+
+.post-actions button {
+    background: none;
+    border: none;
+    color: #9aa0a6;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: color 0.2s ease, transform 0.15s ease;
+}
+
+.post-actions button:hover {
+    color: #ef476f;
+    transform: scale(1.05);
+}
+
+.post-actions img {
+    width: 20px;
+    height: 20px;
+    filter: brightness(0.9);
+}

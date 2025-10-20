@@ -1,0 +1,11 @@
+:root{
+    ---backround-color: #101010;
+    ---backround-color-block: #383939;
+
+    ---text-color: #383939;
+    ---text-color-srcondary: #383939;
+
+    ---border-color: #383939;
+
+    ---border-radius-block: 40px;
+}

@@ -1,0 +1,333 @@
+.add-post-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 3000;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none; 
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.add-post-modal.show {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.modal-content {
+    background: rgba(24, 24, 24, 0.5);
+    backdrop-filter: blur(60px) saturate(140%);
+    -webkit-backdrop-filter: blur(60px) saturate(140%);  
+    border: 1px solid var(---border-color);
+    border-radius: 40px;
+    padding: 30px;
+    width: 600px;
+    color: #DCDCDC;
+    box-shadow: 0 4px 30px rgba(0,0,0,0.4);
+}
+
+.add-post-modal .modal-content {
+  max-height: 85vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.2) transparent;
+  -ms-overflow-style: none; 
+  scrollbar-width: none; 
+}
+
+.add-post-modal .modal-content::-webkit-scrollbar {
+  width: 6px; 
+}
+.add-post-modal .modal-content::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.2);
+  border-radius: 6px;
+}
+.add-post-modal .modal-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,255,255,0.3);
+}
+
+
+h2 {
+    justify-content: center;
+    display: flex;
+    margin: 0px;
+    font-size: 14px;
+    font-family: 'Montserrat';
+    font-weight: 600;
+    margin-bottom: 20px;
+}
+
+.add-post-modal .modal-content header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #383939;
+    padding-bottom: 10px;
+}
+
+
+.user-avatar img {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.user-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.user-info p {
+    margin: 0;
+    font-family: 'Montserrat';
+    font-weight: 600;
+    font-size: 15px;
+    margin-bottom: 5px;
+}
+
+.access-dropdown {
+    position: relative;
+    margin-top: 4px;
+}
+
+.access-selected {
+    background-color: #262626;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 5px;
+    color: #DCDCDC;
+    font-size: 12px;
+    padding: 4px 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'Montserrat';
+    font-weight: 400;
+}
+
+.access-selected .arrow {
+    font-size: 11px;
+    opacity: 0.7;
+}
+
+.access-options {
+    position: absolute;
+    top: 115%;
+    left: 0;
+    background: rgba(20, 20, 20, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 6px;
+    list-style: none;
+    padding: 5px 0;
+    margin: 0;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-5px);
+    transition: all 0.2s ease;
+}
+
+.access-options img {
+    width: 20px;
+    height: 20px;
+}
+
+.access-dropdown.open .access-options {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+    width: max-content;
+    padding: 5px;
+    z-index: 2000;
+}
+
+.access-options li {
+    padding: 8px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    color: #fff;
+    transition: background 0.2s;
+    font-family: 'Montserrat';
+    font-weight: 300;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.access-options li:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 5px;
+}
+
+.modal-content textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    color: white;
+    padding: 10px;
+    resize: none;
+    outline: none;
+    font-family: inherit;
+    box-sizing: border-box;
+    font-family: 'Montserrat';
+    padding-left: 50px;
+    overflow: hidden;
+    max-height: 400px;
+    scrollbar-width: none; 
+}
+
+.modal-content textarea::-webkit-scrollbar {
+    display: none;
+}
+.media-options {
+    display: flex;
+    margin-left: 40px;
+}
+
+.media-options button {
+    background: none;
+    border: none;
+}
+
+.media-options img{
+    width: 30px;
+    cursor: pointer;
+}
+
+#addImageBtn:hover,
+#addVideoBtn:hover,
+#addFileBtn:hover {
+    opacity: 1;
+    filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.046)) brightness(1.3);
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 15px;
+    gap: 10px;
+    border-top: 1px solid #383939;
+    padding-top: 10px;
+}
+
+.modal-actions button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+#closeModal {
+    background: none;
+    color: #cdcdcd;
+}
+
+#publishPost {
+    background: #CDCDCD;
+    color: black;
+}
+
+#publishPost:hover {
+    background: #949494;
+    color: black;
+    transition: background 0.3s;
+}
+
+#closeModal:hover {
+    color: #989898;
+    transition: color 0.3s;
+}
+
+
+
+.attachments {
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: var(--card);
+  border: 1px solid var(--color-border);
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  max-height: 400px;
+  position: relative;
+  padding-left: 50px;
+}
+
+.preview {
+  position: relative;
+  display: inline-block; 
+}
+
+.preview img,
+.preview video {
+  max-width: 100%;
+  max-height: 380px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.file-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 10px 15px;
+}
+
+.file-preview .file-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.file-preview .file-name {
+  color: var(--muted);
+  font-size: 14px;
+  word-break: break-all;
+}
+
+.remove-attachment {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(0, 0, 0, 0.6);
+  border: none;
+  color: #fff;
+  font-size: 16px;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+  transition: 0.2s;
+  z-index: 2;
+}
+
+.remove-attachment:hover {
+  background: var(--accent);
+}
+
+.image-preview img {
+  box-shadow: 0 0 8px rgba(0,0,0,0.4);
+}
+
+.video-preview video {
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+}
