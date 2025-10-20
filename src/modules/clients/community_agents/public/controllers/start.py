@@ -124,34 +124,34 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 logging.exception("failed to set task metadata")
 
             # фоновая корутина broadcast
-            async def _run_broadcast(tid: str, cont: str, rtype: str, pl: Dict[str, Any]):
-                try:
-                    dispatch = get_global_dispatch()
-                    summary = await dispatch.broadcast_user_message(
-                        thread_id = thread_id,
-                        content = cont,
-                        images = pl.get("images"),
-                        files = pl.get("files"),
-                        project_id = pl.get("project_id"),
-                        concurrency = concurrency,
-                        prewarm = prewarm,
-                        init_concurrency = init_concurrency,
-                        per_request_timeout = per_request_timeout,
-                        instruction_type = pl.get("type", rtype),
-                        broadcast_task_id = tid,
-                    )
-                    await _update_task(tid, status="done", result=summary, finished=time.time())
-                except Exception as e:
-                    logging.exception("broadcast task failed")
-                    try:
-                        await _update_task(tid, status="error", error=str(e), finished=time.time())
-                    except Exception:
-                        logging.exception("failed to update task on error")
+            # async def _run_broadcast(tid: str, cont: str, rtype: str, pl: Dict[str, Any]):
+            #     try:
+            #         dispatch = get_global_dispatch()
+            #         summary = await dispatch.broadcast_user_message(
+            #             thread_id = thread_id,
+            #             content = cont,
+            #             images = pl.get("images"),
+            #             files = pl.get("files"),
+            #             project_id = pl.get("project_id"),
+            #             concurrency = concurrency,
+            #             prewarm = prewarm,
+            #             init_concurrency = init_concurrency,
+            #             per_request_timeout = per_request_timeout,
+            #             instruction_type = pl.get("type", rtype),
+            #             broadcast_task_id = tid,
+            #         )
+            #         await _update_task(tid, status="done", result=summary, finished=time.time())
+            #     except Exception as e:
+            #         logging.exception("broadcast task failed")
+            #         try:
+            #             await _update_task(tid, status="error", error=str(e), finished=time.time())
+            #         except Exception:
+            #             logging.exception("failed to update task on error")
 
-            try:
-                asyncio.create_task(_run_broadcast(task_id, content, request_type, payload or {}))
-            except Exception:
-                logging.exception("failed to create background broadcast task")
+            # try:
+            #     asyncio.create_task(_run_broadcast(task_id, content, request_type, payload or {}))
+            # except Exception:
+            #     logging.exception("failed to create background broadcast task")
 
             post["broadcast_task"] = task_id
 
