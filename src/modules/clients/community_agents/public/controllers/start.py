@@ -16,11 +16,11 @@ from src.modules.clients.community_agents.tasks import _get_task, _set_task, _up
 
 
 def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
-    @agent_router.get("/orda", response_class=HTMLResponse)
-    async def index(request: Request):
-        return templates.TemplateResponse("orda.html", {"request": request})
+    # @agent_router.get("/orda", response_class=HTMLResponse)
+    # async def index(request: Request):
+    #     return templates.TemplateResponse("orda.html", {"request": request})
 
-    @agent_router.get("/dashboard-orda", response_class=HTMLResponse)
+    @agent_router.get("/orda", response_class=HTMLResponse)
     async def index(request: Request):
         return templates.TemplateResponse("main-page.html", {"request": request})
 
@@ -93,6 +93,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     init_concurrency = init_concurrency,
                     per_request_timeout = per_request_timeout,
                     instruction_type = pl.get("type"),
+                    broadcast_task_id = tid,
                 )
                 await _update_task(tid, status="done", result=summary, finished=time.time())
             except Exception as e:

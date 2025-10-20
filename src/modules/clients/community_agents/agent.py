@@ -154,7 +154,7 @@ class AI_agents(OpenAIAgents):
 
         model = "gpt-5-nano"
 
-        logging.info(f"\nЗапускаем AI-агента {AGENT_NAME} с ролью {AGENT_ROLE} и инструкцией:\n\n{system_instruction}")
+        # logging.info(f"\nЗапускаем AI-агента {AGENT_NAME} с ролью {AGENT_ROLE} и инструкцией:\n\n{system_instruction}")
 
         # Создаем AI-агента
         self.AI_agent = Agent(

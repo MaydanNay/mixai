@@ -251,6 +251,7 @@ class DispatchCommunity():
         init_concurrency: int = 10,
         per_request_timeout: int = 60,
         instruction_type: str | None = None,
+        broadcast_task_id: str | None = None,
     ) -> dict:
         """Запускает обработку `content` параллельно на всех агентах,
         которые сохранены в agent_configs.
@@ -270,6 +271,7 @@ class DispatchCommunity():
                 await self.manager.send_agent_message(dispatch_key, {
                     "type": "broadcast_started",
                     "task_thread": str(thread_id),
+                    "task_id": broadcast_task_id,
                     "total_agents": len(all_agents),
                     "started_at": datetime.now(timezone.utc).isoformat()
                 })
@@ -294,7 +296,8 @@ class DispatchCommunity():
                     "agent_name": name, 
                     "from_broadcast": True, 
                     "feedback": feedback, 
-                    "instruction_type": instruction_type
+                    "instruction_type": instruction_type,
+                    "broadcast_task_id": broadcast_task_id,
                 }
             })
 
@@ -339,6 +342,7 @@ class DispatchCommunity():
                 dispatch_key = str(self.business_id or "global-broadcast")
                 await self.manager.send_agent_message(dispatch_key, {
                     "type": "broadcast_done",
+                    "task_id": broadcast_task_id, 
                     "finished_at": datetime.now(timezone.utc).isoformat(),
                     "summary": summary
                 })
@@ -583,6 +587,13 @@ class DispatchCommunity():
                     if img:
                         assistant_images = [img] if isinstance(img, str) else list(img)
 
+                    # Читаем task_id - то есть пост
+                    task_id_for_payload = None
+                    try:
+                        task_id_for_payload = (meta or {}).get("broadcast_task_id")
+                    except Exception:
+                        task_id_for_payload = None
+
                     # Отправка в WebSocket
                     if self.channel in ("ws", "ws_test"):
                         try:
@@ -591,6 +602,7 @@ class DispatchCommunity():
                                 agent_id = dispatch_key,
                                 payload = {
                                     "type": "ai_response",
+                                    "task_id": task_id_for_payload, 
                                     "project_id": str(project_id) if project_id else None,
                                     "thread_id": str(thread_id) if thread_id else None,
                                     "message": {
