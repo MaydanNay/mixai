@@ -7,7 +7,7 @@ function openCommentsModal(post) {
     const textarea = modal.querySelector('textarea');
     const sendBtn = modal.querySelector('.comment-input button'); 
 
-    // remember which post is active (so WS responses can append)
+    // remember which post is active
     window._activeCommentsPost = post;
 
     postView.innerHTML = '';
