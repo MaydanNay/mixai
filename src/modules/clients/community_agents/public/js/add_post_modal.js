@@ -18,14 +18,14 @@
                 this.style.height = this.scrollHeight + "px"; 
             });
 
-            // const observer = new MutationObserver(() => {
-            //     this.style.height = "auto";
-            //     this.style.height = this.scrollHeight + "px";
-            // });
             const observer = new MutationObserver(() => {
-                textarea.style.height = "auto";
-                textarea.style.height = textarea.scrollHeight + "px";
+                this.style.height = "auto";
+                this.style.height = this.scrollHeight + "px";
             });
+            // const observer = new MutationObserver(() => {
+            //     textarea.style.height = "auto";
+            //     textarea.style.height = textarea.scrollHeight + "px";
+            // });
             observer.observe(textarea, { attributes: true, childList: true, subtree: true });
         }
 
@@ -377,13 +377,11 @@
                                     modalCommentsList.appendChild(el);
                                     modalCommentsList.scrollTop = modalCommentsList.scrollHeight;
                                 }
-                            } catch (e) { /* ignore */ }
+                            } catch(e) {}
                         } else {
-                            // no post found: we can optionally log globally (console)
                             console.warn('AI response received but no target post found:', data);
                         }
                     } else {
-                        // ignore other messages or log for debugging
                         console.debug('WS other:', data);
                     }
                 } catch(e) {
