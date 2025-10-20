@@ -13,8 +13,8 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from src.database.db_connection import db_conn
 from src.modules.clients.community_agents.ws import WSCONN_DISPATCH
 from src.modules.clients.community_agents.dispatch_community import DispatchCommunity
+from src.modules.clients.community_agents.posts_repo import create_post, list_posts, get_post
 from src.modules.clients.community_agents.tasks import _get_task, _set_task, _update_task, get_global_dispatch
-from src.modules.clients.community_agents.posts_repo import init_posts_table, create_post, list_posts, get_post
 
 
 def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
