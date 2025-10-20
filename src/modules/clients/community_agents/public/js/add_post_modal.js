@@ -18,9 +18,17 @@
                 this.style.height = this.scrollHeight + "px"; 
             });
 
+            // const observer = new MutationObserver(() => {
+            //     this.style.height = "auto";
+            //     this.style.height = this.scrollHeight + "px";
+            // });
             const observer = new MutationObserver(() => {
-                this.style.height = "auto";
-                this.style.height = this.scrollHeight + "px";
+                try {
+                    textarea.style.height = "auto";
+                    textarea.style.height = textarea.scrollHeight + "px";
+                } catch (err) {
+                    console.warn("Resize observer error:", err);
+                }
             });
             observer.observe(textarea, { attributes: true, childList: true, subtree: true });
         }
@@ -289,7 +297,7 @@
             }
         }
 
-        // initialize WS client (background, hidden)
+        // initialize WS client
         const DISPATCH_ID = 'global-broadcast';
         const wsProto = (location.protocol === 'https:') ? 'wss' : 'ws';
         const dispatchUrl = `${wsProto}://${location.host}/ws/dispatch/${encodeURIComponent(DISPATCH_ID)}`;
@@ -339,7 +347,7 @@
                         // Try to find post by task id (data.task_id) or fallback to latest post
                         let targetPost = null;
                         if (data.task_id) {
-                            targetPost = Array.from(document.querySelectorAll('.post-card')).reverse().find(p => p.dataset.broadcastTask === data.task_id);
+                            targetPost = Array.from(document.querySelectorAll('.post-card')).reverse().find(p => p.dataset.broadcastTask === String(data.task_id));
                         }
                         if (!targetPost) {
                             targetPost = Array.from(document.querySelectorAll('.post-card')).reverse().find(p => p.dataset.broadcastTask);
