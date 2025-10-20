@@ -1,5 +1,48 @@
 // src/modules/clients/community_agents/public/js/add_post_modal.js
 
+function setupTextareaAutoResize(textarea) {
+    if (!textarea) return () => {};
+    let ro = null;
+
+    const isVisible = () => {
+        const r = textarea.getBoundingClientRect();
+        return r.width > 0 || r.height > 0;
+    };
+
+    const doResize = () => {
+        if (!isVisible()) return;
+        textarea.style.height = 'auto';
+        textarea.style.height = textarea.scrollHeight + 'px';
+    };
+
+    // attach listeners
+    textarea.addEventListener('input', doResize);
+    textarea.addEventListener('focus', doResize);
+
+    // try ResizeObserver
+    if (window.ResizeObserver) {
+        try {
+            ro = new ResizeObserver(doResize);
+            ro.observe(textarea);
+        } catch (e) { ro = null; }
+    }
+
+    // attempt initial resize
+    try { setTimeout(doResize, 0); } catch (_) {}
+
+    // return cleanup function
+    return function cleanupTextareaAutoResize() {
+        try {
+            textarea.removeEventListener('input', doResize);
+            textarea.removeEventListener('focus', doResize);
+        } catch (_) {}
+        if (ro) {
+            try { ro.disconnect(); } catch (_) {}
+            ro = null;
+        }
+    };
+}
+
 (function () {
     if (window._addPostInit) return;
     window._addPostInit = true;
@@ -14,63 +57,18 @@
         const dispatchStatusEl = document.getElementById('dispatchStatus');
         const requestTypeSelect = document.getElementById('request_type');
 
-        // ---------- textarea auto-resize ----------
-        let ro = null;
-        const setupTextareaResize = () => {
-            if (!textarea) return;
-
-            const isVisible = () => {
-                const r = textarea.getBoundingClientRect();
-                return r.width > 0 || r.height > 0;
-            };
-
-            const resize = () => {
-                if (!isVisible()) return;
-                textarea.style.height = 'auto';
-                textarea.style.height = textarea.scrollHeight + 'px';
-            };
-            textarea.addEventListener('input', resize);
-            textarea.addEventListener('focus', resize);
-
-            // ResizeObserver — если браузер поддерживает — наблюдает за изменением layout
-            if (window.ResizeObserver) {
-                try {
-                    ro = new ResizeObserver(resize);
-                    ro.observe(textarea);
-                } catch(e) {
-                    ro = null;
-                }
-            }
-            setTimeout(resize, 0);
-
-            return resize;
-        };
-
-        // cleanup: удаляем слушатели и RO
-        const cleanupTextareaResize = () => {
-            if (!textarea) return;
-            try {
-                textarea.removeEventListener('input', resizeFallback);
-                textarea.removeEventListener('focus', resizeFallback);
-            } catch (err) { /* ignore */ }
-
-            if (ro) {
-                try { ro.disconnect(); } catch(_) {}
-                ro = null;
-            }
-        };
-
         // we need a stable reference to resize for removal; create wrapper
         let resizeFallback = null;
         if (textarea) {
-            // bind resizeFallback so we can remove it later
             resizeFallback = () => {
-                // safe resize uses same logic as setupTextareaResize
                 const r = textarea.getBoundingClientRect();
                 if (r.width === 0 && r.height === 0) return;
                 textarea.style.height = 'auto';
                 textarea.style.height = textarea.scrollHeight + 'px';
             };
+
+            let cleanupTextareaAutoResize = () => {};
+            if (textarea) cleanupTextareaAutoResize = setupTextareaAutoResize(textarea);
 
             // attach listeners
             textarea.addEventListener('input', resizeFallback);
@@ -334,47 +332,6 @@
             .replace(/'/g, "&#039;");
         }
 
-        // post action initialization
-        function initPostActions(post) {
-            const likeBtn = post.querySelector(".like-btn");
-            const dislikeBtn = post.querySelector(".dislike-btn");
-            const likeCount = likeBtn?.querySelector(".like-count");
-            const dislikeCount = dislikeBtn?.querySelector(".dislike-count");
-
-            let liked = false;
-            let disliked = false;
-
-            if (likeBtn && dislikeBtn) {
-                likeBtn.addEventListener("click", () => {
-                    if (!liked) {
-                        liked = true;
-                        likeCount.textContent++;
-                        if (disliked) {
-                            disliked = false;
-                            dislikeCount.textContent--;
-                        }
-                    } else {
-                        liked = false;
-                        likeCount.textContent--;
-                    }
-                });
-
-                dislikeBtn.addEventListener("click", () => {
-                    if (!disliked) {
-                        disliked = true;
-                        dislikeCount.textContent++;
-                        if (liked) {
-                            liked = false;
-                            likeCount.textContent--;
-                        }
-                    } else {
-                        disliked = false;
-                        dislikeCount.textContent--;
-                    }
-                });
-            }
-        }
-
         // ---------- WS ----------
         const DISPATCH_ID = 'global-broadcast';
         const wsProto = (location.protocol === 'https:') ? 'wss' : 'ws';
@@ -412,6 +369,54 @@
             ws.onmessage = (ev) => {
                 try {
                     const data = JSON.parse(ev.data);
+                    if (!data || !data.type) return;
+
+                    if (data.type === 'reaction_updated') {
+                        const pid = data.post_id;
+                        const like = data.like_count;
+                        const dislike = data.dislike_count;
+                        if (pid) {
+                            document.querySelectorAll(`[data-post-id="${pid}"]`).forEach(el => {
+                                const l = el.querySelector('.like-count');
+                                const d = el.querySelector('.dislike-count');
+                                if (l) l.textContent = String(like || 0);
+                                if (d) d.textContent = String(dislike || 0);
+                            });
+                        }
+                        return;
+                    }
+
+                    if (data.type === 'comment_added') {
+                        const pid = data.post_id;
+                        const comment = data.comment; // ожидаемый обьект
+                        if (pid) {
+                            // увеличить счётчик везде
+                            document.querySelectorAll(`[data-post-id="${pid}"]`).forEach(el => {
+                                const c = el.querySelector('.comment-count');
+                                if (c) c.textContent = String(Number(c.textContent || 0) + 1);
+                            });
+                            // если модалка открыта для этого поста — добавить коммент
+                            const active = window._activeCommentsPost;
+                            if (active && active.dataset && active.dataset.postId === pid) {
+                                const modal = document.getElementById('commentsModal');
+                                const list = modal && modal.querySelector('.comments-list');
+                                if (list) {
+                                    const el = document.createElement('div');
+                                    el.className = 'comment-item';
+                                    el.innerHTML = `
+                                        <div class="comment-avatar"><img src="/store/images/defult_avatar.svg" alt="Agent"></div>
+                                        <div class="comment-body">
+                                            <p class="comment-author"><strong>${escapeHtml(comment.author_id || 'User')}</strong></p>
+                                            <p class="comment-text">${escapeHtml(comment.text)}</p>
+                                        </div>`;
+                                    list.appendChild(el);
+                                    list.scrollTop = list.scrollHeight;
+                                }
+                            }
+                        }
+                        return;
+                    }
+
                     if (data && data.type === 'ai_response' && data.message) {
                         const m = data.message;
                         const when = data.created_at ? ` [${new Date(data.created_at).toLocaleTimeString()}]` : '';
@@ -532,13 +537,12 @@
 
             const post = createPostElement(text, accessText, accessIcon);
             postContainer && postContainer.prepend(post);
-            initPostActions(post);
+            // initPostActions(post);
 
             // show small dispatch log area
             const postLog = post.querySelector('.post-dispatch-log');
             if (postLog) {
                 postLog.style.display = 'block';
-                postLog.innerText = 'Broadcast: starting...';
             }
 
             clearAttachmentsPreview();
@@ -549,7 +553,7 @@
             addPostModal.classList.remove('show');
 
             // cleanup observers/listeners
-            try { cleanupTextarea(); } catch(_) {}
+            try { cleanupTextareaAutoResize(); } catch(_) {}
 
             // try ensure WS open
             try {
@@ -568,6 +572,7 @@
                     per_request_timeout: 60,
                     prewarm: true
                 };
+
                 payload.broadcast = true;
                 const resp = await fetch('/posts', {
                     method: 'POST',
@@ -579,6 +584,12 @@
                 if (!j || !j.ok) {
                     if (postLog) postLog.innerText += `\nBroadcast error: ${j && j.error ? j.error : 'status ' + resp.status}`;
                     return;
+                }
+
+                const returnedPost = j.post;
+                if (returnedPost && returnedPost.id) {
+                    post.dataset.postId = returnedPost.id;
+                    if (window.attachServerReactions) window.attachServerReactions(post);
                 }
 
                 const taskId = j.task_id;
@@ -593,25 +604,6 @@
             }
         }
 
-        // cleanup wrapper used above
-        function cleanupTextarea() {
-            if (!textarea) return;
-            try {
-                textarea.removeEventListener('input', resizeFallback);
-                textarea.removeEventListener('focus', resizeFallback);
-            } catch(err) {}
-
-            if (ro) {
-                try { ro.disconnect(); } catch(err) {}
-                ro = null;
-            }
-            if (modalClassObserver) {
-                try { modalClassObserver.disconnect(); } catch(err) {}
-                modalClassObserver = null;
-            }
-        }
-
-        // wire buttons
         if (addImageBtn) addImageBtn.addEventListener('click', handleAddImage);
         if (addVideoBtn) addVideoBtn.addEventListener('click', handleAddVideo);
         if (addFileBtn) addFileBtn.addEventListener('click', handleAddFile);

@@ -7,11 +7,39 @@ function openCommentsModal(post) {
     const textarea = modal.querySelector('textarea');
     const sendBtn = modal.querySelector('.comment-input button'); 
 
-    // remember which post is active
     window._activeCommentsPost = post;
 
     postView.innerHTML = '';
     commentsList.innerHTML = '';
+    
+    // загрузим существующие комментарии сразу при открытии
+    async function loadExistingComments(postId) {
+        if (!postId) return;
+        try {
+            const resp = await fetch(`/posts/${encodeURIComponent(postId)}/comments`);
+            const j = await resp.json();
+            if (resp.ok && j && j.ok && Array.isArray(j.comments)) {
+                j.comments.forEach(c => {
+                    const el = document.createElement('div');
+                    el.className = 'comment-item';
+                    el.innerHTML = `
+                        <div class="comment-avatar"><img src="/store/images/defult_avatar.svg" alt="User"></div>
+                        <div class="comment-body">
+                            <p class="comment-author"><strong>${escapeHtml(c.author_id ? c.author_id : 'User')}</strong></p>
+                            <p class="comment-text">${escapeHtml(c.text)}</p>
+                        </div>`;
+                    commentsList.appendChild(el);
+                });
+                commentsList.scrollTop = commentsList.scrollHeight;
+            }
+        } catch(e) { 
+            console.warn('load comments failed', e); 
+        }
+    }
+
+    const postId = post.dataset.postId;
+    loadExistingComments(postId);
+
     if (textarea) textarea.value = '';
 
     const origLikeBtn = post.querySelector('.like-btn');
@@ -23,7 +51,10 @@ function openCommentsModal(post) {
     const origCommentCountEl = origCommentBtn && origCommentBtn.querySelector('.comment-count');
 
     const clone = post.cloneNode(true);
+    clone.dataset.postId = post.dataset.postId;
     clone.classList.add('in-comments-modal');
+    if (window.attachServerReactions) window.attachServerReactions(post);
+
     postView.appendChild(clone);
 
     const cloneLikeBtn = clone.querySelector('.like-btn');
@@ -95,9 +126,12 @@ function openCommentsModal(post) {
         sendBtn.replaceWith(sendBtn.cloneNode(true));
         const realSend = modal.querySelector('.comment-input button');
 
-        realSend.addEventListener('click', () => {
+        realSend.addEventListener('click', async () => {
             const text = textarea.value.trim();
             if (!text) return;
+
+            const postId = window._activeCommentsPost?.dataset?.postId;
+            if (!postId) return;
 
             const el = document.createElement('div');
             el.className = 'comment-item';
@@ -111,12 +145,30 @@ function openCommentsModal(post) {
                 </div>
             `;
             commentsList.appendChild(el);
-
+            commentsList.scrollTop = commentsList.scrollHeight;
+            
             if (cloneCommentCountEl) cloneCommentCountEl.textContent = String(Number(cloneCommentCountEl.textContent || 0) + 1);
             if (origCommentCountEl) origCommentCountEl.textContent = cloneCommentCountEl.textContent;
 
             textarea.value = '';
-            commentsList.scrollTop = commentsList.scrollHeight;
+
+            try {
+                const resp = await fetch(`/posts/${encodeURIComponent(postId)}/comments`, {
+                    method: 'POST',
+                    headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({text})
+                });
+                const j = await resp.json();
+                if (!resp.ok || !j.ok) {
+                    commentsList.removeChild(el);
+                    if (cloneCommentCountEl) cloneCommentCountEl.textContent = String(Math.max(0, Number(cloneCommentCountEl.textContent||1)-1));
+                    if (origCommentCountEl) origCommentCountEl.textContent = cloneCommentCountEl.textContent;
+                    console.warn('comment save failed', j);
+                    return;
+                }
+            } catch(err) {
+                commentsList.removeChild(el);
+            }
         });
     }
 

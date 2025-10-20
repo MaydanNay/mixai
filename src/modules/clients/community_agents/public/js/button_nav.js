@@ -29,17 +29,19 @@ const addPostButton = document.querySelector('a[href="/dashboard"]');
 const modal = document.getElementById('addPostModal');
 const closeModal = document.getElementById('closeModal');
 
-addPostButton.addEventListener('click', (e) => {
-    e.preventDefault(); 
-    modal.classList.add('show');
-});
+if (addPostButton && modal) {
+    addPostButton.addEventListener('click', (e) => {
+        e.preventDefault(); 
+        modal.classList.add('show');
+    });
+}
 
-closeModal.addEventListener('click', () => {
-    modal.classList.remove('show');
-});
-
-modal.addEventListener('click', (e) => {
-    if (e.target === modal) {
+if (closeModal && modal) {
+    closeModal.addEventListener('click', () => {
         modal.classList.remove('show');
-    }
-});
+    });
+
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.remove('show');
+    });
+}

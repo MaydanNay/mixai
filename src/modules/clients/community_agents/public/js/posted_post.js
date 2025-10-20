@@ -18,101 +18,163 @@
         }
 
         function createPostElementFromServer(p) {
-        const text = p.content || '';
-        const accessIcon = (p.access === 'private') ? '/store/images/ai-agent.svg' : '/store/images/world.svg';
-        const accessText = (p.access === 'private') ? 'Видно только AI-агентам' : 'Видно всем';
+            const text = p.content || '';
+            const accessIcon = (p.access === 'private') ? '/store/images/ai-agent.svg' : '/store/images/world.svg';
+            const accessText = (p.access === 'private') ? 'Видно только AI-агентам' : 'Видно всем';
 
-        const post = document.createElement('div');
-        post.classList.add('post-card');
-        if (p.id) post.dataset.postId = p.id;
-        // backend returns task_id in record; _record_to_dict maps to "broadcast_task": r["task_id"]
-        post.dataset.broadcastTask = p.broadcast_task || p.task_id || '';
-
-        post.innerHTML = `
-            <div class="modal-content post-view">
-            <header class="post-header">
-                <div class="user-avatar"><img src="/store/images/defult_avatar.svg" alt="User Avatar"></div>
-                <div class="user-info">
-                <p>@username</p>
-                <div class="post-access">
-                    <img src="${accessIcon}" alt="icon"><span>${accessText}</span>
+            const post = document.createElement('div');
+            post.classList.add('post-card');
+            if (p.id) post.dataset.postId = p.id;
+            
+            post.dataset.broadcastTask = p.broadcast_task || p.task_id || '';
+            post.innerHTML = `
+                <div class="modal-content post-view">
+                <header class="post-header">
+                    <div class="user-avatar"><img src="/store/images/defult_avatar.svg" alt="User Avatar"></div>
+                    <div class="user-info">
+                    <p>@username</p>
+                    <div class="post-access">
+                        <img src="${accessIcon}" alt="icon"><span>${accessText}</span>
+                    </div>
+                    </div>
+                </header>
+                <div class="post-body">
+                    ${ text ? `<p class="post-text">${escapeHtml(text)}</p>` : '' }
+                    <div class="post-media-area"></div>
                 </div>
+                <div class="post-actions">
+                    <button class="like-btn"><img src="/store/images/like.svg" alt="like"><span class="like-count">${p.like_count||0}</span></button>
+                    <button class="dislike-btn"><img src="/store/images/dislike.svg" alt="dislike"><span class="dislike-count">${p.dislike_count||0}</span></button>
+                    <button class="comment-btn"><img src="/store/images/comment.svg" alt="comment"><span class="comment-count">${p.comment_count||0}</span></button>
                 </div>
-            </header>
-            <div class="post-body">
-                ${ text ? `<p class="post-text">${escapeHtml(text)}</p>` : '' }
-                <div class="post-media-area"></div>
-            </div>
-            <div class="post-actions">
-                <button class="like-btn"><img src="/store/images/like.svg" alt="like"><span class="like-count">${p.like_count||0}</span></button>
-                <button class="dislike-btn"><img src="/store/images/dislike.svg" alt="dislike"><span class="dislike-count">${p.dislike_count||0}</span></button>
-                <button class="comment-btn"><img src="/store/images/comment.svg" alt="comment"><span class="comment-count">${p.comment_count||0}</span></button>
-            </div>
-            <div class="post-dispatch-log" style="font-size:12px;color:#666;padding:6px 12px;display:none;"></div>
-            </div>
-        `;
-        return post;
-        }
+                <div class="post-dispatch-log" style="font-size:12px;color:#666;padding:6px 12px;display:none;"></div>
+                </div>
+            `;
+            
+            if (window.attachServerReactions) window.attachServerReactions(post);
 
-        function initPostActions(post) {
-        const likeBtn = post.querySelector(".like-btn");
-        const dislikeBtn = post.querySelector(".dislike-btn");
-        const likeCount = likeBtn?.querySelector(".like-count");
-        const dislikeCount = dislikeBtn?.querySelector(".dislike-count");
-        let liked = false, disliked = false;
-        if (!likeBtn || !dislikeBtn) return;
-
-        likeBtn.addEventListener("click", () => {
-            const n = Number(likeCount.textContent || 0);
-            if (!liked) { liked = true; likeCount.textContent = String(n + 1); if (disliked){ disliked = false; dislikeCount.textContent = String(Math.max(0, Number(dislikeCount.textContent||0) - 1)); } }
-            else { liked = false; likeCount.textContent = String(Math.max(0, n - 1)); }
-        });
-
-        dislikeBtn.addEventListener("click", () => {
-            const n = Number(dislikeCount.textContent || 0);
-            if (!disliked) { disliked = true; dislikeCount.textContent = String(n + 1); if (liked){ liked = false; likeCount.textContent = String(Math.max(0, Number(likeCount.textContent||0) - 1)); } }
-            else { disliked = false; dislikeCount.textContent = String(Math.max(0, n - 1)); }
-        });
-
-        // open comments modal when clicking comment button
-        const commentBtn = post.querySelector('.comment-btn');
-        if (commentBtn) {
-            commentBtn.addEventListener('click', () => {
-            const evt = new MouseEvent('click', { bubbles: true });
-            // reuse existing listener in comment_modal.js (it looks for .comment-btn click)
-            commentBtn.dispatchEvent(evt);
-            });
-        }
+            return post;
         }
 
         async function loadPosts(limit = 50, offset = 0) {
-        try {
-            const resp = await fetch(`/posts?limit=${limit}&offset=${offset}`);
-            if (!resp.ok) {
-            console.warn('posts load failed', resp.status);
-            return;
+            try {
+                const resp = await fetch(`/posts?limit=${limit}&offset=${offset}`);
+                if (!resp.ok) {
+                    console.warn('posts load failed', resp.status);
+                    return
+                }
+                const j = await resp.json();
+                if (!j || !j.ok || !Array.isArray(j.posts)) {
+                    console.warn('unexpected posts response', j);
+                    return;
+                }
+                j.posts.forEach(p => {
+                    const el = createPostElementFromServer(p);
+                    postContainer.prepend(el);
+                });
+            } catch (e) {
+                console.error('loadPosts error', e);
             }
-            const j = await resp.json();
-            if (!j || !j.ok || !Array.isArray(j.posts)) {
-            console.warn('unexpected posts response', j);
-            return;
-            }
-            // clear existing server-rendered posts if any (avoid duplicates on hot reload)
-            // keep client-created posts (have no data-post-id) if you want; here we only append server ones
-            j.posts.forEach(p => {
-            const el = createPostElementFromServer(p);
-            initPostActions(el);
-            // newest first
-            postContainer.prepend(el);
-            });
-        } catch (e) {
-            console.error('loadPosts error', e);
         }
-        }
-
         loadPosts();
     });
 })();
+
+
+window.attachServerReactions = function attachServerReactions(post) {
+    if (!post) return;
+    if (post._reactionsAttached) return;
+    post._reactionsAttached = true;
+
+    const likeBtn = post.querySelector('.like-btn');
+    const dislikeBtn = post.querySelector('.dislike-btn');
+    const likeCountEl = likeBtn && likeBtn.querySelector('.like-count');
+    const dislikeCountEl = dislikeBtn && dislikeBtn.querySelector('.dislike-count');
+
+    if (!likeBtn || !dislikeBtn) return;
+
+    // helper: обновить все представления этого поста в DOM
+    function updateAllCounts(postId, likeCount, dislikeCount) {
+        if (!postId) return;
+        document.querySelectorAll(`[data-post-id="${postId}"]`).forEach(el => {
+            const l = el.querySelector('.like-count');
+            const d = el.querySelector('.dislike-count');
+            if (l) l.textContent = String(likeCount || 0);
+            if (d) d.textContent = String(dislikeCount || 0);
+        });
+    }
+
+    likeBtn.addEventListener('click', async (e) => {
+        const postId = post.dataset.postId;
+        if (!postId) return;
+        await sendReactionWithOptimistic(postId, 1);
+    });
+
+    dislikeBtn.addEventListener('click', async (e) => {
+        const postId = post.dataset.postId;
+        if (!postId) return;
+        await sendReactionWithOptimistic(postId, -1);
+    });
+};
+
+async function sendReactionWithOptimistic(postId, reaction) {
+    // сохранение старых значений
+    const els = Array.from(document.querySelectorAll(`[data-post-id="${postId}"]`));
+    const oldValues = els.map(el => ({
+        el,
+        like: Number(el.querySelector('.like-count')?.textContent || 0),
+        dislike: Number(el.querySelector('.dislike-count')?.textContent || 0)
+    }));
+
+    // apply optimistic change locally
+    els.forEach(({querySelector}, idx) => {
+        const l = oldValues[idx].el.querySelector('.like-count');
+        const d = oldValues[idx].el.querySelector('.dislike-count');
+        if (reaction === 1 && l) l.textContent = String(oldValues[idx].like + 1);
+        if (reaction === -1 && d) d.textContent = String(oldValues[idx].dislike + 1);
+    });
+
+    // send request
+    let ok = false;
+    try {
+        const resp = await fetch(`/posts/${encodeURIComponent(postId)}/reaction`, {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({reaction})
+        });
+        const j = await resp.json().catch(()=>null);
+        if (!resp.ok || !j || !j.ok) throw new Error('reaction failed');
+
+        // on success — if server returns proper counts, sync
+        if (j.like_count !== undefined && j.dislike_count !== undefined) {
+            els.forEach(el => {
+                const l = el.querySelector('.like-count');
+                const d = el.querySelector('.dislike-count');
+                if (l) l.textContent = String(j.like_count);
+                if (d) d.textContent = String(j.dislike_count);
+            });
+        }
+        ok = true;
+    } catch (err) {
+        oldValues.forEach(v => {
+            const l = v.el.querySelector('.like-count');
+            const d = v.el.querySelector('.dislike-count');
+            if (l) l.textContent = String(v.like);
+            if (d) d.textContent = String(v.dislike);
+        });
+        console.warn('reaction failed, rolled back', err);
+    }
+    return ok;
+}
+
+
+
+
+
+
+
+
+
+
 
 
 

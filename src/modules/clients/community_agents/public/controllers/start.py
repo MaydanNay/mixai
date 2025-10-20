@@ -13,8 +13,8 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from src.database.db_connection import db_conn
 from src.modules.clients.community_agents.ws import WSCONN_DISPATCH
 from src.modules.clients.community_agents.dispatch_community import DispatchCommunity
-from src.modules.clients.community_agents.posts_repo import create_post, list_posts, get_post
 from src.modules.clients.community_agents.tasks import _get_task, _set_task, _update_task, get_global_dispatch
+from src.modules.clients.community_agents.posts_repo import create_comment, create_post, get_post_id_by_task, list_comments, list_posts, get_post, toggle_reaction
 
 
 def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
@@ -50,6 +50,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             await WSCONN_DISPATCH.disconnect_agent(websocket, agent_id)
             raise
 
+
     @agent_router.get("/task/{task_id}")
     async def get_task(task_id: str):
         info = await _get_task(task_id)
@@ -65,12 +66,69 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             while True:
                 data = await websocket.receive_json()
                 logging.debug("ws_dispatch_socket recv: %r", data)
+                try:
+                    t = data.get("type")
+                    if t == "comment":
+                        # входящий комментарий через WS (например, от внешней интеграции)
+                        # ожидаем: data.post_id OR data.task_id, data.author_id, data.text
+                        post_id = data.get("post_id")
+                        if not post_id and data.get("task_id"):
+                            post_id = await get_post_id_by_task(data.get("task_id"))
+
+                        text = data.get("text", "").strip()
+                        author_id = data.get("author_id") or None
+                        if not post_id or not text:
+                            continue
+
+                        from src.modules.clients.community_agents.posts_repo import create_comment
+                        # create_comment expects post_id, author_id, text
+                        comment = await create_comment(post_id, author_id, text)
+                        # отправляем broadcast уведомление всем клиентам
+                        await WSCONN_DISPATCH.send_agent_message(
+                            agent_id = str("global-broadcast"),
+                            payload = {
+                                "type": "comment_added",
+                                "post_id": post_id,
+                                "comment": comment
+                            }
+                        )
+                        continue
+
+                    if t == "reaction":
+                        post_id = data.get("post_id")
+                        if not post_id and data.get("task_id"):
+                            post_id = await get_post_id_by_task(data.get("task_id"))
+
+                        user_id = data.get("user_id")
+                        reaction = int(data.get("reaction", 0)) if data.get("reaction") is not None else 0
+                        if not post_id or not user_id or reaction not in (1, -1):
+                            continue
+
+                        res = await toggle_reaction(post_id, user_id, reaction)
+                        await WSCONN_DISPATCH.send_agent_message(
+                            agent_id = str("global-broadcast"),
+                            payload = {
+                                "type": "reaction_updated",
+                                "post_id": post_id,
+                                "user_id": user_id,
+                                "reaction": reaction,
+                                "like_count": res.get("like_count"),
+                                "dislike_count": res.get("dislike_count")
+                            }
+                        )
+                        continue
+
+                    # другие типы (subscribe, etc) — можно обрабатывать отдельно
+                except Exception:
+                    logging.exception("ws_dispatch_socket: incoming message processing failed: %r", data)
+
         except WebSocketDisconnect:
             await WSCONN_DISPATCH.disconnect_agent(websocket, dispatch_id)
         except Exception:
             logging.exception("ws_dispatch_socket exception")
             await WSCONN_DISPATCH.disconnect_agent(websocket, dispatch_id)
             raise
+
 
     @agent_router.post("/posts")
     async def http_create_post(payload: Dict[str, Any]):
@@ -124,34 +182,34 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 logging.exception("failed to set task metadata")
 
             # фоновая корутина broadcast
-            # async def _run_broadcast(tid: str, cont: str, rtype: str, pl: Dict[str, Any]):
-            #     try:
-            #         dispatch = get_global_dispatch()
-            #         summary = await dispatch.broadcast_user_message(
-            #             thread_id = thread_id,
-            #             content = cont,
-            #             images = pl.get("images"),
-            #             files = pl.get("files"),
-            #             project_id = pl.get("project_id"),
-            #             concurrency = concurrency,
-            #             prewarm = prewarm,
-            #             init_concurrency = init_concurrency,
-            #             per_request_timeout = per_request_timeout,
-            #             instruction_type = pl.get("type", rtype),
-            #             broadcast_task_id = tid,
-            #         )
-            #         await _update_task(tid, status="done", result=summary, finished=time.time())
-            #     except Exception as e:
-            #         logging.exception("broadcast task failed")
-            #         try:
-            #             await _update_task(tid, status="error", error=str(e), finished=time.time())
-            #         except Exception:
-            #             logging.exception("failed to update task on error")
+            async def _run_broadcast(tid: str, cont: str, rtype: str, pl: Dict[str, Any]):
+                try:
+                    dispatch = get_global_dispatch()
+                    summary = await dispatch.broadcast_user_message(
+                        thread_id = thread_id,
+                        content = cont,
+                        images = pl.get("images"),
+                        files = pl.get("files"),
+                        project_id = pl.get("project_id"),
+                        concurrency = concurrency,
+                        prewarm = prewarm,
+                        init_concurrency = init_concurrency,
+                        per_request_timeout = per_request_timeout,
+                        instruction_type = pl.get("type", rtype),
+                        broadcast_task_id = tid,
+                    )
+                    await _update_task(tid, status="done", result=summary, finished=time.time())
+                except Exception as e:
+                    logging.exception("broadcast task failed")
+                    try:
+                        await _update_task(tid, status="error", error=str(e), finished=time.time())
+                    except Exception:
+                        logging.exception("failed to update task on error")
 
-            # try:
-            #     asyncio.create_task(_run_broadcast(task_id, content, request_type, payload or {}))
-            # except Exception:
-            #     logging.exception("failed to create background broadcast task")
+            try:
+                asyncio.create_task(_run_broadcast(task_id, content, request_type, payload or {}))
+            except Exception:
+                logging.exception("failed to create background broadcast task")
 
             post["broadcast_task"] = task_id
 
@@ -159,11 +217,15 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
 
     @agent_router.get("/posts")
-    async def http_list_posts(limit: int = 30, offset: int = 0):
+    async def http_list_posts(limit: int = 50, offset: int = 0):
         limit = max(1, min(200, int(limit)))
         offset = max(0, int(offset))
-        posts = await list_posts(limit=limit, offset=offset)
+        posts = await list_posts(
+            limit = limit, 
+            offset = offset
+        )
         return JSONResponse({"ok": True, "posts": posts})
+
 
     @agent_router.get("/posts/{post_id}")
     async def http_get_post(post_id: str):
@@ -172,4 +234,35 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
         return JSONResponse({"ok": True, "post": p})
 
+
+    @agent_router.get("/posts/{post_id}/comments")
+    async def http_list_comments(post_id: str, limit: int = 100, offset: int = 0):
+        comments = await list_comments(post_id, limit, offset)
+        return JSONResponse({"ok": True, "comments": comments})
+
+
+    @agent_router.post("/posts/{post_id}/comments")
+    async def http_create_comment(post_id: str, payload: Dict[str, Any], request: Request):
+        text = str(payload.get("text","")).strip()
+        if not text:
+            return JSONResponse({"ok": False, "error":"empty"}, status_code=400)
+        author_id = getattr(request.state, "user_id", None)
+        c = await create_comment(post_id, author_id, text)
+        return JSONResponse({"ok": True, "comment": c})
+
+
+    @agent_router.post("/posts/{post_id}/reaction")
+    async def http_toggle_reaction(post_id: str, payload: Dict[str,Any], request: Request):
+        user_id = getattr(request.state, "user_id", None)
+        if not user_id:
+            return JSONResponse({"ok": False, "error": "auth_required"}, status_code=401)
+        
+        reaction = int(payload.get("reaction", 0))
+        if reaction not in (1, -1):
+            return JSONResponse({"ok": False, "error": "invalid_reaction"}, status_code=400)
+        
+        res = await toggle_reaction(post_id, user_id, reaction)
+        return JSONResponse({"ok": True, **res})
+
     return agent_router
+

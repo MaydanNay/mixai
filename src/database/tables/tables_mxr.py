@@ -180,3 +180,31 @@ async def setup_tables_mixlink(db_conn):
         CREATE INDEX IF NOT EXISTS idx_community_posts_created 
             ON agents.community_posts (created DESC);
     """)
+
+    await db_conn.execute_query("""
+        CREATE TABLE IF NOT EXISTS agents.community_post_comments (
+            comment_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            post_id uuid NOT NULL REFERENCES agents.community_posts(post_id) ON DELETE CASCADE,
+            author_id uuid NULL,
+            text text NOT NULL,
+            created timestamptz DEFAULT now()
+        );
+    """)    
+    await db_conn.execute_query("""
+        CREATE INDEX IF NOT EXISTS idx_community_post_comments
+            ON agents.community_post_comments(post_id, created DESC);
+    """)
+
+    await db_conn.execute_query("""
+        CREATE TABLE IF NOT EXISTS agents.community_post_reactions (
+            post_id uuid NOT NULL REFERENCES agents.community_posts(post_id) ON DELETE CASCADE,
+            user_id uuid NOT NULL,
+            reaction smallint NOT NULL, -- 1 = like, -1 = dislike
+            created timestamptz DEFAULT now(),
+            PRIMARY KEY (post_id, user_id)
+        );
+    """)
+    await db_conn.execute_query("""
+        CREATE INDEX IF NOT EXISTS idx_community_post_reactions
+            ON agents.community_post_reactions(post_id);
+    """)

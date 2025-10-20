@@ -618,6 +618,29 @@ class DispatchCommunity():
                         except Exception:
                             logging.exception("Dispatch: manager.send_agent_message failed for %s", customer_id)
                             raise
+
+                        # после успешной отправки ws-уведомления
+                        try:
+                            if task_id_for_payload:
+                                try:
+                                    from src.modules.clients.community_agents.posts_repo import create_comment_for_task
+                                    comment = await create_comment_for_task(task_id_for_payload, author_id=customer_id, text=response_text or "")
+                                    # соберём уведомление для UI — broadcast всем подписчикам dispatch_key
+                                    dispatch_key = str(self.business_id or "global-broadcast")
+                                    await self.manager.send_agent_message(
+                                        agent_id = dispatch_key,
+                                        payload = {
+                                            "type": "comment_added",
+                                            "post_id": comment["post_id"],
+                                            "comment": comment,
+                                            "created_at": comment["created"]
+                                        }
+                                    )
+                                except Exception:
+                                    logging.exception("Failed to persist AI comment for task %s", task_id_for_payload)
+                        except Exception:
+                            logging.exception("post-comment notify failed")
+
                         break
                 except Exception:
                     RETRIES += 1
