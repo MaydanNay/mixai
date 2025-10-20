@@ -162,7 +162,8 @@ async def setup_tables_mixlink(db_conn):
 
     await db_conn.execute_query("""
         CREATE TABLE IF NOT EXISTS agents.community_posts (
-            id UUID PRIMARY KEY,
+            post_id UUID PRIMARY KEY,
+            thread_id UUID,
             content TEXT NOT NULL,
             access TEXT DEFAULT 'public',
             request_type TEXT DEFAULT 'other',
@@ -177,5 +178,5 @@ async def setup_tables_mixlink(db_conn):
 
     await db_conn.execute_query("""
         CREATE INDEX IF NOT EXISTS idx_community_posts_created 
-            ON community_posts (created DESC);
+            ON agents.community_posts (created DESC);
     """)
