@@ -20,7 +20,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
     async def index(request: Request):
         return templates.TemplateResponse("orda.html", {"request": request})
 
-    @agent_router.get("/dashboard", response_class=HTMLResponse)
+    @agent_router.get("/dashboard-orda", response_class=HTMLResponse)
     async def index(request: Request):
         return templates.TemplateResponse("main-page.html", {"request": request})
 
