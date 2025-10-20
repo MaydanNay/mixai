@@ -95,7 +95,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             access = access,
             request_type = request_type,
             attachments = attachments,
-            broadcast_task = task_id,
+            task_id = task_id,
         )
 
         if broadcast_flag and task_id:
@@ -159,7 +159,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
 
     @agent_router.get("/posts")
-    async def http_list_posts(limit: int = 50, offset: int = 0):
+    async def http_list_posts(limit: int = 30, offset: int = 0):
         limit = max(1, min(200, int(limit)))
         offset = max(0, int(offset))
         posts = await list_posts(limit=limit, offset=offset)

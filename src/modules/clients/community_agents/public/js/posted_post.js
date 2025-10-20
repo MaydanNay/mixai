@@ -31,8 +31,8 @@ function initPostActions(post) {
                 disliked = true;
                 dislikeCount.textContent++;
                 if (liked) {
-                liked = false;
-                likeCount.textContent--;
+                    liked = false;
+                    likeCount.textContent--;
                 }
             } else {
                 disliked = false;

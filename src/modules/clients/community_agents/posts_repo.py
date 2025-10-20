@@ -6,7 +6,8 @@ from src.database.db_connection import db_conn
 
 def _record_to_dict(r: Any) -> Dict[str, Any]:
     return {
-        "id": str(r["id"]),
+        "id": str(r["post_id"]),
+        "thread_id": str(r["thread_id"]),
         "content": r["content"],
         "access": r["access"],
         "request_type": r["request_type"],
@@ -15,7 +16,7 @@ def _record_to_dict(r: Any) -> Dict[str, Any]:
         "like_count": int(r["like_count"]),
         "dislike_count": int(r["dislike_count"]),
         "comment_count": int(r["comment_count"]),
-        "broadcast_task": r["broadcast_task"],
+        "broadcast_task": r["task_id"],
     }
 
 async def create_post(
@@ -25,35 +26,36 @@ async def create_post(
     access: str = "public",
     request_type: str = "other",
     attachments: Optional[List[Dict]] = None,
-    broadcast_task: Optional[str] = None,
+    task_id: Optional[str] = None,
 ) -> Dict:
     attachments_json = attachments or []
     rows = await db_conn.execute_query("""
         INSERT INTO agents.community_posts (
-            id, content, access, request_type, attachments, broadcast_task
-        ) VALUES ($1, $2, $3, $4, $5::jsonb, $6)
-        RETURNING id, content, access, request_type, attachments, created, like_count, dislike_count, comment_count, broadcast_task;
-    """, params=(post_id, content, access, request_type, json.dumps(attachments_json), broadcast_task), fetch=True)
+            post_id, thread_id, content, access, request_type, attachments, task_id
+        ) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)
+        RETURNING post_id, thread_id, content, access, request_type, 
+            attachments, created, like_count, dislike_count, comment_count, task_id;
+    """, params=(post_id, thread_id, content, access, request_type, json.dumps(attachments_json), task_id), fetch=True)
     if not rows:
         raise RuntimeError("insert failed")
     return _record_to_dict(rows[0])
 
 async def get_post(post_id: str) -> Optional[Dict]:
-    sql = """
-    SELECT id, content, access, request_type, attachments, created, like_count, dislike_count, comment_count, broadcast_task
-    FROM agents.community_posts WHERE id = $1;
-    """
-    rows = await db_conn.execute_query(sql, params=(post_id,), fetch=True)
+    rows = await db_conn.execute_query("""
+        SELECT post_id, thread_id, content, access, request_type, 
+            attachments, created, like_count, dislike_count, comment_count, task_id
+        FROM agents.community_posts WHERE post_id = $1;
+    """, params=(post_id,), fetch=True)
     if not rows:
         return None
     return _record_to_dict(rows[0])
 
 async def list_posts(limit: int = 50, offset: int = 0) -> List[Dict]:
-    sql = """
-    SELECT id, content, access, request_type, attachments, created, like_count, dislike_count, comment_count, broadcast_task
-    FROM agents.community_posts
-    ORDER BY created DESC
-    LIMIT $1 OFFSET $2;
-    """
-    rows = await db_conn.execute_query(sql, params=(limit, offset), fetch=True)
+    rows = await db_conn.execute_query("""
+        SELECT post_id, thread_id, content, access, request_type, 
+            attachments, created, like_count, dislike_count, comment_count, task_id
+        FROM agents.community_posts
+        ORDER BY created DESC
+        LIMIT $1 OFFSET $2;
+    """, params=(limit, offset), fetch=True)
     return [_record_to_dict(r) for r in (rows or [])]

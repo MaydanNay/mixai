@@ -172,7 +172,7 @@ async def setup_tables_mixlink(db_conn):
             like_count INTEGER DEFAULT 0,
             dislike_count INTEGER DEFAULT 0,
             comment_count INTEGER DEFAULT 0,
-            broadcast_task TEXT
+            task_id TEXT
         );
     """)
 
