@@ -603,6 +603,8 @@ class DispatchCommunity():
                                 payload = {
                                     "type": "ai_response",
                                     "task_id": task_id_for_payload, 
+                                    "agent_id": customer_id,
+                                    "agent_name": agent_name,
                                     "project_id": str(project_id) if project_id else None,
                                     "thread_id": str(thread_id) if thread_id else None,
                                     "message": {

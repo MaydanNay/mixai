@@ -332,7 +332,9 @@
                         const reaction = m.reaction ? ` (${m.reaction})` : '';
                         const text = (m.text_response || m.text || '').trim();
                         const attachments = (m.attachments || []).length ? (m.attachments.map(a => a.name || a.url || JSON.stringify(a)).join(', ')) : '';
-                        const nice = `${when} ${text}${reaction}${attachments ? '\nAttachments: '+attachments : ''}`;
+                        const authorName = (data.agent_name || m.agent_name || (data.agent_id ? `agent:${data.agent_id}` : null)) || 'AI-Agent';
+
+                        const nice = `${when} ${authorName}: ${text}${reaction}${attachments ? '\nAttachments: '+attachments : ''}`;
 
                         // Try to find post by task id (data.task_id) or fallback to latest post
                         let targetPost = null;
@@ -344,7 +346,6 @@
                         }
 
                         if (targetPost) {
-                            // increment comment count on post
                             const origCommentBtn = targetPost.querySelector('.comment-btn');
                             const origCommentCountEl = origCommentBtn && origCommentBtn.querySelector('.comment-count');
                             if (origCommentCountEl) {
@@ -365,14 +366,19 @@
                                 const modalCommentsList = modal && modal.querySelector('.comments-list');
 
                                 if (active && active === targetPost && modal && modalCommentsList) {
+                                    const authorNameForComment = (data.agent_name || m.agent_name || (data.agent_id ? `agent:${data.agent_id}` : null)) || 'AI-Agent';
+                                    const agentIdForComment = data.agent_id || null;
+
                                     const el = document.createElement('div');
                                     el.className = 'comment-item';
+                                    if (agentIdForComment) el.dataset.agentId = agentIdForComment;
+
                                     el.innerHTML = `
                                         <div class="comment-avatar">
                                             <img src="/store/images/defult_avatar.svg" alt="Agent">
                                         </div>
                                         <div class="comment-body">
-                                            <p class="comment-author"><strong>AI-Agent</strong></p>
+                                            <p class="comment-author"><strong>${escapeHtml(authorNameForComment)}</strong></p>
                                             <p class="comment-text">${escapeHtml(text)}</p>
                                         </div>
                                     `;

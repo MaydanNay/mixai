@@ -106,14 +106,18 @@ class WSConnectionDispatch:
                 continue
             if pid and e.get("project_id") and e.get("project_id") != pid:
                 continue
-            msg = e.get("message", {})
+            raw_msg = e.get("message", {}) or {}
+            inner = raw_msg.get("message") if isinstance(raw_msg, dict) and "message" in raw_msg else raw_msg
+            text_resp = inner.get("text_response") or inner.get("content") or ""
+            attachments = inner.get("attachments", []) if isinstance(inner, dict) else []
             out.append({
                 "role": e.get("role"),
-                "text_response": msg.get("text_response") or msg.get("content") or "",
-                "attachments": msg.get("attachments", []),
+                "text_response": text_resp,
+                "attachments": attachments,
                 "created_at": e.get("created_at"),
                 "thread_id": e.get("thread_id"),
                 "project_id": e.get("project_id"),
+                "task_id": raw_msg.get("task_id") or (inner.get("task_id") if isinstance(inner, dict) else None),
             })
         return out
 
@@ -172,6 +176,16 @@ class WSConnectionDispatch:
                     "thread_id": e.get("thread_id"),
                     "project_id": e.get("project_id")
                 }
+
+                try:
+                    if isinstance(msg, dict) and msg.get("task_id"):
+                        payload["task_id"] = msg.get("task_id")
+                    else:
+                        nested = msg.get("message") if isinstance(msg, dict) else {}
+                        if isinstance(nested, dict) and nested.get("task_id"):
+                            payload["task_id"] = nested.get("task_id")
+                except Exception:
+                    logging.exception("Failed to copy task_id from buffer msg to payload")
 
                 top_idemp = msg.get("idempotency_key") or msg.get("message", {}).get("idempotency_key")
                 if top_idemp:

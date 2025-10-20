@@ -140,29 +140,23 @@ class AI_agents(OpenAIAgents):
     
 
     async def agents_setup(self, all_project_tools = None, system_instruction: str = None):
-        tools = []
         await self._heavy_init_if_needed()
-    
         cfg = await self.initialize()
         if not cfg:
             return
         
-        AGENT_NAME = cfg.get('agent_name')
-        AGENT_ROLE = cfg.get('agent_role')
-
-        mcp = [x for x in (self.mcp_memory, self.mcp_rag) if x is not None]
-
-        model = "gpt-5-nano"
+        TOOLS = []
+        MCP = [x for x in (self.mcp_memory, self.mcp_rag) if x is not None]
 
         # logging.info(f"\nЗапускаем AI-агента {AGENT_NAME} с ролью {AGENT_ROLE} и инструкцией:\n\n{system_instruction}")
 
         # Создаем AI-агента
         self.AI_agent = Agent(
-            name = f"{AGENT_NAME} {AGENT_ROLE}",
+            name = f"{cfg.get('agent_name')}",
             instructions = system_instruction,
-            model = model, 
-            tools = tools,
-            mcp_servers = mcp,
+            model = "gpt-5-nano", 
+            tools = TOOLS,
+            mcp_servers = MCP,
             model_settings = ModelSettings(
                 reasoning = {"effort": "medium"},
                 verbosity = "low",
