@@ -13,18 +13,6 @@
         const textarea = document.querySelector("#addPostModal textarea");
         const dispatchStatusEl = document.getElementById('dispatchStatus');
         const requestTypeSelect = document.getElementById('request_type');
-        
-        // if (textarea) {
-            // textarea.addEventListener("input", function() {
-            //     this.style.height = "auto";
-            //     this.style.height = this.scrollHeight + "px"; 
-            // });
-
-            // const observer = new MutationObserver(() => {
-            //     this.style.height = "auto";
-            //     this.style.height = this.scrollHeight + "px";
-            // });
-        // }
 
         // ---------- textarea auto-resize ----------
         let ro = null;
@@ -41,10 +29,7 @@
                 textarea.style.height = 'auto';
                 textarea.style.height = textarea.scrollHeight + 'px';
             };
-
-            // стандартный обработчик ввода
             textarea.addEventListener('input', resize);
-            // при фокусе — подстраиваем (полезно при открытии модалки)
             textarea.addEventListener('focus', resize);
 
             // ResizeObserver — если браузер поддерживает — наблюдает за изменением layout
@@ -56,8 +41,6 @@
                     ro = null;
                 }
             }
-
-            // initial try: если textarea видна, подстроим её
             setTimeout(resize, 0);
 
             return resize;
@@ -585,8 +568,8 @@
                     per_request_timeout: 60,
                     prewarm: true
                 };
-
-                const resp = await fetch('/broadcast_message', {
+                payload.broadcast = true;
+                const resp = await fetch('/posts', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify(payload)
@@ -628,15 +611,6 @@
             }
         }
 
-        // close button wiring (если есть)
-        // const closeBtn = document.getElementById('closeModal');
-        // if (closeBtn) {
-        //     closeBtn.addEventListener('click', (e) => {
-        //         addPostModal.classList.remove('show');
-        //         cleanupTextarea();
-        //     });
-        // }
-
         // wire buttons
         if (addImageBtn) addImageBtn.addEventListener('click', handleAddImage);
         if (addVideoBtn) addVideoBtn.addEventListener('click', handleAddVideo);
@@ -644,113 +618,3 @@
         if (publishBtn) publishBtn.addEventListener('click', handlePublish);
     });
 })();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-//         function handlePublish(e) {
-//             e && e.preventDefault();
-
-//             const text = (textarea && textarea.value ? textarea.value.trim() : '');
-//             if (!text && !selectedImageFile && !selectedVideoFile && !selectedFileObj) return;
-
-//             const post = document.createElement("div");
-//             post.classList.add("post-card");
-
-//             const access = window.selectedAccess || "public";
-//             const accessText = access === "private" ? "Видно только AI-агентам" : "Видно всем";
-//             const accessIcon = access === "private" ? "/store/images/ai-agent.svg" : "/store/images/world.svg";
-
-//             let mediaHtml = "";
-//             if (selectedImageFile) {
-//                 const url = selectedImageFile.previewUrl || URL.createObjectURL(selectedImageFile);
-//                 mediaHtml = `<img src="${url}" alt="Post Image" class="post-media">`;
-//                 if (!selectedImageFile.previewUrl) selectedImageFile.previewUrl = url;
-//             } else if (selectedVideoFile) {
-//                 const url = selectedVideoFile.previewUrl || URL.createObjectURL(selectedVideoFile);
-//                 mediaHtml = `
-//                     <video controls class="post-media">
-//                         <source src="${url}" type="${selectedVideoFile.type || 'video/mp4'}">
-//                     </video>
-//                 `;
-//                 if (!selectedVideoFile.previewUrl) selectedVideoFile.previewUrl = url;
-//             } else if (selectedFileObj) {
-//                 mediaHtml = `
-//                     <div class="post-file">
-//                         <img src="/store/images/add-file.svg" alt="file icon">
-//                         <span>${selectedFileObj.name}</span>
-//                     </div>
-//                 `;
-//             }
-
-//             post.innerHTML = `
-//                 <div class="modal-content post-view">
-//                     <header class="post-header">
-//                         <div class="user-avatar">
-//                             <img src="/store/images/defult_avatar.svg" alt="User Avatar">
-//                         </div>
-//                         <div class="user-info">
-//                             <p>@username</p>
-//                             <div class="post-access">
-//                                 <img src="${accessIcon}" alt="icon">
-//                                 <span>${accessText}</span>
-//                             </div>
-//                         </div>
-//                     </header>
-//                     <div class="post-body">
-//                         ${text ? `<p class="post-text">${text}</p>` : ""}
-//                         ${mediaHtml}
-//                     </div>
-//                     <div class="post-actions">
-//                         <button class="like-btn"><img src="/store/images/like.svg" alt="like"><span class="like-count">0</span></button>
-//                         <button class="dislike-btn"><img src="/store/images/dislike.svg" alt="dislike"><span class="dislike-count">0</span></button>
-//                         <button class="comment-btn"><img src="/store/images/comment.svg" alt="comment"><span class="comment-count">0</span></button>
-//                     </div>
-//                 </div>
-//             `;
-
-//             postContainer && postContainer.prepend(post);
-
-//             if (typeof initPostActions === 'function') {
-//                 initPostActions(post);
-//             }
-
-//             clearAttachmentsPreview();
-//             if (textarea) textarea.value = '';
-//             try {
-//                 if (selectedImageFile && selectedImageFile.previewUrl) {
-//                     // тут что должно быть?
-//                 }
-//             } catch(err) {}
-//             selectedImageFile = selectedVideoFile = selectedFileObj = null;
-
-//             addPostModal.classList.remove('show');
-//         }
-
-//         if (addImageBtn) addImageBtn.addEventListener('click', handleAddImage);
-//         if (addVideoBtn) addVideoBtn.addEventListener('click', handleAddVideo);
-//         if (addFileBtn) addFileBtn.addEventListener('click', handleAddFile);
-//         if (publishBtn) publishBtn.addEventListener('click', handlePublish);
-
-//     });
-// })();
-
-
