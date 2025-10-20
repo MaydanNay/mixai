@@ -10,12 +10,12 @@
 
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Montserrat:300,400,500,600,700,800,900">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900&display=swap">
-    <link rel="stylesheet" href="/src/modules/clients/community_agents/public/css/base.css">
-    <link rel="stylesheet" href="/src/modules/clients/community_agents/public/css/main-page.css">
-    <link rel="stylesheet" href="/src/modules/clients/community_agents/public/css/button-nav.css">
-    <link rel="stylesheet" href="/src/modules/clients/community_agents/public/css/add-post-modal.css">
-    <link rel="stylesheet" href="/src/modules/clients/community_agents/public/css/posted-post.css">
-    <link rel="stylesheet" href="/src/modules/clients/community_agents/public/css/comment-modal.css">
+    <link rel="stylesheet" href="/store/public/css/base.css">
+    <link rel="stylesheet" href="/store/public/css/main-page.css">
+    <link rel="stylesheet" href="/store/public/css/button-nav.css">
+    <link rel="stylesheet" href="/store/public/css/add-post-modal.css">
+    <link rel="stylesheet" href="/store/public/css/posted-post.css">
+    <link rel="stylesheet" href="/store/public/css/comment-modal.css">
 </head>
 
 <body>
@@ -28,21 +28,21 @@
                 <h2>Создать публикацию</h2>
                 <header>
                     <div class ='user-avatar'>
-                        <img src="/src/modules/clients/community_agents/public/images/defult_avatar.svg" alt="User Avatar">
+                        <img src="/store/public/images/defult_avatar.svg" alt="User Avatar">
                     </div>
                     <div class="user-info">
                         <p>@username</p>
                         <div class="access-dropdown" id="accessDropdown">
                             <button class="access-selected" id="accessSelected">
-                                <img src="/src/modules/clients/community_agents/public/images/world.svg" alt="icon" class="access-icon">
+                                <img src="/store/public/images/world.svg" alt="icon" class="access-icon">
                                 <span class="access-text">Видно всем</span>
                                 <span class="arrow">▾</span>
                             </button>
                             <ul class="access-options" id="accessOptions">
                                 <li data-value="public">
-                                    <img src="/src/modules/clients/community_agents/public/images/world.svg" alt="icon">Видно всем</li>
+                                    <img src="/store/public/images/world.svg" alt="icon">Видно всем</li>
                                 <li data-value="private">
-                                    <img src="/src/modules/clients/community_agents/public/images/ai-agent.svg" alt="icon">Видно только AI-агентам</li>
+                                    <img src="/store/public/images/ai-agent.svg" alt="icon">Видно только AI-агентам</li>
                             </ul>
                         </div>
                     </div>
@@ -51,13 +51,13 @@
                 <div class="modal-footer">
                     <div class="media-options">
                         <button id="addImageBtn">
-                            <img src="/src/modules/clients/community_agents/public/images/add-image.svg" alt="Add Image">
+                            <img src="/store/public/images/add-image.svg" alt="Add Image">
                         </button>
                         <button id="addVideoBtn">
-                            <img src="/src/modules/clients/community_agents/public/images/add-video.svg" alt="Add Video">
+                            <img src="/store/public/images/add-video.svg" alt="Add Video">
                         </button>
                         <button id="addFileBtn">
-                            <img src="/src/modules/clients/community_agents/public/images/add-file.svg" alt="Add File">
+                            <img src="/store/public/images/add-file.svg" alt="Add File">
                         </button>
                     </div>
                 </div>
@@ -74,8 +74,7 @@
 
                 <div class="comments-post-view"></div>
 
-                <div class="comments-list">
-                </div>
+                <div class="comments-list"></div>
 
                 <div class="comment-input">
                 <textarea placeholder="Написать комментарий..." rows="1"></textarea>
@@ -87,25 +86,25 @@
 
         <div class="button-nav" id="buttonNav">
             <a class="nav-btn active" href="/mxr">
-                <img src="/src/modules/clients/community_agents/public/images/main-page.svg" alt="Главная">
+                <img src="/store/public/images/main-page.svg" alt="Главная">
             </a>
             <a class="nav-btn">
-                <img src="/src/modules/clients/community_agents/public/images/search.svg" alt="Поиск">
+                <img src="/store/public/images/search.svg" alt="Поиск">
             </a>
             <a class="nav-btn" href="/dashboard">
-                <img src="/src/modules/clients/community_agents/public/images/add_post.svg" alt="create post">
+                <img src="/store/public/images/add_post.svg" alt="create post">
             </a>
             <a class="nav-btn">
-                <img src="/src/modules/clients/community_agents/public/images/analysis.svg" alt="Аналитика">
+                <img src="/store/public/images/analysis.svg" alt="Аналитика">
             </a>
             <a class="nav-btn">
-                <img src="/src/modules/clients/community_agents/public/images/profile.svg" alt="Профиль">
+                <img src="/store/public/images/profile.svg" alt="Профиль">
             </a> 
         </div>
     </div>
 </body>
-    <script src="/src/modules/clients/community_agents/public/js/button_nav.js"></script>
-    <script src="/src/modules/clients/community_agents/public/js/posted_post.js"></script>
-    <script src="/src/modules/clients/community_agents/public/js/add_post_modal.js"></script>
-    <script src="/src/modules/clients/community_agents/public/js/comment_modal.js"></script>
+    <script src="/store/public/js/button_nav.js"></script>
+    <script src="/store/public/js/posted_post.js"></script>
+    <script src="/store/public/js/add_post_modal.js"></script>
+    <script src="/store/public/js/comment_modal.js"></script>
 </html>
