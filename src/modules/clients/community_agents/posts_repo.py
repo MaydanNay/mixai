@@ -29,7 +29,7 @@ async def create_post(
 ) -> Dict:
     attachments_json = attachments or []
     rows = await db_conn.execute_query("""
-        INSERT INTO community_posts (
+        INSERT INTO agents.community_posts (
             id, content, access, request_type, attachments, broadcast_task
         ) VALUES ($1, $2, $3, $4, $5::jsonb, $6)
         RETURNING id, content, access, request_type, attachments, created, like_count, dislike_count, comment_count, broadcast_task;
@@ -41,7 +41,7 @@ async def create_post(
 async def get_post(post_id: str) -> Optional[Dict]:
     sql = """
     SELECT id, content, access, request_type, attachments, created, like_count, dislike_count, comment_count, broadcast_task
-    FROM community_posts WHERE id = $1;
+    FROM agents.community_posts WHERE id = $1;
     """
     rows = await db_conn.execute_query(sql, params=(post_id,), fetch=True)
     if not rows:
@@ -51,7 +51,7 @@ async def get_post(post_id: str) -> Optional[Dict]:
 async def list_posts(limit: int = 50, offset: int = 0) -> List[Dict]:
     sql = """
     SELECT id, content, access, request_type, attachments, created, like_count, dislike_count, comment_count, broadcast_task
-    FROM community_posts
+    FROM agents.community_posts
     ORDER BY created DESC
     LIMIT $1 OFFSET $2;
     """
