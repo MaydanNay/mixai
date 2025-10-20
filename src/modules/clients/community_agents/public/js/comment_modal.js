@@ -7,6 +7,9 @@ function openCommentsModal(post) {
     const textarea = modal.querySelector('textarea');
     const sendBtn = modal.querySelector('.comment-input button'); 
 
+    // remember which post is active (so WS responses can append)
+    window._activeCommentsPost = post;
+
     postView.innerHTML = '';
     commentsList.innerHTML = '';
     if (textarea) textarea.value = '';
@@ -100,7 +103,7 @@ function openCommentsModal(post) {
             el.className = 'comment-item';
             el.innerHTML = `
                 <div class="comment-avatar">
-                    <img src="/src/modules/clients/community_agents/public/images/defult_avatar.svg" alt="You">
+                    <img src="/store/images/defult_avatar.svg" alt="You">
                 </div>
                 <div class="comment-body">
                     <p class="comment-author"><strong>Вы</strong></p>
@@ -135,10 +138,21 @@ document.addEventListener('click', (e) => {
         if (post) openCommentsModal(post);
     }
 
+    // if (e.target.matches('.close-comments') || e.target.id === 'commentsModal') {
+    //     document.getElementById('commentsModal').classList.remove('show');
+    //     const modal = document.getElementById('commentsModal');
+    //     const postView = modal && modal.querySelector('.comments-post-view');
+    //     if (postView) postView.innerHTML = '';
+    // }
+
+    
     if (e.target.matches('.close-comments') || e.target.id === 'commentsModal') {
-        document.getElementById('commentsModal').classList.remove('show');
         const modal = document.getElementById('commentsModal');
+        modal.classList.remove('show');
         const postView = modal && modal.querySelector('.comments-post-view');
         if (postView) postView.innerHTML = '';
+        
+        // clear active post reference
+        window._activeCommentsPost = null;
     }
 });

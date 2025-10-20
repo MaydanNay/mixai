@@ -47,7 +47,24 @@
                         </div>
                     </div>
                 </header>
+
+                <!-- NEW: тип запроса (взято из orda.html) -->
+                <div class="row" style="margin:8px 0;">
+                    <label>
+                        Тип запроса:
+                        <select id="request_type">
+                            <option value="target" selected>Рекламный креатив</option>
+                            <option value="landing">Лендинг</option>
+                            <option value="other">Другое</option>
+                        </select>
+                    </label>
+                </div>
+
                 <textarea placeholder="Что нового?"></textarea>
+
+                <!-- Dispatch status маленький и не навязчивый -->
+                <div id="dispatchStatus" style="font-size:12px; color:#666; margin-top:6px; display:none;">Connecting to dispatch...</div>
+
                 <div class="modal-footer">
                     <div class="media-options">
                         <button id="addImageBtn">
