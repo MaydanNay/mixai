@@ -23,9 +23,11 @@ function openCommentsModal(post) {
                     const el = document.createElement('div');
                     el.className = 'comment-item';
                     el.innerHTML = `
-                        <div class="comment-avatar"><img src="/store/images/defult_avatar.svg" alt="User"></div>
+                        <div class="comment-avatar">
+                            <img src="/store/images/defult_avatar.svg" alt="User">
+                        </div>
                         <div class="comment-body">
-                            <p class="comment-author"><strong>${escapeHtml(c.author_id ? c.author_id : 'User')}</strong></p>
+                            <p class="comment-author"><strong>${escapeHtml(c.author_id ? c.author_id : 'Вы')}</strong></p>
                             <p class="comment-text">${escapeHtml(c.text)}</p>
                         </div>`;
                     commentsList.appendChild(el);

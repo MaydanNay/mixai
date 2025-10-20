@@ -14,8 +14,6 @@ function setupTextareaAutoResize(textarea) {
         textarea.style.height = 'auto';
         textarea.style.height = textarea.scrollHeight + 'px';
     };
-
-    // attach listeners
     textarea.addEventListener('input', doResize);
     textarea.addEventListener('focus', doResize);
 
@@ -57,7 +55,9 @@ function setupTextareaAutoResize(textarea) {
         const dispatchStatusEl = document.getElementById('dispatchStatus');
         const requestTypeSelect = document.getElementById('request_type');
 
-        // we need a stable reference to resize for removal; create wrapper
+        let cleanupTextareaAutoResize = () => {};
+        let taskId = null;
+
         let resizeFallback = null;
         if (textarea) {
             resizeFallback = () => {
@@ -67,27 +67,18 @@ function setupTextareaAutoResize(textarea) {
                 textarea.style.height = textarea.scrollHeight + 'px';
             };
 
-            let cleanupTextareaAutoResize = () => {};
-            if (textarea) cleanupTextareaAutoResize = setupTextareaAutoResize(textarea);
-
-            // attach listeners
-            textarea.addEventListener('input', resizeFallback);
-            textarea.addEventListener('focus', resizeFallback);
-
-            // try ResizeObserver
-            if (window.ResizeObserver) {
-                try {
-                    ro = new ResizeObserver(resizeFallback);
-                    ro.observe(textarea);
-                } catch (e) { ro = null; }
+            if (textarea) {
+                cleanupTextareaAutoResize = setupTextareaAutoResize(textarea);
+                textarea.addEventListener('input', () => {
+                    try { 
+                        textarea.style.height = 'auto'; 
+                        textarea.style.height = textarea.scrollHeight + 'px'; 
+                    } catch(_) {}
+                });
             }
-
-            // initial adjust only if visible
-            try { resizeFallback(); } catch(_) {}
         }
 
         // If your modal is shown by toggling a class, try to detect 'show' toggle and call resize
-        // (optional but helpful). We watch class changes on addPostModal and call resize when it becomes visible.
         let modalClassObserver = null;
         try {
             modalClassObserver = new MutationObserver((mutations) => {
@@ -278,7 +269,7 @@ function setupTextareaAutoResize(textarea) {
             input.click();
         }
 
-        // POST creation U
+        // POST
         function createPostElement(text, accessText, accessIcon) {
             const post = document.createElement("div");
             post.classList.add("post-card");
@@ -537,9 +528,6 @@ function setupTextareaAutoResize(textarea) {
 
             const post = createPostElement(text, accessText, accessIcon);
             postContainer && postContainer.prepend(post);
-            // initPostActions(post);
-
-            // show small dispatch log area
             const postLog = post.querySelector('.post-dispatch-log');
             if (postLog) {
                 postLog.style.display = 'block';
@@ -586,13 +574,13 @@ function setupTextareaAutoResize(textarea) {
                     return;
                 }
 
-                const returnedPost = j.post;
-                if (returnedPost && returnedPost.id) {
-                    post.dataset.postId = returnedPost.id;
-                    if (window.attachServerReactions) window.attachServerReactions(post);
-                }
+                const returnedPost = j.post || {};
+                const returnedPostId = returnedPost.post_id || null;
+                taskId = j.task_id || null;
 
-                const taskId = j.task_id;
+                if (returnedPostId) {
+                    post.dataset.postId = String(returnedPostId);
+                }
                 if (taskId) {
                     post.dataset.broadcastTask = taskId;
                     if (postLog) postLog.innerText += `\ntask_id = ${taskId}. Ждём сообщений от агентов...`;

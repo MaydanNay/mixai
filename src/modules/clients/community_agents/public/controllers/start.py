@@ -81,7 +81,6 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                             continue
 
                         from src.modules.clients.community_agents.posts_repo import create_comment
-                        # create_comment expects post_id, author_id, text
                         comment = await create_comment(post_id, author_id, text)
                         # отправляем broadcast уведомление всем клиентам
                         await WSCONN_DISPATCH.send_agent_message(
@@ -245,7 +244,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
     async def http_create_comment(post_id: str, payload: Dict[str, Any], request: Request):
         text = str(payload.get("text","")).strip()
         if not text:
-            return JSONResponse({"ok": False, "error":"empty"}, status_code=400)
+            return JSONResponse({"ok": False, "error": "empty"}, status_code=400)
         author_id = getattr(request.state, "user_id", None)
         c = await create_comment(post_id, author_id, text)
         return JSONResponse({"ok": True, "comment": c})

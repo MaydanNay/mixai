@@ -514,59 +514,42 @@ class DispatchCommunity():
         # Обработка ответа AI-агента
         assistant_messages = []
         try:
-            if project_id:
-                logging.info("Dispatch: bypassing assistant_response_handler for project_id=%s", project_id)
-                if isinstance(assistant_response, list):
-                    for item in assistant_response:
-                        if isinstance(item, dict):
-                            assistant_messages.append({
-                                "text_response": str(item.get("text_response") or item.get("content") or ""),
-                                "image_response": str(item.get("image_response") or item.get("image") or "")
-                            })
-                        else:
-                            assistant_messages.append({"text_response": str(item), "image_response": ""})
-                elif isinstance(assistant_response, dict):
-                    assistant_messages.append({
-                        "text_response": str(assistant_response.get("text_response") or assistant_response.get("content") or ""),
-                        "image_response": str(assistant_response.get("image_response") or assistant_response.get("image") or "")
-                    })
-                else:
-                    assistant_messages.append({"text_response": str(assistant_response), "image_response": ""})
+            # task_id может пригодиться в логах / дальнейшей обработке
+            task_id_for_payload = (meta or {}).get("broadcast_task_id")
 
-                # нормализуем assistant_response в строку перед передачей в handler
-                def _coerce_assistant_response_to_text(resp):
-                    try:
-                        if hasattr(resp, "final_output"):
-                            val = resp.final_output
-                        elif isinstance(resp, dict):
-                            for k in ("final_output", "content", "answer", "text_response"):
-                                if k in resp and isinstance(resp[k], (str, int, float)):
-                                    return str(resp[k])
-                            return json.dumps(resp, ensure_ascii=False)
-                        elif isinstance(resp, (list, tuple)):
-                            out = []
-                            for it in resp:
-                                if isinstance(it, (str, int, float)):
-                                    out.append(str(it))
-                                elif isinstance(it, dict):
-                                    for k in ("final_output","content","text_response"):
-                                        if k in it and isinstance(it[k], (str, int, float)):
-                                            out.append(str(it[k])); break
-                                    else:
-                                        out.append(json.dumps(it, ensure_ascii=False))
-                                else:
-                                    out.append(str(it))
-                            return "\n".join(out)
-                        elif isinstance(resp, (str, bytes)):
-                            return resp if isinstance(resp, str) else resp.decode('utf-8', errors='ignore')
-                        else:
-                            return str(resp)
-                    except Exception:
-                        return str(resp)
+            # Сначала пробуем взять final_output (поскольку у тебя ответ 100% там)
+            text_payload = None
+            try:
+                if hasattr(assistant_response, "final_output"):
+                    text_payload = getattr(assistant_response, "final_output")
+                elif isinstance(assistant_response, dict) and "final_output" in assistant_response:
+                    text_payload = assistant_response.get("final_output")
+            except Exception:
+                text_payload = None
 
-                text_payload = _coerce_assistant_response_to_text(assistant_response)
+            # fallback: универсальная нормализация в строку (response_to_text уже определена выше)
+            if not text_payload:
+                try:
+                    text_payload = response_to_text(assistant_response)
+                except Exception:
+                    text_payload = str(assistant_response)
 
-                assistant_messages = await assistant_response_handler.process_and_split_block_response(text_payload, max_length=999)
+            text_payload = (text_payload or "").strip()
+
+            # Поддерживаем возможную картинку/attachments, ищем поля image/image_response
+            image_payload = ""
+            try:
+                if isinstance(assistant_response, dict):
+                    image_payload = assistant_response.get("image_response") or assistant_response.get("image") or ""
+                elif hasattr(assistant_response, "image_response"):
+                    image_payload = getattr(assistant_response, "image_response")
+            except Exception:
+                image_payload = ""
+
+            assistant_messages = [{
+                "text_response": str(text_payload or ""),
+                "image_response": image_payload or ""
+            }]
         except Exception:
             logging.exception("Failed to build assistant_messages; falling back to raw assistant_response")
             assistant_messages = [{"text_response": str(assistant_response), "image_response": ""}]

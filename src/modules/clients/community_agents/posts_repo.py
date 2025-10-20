@@ -85,7 +85,6 @@ async def create_comment(post_id: str, author_id: str | None, text: str):
     """
     pool = await db_conn.init_db_pool()
     comment_id = str(uuid.uuid4())
-
     async with pool.acquire() as conn:
         async with conn.transaction():
             row = await conn.fetchrow("""
