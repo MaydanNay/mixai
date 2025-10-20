@@ -22,14 +22,10 @@
                 this.style.height = "auto";
                 this.style.height = this.scrollHeight + "px";
             });
-            // const observer = new MutationObserver(() => {
-            //     textarea.style.height = "auto";
-            //     textarea.style.height = textarea.scrollHeight + "px";
-            // });
             observer.observe(textarea, { attributes: true, childList: true, subtree: true });
         }
 
-        // --- attachments setup (kept from original) ---
+        // attachments setup
         const addImageBtn = document.getElementById("addImageBtn");
         const addVideoBtn = document.getElementById("addVideoBtn");
         const addFileBtn = document.getElementById("addFileBtn");
@@ -198,7 +194,7 @@
             input.click();
         }
 
-        // --- POST creation UI ---
+        // POST creation U
         function createPostElement(text, accessText, accessIcon) {
             const post = document.createElement("div");
             post.classList.add("post-card");
@@ -222,9 +218,18 @@
                         <div class="post-media-area"></div>
                     </div>
                     <div class="post-actions">
-                        <button class="like-btn"><img src="/store/images/like.svg" alt="like"><span class="like-count">0</span></button>
-                        <button class="dislike-btn"><img src="/store/images/dislike.svg" alt="dislike"><span class="dislike-count">0</span></button>
-                        <button class="comment-btn"><img src="/store/images/comment.svg" alt="comment"><span class="comment-count">0</span></button>
+                        <button class="like-btn">
+                            <img src="/store/images/like.svg" alt="like">
+                            <span class="like-count">0</span>
+                        </button>
+                        <button class="dislike-btn">
+                            <img src="/store/images/dislike.svg" alt="dislike">
+                            <span class="dislike-count">0</span>
+                        </button>
+                        <button class="comment-btn">
+                            <img src="/store/images/comment.svg" alt="comment">
+                            <span class="comment-count">0</span>
+                        </button>
                     </div>
                     <div class="post-dispatch-log" style="font-size:12px;color:#666;padding:6px 12px;display:none;"></div>
                 </div>
@@ -243,7 +248,7 @@
             .replace(/'/g, "&#039;");
         }
 
-        // --- post action initialization (reuse existing function if defined) ---
+        // post action initialization
         function initPostActions(post) {
             const likeBtn = post.querySelector(".like-btn");
             const dislikeBtn = post.querySelector(".dislike-btn");
@@ -321,7 +326,6 @@
             ws.onmessage = (ev) => {
                 try {
                     const data = JSON.parse(ev.data);
-                    // expecting type: 'ai_response' as in orda
                     if (data && data.type === 'ai_response' && data.message) {
                         const m = data.message;
                         const when = data.created_at ? ` [${new Date(data.created_at).toLocaleTimeString()}]` : '';
@@ -336,7 +340,6 @@
                             targetPost = Array.from(document.querySelectorAll('.post-card')).reverse().find(p => p.dataset.broadcastTask === data.task_id);
                         }
                         if (!targetPost) {
-                            // fallback: most recent post that has broadcastTask defined
                             targetPost = Array.from(document.querySelectorAll('.post-card')).reverse().find(p => p.dataset.broadcastTask);
                         }
 
@@ -362,12 +365,11 @@
                                 const modalCommentsList = modal && modal.querySelector('.comments-list');
 
                                 if (active && active === targetPost && modal && modalCommentsList) {
-                                    // create comment element consistent with comment_modal format
                                     const el = document.createElement('div');
                                     el.className = 'comment-item';
                                     el.innerHTML = `
                                         <div class="comment-avatar">
-                                            <img src="/src/modules/clients/community_agents/public/images/defult_avatar.svg" alt="Agent">
+                                            <img src="/store/images/defult_avatar.svg" alt="Agent">
                                         </div>
                                         <div class="comment-body">
                                             <p class="comment-author"><strong>AI-Agent</strong></p>
@@ -410,7 +412,7 @@
             }, 2000);
         }
 
-        // start WS in background (do not show socket UI, only tiny status)
+        // start WS in background
         connectWS();
 
         // helper: wait for WS open
@@ -456,7 +458,6 @@
             try {
                 await waitForWSOpen(2000);
             } catch(e) {
-                // show warning in post log but continue
                 if (postLog) postLog.innerText += '\nWarning: dispatch WS not connected — responses may arrive later.';
             }
 
@@ -486,7 +487,7 @@
                 const taskId = j.task_id;
                 if (taskId) {
                     post.dataset.broadcastTask = taskId;
-                    if (postLog) postLog.innerText += `\nBroadcast started, task_id=${taskId}. Ждём сообщений от агентов...`;
+                    if (postLog) postLog.innerText += `\ntask_id = ${taskId}. Ждём сообщений от агентов...`;
                 } else {
                     if (postLog) postLog.innerText += '\nNo task_id returned from server.';
                 }
