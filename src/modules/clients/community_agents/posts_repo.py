@@ -80,77 +80,92 @@ async def list_comments(post_id: str, limit: int = 100, offset: int = 0):
 
 
 async def create_comment(post_id: str, author_id: str | None, text: str):
-    rows = await db_conn.execute_query("""
-        BEGIN;
-        INSERT INTO agents.community_post_comments (
-            post_id, author_id, text
-        ) VALUES ($1, $2, $3)
-            RETURNING comment_id, created;
-        UPDATE agents.community_posts
-            SET comment_count = comment_count + 1
-        WHERE post_id = $1;
-        COMMIT;
-    """, params=(post_id, author_id, text), fetch=True
-    )
-    if not rows:
+    """Создаёт комментарий и инкрементирует comment_count в транзакции.
+    Возвращает dict {id, created}.
+    """
+    pool = await db_conn.init_db_pool()
+    comment_id = str(uuid.uuid4())
+
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            row = await conn.fetchrow("""
+                INSERT INTO agents.community_post_comments (
+                    comment_id, post_id, author_id, text, created
+                ) VALUES ($1, $2, $3, $4, now())
+                RETURNING comment_id, created;
+            """, comment_id, post_id, author_id, text)
+
+            # обновляем счётчик комментариев
+            await conn.execute("""
+                UPDATE agents.community_posts
+                SET comment_count = comment_count + 1
+                WHERE post_id = $1;
+            """, post_id)
+    if not row:
         raise RuntimeError("insert comment failed")
-    r = rows[0]
-    return {"id": str(r["comment_id"]), "created": r["created"].isoformat()}
+    return {"id": str(row["comment_id"]), "created": row["created"].isoformat() if hasattr(row["created"], "isoformat") else row["created"]}
 
 
 async def toggle_reaction(post_id: str, user_id: str, reaction: int):
-    rows = await db_conn.execute_query("""
-        BEGIN;
-            SELECT reaction 
-            FROM agents.community_post_reactions 
-            WHERE post_id = $1 AND user_id = $2 
-            FOR UPDATE;
-    """, params=(post_id, user_id), fetch=True)
+    """Atomically переключает реакцию: добавляет/удаляет/меняет запись в community_post_reactions
+    и корректирует like_count/dislike_count в posts. Возвращает результат операции.
+    """
+    pool = await db_conn.init_db_pool()
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            existing = await conn.fetchrow("""
+                SELECT reaction
+                FROM agents.community_post_reactions
+                WHERE post_id = $1 AND user_id = $2
+                FOR UPDATE
+            """, post_id, user_id)
 
-    cur = rows[0]["reaction"] if rows and rows[0] else None
-    if cur is None:
-        await db_conn.execute_query("""
-            INSERT INTO agents.community_post_reactions (
-                post_id, user_id, reaction
-            ) VALUES ($1, $2, $3);
-            UPDATE agents.community_posts
-                SET like_count = like_count + CASE WHEN $3 = 1 THEN 1 ELSE 0 END,
-                    dislike_count = dislike_count + CASE WHEN $3 = -1 THEN 1 ELSE 0 END
-            WHERE post_id = $1;
-            COMMIT;
-        """, params=(post_id, user_id, reaction), fetch=False)
-        return {"action": "added", "reaction": reaction}
-    
-    if int(cur) == reaction:
-        await db_conn.execute_query("""
-            DELETE FROM agents.community_post_reactions 
-            WHERE post_id = $1 AND user_id = $2;
-            UPDATE agents.community_posts
-                SET like_count = like_count - CASE WHEN $3 = 1 THEN 1 ELSE 0 END,
-                    dislike_count = dislike_count - CASE WHEN $3 = -1 THEN 1 ELSE 0 END
-            WHERE post_id = $1;
-            COMMIT;
-        """, params=(post_id, user_id, reaction), fetch=False)
-        return {"action": "removed", "reaction": reaction}
-    
-    cur_int = int(cur)
-    delta_like = (1 if reaction == 1 else 0) - (1 if cur_int == 1 else 0)
-    delta_dislike = (1 if reaction == -1 else 0) - (1 if cur_int == -1 else 0)
+            if existing is None:
+                await conn.execute("""
+                    INSERT INTO agents.community_post_reactions (post_id, user_id, reaction, created)
+                    VALUES ($1, $2, $3, now());
+                """, post_id, user_id, reaction)
 
-    await db_conn.execute_query("""
-        UPDATE agents.community_post_reactions
-            SET reaction = $3, created = now()
-        WHERE post_id = $1 AND user_id = $2;
-        
-        UPDATE agents.community_posts
-            SET like_count = like_count + $4,
-                dislike_count = dislike_count + $5
-        WHERE post_id = $1;
-        COMMIT;
-    """, params=(post_id, user_id, reaction, delta_like, delta_dislike), fetch=False)
+                await conn.execute("""
+                    UPDATE agents.community_posts
+                    SET like_count = like_count + CASE WHEN $2 = 1 THEN 1 ELSE 0 END,
+                        dislike_count = dislike_count + CASE WHEN $2 = -1 THEN 1 ELSE 0 END
+                    WHERE post_id = $1;
+                """, post_id, reaction)
+                return {"action": "added", "reaction": reaction}
 
-    return {"action":"switched","from":cur,"to":reaction}
+            cur = int(existing["reaction"])
+            if cur == reaction:
+                # удаляем реакцию
+                await conn.execute("""
+                    DELETE FROM agents.community_post_reactions
+                    WHERE post_id = $1 AND user_id = $2;
+                """, post_id, user_id)
 
+                await conn.execute("""
+                    UPDATE agents.community_posts
+                    SET like_count = like_count - CASE WHEN $3 = 1 THEN 1 ELSE 0 END,
+                        dislike_count = dislike_count - CASE WHEN $3 = -1 THEN 1 ELSE 0 END
+                    WHERE post_id = $1;
+                """, post_id, user_id, reaction)
+                return {"action": "removed", "reaction": reaction}
+
+            # смена реакции (из +1 в -1 или наоборот)
+            delta_like = (1 if reaction == 1 else 0) - (1 if cur == 1 else 0)
+            delta_dislike = (1 if reaction == -1 else 0) - (1 if cur == -1 else 0)
+
+            await conn.execute("""
+                UPDATE agents.community_post_reactions
+                SET reaction = $3, created = now()
+                WHERE post_id = $1 AND user_id = $2;
+            """, post_id, user_id, reaction)
+            await conn.execute("""
+                UPDATE agents.community_posts
+                SET like_count = like_count + $3,
+                    dislike_count = dislike_count + $4
+                WHERE post_id = $1;
+            """, post_id, delta_like, delta_dislike)
+            return {"action": "switched", "from": cur, "to": reaction}
 
 async def get_post_id_by_task(task_id: str) -> Optional[str]:
     rows = await db_conn.execute_query("""
@@ -165,31 +180,36 @@ async def get_post_id_by_task(task_id: str) -> Optional[str]:
 
 
 async def create_comment_for_task(task_id: str, author_id: Optional[str], text: str):
-    """Находит пост по task_id, создает комментарий и инкрементирует comment_count в транзакции.
-    Возвращает созданный comment record (id, post_id, author_id, text, created).
+    """Находит пост по task_id и создаёт комментарий атомарно.
     """
     post_id = await get_post_id_by_task(task_id)
     if not post_id:
         raise RuntimeError("post_for_task_not_found")
 
-    # используем транзакцию, чтобы comment + счётчик были атомарны
-    rows = await db_conn.execute_query("""
-        BEGIN;
-        INSERT INTO agents.community_post_comments (post_id, author_id, text)
-            VALUES ($1, $2, $3)
-            RETURNING comment_id, created;
-        UPDATE agents.community_posts
-            SET comment_count = comment_count + 1
-        WHERE post_id = $1;
-        COMMIT;
-    """, params=(post_id, author_id, text), fetch=True)
-    if not rows:
+    pool = await db_conn.init_db_pool()
+    comment_id = str(uuid.uuid4())
+
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            row = await conn.fetchrow("""
+                INSERT INTO agents.community_post_comments (
+                    comment_id, post_id, author_id, text, created
+                ) VALUES ($1, $2, $3, $4, now())
+                RETURNING comment_id, created;
+            """, comment_id, post_id, author_id, text)
+
+            await conn.execute("""
+                UPDATE agents.community_posts
+                SET comment_count = comment_count + 1
+                WHERE post_id = $1;
+            """, post_id)
+    if not row:
         raise RuntimeError("create_comment_failed")
-    r = rows[0]
+
     return {
-        "id": str(r["comment_id"]),
+        "id": str(row["comment_id"]),
         "post_id": post_id,
         "author_id": author_id,
         "text": text,
-        "created": r["created"].isoformat() if hasattr(r["created"], "isoformat") else r["created"]
+        "created": row["created"].isoformat() if hasattr(row["created"], "isoformat") else row["created"]
     }
