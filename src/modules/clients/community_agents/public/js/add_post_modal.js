@@ -6,39 +6,133 @@
 
     window.addEventListener('DOMContentLoaded', () => {
         const addPostModal = document.getElementById("addPostModal");
+        if (!addPostModal) return;
+
         const publishBtn = document.getElementById("publishPost");
         const postContainer = document.querySelector(".post");
         const textarea = document.querySelector("#addPostModal textarea");
         const dispatchStatusEl = document.getElementById('dispatchStatus');
         const requestTypeSelect = document.getElementById('request_type');
         
-        if (textarea) {
-            textarea.addEventListener("input", function() {
-                this.style.height = "auto";
-                this.style.height = this.scrollHeight + "px"; 
-            });
+        // if (textarea) {
+            // textarea.addEventListener("input", function() {
+            //     this.style.height = "auto";
+            //     this.style.height = this.scrollHeight + "px"; 
+            // });
 
             // const observer = new MutationObserver(() => {
             //     this.style.height = "auto";
             //     this.style.height = this.scrollHeight + "px";
             // });
-            const observer = new MutationObserver(() => {
+        // }
+
+        // ---------- textarea auto-resize ----------
+        let ro = null;
+        const setupTextareaResize = () => {
+            if (!textarea) return;
+
+            const isVisible = () => {
+                const r = textarea.getBoundingClientRect();
+                return r.width > 0 || r.height > 0;
+            };
+
+            const resize = () => {
+                if (!isVisible()) return;
+                textarea.style.height = 'auto';
+                textarea.style.height = textarea.scrollHeight + 'px';
+            };
+
+            // стандартный обработчик ввода
+            textarea.addEventListener('input', resize);
+            // при фокусе — подстраиваем (полезно при открытии модалки)
+            textarea.addEventListener('focus', resize);
+
+            // ResizeObserver — если браузер поддерживает — наблюдает за изменением layout
+            if (window.ResizeObserver) {
                 try {
-                    textarea.style.height = "auto";
-                    textarea.style.height = textarea.scrollHeight + "px";
-                } catch (err) {
-                    console.warn("Resize observer error:", err);
+                    ro = new ResizeObserver(resize);
+                    ro.observe(textarea);
+                } catch(e) {
+                    ro = null;
                 }
-            });
-            observer.observe(textarea, { attributes: true, childList: true, subtree: true });
+            }
+
+            // initial try: если textarea видна, подстроим её
+            setTimeout(resize, 0);
+
+            return resize;
+        };
+
+        // cleanup: удаляем слушатели и RO
+        const cleanupTextareaResize = () => {
+            if (!textarea) return;
+            try {
+                textarea.removeEventListener('input', resizeFallback);
+                textarea.removeEventListener('focus', resizeFallback);
+            } catch (err) { /* ignore */ }
+
+            if (ro) {
+                try { ro.disconnect(); } catch(_) {}
+                ro = null;
+            }
+        };
+
+        // we need a stable reference to resize for removal; create wrapper
+        let resizeFallback = null;
+        if (textarea) {
+            // bind resizeFallback so we can remove it later
+            resizeFallback = () => {
+                // safe resize uses same logic as setupTextareaResize
+                const r = textarea.getBoundingClientRect();
+                if (r.width === 0 && r.height === 0) return;
+                textarea.style.height = 'auto';
+                textarea.style.height = textarea.scrollHeight + 'px';
+            };
+
+            // attach listeners
+            textarea.addEventListener('input', resizeFallback);
+            textarea.addEventListener('focus', resizeFallback);
+
+            // try ResizeObserver
+            if (window.ResizeObserver) {
+                try {
+                    ro = new ResizeObserver(resizeFallback);
+                    ro.observe(textarea);
+                } catch (e) { ro = null; }
+            }
+
+            // initial adjust only if visible
+            try { resizeFallback(); } catch(_) {}
         }
 
-        // attachments setup
+        // If your modal is shown by toggling a class, try to detect 'show' toggle and call resize
+        // (optional but helpful). We watch class changes on addPostModal and call resize when it becomes visible.
+        let modalClassObserver = null;
+        try {
+            modalClassObserver = new MutationObserver((mutations) => {
+                for (const m of mutations) {
+                    if (m.attributeName === 'class') {
+                        const cls = addPostModal.className || '';
+                        if (cls.includes('show')) {
+                            if (textarea) {
+                                try {
+                                    textarea.focus();
+                                    setTimeout(() => { try { resizeFallback && resizeFallback(); } catch(_) {} }, 0);
+                                } catch(_) {}
+                            }
+                        }
+                    }
+                }
+            });
+            modalClassObserver.observe(addPostModal, { attributes: true, attributeFilter: ['class'] });
+        } catch(e) {
+            modalClassObserver = null;
+        }
+
+        // ---------- attachments container ----------
         const addImageBtn = document.getElementById("addImageBtn");
         const addVideoBtn = document.getElementById("addVideoBtn");
         const addFileBtn = document.getElementById("addFileBtn");
-
-        if (!addPostModal) return;
 
         let selectedImageFile = null;
         let selectedVideoFile = null;
@@ -60,6 +154,7 @@
             if (attachmentsContainer) attachmentsContainer.innerHTML = '';
         }
 
+        // ---------- access dropdown ----------
         (function initAccessDropdown() {
             const dropdown = document.getElementById('accessDropdown');
             const selectedBtn = document.getElementById('accessSelected');
@@ -97,7 +192,7 @@
             });
         })();
 
-        // --- file handlers (kept) ---
+        // ---------- file handlers ----------
         function handleAddImage() {
             const input = document.createElement("input");
             input.type = "file";
@@ -297,7 +392,7 @@
             }
         }
 
-        // initialize WS client
+        // ---------- WS ----------
         const DISPATCH_ID = 'global-broadcast';
         const wsProto = (location.protocol === 'https:') ? 'wss' : 'ws';
         const dispatchUrl = `${wsProto}://${location.host}/ws/dispatch/${encodeURIComponent(DISPATCH_ID)}`;
@@ -441,7 +536,7 @@
             });
         }
 
-        // handle publish: sends broadcast_message, attaches task_id to post
+        // ---------- handle publish ----------
         async function handlePublish(e) {
             e && e.preventDefault();
 
@@ -466,16 +561,21 @@
             clearAttachmentsPreview();
             if (textarea) textarea.value = '';
             selectedImageFile = selectedVideoFile = selectedFileObj = null;
+
+            // Закрываем / скрываем модалку
             addPostModal.classList.remove('show');
 
-            // try to ensure WS connected but do not block publish completely if WS not ready
+            // cleanup observers/listeners
+            try { cleanupTextarea(); } catch(_) {}
+
+            // try ensure WS open
             try {
                 await waitForWSOpen(2000);
             } catch(e) {
                 if (postLog) postLog.innerText += '\nWarning: dispatch WS not connected — responses may arrive later.';
             }
 
-            // send broadcast request to server
+            // отправляем broadcast
             try {
                 const payload = {
                     content: text,
@@ -509,6 +609,33 @@
                 if (postLog) postLog.innerText += `\nFetch error: ${String(err)}`;
             }
         }
+
+        // cleanup wrapper used above
+        function cleanupTextarea() {
+            if (!textarea) return;
+            try {
+                textarea.removeEventListener('input', resizeFallback);
+                textarea.removeEventListener('focus', resizeFallback);
+            } catch(err) {}
+
+            if (ro) {
+                try { ro.disconnect(); } catch(err) {}
+                ro = null;
+            }
+            if (modalClassObserver) {
+                try { modalClassObserver.disconnect(); } catch(err) {}
+                modalClassObserver = null;
+            }
+        }
+
+        // close button wiring (если есть)
+        // const closeBtn = document.getElementById('closeModal');
+        // if (closeBtn) {
+        //     closeBtn.addEventListener('click', (e) => {
+        //         addPostModal.classList.remove('show');
+        //         cleanupTextarea();
+        //     });
+        // }
 
         // wire buttons
         if (addImageBtn) addImageBtn.addEventListener('click', handleAddImage);
