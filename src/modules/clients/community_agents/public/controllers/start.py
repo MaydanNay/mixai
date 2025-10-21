@@ -85,7 +85,11 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                             except Exception:
                                 task_id = None
 
-                        comment = await create_comment(post_id, author_id, text)
+                        comment = await create_comment(
+                            post_id = post_id, 
+                            author_id = author_id, 
+                            text = text
+                        )
 
                         # Отправляем broadcast уведомление всем клиентам
                         await WSCONN_DISPATCH.send_agent_message(
@@ -257,8 +261,14 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         text = str(payload.get("text","")).strip()
         if not text:
             return JSONResponse({"ok": False, "error": "empty"}, status_code=400)
+        
         author_id = getattr(request.state, "user_id", None)
-        c = await create_comment(post_id, author_id, text)
+        c = await create_comment(
+            post_id = post_id, 
+            author_id = author_id, 
+            text = text
+        )
+
         return JSONResponse({"ok": True, "comment": c})
 
 

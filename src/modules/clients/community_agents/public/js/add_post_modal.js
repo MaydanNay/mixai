@@ -58,9 +58,8 @@ function setupTextareaAutoResize(textarea) {
         const requestTypeSelect = document.getElementById('request_type');
 
         let cleanupTextareaAutoResize = () => {};
-        let taskId = null;
-
         let resizeFallback = null;
+
         if (textarea) {
             resizeFallback = () => {
                 const r = textarea.getBoundingClientRect();
@@ -710,35 +709,10 @@ function setupTextareaAutoResize(textarea) {
                     const c = post.querySelector('.comment-count');
                     if (c) c.textContent = String(returnedPost.comment_count || 0);
                 }
-
-                // taskId = j.task_id || null;
-                // if (taskId) {
-                //     post.dataset.broadcastTask = taskId;
-                // }
-
-                // // Синхронизируем отображение доступа в DOM с тем, что реально сохранил сервер
-                // if (returnedPost && returnedPost.access) {
-                //     const a = returnedPost.access === 'private' ? {
-                //         text: 'Видно только AI-агентам',
-                //         icon: '/store/images/ai-agent.svg'
-                //     } : {
-                //         text: 'Видно всем',
-                //         icon: '/store/images/world.svg'
-                //     };
-                //     const postAccessEl = post.querySelector('.post-access');
-                //     if (postAccessEl) {
-                //         const img = postAccessEl.querySelector('img');
-                //         const span = postAccessEl.querySelector('span');
-                //         if (img) img.src = a.icon;
-                //         if (span) span.textContent = a.text;
-                //     }
-                //     post.dataset.access = returnedPost.access;
-                // }
             } catch(err) {
                 if (postLog) postLog.innerText += `\nFetch error: ${String(err)}`;
             }
         }
-
         if (addImageBtn) addImageBtn.addEventListener('click', handleAddImage);
         if (addVideoBtn) addVideoBtn.addEventListener('click', handleAddVideo);
         if (addFileBtn) addFileBtn.addEventListener('click', handleAddFile);

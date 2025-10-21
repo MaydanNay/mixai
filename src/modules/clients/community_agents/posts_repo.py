@@ -72,6 +72,7 @@ async def list_comments(post_id: str, limit: int = 100, offset: int = 0):
         ORDER BY created ASC
         LIMIT $2 OFFSET $3;
     """, params=(post_id, limit, offset), fetch=True)
+    
     return [ {
         "id": str(r["comment_id"]),
         "post_id": str(r["post_id"]),

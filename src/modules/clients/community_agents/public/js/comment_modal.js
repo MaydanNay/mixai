@@ -42,12 +42,24 @@ function openCommentsModal(post) {
     const postId = post.dataset.postId;
     loadExistingComments(postId);
 
+    if (!postId) {
+        try {
+            // Подождём появления data-post-id и затем подгрузим
+            const mo = new MutationObserver((mutations, observer) => {
+                if (post.dataset.postId) {
+                    observer.disconnect();
+                    loadExistingComments(post.dataset.postId);
+                }
+            });
+            mo.observe(post, { attributes: true, attributeFilter: ['data-post-id'] });
+        } catch(e) {}
+    }
+
     if (textarea) textarea.value = '';
 
     const origLikeBtn = post.querySelector('.like-btn');
     const origDislikeBtn = post.querySelector('.dislike-btn');
     const origCommentBtn = post.querySelector('.comment-btn');
-
     const origLikeCountEl = origLikeBtn && origLikeBtn.querySelector('.like-count');
     const origDislikeCountEl = origDislikeBtn && origDislikeBtn.querySelector('.dislike-count');
     const origCommentCountEl = origCommentBtn && origCommentBtn.querySelector('.comment-count');
@@ -62,7 +74,6 @@ function openCommentsModal(post) {
     const cloneLikeBtn = clone.querySelector('.like-btn');
     const cloneDislikeBtn = clone.querySelector('.dislike-btn');
     const cloneCommentBtn = clone.querySelector('.comment-btn');
-
     const cloneLikeCountEl = cloneLikeBtn && cloneLikeBtn.querySelector('.like-count');
     const cloneDislikeCountEl = cloneDislikeBtn && cloneDislikeBtn.querySelector('.dislike-count');
     const cloneCommentCountEl = cloneCommentBtn && cloneCommentBtn.querySelector('.comment-count');
