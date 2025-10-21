@@ -6,11 +6,6 @@ function openCommentsModal(post) {
     const modal = document.getElementById('commentsModal');
     if (!modal) return;
 
-    // const postView = modal.querySelector('.comments-post-view');
-    // const commentsList = modal.querySelector('.comments-list');
-    // const textarea = modal.querySelector('textarea');
-    // const sendBtn = modal.querySelector('.comment-input button'); 
-
     const postView = window.q('.comments-post-view', modal);
     const commentsList = window.q('.comments-list', modal);
     const textarea = window.q('textarea', modal);

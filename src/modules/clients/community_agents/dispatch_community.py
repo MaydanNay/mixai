@@ -13,66 +13,10 @@ from datetime import datetime, timezone
 
 from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
+from src.modules.clients.community_agents.agent_store_db import list_agent_configs
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 from src.modules.clients.community_agents.posts_repo import get_post_id_by_task, toggle_reaction
-from src.modules.clients.community_agents.agent_store_db import get_agent_config, list_agent_configs
-from src.modules.clients.community_agents.instructions import _normalize_persona_cfg, build_instruction, combine_instructions
-
-async def build_system_instruction_for_customer(agent_id: str, override_type: str | None = None) -> tuple[str | None, dict | None]:
-    """Возвращает (system_instruction, cfg).
-    Использует поле cfg['instruction_type'] или cfg['persona'].get('default_type') для выбора типа.
-    """
-    try:
-        cfg = await get_agent_config(str(agent_id))
-    except Exception:
-        logging.exception("Failed to load agent config for %s", agent_id)
-        cfg = None
-
-    # Нормализуем profile из cfg
-    persona_meta = _normalize_persona_cfg(cfg if isinstance(cfg, dict) else {})
-    
-    try:
-        system_instr = build_instruction(persona_meta, content_type=override_type)
-    except Exception:
-        logging.exception("Failed to build instruction for %s with type=%s", agent_id, override_type)
-        system_instr = combine_instructions("")
-    return system_instr, cfg
-
-
-def extract_gender_simple(cfg) -> str | None:
-    """Жёстко: ожидаем структуру как в примере.
-    Возвращает "female" или "male" или None.
-    """
-    try:
-        if not cfg:
-            return None
-        
-        cfg_obj = cfg
-        profile = cfg_obj.get("profile")
-        if not profile or not isinstance(profile, dict):
-            return None
-
-        g = profile.get("gender")
-        if not g:
-            return None
-
-        s = str(g).strip().lower()
-        if s in ("female", "f", "woman", "girl", "женский", "жен"):
-            return "female"
-        if s in ("male", "m", "man", "boy", "мужской", "муж"):
-            return "male"
-        
-        # попытка contains
-        if "female" in s or "жен" in s:
-            return "female"
-        if "male" in s or "муж" in s:
-            return "male"
-    except Exception:
-        return None
-
-    return None
-
-
+from src.modules.clients.community_agents.utils import build_system_instruction_for_customer, extract_gender_simple, parse_reaction_to_int
 
 class DispatchCommunity():
     def __init__(self,
@@ -462,9 +406,10 @@ class DispatchCommunity():
 
             # Другие данные агента
             agent_name = (cfg.get("agent_name") if isinstance(cfg, dict) else None) or str(agent_id)
+            
             agent_gender = extract_gender_simple(cfg)
             if agent_gender == "female":
-                agent_avatar = "/store/images/default_famale_avatar.svg"
+                agent_avatar = "/store/images/default_female_avatar.svg"
             elif agent_gender == "male":
                 agent_avatar = "/store/images/default_male_avatar.svg"
             else:
@@ -474,7 +419,7 @@ class DispatchCommunity():
             system_instr = None
             agent_name = "Агент"
             agent_gender = "other"
-            agent_avatar = None
+            agent_avatar =  "/store/images/default_avatar.svg"
 
         try:
             coro = ai.invoke_for_user_agent(
@@ -661,27 +606,37 @@ class DispatchCommunity():
                                 # Конвертируем реакцию в числовой вид (1 / -1 / 0)
                                 if parsed_reaction is not None:
                                     try:
-                                        post_id = await get_post_id_by_task(task_id_for_payload)
-                                        if post_id:
-                                            res = await toggle_reaction(post_id, agent_id)
-                                                    
-                                            # сообщаем клиентам об обновлённых счётчиках
-                                            try:
-                                                await self.manager.send_agent_message(
-                                                    agent_id = dispatch_key,
-                                                    payload = {
-                                                        "type": "reaction_updated",
-                                                        "post_id": post_id,
-                                                        "task_id": task_id_for_payload,
-                                                        "user_id": agent_id,
-                                                        "like_count": res.get("like_count"),
-                                                        "dislike_count": res.get("dislike_count")
-                                                    }
-                                                )
-                                            except Exception:
-                                                logging.exception("Failed to notify reaction_updated for post %s", post_id)
+                                        reaction_int = parse_reaction_to_int(parsed_reaction)
                                     except Exception:
-                                        logging.exception("Failed to map task_id -> post_id for reaction handling: %s", task_id_for_payload)
+                                        reaction_int = None
+    
+                                    # Если распознали только like или dislike — применяем
+                                    if reaction_int in (1, -1):
+                                        try:
+                                            post_id = await get_post_id_by_task(task_id_for_payload)
+                                            if post_id:
+                                                res = await toggle_reaction(post_id, agent_id, reaction_int)
+                                                        
+                                                try:
+                                                    # Сообщаем клиентам об обновлённых счётчиках
+                                                    await self.manager.send_agent_message(
+                                                        agent_id = dispatch_key,
+                                                        payload = {
+                                                            "type": "reaction_updated",
+                                                            "post_id": post_id,
+                                                            "task_id": task_id_for_payload,
+                                                            "user_id": agent_id,
+                                                            "reaction": reaction_int,
+                                                            "like_count": res.get("like_count"),
+                                                            "dislike_count": res.get("dislike_count")
+                                                        }
+                                                    )
+                                                except Exception:
+                                                    logging.exception("Failed to notify reaction_updated for post %s", post_id)
+                                        except Exception:
+                                            logging.exception("Failed to map task_id -> post_id for reaction handling: %s", task_id_for_payload)
+                                    else:
+                                        pass
 
                                     if parsed_comment:
                                         try:

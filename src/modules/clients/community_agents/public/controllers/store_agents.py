@@ -544,7 +544,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     - persona_notes (string).
                                   
                 Важно: поля, которые ожидаются как числа — возвращай числом или null. Массивы — возвращай как JSON-массивы.
-                Если agent_id или business_id не заданы — можно оставить пустую строку; сервер сгенерирует их при сохранении.
                 Никакого текста вне JSON. Ответ должен быть строго JSON.
             """).replace("{count}", str(count))
 
@@ -570,7 +569,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             user_prompt = (
                 f"Сгенерируй {count} уникальных агентов для бизнес-id {manager_business_id}.\n"
                 f"Учитывай критерии:\n{criteria_text}\n"
-                "Каждому агенту дай уникальное agent_name и заполни все поля уникальными значениями.\n"
+                "Каждому агенту дай уникальное человеческое имя для agent_name и заполни все поля уникальными значениями.\n"
                 "Верни ТОЛЬКО JSON-массив соответствующих объектов, без текста."
             )
 

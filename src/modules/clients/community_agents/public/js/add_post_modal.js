@@ -543,11 +543,11 @@ function setupTextareaAutoResize(textarea) {
                         }
 
                         if (targetPost) {
-                            const origCommentBtn = targetPost.querySelector('.comment-btn');
-                            const origCommentCountEl = origCommentBtn && origCommentBtn.querySelector('.comment-count');
-                            if (origCommentCountEl) {
-                                origCommentCountEl.textContent = String(Number(origCommentCountEl.textContent || 0) + 1);
-                            }
+                            // const origCommentBtn = targetPost.querySelector('.comment-btn');
+                            // const origCommentCountEl = origCommentBtn && origCommentBtn.querySelector('.comment-count');
+                            // if (origCommentCountEl) {
+                            //     origCommentCountEl.textContent = String(Number(origCommentCountEl.textContent || 0) + 1);
+                            // }
 
                             // add small log into post-dispatch-log
                             const logEl = targetPost.querySelector('.post-dispatch-log');
@@ -556,34 +556,34 @@ function setupTextareaAutoResize(textarea) {
                                 logEl.innerText = (logEl.innerText ? logEl.innerText + '\n' : '') + nice;
                             }
 
-                            // if comments modal open for this post — append comment into modal list
-                            try {
-                                const active = window._activeCommentsPost;
-                                const modal = document.getElementById('commentsModal');
-                                const modalCommentsList = modal && modal.querySelector('.comments-list');
+                            // // if comments modal open for this post — append comment into modal list
+                            // try {
+                            //     const active = window._activeCommentsPost;
+                            //     const modal = document.getElementById('commentsModal');
+                            //     const modalCommentsList = modal && modal.querySelector('.comments-list');
 
-                                if (active && active === targetPost && modal && modalCommentsList) {
-                                    const authorNameForComment = (data.agent_name || m.agent_name || (data.agent_id ? `agent:${data.agent_id}` : null)) || 'AI-Agent';
-                                    const avatar = window.getAvatarFor({ agent_avatar: data.agent_avatar, agent_gender: data.agent_gender });
-                                    const agentIdForComment = data.agent_id || null;
+                            //     if (active && active === targetPost && modal && modalCommentsList) {
+                            //         const authorNameForComment = (data.agent_name || m.agent_name || (data.agent_id ? `agent:${data.agent_id}` : null)) || 'AI-Agent';
+                            //         const avatar = window.getAvatarFor({ agent_avatar: data.agent_avatar, agent_gender: data.agent_gender });
+                            //         const agentIdForComment = data.agent_id || null;
 
-                                    const el = document.createElement('div');
-                                    el.className = 'comment-item';
-                                    if (agentIdForComment) el.dataset.agentId = agentIdForComment;
+                            //         const el = document.createElement('div');
+                            //         el.className = 'comment-item';
+                            //         if (agentIdForComment) el.dataset.agentId = agentIdForComment;
 
-                                    el.innerHTML = `
-                                        <div class="comment-avatar">
-                                            <img src="${avatar}" alt="Agent">
-                                        </div>
-                                        <div class="comment-body">
-                                            <p class="comment-author"><strong>${escapeHtml(authorNameForComment)}</strong></p>
-                                            <p class="comment-text">${escapeHtml(text)}</p>
-                                        </div>
-                                    `;
-                                    modalCommentsList.appendChild(el);
-                                    modalCommentsList.scrollTop = modalCommentsList.scrollHeight;
-                                }
-                            } catch(e) {}
+                            //         el.innerHTML = `
+                            //             <div class="comment-avatar">
+                            //                 <img src="${avatar}" alt="Agent">
+                            //             </div>
+                            //             <div class="comment-body">
+                            //                 <p class="comment-author"><strong>${escapeHtml(authorNameForComment)}</strong></p>
+                            //                 <p class="comment-text">${escapeHtml(text)}</p>
+                            //             </div>
+                            //         `;
+                            //         modalCommentsList.appendChild(el);
+                            //         modalCommentsList.scrollTop = modalCommentsList.scrollHeight;
+                            //     }
+                            // } catch(e) {}
                         } else {
                             console.warn('AI response received but no target post found:', data);
                         }

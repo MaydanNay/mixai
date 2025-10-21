@@ -43,7 +43,6 @@ def _normalize_persona_cfg(cfg: Optional[dict]) -> dict:
 
     # Если нам уже передали profile-like
     if isinstance(cfg, dict):
-        # если cfg — это просто profile
         if "age" in cfg or "city" in cfg or "current_occupation" in cfg or "verbosity" in cfg:
             return dict(cfg)
 

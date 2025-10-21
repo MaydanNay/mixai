@@ -148,7 +148,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         )
         return JSONResponse({"ok": True, "posts": posts})
     
-    
+
     @agent_router.post("/posts")
     async def http_create_post(payload: Dict[str, Any]):
         content = str(payload.get("content", "")).strip()
@@ -268,7 +268,6 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             author_id = author_id, 
             text = text
         )
-
         return JSONResponse({"ok": True, "comment": c})
 
 
