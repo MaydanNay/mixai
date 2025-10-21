@@ -64,7 +64,7 @@ async def list_posts(limit: int = 50, offset: int = 0) -> List[Dict]:
 
 async def list_comments(post_id: str, limit: int = 100, offset: int = 0):
     rows = await db_conn.execute_query("""
-        SELECT comment_id, post_id, author_id, text, created
+        SELECT comment_id, post_id, author_id, author_name, author_gender, author_avatar, text, created
         FROM agents.community_post_comments
         WHERE post_id = $1
         ORDER BY created ASC
@@ -74,12 +74,15 @@ async def list_comments(post_id: str, limit: int = 100, offset: int = 0):
         "id": str(r["comment_id"]),
         "post_id": str(r["post_id"]),
         "author_id": str(r["author_id"]) if r["author_id"] else None,
+        "author_name": str(r["author_name"]) if r["author_name"] else None,
+        "author_gender": str(r["author_gender"]) if r["author_gender"] else None,
+        "author_avatar": str(r["author_avatar"]) if r["author_avatar"] else None,
         "text": r["text"],
         "created": r["created"].isoformat() if hasattr(r["created"], "isoformat") else r["created"]
     } for r in (rows or []) ]
 
 
-async def create_comment(post_id: str, author_id: str | None, text: str):
+async def create_comment(post_id: str, author_id: str | None, author_name: str, text: str):
     """Создаёт комментарий и инкрементирует comment_count в транзакции.
     Возвращает dict {id, created}.
     """
@@ -89,10 +92,10 @@ async def create_comment(post_id: str, author_id: str | None, text: str):
         async with conn.transaction():
             row = await conn.fetchrow("""
                 INSERT INTO agents.community_post_comments (
-                    comment_id, post_id, author_id, text, created
-                ) VALUES ($1, $2, $3, $4, now())
+                    comment_id, post_id, author_id, author_name, text, created
+                ) VALUES ($1, $2, $3, $4, $5, now())
                 RETURNING comment_id, created;
-            """, comment_id, post_id, author_id, text)
+            """, comment_id, post_id, author_id, author_name, text)
 
             # обновляем счётчик комментариев
             await conn.execute("""
@@ -178,7 +181,14 @@ async def get_post_id_by_task(task_id: str) -> Optional[str]:
     return str(rows[0]["post_id"])
 
 
-async def create_comment_for_task(task_id: str, author_id: Optional[str], text: str):
+async def create_comment_for_task(
+    task_id: str, 
+    author_id: Optional[str], 
+    author_name: str = None, 
+    author_gender: str = None, 
+    author_avatar: str = None, 
+    text: str = None
+):
     """Находит пост по task_id и создаёт комментарий атомарно.
     """
     post_id = await get_post_id_by_task(task_id)
@@ -187,15 +197,14 @@ async def create_comment_for_task(task_id: str, author_id: Optional[str], text: 
 
     pool = await db_conn.init_db_pool()
     comment_id = str(uuid.uuid4())
-
     async with pool.acquire() as conn:
         async with conn.transaction():
             row = await conn.fetchrow("""
                 INSERT INTO agents.community_post_comments (
-                    comment_id, post_id, author_id, text, created
-                ) VALUES ($1, $2, $3, $4, now())
+                    comment_id, post_id, author_id, author_name, author_gender, author_avatar, text, created
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, now())
                 RETURNING comment_id, created;
-            """, comment_id, post_id, author_id, text)
+            """, comment_id, post_id, author_id, author_name, author_gender, author_avatar, text)
 
             await conn.execute("""
                 UPDATE agents.community_posts
@@ -209,6 +218,9 @@ async def create_comment_for_task(task_id: str, author_id: Optional[str], text: 
         "id": str(row["comment_id"]),
         "post_id": post_id,
         "author_id": author_id,
+        "author_name": author_name,
+        "author_gender": author_gender, 
+        "author_avatar": author_avatar,
         "text": text,
         "created": row["created"].isoformat() if hasattr(row["created"], "isoformat") else row["created"]
     }

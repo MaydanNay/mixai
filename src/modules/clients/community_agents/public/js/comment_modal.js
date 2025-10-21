@@ -27,7 +27,7 @@ function openCommentsModal(post) {
                             <img src="/store/images/defult_avatar.svg" alt="User">
                         </div>
                         <div class="comment-body">
-                            <p class="comment-author"><strong>${escapeHtml(c.author_id ? c.author_id : 'Вы')}</strong></p>
+                            <p class="comment-author"><strong>${escapeHtml(c.author_name ? c.author_name : 'Вы')}</strong></p>
                             <p class="comment-text">${escapeHtml(c.text)}</p>
                         </div>`;
                     commentsList.appendChild(el);
@@ -157,7 +157,7 @@ function openCommentsModal(post) {
             try {
                 const resp = await fetch(`/posts/${encodeURIComponent(postId)}/comments`, {
                     method: 'POST',
-                    headers: {'Content-Type':'application/json'},
+                    headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({text})
                 });
                 const j = await resp.json();
@@ -192,21 +192,12 @@ document.addEventListener('click', (e) => {
         if (post) openCommentsModal(post);
     }
 
-    // if (e.target.matches('.close-comments') || e.target.id === 'commentsModal') {
-    //     document.getElementById('commentsModal').classList.remove('show');
-    //     const modal = document.getElementById('commentsModal');
-    //     const postView = modal && modal.querySelector('.comments-post-view');
-    //     if (postView) postView.innerHTML = '';
-    // }
-
-    
     if (e.target.matches('.close-comments') || e.target.id === 'commentsModal') {
         const modal = document.getElementById('commentsModal');
         modal.classList.remove('show');
         const postView = modal && modal.querySelector('.comments-post-view');
         if (postView) postView.innerHTML = '';
-        
-        // clear active post reference
+
         window._activeCommentsPost = null;
     }
 });

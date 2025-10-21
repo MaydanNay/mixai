@@ -10,6 +10,7 @@ from typing import Any, List
 from collections import OrderedDict
 from datetime import datetime, timezone
 
+from modules.clients.community_agents.posts_repo import get_post_id_by_task, toggle_reaction
 from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.community_agents.utils import detect_feedback
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
@@ -39,6 +40,51 @@ async def build_system_instruction_for_customer(agent_id: str, override_type: st
         system_instr = combine_instructions("")
     return system_instr, cfg
 
+import json as _json  # вверху файла, если ещё не импортирован
+
+def extract_gender_simple(cfg) -> str | None:
+    """Жёстко: ожидаем структуру как в примере.
+    Возвращает "female" или "male" или None.
+    """
+    try:
+        if not cfg:
+            return None
+        cfg_obj = cfg
+
+        # если cfg — json-строка
+        # if isinstance(cfg, str):
+        #     try:
+        #         cfg_obj = _json.loads(cfg)
+        #     except Exception:
+        #         return None
+        # elif isinstance(cfg, dict):
+        #     cfg_obj = cfg
+        # else:
+        #     return None
+
+        profile = cfg_obj.get("profile")
+        if not profile or not isinstance(profile, dict):
+            return None
+
+        g = profile.get("gender")
+        if not g:
+            return None
+
+        s = str(g).strip().lower()
+        if s in ("female", "f", "woman", "girl", "женский", "жен"):
+            return "female"
+        if s in ("male", "m", "man", "boy", "мужской", "муж"):
+            return "male"
+        
+        # попытка contains
+        if "female" in s or "жен" in s:
+            return "female"
+        if "male" in s or "муж" in s:
+            return "male"
+    except Exception:
+        return None
+
+    return None
 
 
 
@@ -121,7 +167,7 @@ class DispatchCommunity():
 
 
     async def _prewarm_agents(self, 
-        customer_ids: list, 
+        agent_ids: list, 
         init_concurrency: int = 10, 
         init_timeout: float = 30.0,
         default_instruction_type: str | None = None
@@ -130,19 +176,19 @@ class DispatchCommunity():
         Minimize spike при массовой инициализации компонентов (OpenAI clients, qdrant и т.п.).
         """
         sem = asyncio.Semaphore(init_concurrency)
-        async def _init_one(cid):
+        async def _init_one(aid):
             async with sem:
                 try:
-                    system_instr, cfg = await build_system_instruction_for_customer(agent_id = cid, override_type = default_instruction_type)
-                    agent = await self._get_agent(customer_id = cid, project_id = None)
+                    system_instr, cfg = await build_system_instruction_for_customer(agent_id = aid, override_type = default_instruction_type)
+                    agent = await self._get_agent(agent_id = aid, project_id = None)
                     try:
                         await asyncio.wait_for(agent.ensure_initialized(all_project_tools=None, system_instruction=system_instr), timeout=init_timeout)
                     except Exception:
-                        logging.exception("prewarm: ensure_initialized failed for %s", cid)
+                        logging.exception("prewarm: ensure_initialized failed for %s", aid)
                 except Exception:
-                    logging.exception("prewarm: failed creating/initializing agent for %s", cid)
+                    logging.exception("prewarm: failed creating/initializing agent for %s", aid)
 
-        tasks = [asyncio.create_task(_init_one(cid)) for cid in set(filter(None, customer_ids))]
+        tasks = [asyncio.create_task(_init_one(aid)) for aid in set(filter(None, agent_ids))]
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
 
@@ -162,17 +208,18 @@ class DispatchCommunity():
 
         # Prewarm agents
         if prewarm:
-            customer_ids = [r.get("customer_id") for r in requests if r.get("customer_id")]
+            agent_ids = [r.get("agent_id") for r in requests if r.get("agent_id")]
             try:
-                await self._prewarm_agents(customer_ids, init_concurrency=init_concurrency)
+                await self._prewarm_agents(agent_ids, init_concurrency=init_concurrency)
             except Exception:
                 logging.exception("bulk_dispatch: prewarm failed; continuing")
 
         sem = asyncio.Semaphore(concurrency)
+
         async def _worker(req):
             async with sem:
                 thread_id = req.get("thread_id")
-                customer_id = req.get("customer_id")
+                agent_id = req.get("agent_id")
                 content = req.get("content", "")
                 images = req.get("images", None)
                 files = req.get("files", None)
@@ -182,7 +229,7 @@ class DispatchCommunity():
                     meta = req.get("meta") or {}
                     coro = self.dispatch_user_message(
                         thread_id = thread_id,
-                        customer_id = customer_id,
+                        agent_id = agent_id,
                         content = content,
                         images = images,
                         files = files,
@@ -190,14 +237,14 @@ class DispatchCommunity():
                         meta = meta
                     )
                     res = await asyncio.wait_for(coro, timeout=per_request_timeout)
-                    logging.info("bulk_dispatch: success for customer=%s", customer_id)
+                    logging.info("bulk_dispatch: success for customer=%s", agent_id)
                     return res
                 except asyncio.TimeoutError:
-                    logging.error("bulk_dispatch: timeout for customer=%s", customer_id)
-                    return {"agent_id": customer_id, "ok": False, "error": "timeout"}
+                    logging.error("bulk_dispatch: timeout for customer=%s", agent_id)
+                    return {"agent_id": agent_id, "ok": False, "error": "timeout"}
                 except Exception as e:
-                    logging.exception("bulk_dispatch: error for customer=%s", customer_id)
-                    return {"agent_id": customer_id, "ok": False, "error": str(e)}
+                    logging.exception("bulk_dispatch: error for customer=%s", agent_id)
+                    return {"agent_id": agent_id, "ok": False, "error": str(e)}
 
         # Worker-safe queue approach
         q: asyncio.Queue = asyncio.Queue()
@@ -287,7 +334,7 @@ class DispatchCommunity():
 
             requests.append({
                 "thread_id": str(thread_id) if thread_id else str(uuid.uuid4()),
-                "customer_id": aid,
+                "agent_id": aid,
                 "content": content,
                 "images": images,
                 "files": files,
@@ -303,9 +350,9 @@ class DispatchCommunity():
 
         # Prewarm agents
         if prewarm:
-            customer_ids = [r.get("customer_id") for r in requests if r.get("customer_id")]
+            agent_ids = [r.get("agent_id") for r in requests if r.get("agent_id")]
             try:
-                await self._prewarm_agents(customer_ids, init_concurrency=init_concurrency, init_timeout=30.0, default_instruction_type=instruction_type)
+                await self._prewarm_agents(agent_ids, init_concurrency=init_concurrency, init_timeout=30.0, default_instruction_type=instruction_type)
             except Exception:
                 logging.exception("bulk_dispatch: prewarm failed; continuing")
 
@@ -353,14 +400,14 @@ class DispatchCommunity():
 
 
     async def _get_agent(self, 
-        customer_id: str | None = None, 
+        agent_id: str | None = None, 
         project_id: str | None = None,
     ):
         """Возвращает существующего агента из кэша 
-        или создаёт новый для customer_id.
+        или создаёт новый для agent_id.
         """
         # Формируем ключ
-        key_customer = str(customer_id)
+        key_customer = str(agent_id)
         if project_id:
             key = f"{key_customer}::proj::{str(project_id)}"
         else:
@@ -398,9 +445,9 @@ class DispatchCommunity():
 
             # Создаём новый агент и кладём в OrderedDict
             agent = AI_agents(
-                agent_id = customer_id if customer_id is not None else self.agent_id,
+                agent_id = agent_id if agent_id is not None else self.agent_id,
                 access_token = self.access_token,
-                customer_id = customer_id,
+                customer_id = agent_id,
                 crm = self.crm,
                 channel = self.channel,
                 customer_name = self.customer_name,
@@ -414,7 +461,7 @@ class DispatchCommunity():
 
     async def dispatch_user_message(self, 
         thread_id: str | UUID,
-        customer_id: str, 
+        agent_id: str, 
         content: str, 
         images: List[str] = None, 
         files: List[str] = None,
@@ -426,7 +473,7 @@ class DispatchCommunity():
         session_id определяет, какой экземпляр агента использовать.
         """
         # Создаем или получаем агента из кэша
-        ai = await self._get_agent(customer_id, project_id)
+        ai = await self._get_agent(agent_id, project_id)
         logging.info(f"Всего агентов в кеше: {len(self._agents)}")
 
         # Нормализуем meta ДО построения system_instruction, чтобы можно было прокинуть override_type
@@ -436,14 +483,21 @@ class DispatchCommunity():
         # Сформируем system_instruction из конфига агента
         try:
             system_instr, cfg = (None, None)
-            if customer_id:
-                system_instr, cfg = await build_system_instruction_for_customer(agent_id = customer_id, override_type = override_type)
+            if agent_id:
+                system_instr, cfg = await build_system_instruction_for_customer(agent_id = agent_id, override_type = override_type)
 
-            agent_name = (cfg.get("agent_name") if isinstance(cfg, dict) else None) or str(customer_id)
+            agent_name = (cfg.get("agent_name") if isinstance(cfg, dict) else None) or str(agent_id)
+            agent_gender = extract_gender_simple(cfg)
+            if agent_gender == "female":
+                agent_avatar = "/store/images/defult_famale_avatar.svg"
+            elif agent_gender == "male":
+                agent_avatar = "/store/images/defult_male_avatar.svg"
+            else:
+                agent_avatar = "/store/images/defult_avatar.svg"
         except Exception:
             logging.exception("Failed to build system_instruction; falling back to empty")
             system_instr = None
-            agent_name = str(customer_id)
+            agent_name = str(agent_id)
 
         try:
             coro = ai.invoke_for_user_agent(
@@ -452,7 +506,7 @@ class DispatchCommunity():
                 business_name = self.business_name,
                 agent_id = self.agent_id,
                 thread_id = thread_id,
-                customer_id = customer_id,
+                customer_id = agent_id,
                 project_id = project_id,
                 attachments = images,
                 files_meta = files,
@@ -469,10 +523,10 @@ class DispatchCommunity():
                 AI_INVOKE_TIMEOUTS.inc()
             except Exception:
                 logging.exception("Failed to inc AI_INVOKE_TIMEOUTS")
-            return {"agent_id": customer_id, "agent_name": agent_name, "ok": False, "error": "timeout"}
+            return {"agent_id": agent_id, "agent_name": agent_name, "ok": False, "error": "timeout"}
         except Exception as e:
-            logging.exception("Error invoking agent for customer %s: %s", customer_id, e)
-            return {"agent_id": customer_id, "agent_name": agent_name, "ok": False, "error": str(e)}
+            logging.exception("Error invoking agent for customer %s: %s", agent_id, e)
+            return {"agent_id": agent_id, "agent_name": agent_name, "ok": False, "error": str(e)}
 
         # успешно получили assistant_response — нормализуем в текст
         def response_to_text(resp):
@@ -506,7 +560,7 @@ class DispatchCommunity():
 
         text = response_to_text(assistant_response) or ""
         if not text:
-            return {"agent_id": customer_id, "agent_name": agent_name, "ok": False, "error": "empty_response"}
+            return {"agent_id": agent_id, "agent_name": agent_name, "ok": False, "error": "empty_response"}
 
         reaction, _ = detect_feedback(text)
         _, feedback = detect_feedback(content)
@@ -586,8 +640,10 @@ class DispatchCommunity():
                                 payload = {
                                     "type": "ai_response",
                                     "task_id": task_id_for_payload, 
-                                    "agent_id": customer_id,
+                                    "agent_id": agent_id,
                                     "agent_name": agent_name,
+                                    "agent_gender": agent_gender, 
+                                    "agent_avatar": agent_avatar, 
                                     "project_id": str(project_id) if project_id else None,
                                     "thread_id": str(thread_id) if thread_id else None,
                                     "message": {
@@ -599,38 +655,148 @@ class DispatchCommunity():
                                 }
                             )
                         except Exception:
-                            logging.exception("Dispatch: manager.send_agent_message failed for %s", customer_id)
+                            logging.exception("Dispatch: manager.send_agent_message failed for %s", agent_id)
                             raise
 
                         # после успешной отправки ws-уведомления
                         try:
                             if task_id_for_payload:
                                 try:
-                                    from src.modules.clients.community_agents.posts_repo import create_comment_for_task
-                                    comment = await create_comment_for_task(task_id_for_payload, author_id=customer_id, text=response_text or "")
-                                    # соберём уведомление для UI — broadcast всем подписчикам dispatch_key
-                                    dispatch_key = str(self.business_id or "global-broadcast")
-                                    await self.manager.send_agent_message(
-                                        agent_id = dispatch_key,
-                                        payload = {
-                                            "type": "comment_added",
-                                            "post_id": comment["post_id"],
-                                            "comment": comment,
-                                            "created_at": comment["created"]
-                                        }
-                                    )
+                                    # Помощники для обработки ответа агента
+                                    def _normalize_reaction(r):
+                                        if r is None:
+                                            return None
+                                        if isinstance(r, int):
+                                            if r in (1, -1): return r
+                                            return 0
+                                        r = str(r).strip().lower()
+                                        if r in ("1","+1","like","positive","positive_reaction","agree"):
+                                            return 1
+                                        if r in ("-1","dislike","negative","no","reject"):
+                                            return -1
+                                        # neutral / other
+                                        return 0
+
+                                    parsed_reaction = None
+                                    parsed_comment = None
+
+                                    # response_text может быть JSON-строкой {"reaction":"neutral","comment":"..."}
+                                    try:
+                                        obj = json.loads(response_text) if response_text else None
+                                        if isinstance(obj, dict):
+                                            if "reaction" in obj:
+                                                parsed_reaction = obj.get("reaction")
+                                            if "comment" in obj:
+                                                parsed_comment = obj.get("comment")
+                                            # иногда payload может иметь text/answer keys
+                                            if parsed_comment is None:
+                                                for k in ("text","text_response","content","answer"):
+                                                    if k in obj and isinstance(obj[k], str):
+                                                        parsed_comment = obj[k]
+                                                        break
+                                    except Exception:
+                                        obj = None
+
+                                    # fallback: если не JSON — примитивно разделим по первой новой строке или по шаблону "reaction: ...\ncomment: ..."
+                                    if parsed_reaction is None and parsed_comment is None and response_text:
+                                        # попытка найти шаблон "reaction: <word>" и остальное — comment
+                                        import re
+                                        m = re.search(r"reaction\s*[:=-]\s*(\w+)", response_text, flags=re.IGNORECASE)
+                                        if m:
+                                            parsed_reaction = m.group(1)
+                                            # удалим найденную часть из текста и возьмём остаток как comment
+                                            parsed_comment = re.sub(r"reaction\s*[:=-]\s*\w+", "", response_text, flags=re.IGNORECASE).strip()
+                                        else:
+                                            # если ничего не найдено — весь текст рассматриваем как comment
+                                            parsed_comment = response_text
+
+                                    # Конвертируем реакцию в числовой вид (1 / -1 / 0)
+                                    reaction_value = None
+                                    if parsed_reaction is not None:
+                                        # нормализация: может быть словом или числом
+                                        try:
+                                            # если parsed_reaction уже число в строке
+                                            reaction_value = _normalize_reaction(parsed_reaction)
+                                        except Exception:
+                                            reaction_value = _normalize_reaction(str(parsed_reaction))
+
+                                    # Сначала — если есть reaction и task_id — применить его к post (через get_post_id_by_task + toggle_reaction)
+                                    if parsed_reaction is not None and task_id_for_payload:
+                                        try:
+                                            # получаем post_id по task_id
+                                            post_id = await get_post_id_by_task(task_id_for_payload)
+                                            if post_id:
+                                                # используем agent_id как author/user для реакции (можно сменить)
+                                                user_for_reaction = agent_id
+                                                # если reaction_value == 0 (neutral) — можно опционально очищать реакцию; здесь пропустим заменой на 0 -> не изменяем
+                                                if reaction_value in (1, -1):
+                                                    try:
+                                                        # toggle_reaction возвращает {like_count, dislike_count}
+                                                        res = await toggle_reaction(post_id, user_for_reaction, reaction_value)
+                                                        # сообщаем клиентам об обновлённых счётчиках
+                                                        try:
+                                                            await self.manager.send_agent_message(
+                                                                agent_id = dispatch_key,
+                                                                payload = {
+                                                                    "type": "reaction_updated",
+                                                                    "post_id": post_id,
+                                                                    "user_id": user_for_reaction,
+                                                                    "reaction": reaction_value,
+                                                                    "like_count": res.get("like_count"),
+                                                                    "dislike_count": res.get("dislike_count")
+                                                                }
+                                                            )
+                                                        except Exception:
+                                                            logging.exception("Failed to notify reaction_updated for post %s", post_id)
+                                                    except Exception:
+                                                        logging.exception("Failed to apply reaction for post %s by user %s", post_id, user_for_reaction)
+                                        except Exception:
+                                            logging.exception("Failed to map task_id -> post_id for reaction handling: %s", task_id_for_payload)
+
+                                    # Затем — если есть comment (или просто текст), сохраняем его как комментарий
+                                    if parsed_comment:
+                                        try:
+                                            # create_comment_for_task должен возвращать dict с post_id и created/author и т.д.
+                                            from src.modules.clients.community_agents.posts_repo import create_comment_for_task
+                                            comment = await create_comment_for_task(
+                                                task_id_for_payload,
+                                                author_id = agent_id,
+                                                author_name = agent_name,
+                                                author_gender = agent_gender, 
+                                                author_avatar = agent_avatar, 
+                                                text = parsed_comment,
+                                            )
+                                            if comment and isinstance(comment, dict):
+                                                comment["author_gender"] = agent_gender
+                                                comment["author_avatar"] = agent_avatar
+
+                                            # уведомляем UI о новом комментарии
+                                            dispatch_key = str(self.business_id or "global-broadcast")
+                                            try:
+                                                await self.manager.send_agent_message(
+                                                    agent_id = dispatch_key,
+                                                    payload = {
+                                                        "type": "comment_added",
+                                                        "post_id": comment["post_id"],
+                                                        "comment": comment,
+                                                        "created_at": comment.get("created")
+                                                    }
+                                                )
+                                            except Exception:
+                                                logging.exception("Failed to notify comment_added for post %s", comment.get("post_id"))
+                                        except Exception:
+                                            logging.exception("Failed to persist AI comment for task %s", task_id_for_payload)
                                 except Exception:
-                                    logging.exception("Failed to persist AI comment for task %s", task_id_for_payload)
+                                    logging.exception("Failed to persist AI reaction/comment for task %s", task_id_for_payload)
                         except Exception:
                             logging.exception("post-comment notify failed")
-
                         break
                 except Exception:
                     RETRIES += 1
-                    logging.exception(f"Ошибка отправки сообщения агентом {self.agent_id} клиенту {customer_id}, попытка {RETRIES}/{MAX_RETRIES}")
+                    logging.exception(f"Ошибка отправки сообщения агентом {self.agent_id} клиенту {agent_id}, попытка {RETRIES}/{MAX_RETRIES}")
                     await asyncio.sleep(1)
             if RETRIES >= MAX_RETRIES:
-                logging.error(f"Dispatch: max retries reached for sending message to {customer_id}")
-                return {"agent_id": customer_id, "agent_name": agent_name, "ok": False, "error": "failed_to_send"}
+                logging.error(f"Dispatch: max retries reached for sending message to {agent_id}")
+                return {"agent_id": agent_id, "agent_name": agent_name, "ok": False, "error": "failed_to_send"}
             
-        return {"agent_id": customer_id, "agent_name": agent_name, "ok": True, "reaction": reaction, "response_text": text[:1000]}
+        return {"agent_id": agent_id, "agent_name": agent_name, "ok": True, "reaction": reaction, "response_text": text[:1000]}

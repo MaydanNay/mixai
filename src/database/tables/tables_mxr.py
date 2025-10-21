@@ -186,6 +186,7 @@ async def setup_tables_mixlink(db_conn):
             comment_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
             post_id uuid NOT NULL REFERENCES agents.community_posts(post_id) ON DELETE CASCADE,
             author_id uuid NULL,
+            author_name TEXT,
             text text NOT NULL,
             created timestamptz DEFAULT now()
         );
