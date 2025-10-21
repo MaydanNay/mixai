@@ -22,7 +22,9 @@ function setupTextareaAutoResize(textarea) {
         try {
             ro = new ResizeObserver(doResize);
             ro.observe(textarea);
-        } catch (e) { ro = null; }
+        } catch (e) { 
+            ro = null; 
+        }
     }
 
     // attempt initial resize
@@ -89,7 +91,11 @@ function setupTextareaAutoResize(textarea) {
                             if (textarea) {
                                 try {
                                     textarea.focus();
-                                    setTimeout(() => { try { resizeFallback && resizeFallback(); } catch(_) {} }, 0);
+                                    setTimeout(() => { 
+                                        try { 
+                                            resizeFallback && resizeFallback(); 
+                                        } catch(_) {} 
+                                    }, 0);
                                 } catch(_) {}
                             }
                         }
@@ -148,7 +154,6 @@ function setupTextareaAutoResize(textarea) {
 
                     if (selectedText) selectedText.textContent = optionText;
                     if (selectedImg && optionImgSrc) selectedImg.src = optionImgSrc;
-
                     window.selectedAccess = "private";
                 } else {
                     window.selectedAccess = window.selectedAccess || "private";
@@ -292,7 +297,6 @@ function setupTextareaAutoResize(textarea) {
         function createPostElement(text, accessText, accessIcon) {
             const post = document.createElement("div");
             post.classList.add("post-card");
-
             post.innerHTML = `
                 <div class="modal-content post-view">
                     <header class="post-header">
@@ -335,11 +339,11 @@ function setupTextareaAutoResize(textarea) {
         // escape helper
         function escapeHtml(s) {
             return String(s)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#039;");
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
         }
 
         // ---------- WS ----------
@@ -385,38 +389,65 @@ function setupTextareaAutoResize(textarea) {
                         const pid = data.post_id;
                         const like = data.like_count;
                         const dislike = data.dislike_count;
-                        if (pid) {
-                            document.querySelectorAll(`[data-post-id="${pid}"]`).forEach(el => {
-                                const l = el.querySelector('.like-count');
-                                const d = el.querySelector('.dislike-count');
-                                if (l) l.textContent = String(like || 0);
-                                if (d) d.textContent = String(dislike || 0);
-                            });
+
+                        // Попытка обновить по post_id
+                        let els = document.querySelectorAll(`[data-post-id="${pid}"]`);
+                        if (!els || els.length === 0) {
+                            if (data.task_id) {
+                                els = document.querySelectorAll(`[data-broadcast-task="${data.task_id}"]`);
+                            }
                         }
+
+                        els && els.forEach(el => {
+                            const l = el.querySelector('.like-count');
+                            const d = el.querySelector('.dislike-count');
+                            if (l) l.textContent = String(like || 0);
+                            if (d) d.textContent = String(dislike || 0);
+                        });
+
                         return;
                     }
 
                     if (data.type === 'comment_added') {
                         const pid = data.post_id;
-                        const comment = data.comment; // ожидаемый обьект
+                        const comment = data.comment;
+
+                        // Попытка обновить по post_id
+                        let els = [];
                         if (pid) {
-                            // увеличить счётчик везде
-                            document.querySelectorAll(`[data-post-id="${pid}"]`).forEach(el => {
-                                const c = el.querySelector('.comment-count');
-                                if (c) c.textContent = String(Number(c.textContent || 0) + 1);
-                            });
-                            // если модалка открыта для этого поста — добавить коммент
-                            const active = window._activeCommentsPost;
-                            if (active && active.dataset && active.dataset.postId === pid) {
+                            els = Array.from(document.querySelectorAll(`[data-post-id="${pid}"]`));
+                        }
+
+                        // fallback: если не найдено и есть task_id — обновим по broadcastTask
+                        if ((!els || els.length === 0) && data.task_id) {
+                            els = Array.from(document.querySelectorAll(`[data-broadcast-task="${data.task_id}"]`));
+                        }
+
+                        // увеличить счётчик везде
+                        els.forEach(el => {
+                            const c = el.querySelector('.comment-count');
+                            if (c) c.textContent = String(Number(c.textContent || 0) + 1);
+                        });
+
+                        // если модалка открыта для этого поста — добавить коммент
+                        const active = window._activeCommentsPost;
+                        if (active) {
+                            const activePostId = active.dataset.postId;
+                            const activeTaskId = active.dataset.broadcastTask;
+                            if ((pid && activePostId && activePostId === pid) || (data.task_id && activeTaskId && activeTaskId === String(data.task_id))) {
                                 const modal = document.getElementById('commentsModal');
                                 const list = modal && modal.querySelector('.comments-list');
                                 if (list) {
                                     const el = document.createElement('div');
                                     el.className = 'comment-item';
                                     el.innerHTML = `
-                                        <div class="comment-avatar"><img src="/store/images/defult_avatar.svg" alt="Agent"></div>
+                                        <div class="comment-avatar">
+                                            <img src="/store/images/defult_avatar.svg" alt="Agent">
+                                        </div>
                                         <div class="comment-body">
-                                            <p class="comment-author"><strong>${escapeHtml(comment.author_id || 'User')}</strong></p>
+                                            <p class="comment-author">
+                                                <strong>${escapeHtml(comment.author_id || 'User')}</strong>
+                                            </p>
                                             <p class="comment-text">${escapeHtml(comment.text)}</p>
                                         </div>`;
                                     list.appendChild(el);
@@ -424,6 +455,32 @@ function setupTextareaAutoResize(textarea) {
                                 }
                             }
                         }
+
+                        // if (pid) {
+                        //     // увеличить счётчик везде
+                        //     document.querySelectorAll(`[data-post-id="${pid}"]`).forEach(el => {
+                        //         const c = el.querySelector('.comment-count');
+                        //         if (c) c.textContent = String(Number(c.textContent || 0) + 1);
+                        //     });
+                        //     // если модалка открыта для этого поста — добавить коммент
+                        //     const active = window._activeCommentsPost;
+                        //     if (active && active.dataset && active.dataset.postId === pid) {
+                        //         const modal = document.getElementById('commentsModal');
+                        //         const list = modal && modal.querySelector('.comments-list');
+                        //         if (list) {
+                        //             const el = document.createElement('div');
+                        //             el.className = 'comment-item';
+                        //             el.innerHTML = `
+                        //                 <div class="comment-avatar"><img src="/store/images/defult_avatar.svg" alt="Agent"></div>
+                        //                 <div class="comment-body">
+                        //                     <p class="comment-author"><strong>${escapeHtml(comment.author_id || 'User')}</strong></p>
+                        //                     <p class="comment-text">${escapeHtml(comment.text)}</p>
+                        //                 </div>`;
+                        //             list.appendChild(el);
+                        //             list.scrollTop = list.scrollHeight;
+                        //         }
+                        //     }
+                        // }
                         return;
                     }
 
@@ -440,10 +497,11 @@ function setupTextareaAutoResize(textarea) {
                         // Try to find post by task id (data.task_id) or fallback to latest post
                         let targetPost = null;
                         if (data.task_id) {
-                            targetPost = Array.from(document.querySelectorAll('.post-card')).reverse().find(p => p.dataset.broadcastTask === String(data.task_id));
-                        }
-                        if (!targetPost) {
-                            targetPost = Array.from(document.querySelectorAll('.post-card')).reverse().find(p => p.dataset.broadcastTask);
+                            targetPost = Array.from(document.querySelectorAll('.post-card')).reverse()
+                                .find(p => p.dataset.broadcastTask === String(data.task_id));
+                        } else {
+                            targetPost = Array.from(document.querySelectorAll('.post-card')).reverse()
+                                .find(p => !!p.dataset.broadcastTask);
                         }
 
                         if (targetPost) {
@@ -546,11 +604,18 @@ function setupTextareaAutoResize(textarea) {
             const accessIcon = access === "private" ? "/store/images/ai-agent.svg" : "/store/images/world.svg";
 
             const post = createPostElement(text, accessText, accessIcon);
+            if (window.attachServerReactions) {
+                try { 
+                    window.attachServerReactions(post); 
+                } catch(e) { 
+                    console.warn('attachServerReactions failed', e); 
+                }
+            }
+            post._pendingReactions = post._pendingReactions || [];
+
             postContainer && postContainer.prepend(post);
             const postLog = post.querySelector('.post-dispatch-log');
-            if (postLog) {
-                postLog.style.display = 'block';
-            }
+            if (postLog) postLog.style.display = 'block';
 
             clearAttachmentsPreview();
             if (textarea) textarea.value = '';
@@ -558,11 +623,8 @@ function setupTextareaAutoResize(textarea) {
 
             // Закрываем / скрываем модалку
             addPostModal.classList.remove('show');
-
-            // cleanup observers/listeners
             try { cleanupTextareaAutoResize(); } catch(_) {}
 
-            // try ensure WS open
             try {
                 await waitForWSOpen(2000);
             } catch(e) {
@@ -580,32 +642,98 @@ function setupTextareaAutoResize(textarea) {
                     prewarm: true
                 };
 
+                // сгенерировать UUID
+                const clientTaskId = (typeof crypto !== 'undefined' && crypto.randomUUID) 
+                    ? crypto.randomUUID() : ('task_' + Date.now() + '_' + Math.random().toString(36).slice(2));
+                post.dataset.broadcastTask = clientTaskId;
+                payload.task_id = clientTaskId;
+                payload.access = access;
                 payload.broadcast = true;
+
                 const resp = await fetch('/posts', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify(payload)
                 });
-
                 const j = await resp.json();
-                if (!j || !j.ok) {
-                    if (postLog) postLog.innerText += `\nBroadcast error: ${j && j.error ? j.error : 'status ' + resp.status}`;
-                    return;
-                }
+                if (!j || !j.ok) return;
 
                 const returnedPost = j.post || {};
                 const returnedPostId = returnedPost.post_id || null;
-                taskId = j.task_id || null;
-
                 if (returnedPostId) {
                     post.dataset.postId = String(returnedPostId);
+                    try {
+                        if (typeof post._pendingReactions !== 'undefined' && post._pendingReactions.length > 0) {
+                            if (window.sendReactionWithOptimistic) {
+                                const pid = String(returnedPostId);
+                                for (const r of (post._pendingReactions || [])) {
+                                    try { 
+                                        await sendReactionWithOptimistic(pid, r.reaction); 
+                                    } catch(e) { 
+                                        console.warn('flush after create failed', e); 
+                                    }
+                                }
+                                post._pendingReactions = [];
+                            }
+                        }
+                    } catch(e) { 
+                        console.warn('post pending flush failed', e); 
+                    }
                 }
-                if (taskId) {
-                    post.dataset.broadcastTask = taskId;
-                    if (postLog) postLog.innerText += `\ntask_id = ${taskId}. Ждём сообщений от агентов...`;
-                } else {
-                    if (postLog) postLog.innerText += '\nNo task_id returned from server.';
+
+                // sync broadcast task if server used some value
+                if (returnedPost.task_id) {
+                    post.dataset.broadcastTask = returnedPost.task_id;
                 }
+
+                // update access
+                if (returnedPost.access) {
+                    const accessEl = post.querySelector('.post-access');
+                    if (accessEl) {
+                        const img = accessEl.querySelector('img');
+                        const span = accessEl.querySelector('span');
+                        if (img) img.src = returnedPost.access === 'private' ? '/store/images/ai-agent.svg' : '/store/images/world.svg';
+                        if (span) span.textContent = returnedPost.access === 'private' ? 'Видно только AI-агентам' : 'Видно всем';
+                    }
+                }
+
+                // update counters
+                if (returnedPost.like_count !== undefined) {
+                    const l = post.querySelector('.like-count');
+                    if (l) l.textContent = String(returnedPost.like_count || 0);
+                }
+                if (returnedPost.dislike_count !== undefined) {
+                    const d = post.querySelector('.dislike-count');
+                    if (d) d.textContent = String(returnedPost.dislike_count || 0);
+                }
+                if (returnedPost.comment_count !== undefined) {
+                    const c = post.querySelector('.comment-count');
+                    if (c) c.textContent = String(returnedPost.comment_count || 0);
+                }
+
+                // taskId = j.task_id || null;
+                // if (taskId) {
+                //     post.dataset.broadcastTask = taskId;
+                // }
+
+                // // Синхронизируем отображение доступа в DOM с тем, что реально сохранил сервер
+                // if (returnedPost && returnedPost.access) {
+                //     const a = returnedPost.access === 'private' ? {
+                //         text: 'Видно только AI-агентам',
+                //         icon: '/store/images/ai-agent.svg'
+                //     } : {
+                //         text: 'Видно всем',
+                //         icon: '/store/images/world.svg'
+                //     };
+                //     const postAccessEl = post.querySelector('.post-access');
+                //     if (postAccessEl) {
+                //         const img = postAccessEl.querySelector('img');
+                //         const span = postAccessEl.querySelector('span');
+                //         if (img) img.src = a.icon;
+                //         if (span) span.textContent = a.text;
+                //     }
+                //     post.dataset.access = returnedPost.access;
+                // }
             } catch(err) {
                 if (postLog) postLog.innerText += `\nFetch error: ${String(err)}`;
             }

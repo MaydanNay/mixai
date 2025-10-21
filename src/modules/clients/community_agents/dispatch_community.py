@@ -1,7 +1,7 @@
 # src/modules/clients/community_agents/dispatch_community.py
 
-import json
 import re
+import json
 import time
 import uuid
 import logging
@@ -11,11 +11,11 @@ from typing import Any, List
 from collections import OrderedDict
 from datetime import datetime, timezone
 
-from src.modules.clients.community_agents.posts_repo import get_post_id_by_task, toggle_reaction
 from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.community_agents.utils import detect_feedback
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
+from src.modules.clients.community_agents.posts_repo import get_post_id_by_task, toggle_reaction
 from src.modules.clients.community_agents.agent_store_db import get_agent_config, list_agent_configs
 from src.modules.clients.community_agents.instructions import _normalize_persona_cfg, build_instruction, combine_instructions
 
@@ -23,15 +23,13 @@ async def build_system_instruction_for_customer(agent_id: str, override_type: st
     """Возвращает (system_instruction, cfg).
     Использует поле cfg['instruction_type'] или cfg['persona'].get('default_type') для выбора типа.
     """
-    logging.info(f"[build_system_instruction_for_customer] override_type: {override_type}")
-
     try:
         cfg = await get_agent_config(str(agent_id))
     except Exception:
         logging.exception("Failed to load agent config for %s", agent_id)
         cfg = None
 
-    # Нормализуем profile из cfg (поддерживает cfg.profile, cfg.persona, плоскую структуру)
+    # Нормализуем profile из cfg
     persona_meta = _normalize_persona_cfg(cfg if isinstance(cfg, dict) else {})
     
     try:
@@ -41,7 +39,6 @@ async def build_system_instruction_for_customer(agent_id: str, override_type: st
         system_instr = combine_instructions("")
     return system_instr, cfg
 
-import json as _json  # вверху файла, если ещё не импортирован
 
 def extract_gender_simple(cfg) -> str | None:
     """Жёстко: ожидаем структуру как в примере.
@@ -173,15 +170,21 @@ class DispatchCommunity():
         init_timeout: float = 30.0,
         default_instruction_type: str | None = None
     ):
-        """Прогрев: создаём/инициализируем агентов для customer_id параллельно, но с ограничением init_concurrency.
+        """Прогрев: создаём / инициализируем агентов для agent_id параллельно, но с ограничением init_concurrency.
         Minimize spike при массовой инициализации компонентов (OpenAI clients, qdrant и т.п.).
         """
         sem = asyncio.Semaphore(init_concurrency)
         async def _init_one(aid):
             async with sem:
                 try:
-                    system_instr, cfg = await build_system_instruction_for_customer(agent_id = aid, override_type = default_instruction_type)
-                    agent = await self._get_agent(agent_id = aid, project_id = None)
+                    system_instr, cfg = await build_system_instruction_for_customer(
+                        agent_id = aid, 
+                        override_type = default_instruction_type
+                    )
+                    agent = await self._get_agent(
+                        agent_id = aid, 
+                        project_id = None
+                    )
                     try:
                         await asyncio.wait_for(agent.ensure_initialized(all_project_tools=None, system_instruction=system_instr), timeout=init_timeout)
                     except Exception:
@@ -332,7 +335,6 @@ class DispatchCommunity():
             aid = str(cfg.get("agent_id") or cfg.get("agent", {}).get("agent_id") or f"agent-{i}")
             name = cfg.get("agent_name") or (cfg.get("agent") or {}).get("agent_name") or aid
             _, feedback = detect_feedback(content)
-
             requests.append({
                 "thread_id": str(thread_id) if thread_id else str(uuid.uuid4()),
                 "agent_id": aid,
@@ -353,7 +355,12 @@ class DispatchCommunity():
         if prewarm:
             agent_ids = [r.get("agent_id") for r in requests if r.get("agent_id")]
             try:
-                await self._prewarm_agents(agent_ids, init_concurrency=init_concurrency, init_timeout=30.0, default_instruction_type=instruction_type)
+                await self._prewarm_agents(
+                    agent_ids = agent_ids, 
+                    init_concurrency = init_concurrency, 
+                    init_timeout = 30.0, 
+                    default_instruction_type = instruction_type
+                )
             except Exception:
                 logging.exception("bulk_dispatch: prewarm failed; continuing")
 
@@ -374,6 +381,7 @@ class DispatchCommunity():
                 counts["errors"] += 1
                 details.append({"ok": False, "raw": str(r)})
                 continue
+
             reaction = (r.get("reaction") or "").lower() if r.get("reaction") else ""
             if reaction in ("like", "positive", "positive_reaction", "positive"):
                 counts["positive"] += 1
@@ -381,6 +389,7 @@ class DispatchCommunity():
                 counts["negative"] += 1
             elif reaction in ("neutral", ""):
                 counts["neutral"] += 1
+
             if not r.get("ok"):
                 counts["errors"] += 1
             details.append(r)
@@ -477,16 +486,17 @@ class DispatchCommunity():
         ai = await self._get_agent(agent_id, project_id)
         logging.info(f"Всего агентов в кеше: {len(self._agents)}")
 
-        # Нормализуем meta ДО построения system_instruction, чтобы можно было прокинуть override_type
+        # Нормализуем meta ДО построения system_instruction
         meta = meta or {}
         override_type = meta.get("instruction_type") or None
 
-        # Сформируем system_instruction из конфига агента
         try:
+            # Сформируем system_instruction из конфига агента
             system_instr, cfg = (None, None)
             if agent_id:
                 system_instr, cfg = await build_system_instruction_for_customer(agent_id = agent_id, override_type = override_type)
 
+            # Другие данные агента
             agent_name = (cfg.get("agent_name") if isinstance(cfg, dict) else None) or str(agent_id)
             agent_gender = extract_gender_simple(cfg)
             if agent_gender == "female":
@@ -498,7 +508,10 @@ class DispatchCommunity():
         except Exception:
             logging.exception("Failed to build system_instruction; falling back to empty")
             system_instr = None
-            agent_name = str(agent_id)
+            # agent_name = str(agent_id)
+            agent_name = "Агент"
+            agent_gender = "other"
+            agent_avatar = None
 
         try:
             coro = ai.invoke_for_user_agent(
@@ -513,12 +526,10 @@ class DispatchCommunity():
                 files_meta = files,
                 system_instruction = system_instr,
             )
-
             if invoke_timeout is not None:
                 assistant_response = await asyncio.wait_for(coro, timeout=invoke_timeout)
             else:
                 assistant_response = await coro
-
         except asyncio.TimeoutError:
             try:
                 AI_INVOKE_TIMEOUTS.inc()
@@ -529,7 +540,7 @@ class DispatchCommunity():
             logging.exception("Error invoking agent for customer %s: %s", agent_id, e)
             return {"agent_id": agent_id, "agent_name": agent_name, "ok": False, "error": str(e)}
 
-        # успешно получили assistant_response — нормализуем в текст
+        # Успешно получили assistant_response - нормализуем в текст
         def response_to_text(resp):
             if resp is None:
                 return ""
@@ -707,7 +718,6 @@ class DispatchCommunity():
                                             parsed_reaction = m.group(1)
                                             parsed_comment = re.sub(r"reaction\s*[:=-]\s*\w+", "", response_text, flags=re.IGNORECASE).strip()
                                         else:
-                                            # если ничего не найдено — весь текст рассматриваем как comment
                                             parsed_comment = response_text
 
                                     # Конвертируем реакцию в числовой вид (1 / -1 / 0)
@@ -725,11 +735,13 @@ class DispatchCommunity():
                                             post_id = await get_post_id_by_task(task_id_for_payload)
                                             if post_id:
                                                 user_for_reaction = agent_id
+
                                                 # если reaction_value == 0 (neutral) — можно опционально очищать реакцию; здесь пропустим заменой на 0 -> не изменяем
                                                 if reaction_value in (1, -1):
                                                     try:
                                                         # toggle_reaction возвращает {like_count, dislike_count}
                                                         res = await toggle_reaction(post_id, user_for_reaction, reaction_value)
+                                                        
                                                         # сообщаем клиентам об обновлённых счётчиках
                                                         try:
                                                             await self.manager.send_agent_message(
@@ -737,6 +749,7 @@ class DispatchCommunity():
                                                                 payload = {
                                                                     "type": "reaction_updated",
                                                                     "post_id": post_id,
+                                                                    "task_id": task_id_for_payload,
                                                                     "user_id": user_for_reaction,
                                                                     "reaction": reaction_value,
                                                                     "like_count": res.get("like_count"),
@@ -774,6 +787,7 @@ class DispatchCommunity():
                                                     payload = {
                                                         "type": "comment_added",
                                                         "post_id": comment["post_id"],
+                                                        "task_id": task_id_for_payload,
                                                         "comment": comment,
                                                         "created_at": comment.get("created")
                                                     }

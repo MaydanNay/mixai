@@ -9,12 +9,12 @@
         if (!postContainer) return;
 
         function escapeHtml(s) {
-        return String(s)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#039;");
+            return String(s)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
         }
 
         function createPostElementFromServer(p) {
@@ -30,12 +30,14 @@
             post.innerHTML = `
                 <div class="modal-content post-view">
                 <header class="post-header">
-                    <div class="user-avatar"><img src="/store/images/defult_avatar.svg" alt="User Avatar"></div>
-                    <div class="user-info">
-                    <p>@username</p>
-                    <div class="post-access">
-                        <img src="${accessIcon}" alt="icon"><span>${accessText}</span>
+                    <div class="user-avatar">
+                        <img src="/store/images/defult_avatar.svg" alt="User Avatar">
                     </div>
+                    <div class="user-info">
+                        <p>@username</p>
+                        <div class="post-access">
+                            <img src="${accessIcon}" alt="icon"><span>${accessText}</span>
+                        </div>
                     </div>
                 </header>
                 <div class="post-body">
@@ -43,14 +45,22 @@
                     <div class="post-media-area"></div>
                 </div>
                 <div class="post-actions">
-                    <button class="like-btn"><img src="/store/images/like.svg" alt="like"><span class="like-count">${p.like_count||0}</span></button>
-                    <button class="dislike-btn"><img src="/store/images/dislike.svg" alt="dislike"><span class="dislike-count">${p.dislike_count||0}</span></button>
-                    <button class="comment-btn"><img src="/store/images/comment.svg" alt="comment"><span class="comment-count">${p.comment_count||0}</span></button>
+                    <button class="like-btn">
+                        <img src="/store/images/like.svg" alt="like">
+                        <span class="like-count">${p.like_count||0}</span>
+                    </button>
+                    <button class="dislike-btn">
+                        <img src="/store/images/dislike.svg" alt="dislike">
+                        <span class="dislike-count">${p.dislike_count||0}</span>
+                    </button>
+                    <button class="comment-btn">
+                        <img src="/store/images/comment.svg" alt="comment">
+                        <span class="comment-count">${p.comment_count||0}</span>
+                    </button>
                 </div>
                 <div class="post-dispatch-log" style="font-size:12px;color:#666;padding:6px 12px;display:none;"></div>
                 </div>
             `;
-            
             if (window.attachServerReactions) window.attachServerReactions(post);
 
             return post;
@@ -86,11 +96,11 @@ window.attachServerReactions = function attachServerReactions(post) {
     if (post._reactionsAttached) return;
     post._reactionsAttached = true;
 
+    // ensure pending queue
+    post._pendingReactions = post._pendingReactions || [];
+
     const likeBtn = post.querySelector('.like-btn');
     const dislikeBtn = post.querySelector('.dislike-btn');
-    const likeCountEl = likeBtn && likeBtn.querySelector('.like-count');
-    const dislikeCountEl = dislikeBtn && dislikeBtn.querySelector('.dislike-count');
-
     if (!likeBtn || !dislikeBtn) return;
 
     // helper: обновить все представления этого поста в DOM
@@ -104,21 +114,59 @@ window.attachServerReactions = function attachServerReactions(post) {
         });
     }
 
+    // flush pending reactions (после того как post.dataset.postId установлен)
+    async function flushPendingReactions() {
+        const pid = post.dataset.postId;
+        if (!pid || !post._pendingReactions || post._pendingReactions.length === 0) return;
+
+        // iterate and send to server using existing helper
+        for (const r of post._pendingReactions) {
+            try {
+                await sendReactionWithOptimistic(pid, r.reaction);
+            } catch (e) {
+                console.warn('flushPendingReactions: failed to send reaction', e);
+            }
+        }
+        post._pendingReactions = [];
+    }
+
+    // simple polling by MutationObserver on attributes:
+    try {
+        const obs = new MutationObserver((mutations) => {
+            for (const m of mutations) {
+                if (m.attributeName === 'data-post-id' || m.attributeName === 'data-postid') {
+                    flushPendingReactions().catch(()=>{});
+                }
+            }
+        });
+        obs.observe(post, { attributes: true });
+        post._pendingObserver = obs;
+    } catch(e) {}
+
     likeBtn.addEventListener('click', async (e) => {
         const postId = post.dataset.postId;
-        if (!postId) return;
+        if (!postId) {
+            post._pendingReactions.push({ reaction: 1 });
+            const l = post.querySelector('.like-count');
+            if (l) l.textContent = String(Number(l.textContent || 0) + 1);
+            return;
+        };
         await sendReactionWithOptimistic(postId, 1);
     });
 
     dislikeBtn.addEventListener('click', async (e) => {
         const postId = post.dataset.postId;
-        if (!postId) return;
+        if (!postId) {            
+            post._pendingReactions.push({ reaction: -1 });
+            const d = post.querySelector('.dislike-count');
+            if (d) d.textContent = String(Number(d.textContent || 0) + 1);
+            return;
+        };
         await sendReactionWithOptimistic(postId, -1);
     });
 };
 
 async function sendReactionWithOptimistic(postId, reaction) {
-    // сохранение старых значений
     const els = Array.from(document.querySelectorAll(`[data-post-id="${postId}"]`));
     const oldValues = els.map(el => ({
         el,
@@ -141,7 +189,7 @@ async function sendReactionWithOptimistic(postId, reaction) {
             method: 'POST', headers: {'Content-Type':'application/json'},
             body: JSON.stringify({reaction})
         });
-        const j = await resp.json().catch(()=>null);
+        const j = await resp.json().catch(() => null);
         if (!resp.ok || !j || !j.ok) throw new Error('reaction failed');
 
         // on success — if server returns proper counts, sync

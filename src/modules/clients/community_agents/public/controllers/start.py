@@ -6,13 +6,11 @@ import json
 import asyncio
 import logging
 from typing import Dict, Any
-from fastapi import Depends, APIRouter, Request
+from fastapi import APIRouter, Request
 from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from src.database.db_connection import db_conn
 from src.modules.clients.community_agents.ws import WSCONN_DISPATCH
-from src.modules.clients.community_agents.dispatch_community import DispatchCommunity
 from src.modules.clients.community_agents.tasks import _get_task, _set_task, _update_task, get_global_dispatch
 from src.modules.clients.community_agents.posts_repo import create_comment, create_post, get_post_id_by_task, list_comments, list_posts, get_post, toggle_reaction
 
@@ -68,6 +66,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 logging.debug("ws_dispatch_socket recv: %r", data)
                 try:
                     t = data.get("type")
+                    
                     if t == "comment":
                         post_id = data.get("post_id")
                         if not post_id and data.get("task_id"):
@@ -78,15 +77,23 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                         if not post_id or not text:
                             continue
 
-                        from src.modules.clients.community_agents.posts_repo import create_comment
+                        task_id = data.get("task_id")
+                        if not task_id:
+                            try:
+                                post_obj = await get_post(post_id)
+                                task_id = post_obj.get("broadcast_task") if post_obj else None
+                            except Exception:
+                                task_id = None
+
                         comment = await create_comment(post_id, author_id, text)
 
-                        # отправляем broadcast уведомление всем клиентам
+                        # Отправляем broadcast уведомление всем клиентам
                         await WSCONN_DISPATCH.send_agent_message(
                             agent_id = str("global-broadcast"),
                             payload = {
                                 "type": "comment_added",
                                 "post_id": post_id,
+                                "task_id": task_id,
                                 "comment": comment
                             }
                         )
@@ -140,9 +147,13 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         pid = str(uuid.uuid4())
         thread_id = str(uuid.uuid4())
         broadcast_flag = bool(payload.get("broadcast", False))
-        task_id = str(uuid.uuid4()) if broadcast_flag else None
+        if broadcast_flag:
+            provided_tid = payload.get("task_id")
+            task_id = str(provided_tid) if provided_tid else str(uuid.uuid4())
+        else:
+            task_id = None
 
-        # сохраняем пост в БД
+        # Сохраняем пост в БД
         post = await create_post(
             post_id = pid,
             thread_id = thread_id,
@@ -167,8 +178,8 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             per_request_timeout = max(1, min(per_request_timeout, 600))
             prewarm = bool(payload.get("prewarm", True))
 
-            # создаём запись задачи
             try:
+                # Создаём запись задачи
                 await _set_task(task_id, {
                     "status": "running",
                     "started": time.time(),
@@ -202,13 +213,16 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                         await _update_task(tid, status="error", error=str(e), finished=time.time())
                     except Exception:
                         logging.exception("failed to update task on error")
-
             try:
                 asyncio.create_task(_run_broadcast(task_id, content, request_type, payload or {}))
             except Exception:
                 logging.exception("failed to create background broadcast task")
 
             post["broadcast_task"] = task_id
+
+        if task_id:
+            post['task_id'] = task_id
+            post['broadcast_task'] = task_id
 
         return JSONResponse({"ok": True, "post": post, "task_id": task_id})
 
@@ -259,6 +273,22 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             return JSONResponse({"ok": False, "error": "invalid_reaction"}, status_code=400)
         
         res = await toggle_reaction(post_id, user_id, reaction)
+
+        try:
+            await WSCONN_DISPATCH.send_agent_message(
+                agent_id = str("global-broadcast"),
+                payload = {
+                    "type": "reaction_updated",
+                    "post_id": post_id,
+                    "user_id": user_id,
+                    "reaction": reaction,
+                    "like_count": res.get("like_count"),
+                    "dislike_count": res.get("dislike_count")
+                }
+            )
+        except Exception:
+            logging.exception("Failed to broadcast reaction_updated from http_toggle_reaction")
+
         return JSONResponse({"ok": True, **res})
 
     return agent_router

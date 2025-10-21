@@ -51,13 +51,13 @@ def get_global_dispatch() -> DispatchCommunity:
             access_token = None,
             channel = "ws",
             manager = WSCONN_DISPATCH,
-            max_agents = 1000,
+            max_agents = 300,
             cleanup_interval = 2000,
         )
     return _GLOBAL_DISPATCH
 
 
-async def _periodic_tasks_cleaner(interval: int = 60*60):
+async def _periodic_tasks_cleaner(interval: int = 60 * 60):
     try:
         while True:
             await asyncio.sleep(interval)

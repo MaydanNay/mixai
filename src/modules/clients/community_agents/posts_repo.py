@@ -6,7 +6,7 @@ from src.database.db_connection import db_conn
 
 def _record_to_dict(r: Any) -> Dict[str, Any]:
     return {
-        "id": str(r["post_id"]),
+        "post_id": str(r["post_id"]),
         "thread_id": str(r["thread_id"]),
         "content": r["content"],
         "access": r["access"],
@@ -18,6 +18,7 @@ def _record_to_dict(r: Any) -> Dict[str, Any]:
         "comment_count": int(r["comment_count"]),
         "broadcast_task": r["task_id"],
     }
+
 
 async def create_post(
     post_id: str | uuid.UUID,
@@ -40,6 +41,7 @@ async def create_post(
         raise RuntimeError("insert failed")
     return _record_to_dict(rows[0])
 
+
 async def get_post(post_id: str) -> Optional[Dict]:
     rows = await db_conn.execute_query("""
         SELECT post_id, thread_id, content, access, request_type, 
@@ -50,6 +52,7 @@ async def get_post(post_id: str) -> Optional[Dict]:
         return None
     return _record_to_dict(rows[0])
 
+
 async def list_posts(limit: int = 50, offset: int = 0) -> List[Dict]:
     rows = await db_conn.execute_query("""
         SELECT post_id, thread_id, content, access, request_type, 
@@ -59,7 +62,6 @@ async def list_posts(limit: int = 50, offset: int = 0) -> List[Dict]:
         LIMIT $1 OFFSET $2;
     """, params=(limit, offset), fetch=True)
     return [_record_to_dict(r) for r in (rows or [])]
-
 
 
 async def list_comments(post_id: str, limit: int = 100, offset: int = 0):
@@ -82,7 +84,7 @@ async def list_comments(post_id: str, limit: int = 100, offset: int = 0):
     } for r in (rows or []) ]
 
 
-async def create_comment(post_id: str, author_id: str | None, author_name: str, text: str):
+async def create_comment(post_id: str, author_id: str | None, author_name: str = None, text: str = ""):
     """Создаёт комментарий и инкрементирует comment_count в транзакции.
     Возвращает dict {id, created}.
     """
@@ -100,12 +102,20 @@ async def create_comment(post_id: str, author_id: str | None, author_name: str, 
             # обновляем счётчик комментариев
             await conn.execute("""
                 UPDATE agents.community_posts
-                SET comment_count = comment_count + 1
+                    SET comment_count = comment_count + 1
                 WHERE post_id = $1;
             """, post_id)
     if not row:
         raise RuntimeError("insert comment failed")
-    return {"id": str(row["comment_id"]), "created": row["created"].isoformat() if hasattr(row["created"], "isoformat") else row["created"]}
+    
+    return {
+        "id": str(row["comment_id"]),
+        "post_id": post_id,
+        "author_id": author_id,
+        "author_name": author_name,
+        "text": text,
+        "created": row["created"].isoformat() if hasattr(row["created"], "isoformat") else row["created"]
+    }
 
 
 async def toggle_reaction(post_id: str, user_id: str, reaction: int):
@@ -134,11 +144,22 @@ async def toggle_reaction(post_id: str, user_id: str, reaction: int):
                         dislike_count = dislike_count + CASE WHEN $2 = -1 THEN 1 ELSE 0 END
                     WHERE post_id = $1;
                 """, post_id, reaction)
-                return {"action": "added", "reaction": reaction}
+                
+                row_counts = await conn.fetchrow("""
+                    SELECT like_count, dislike_count 
+                    FROM agents.community_posts 
+                    WHERE post_id = $1
+                """, post_id)
+
+                return {
+                    "action": "added", 
+                    "reaction": reaction,
+                    "like_count": int(row_counts["like_count"] or 0),
+                    "dislike_count": int(row_counts["dislike_count"] or 0)
+                }
 
             cur = int(existing["reaction"])
             if cur == reaction:
-                # удаляем реакцию
                 await conn.execute("""
                     DELETE FROM agents.community_post_reactions
                     WHERE post_id = $1 AND user_id = $2;
@@ -150,24 +171,55 @@ async def toggle_reaction(post_id: str, user_id: str, reaction: int):
                         dislike_count = dislike_count - CASE WHEN $3 = -1 THEN 1 ELSE 0 END
                     WHERE post_id = $1;
                 """, post_id, user_id, reaction)
-                return {"action": "removed", "reaction": reaction}
 
-            # смена реакции (из +1 в -1 или наоборот)
+                row_counts = await conn.fetchrow("""
+                    SELECT like_count, dislike_count FROM agents.community_posts WHERE post_id = $1
+                """, post_id)
+
+                return {
+                    "action": "removed", 
+                    "reaction": reaction,
+                    "like_count": int(row_counts["like_count"] or 0),
+                    "dislike_count": int(row_counts["dislike_count"] or 0)
+                }
+            
+            # Смена реакции (из +1 в -1 или наоборот)
             delta_like = (1 if reaction == 1 else 0) - (1 if cur == 1 else 0)
             delta_dislike = (1 if reaction == -1 else 0) - (1 if cur == -1 else 0)
 
             await conn.execute("""
                 UPDATE agents.community_post_reactions
-                SET reaction = $3, created = now()
+                    SET reaction = $3, 
+                        created = now()
                 WHERE post_id = $1 AND user_id = $2;
             """, post_id, user_id, reaction)
+
+            # await conn.execute("""
+            #     UPDATE agents.community_posts
+            #         SET like_count = like_count + $3,
+            #             dislike_count = dislike_count + $4
+            #     WHERE post_id = $1;
+            # """, post_id, delta_like, delta_dislike)
             await conn.execute("""
                 UPDATE agents.community_posts
-                SET like_count = like_count + $3,
-                    dislike_count = dislike_count + $4
+                SET like_count = GREATEST(like_count + $3, 0),
+                    dislike_count = GREATEST(dislike_count + $4, 0)
                 WHERE post_id = $1;
             """, post_id, delta_like, delta_dislike)
-            return {"action": "switched", "from": cur, "to": reaction}
+
+            row_counts = await conn.fetchrow("""
+                SELECT like_count, dislike_count 
+                FROM agents.community_posts 
+                WHERE post_id = $1
+            """, post_id)
+
+            return {
+                "action": "switched", 
+                "from": cur, 
+                "to": reaction,
+                "like_count": int(row_counts["like_count"] or 0),
+                "dislike_count": int(row_counts["dislike_count"] or 0)
+            }
 
 async def get_post_id_by_task(task_id: str) -> Optional[str]:
     rows = await db_conn.execute_query("""
