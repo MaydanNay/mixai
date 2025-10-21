@@ -138,6 +138,25 @@ function setupTextareaAutoResize(textarea) {
             const selectedImg = selectedBtn.querySelector('.access-icon');
             const selectedText = selectedBtn.querySelector('.access-text');
 
+            // УСТАНОВКА ПО УМОЛЧАНИЮ: "private"
+            (function setDefaultToPrivate() {
+                const optPrivate = options.querySelector('li[data-value="private"]');
+                if (optPrivate) {
+                    const optionText = optPrivate.textContent.trim();
+                    const optionImg = optPrivate.querySelector('img');
+                    const optionImgSrc = optionImg ? optionImg.src : null;
+
+                    if (selectedText) selectedText.textContent = optionText;
+                    if (selectedImg && optionImgSrc) selectedImg.src = optionImgSrc;
+
+                    window.selectedAccess = "private";
+                } else {
+                    window.selectedAccess = window.selectedAccess || "private";
+                    if (selectedText) selectedText.textContent = "Видно только AI-агентам";
+                    if (selectedImg) selectedImg.src = "/store/images/ai-agent.svg";
+                }
+            })();
+
             selectedBtn.addEventListener('click', (e) => {
                 e.stopPropagation(); 
                 dropdown.classList.toggle('open');
