@@ -10,7 +10,7 @@ from typing import Any, List
 from collections import OrderedDict
 from datetime import datetime, timezone
 
-from modules.clients.community_agents.posts_repo import get_post_id_by_task, toggle_reaction
+from src.modules.clients.community_agents.posts_repo import get_post_id_by_task, toggle_reaction
 from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.community_agents.utils import detect_feedback
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
