@@ -8,6 +8,7 @@
 
     <title>Главная страница</title>
 
+    <link rel="icon" type="image/x-icon" href="/common/favicons/favicon.ico">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Montserrat:300,400,500,600,700,800,900">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900&display=swap">
     <link rel="stylesheet" href="/store/css/base.css">
@@ -20,8 +21,7 @@
 
 <body>
     <div class="main-page">
-        <div class="post">
-        </div>
+        <div class="post"></div>
 
         <div class="add-post-modal" id="addPostModal">
             <div class="modal-content">
@@ -48,7 +48,7 @@
                     </div>
                 </header>
 
-                <!-- NEW: тип запроса -->
+                <!-- NEW: тип поста -->
                 <div class="row" style="margin:8px 0;">
                     <label>
                         Тип поста:
@@ -61,7 +61,6 @@
                 </div>
                 
                 <textarea placeholder="Что нового?"></textarea>
-
                 <div class="modal-footer">
                     <div class="media-options">
                         <button id="addImageBtn">

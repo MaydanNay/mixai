@@ -69,8 +69,6 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 try:
                     t = data.get("type")
                     if t == "comment":
-                        # входящий комментарий через WS (например, от внешней интеграции)
-                        # ожидаем: data.post_id OR data.task_id, data.author_id, data.text
                         post_id = data.get("post_id")
                         if not post_id and data.get("task_id"):
                             post_id = await get_post_id_by_task(data.get("task_id"))
@@ -82,6 +80,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
                         from src.modules.clients.community_agents.posts_repo import create_comment
                         comment = await create_comment(post_id, author_id, text)
+
                         # отправляем broadcast уведомление всем клиентам
                         await WSCONN_DISPATCH.send_agent_message(
                             agent_id = str("global-broadcast"),
@@ -120,7 +119,6 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     # другие типы (subscribe, etc) — можно обрабатывать отдельно
                 except Exception:
                     logging.exception("ws_dispatch_socket: incoming message processing failed: %r", data)
-
         except WebSocketDisconnect:
             await WSCONN_DISPATCH.disconnect_agent(websocket, dispatch_id)
         except Exception:

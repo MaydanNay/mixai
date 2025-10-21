@@ -1,6 +1,7 @@
 # src/modules/clients/community_agents/dispatch_community.py
 
 import json
+import re
 import time
 import uuid
 import logging
@@ -532,6 +533,9 @@ class DispatchCommunity():
         def response_to_text(resp):
             if resp is None:
                 return ""
+            
+            logging.info(f"[dispatch_community] response_to_text {resp}")
+
             if isinstance(resp, str):
                 return resp
             if isinstance(resp, dict):
@@ -571,17 +575,17 @@ class DispatchCommunity():
             # task_id может пригодиться в логах / дальнейшей обработке
             task_id_for_payload = (meta or {}).get("broadcast_task_id")
 
-            # Сначала пробуем взять final_output (поскольку у тебя ответ 100% там)
+            # Сначала пробуем взять final_output
             text_payload = None
             try:
                 if hasattr(assistant_response, "final_output"):
                     text_payload = getattr(assistant_response, "final_output")
-                elif isinstance(assistant_response, dict) and "final_output" in assistant_response:
-                    text_payload = assistant_response.get("final_output")
+                # elif isinstance(assistant_response, dict) and "final_output" in assistant_response:
+                #     text_payload = assistant_response.get("final_output")
             except Exception:
                 text_payload = None
 
-            # fallback: универсальная нормализация в строку (response_to_text уже определена выше)
+            # fallback: универсальная нормализация в строку
             if not text_payload:
                 try:
                     text_payload = response_to_text(assistant_response)
@@ -590,7 +594,7 @@ class DispatchCommunity():
 
             text_payload = (text_payload or "").strip()
 
-            # Поддерживаем возможную картинку/attachments, ищем поля image/image_response
+            # Поддерживаем возможную картинку/attachments
             image_payload = ""
             try:
                 if isinstance(assistant_response, dict):
@@ -670,9 +674,9 @@ class DispatchCommunity():
                                             if r in (1, -1): return r
                                             return 0
                                         r = str(r).strip().lower()
-                                        if r in ("1","+1","like","positive","positive_reaction","agree"):
+                                        if r in ("1", "+1", "like", "positive", "positive_reaction", "agree"):
                                             return 1
-                                        if r in ("-1","dislike","negative","no","reject"):
+                                        if r in ("-1", "dislike", "negative", "no", "reject"):
                                             return -1
                                         # neutral / other
                                         return 0
@@ -688,7 +692,6 @@ class DispatchCommunity():
                                                 parsed_reaction = obj.get("reaction")
                                             if "comment" in obj:
                                                 parsed_comment = obj.get("comment")
-                                            # иногда payload может иметь text/answer keys
                                             if parsed_comment is None:
                                                 for k in ("text","text_response","content","answer"):
                                                     if k in obj and isinstance(obj[k], str):
@@ -699,12 +702,9 @@ class DispatchCommunity():
 
                                     # fallback: если не JSON — примитивно разделим по первой новой строке или по шаблону "reaction: ...\ncomment: ..."
                                     if parsed_reaction is None and parsed_comment is None and response_text:
-                                        # попытка найти шаблон "reaction: <word>" и остальное — comment
-                                        import re
                                         m = re.search(r"reaction\s*[:=-]\s*(\w+)", response_text, flags=re.IGNORECASE)
                                         if m:
                                             parsed_reaction = m.group(1)
-                                            # удалим найденную часть из текста и возьмём остаток как comment
                                             parsed_comment = re.sub(r"reaction\s*[:=-]\s*\w+", "", response_text, flags=re.IGNORECASE).strip()
                                         else:
                                             # если ничего не найдено — весь текст рассматриваем как comment
@@ -713,9 +713,7 @@ class DispatchCommunity():
                                     # Конвертируем реакцию в числовой вид (1 / -1 / 0)
                                     reaction_value = None
                                     if parsed_reaction is not None:
-                                        # нормализация: может быть словом или числом
                                         try:
-                                            # если parsed_reaction уже число в строке
                                             reaction_value = _normalize_reaction(parsed_reaction)
                                         except Exception:
                                             reaction_value = _normalize_reaction(str(parsed_reaction))
@@ -726,7 +724,6 @@ class DispatchCommunity():
                                             # получаем post_id по task_id
                                             post_id = await get_post_id_by_task(task_id_for_payload)
                                             if post_id:
-                                                # используем agent_id как author/user для реакции (можно сменить)
                                                 user_for_reaction = agent_id
                                                 # если reaction_value == 0 (neutral) — можно опционально очищать реакцию; здесь пропустим заменой на 0 -> не изменяем
                                                 if reaction_value in (1, -1):
@@ -756,7 +753,6 @@ class DispatchCommunity():
                                     # Затем — если есть comment (или просто текст), сохраняем его как комментарий
                                     if parsed_comment:
                                         try:
-                                            # create_comment_for_task должен возвращать dict с post_id и created/author и т.д.
                                             from src.modules.clients.community_agents.posts_repo import create_comment_for_task
                                             comment = await create_comment_for_task(
                                                 task_id_for_payload,
