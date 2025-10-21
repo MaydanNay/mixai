@@ -12,7 +12,7 @@ from collections import OrderedDict
 from datetime import datetime, timezone
 
 from src.modules.clients.community_agents.agent import AI_agents
-from src.modules.clients.community_agents.utils import detect_feedback
+from src.modules.clients.community_agents.utils import detect_feedback, normalize_reaction
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 from src.modules.clients.community_agents.posts_repo import get_post_id_by_task, toggle_reaction
@@ -47,19 +47,8 @@ def extract_gender_simple(cfg) -> str | None:
     try:
         if not cfg:
             return None
+        
         cfg_obj = cfg
-
-        # если cfg — json-строка
-        # if isinstance(cfg, str):
-        #     try:
-        #         cfg_obj = _json.loads(cfg)
-        #     except Exception:
-        #         return None
-        # elif isinstance(cfg, dict):
-        #     cfg_obj = cfg
-        # else:
-        #     return None
-
         profile = cfg_obj.get("profile")
         if not profile or not isinstance(profile, dict):
             return None
@@ -382,16 +371,23 @@ class DispatchCommunity():
                 details.append({"ok": False, "raw": str(r)})
                 continue
 
-            reaction = (r.get("reaction") or "").lower() if r.get("reaction") else ""
-            if reaction in ("like", "positive", "positive_reaction", "positive"):
+            # нормализуем любую входную реакцию (строка/число/None) к (int, tag)
+            raw = r.get("reaction")
+            try:
+                rv, tag = normalize_reaction(raw)
+            except Exception:
+                rv, tag = 0, "neutral"
+
+            if tag == "like":
                 counts["positive"] += 1
-            elif reaction in ("dislike", "negative"):
+            elif tag == "dislike":
                 counts["negative"] += 1
-            elif reaction in ("neutral", ""):
+            else:
                 counts["neutral"] += 1
 
             if not r.get("ok"):
                 counts["errors"] += 1
+
             details.append(r)
 
         try:
@@ -508,7 +504,6 @@ class DispatchCommunity():
         except Exception:
             logging.exception("Failed to build system_instruction; falling back to empty")
             system_instr = None
-            # agent_name = str(agent_id)
             agent_name = "Агент"
             agent_gender = "other"
             agent_avatar = None
@@ -577,9 +572,6 @@ class DispatchCommunity():
         if not text:
             return {"agent_id": agent_id, "agent_name": agent_name, "ok": False, "error": "empty_response"}
 
-        reaction, _ = detect_feedback(text)
-        _, feedback = detect_feedback(content)
-
         # Обработка ответа AI-агента
         assistant_messages = []
         try:
@@ -591,8 +583,6 @@ class DispatchCommunity():
             try:
                 if hasattr(assistant_response, "final_output"):
                     text_payload = getattr(assistant_response, "final_output")
-                # elif isinstance(assistant_response, dict) and "final_output" in assistant_response:
-                #     text_payload = assistant_response.get("final_output")
             except Exception:
                 text_payload = None
 
@@ -624,6 +614,9 @@ class DispatchCommunity():
             assistant_messages = [{"text_response": str(assistant_response), "image_response": ""}]
 
         logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
+
+        final_reaction_int = None
+        final_reaction_tag = None
 
         # Отправка с попытками
         for assistant_message in assistant_messages:
@@ -664,7 +657,6 @@ class DispatchCommunity():
                                     "message": {
                                         "text_response": response_text or "",
                                         "attachments": assistant_images or [],
-                                        "reaction": reaction
                                     },
                                     "created_at": datetime.now(timezone.utc).isoformat()
                                 }
@@ -676,94 +668,63 @@ class DispatchCommunity():
                         # после успешной отправки ws-уведомления
                         try:
                             if task_id_for_payload:
+                                parsed_reaction = None
+                                parsed_comment = None
+
                                 try:
-                                    # Помощники для обработки ответа агента
-                                    def _normalize_reaction(r):
-                                        if r is None:
-                                            return None
-                                        if isinstance(r, int):
-                                            if r in (1, -1): return r
-                                            return 0
-                                        r = str(r).strip().lower()
-                                        if r in ("1", "+1", "like", "positive", "positive_reaction", "agree"):
-                                            return 1
-                                        if r in ("-1", "dislike", "negative", "no", "reject"):
-                                            return -1
-                                        # neutral / other
-                                        return 0
+                                    obj = json.loads(response_text) if response_text else None
+                                    if isinstance(obj, dict):
+                                        parsed_reaction = obj.get("reaction")
+                                        parsed_comment = obj.get("comment")
+                                        if parsed_comment is None:
+                                            for k in ("text", "text_response", "content"):
+                                                if k in obj and isinstance(obj[k], str):
+                                                    parsed_comment = obj[k]
+                                                    break
+                                except Exception:
+                                    obj = None
 
-                                    parsed_reaction = None
-                                    parsed_comment = None
+                                # fallback: если не JSON — примитивно разделим по первой новой строке или по шаблону "reaction: ...\ncomment: ..."
+                                if parsed_reaction is None and parsed_comment is None and response_text:
+                                    m = re.search(r"reaction\s*[:=-]\s*(\w+)", response_text, flags=re.IGNORECASE)
+                                    if m:
+                                        parsed_reaction = m.group(1)
+                                        parsed_comment = re.sub(r"reaction\s*[:=-]\s*\w+", "", response_text, flags=re.IGNORECASE).strip()
+                                    else:
+                                        parsed_comment = response_text
 
-                                    # response_text может быть JSON-строкой {"reaction":"neutral","comment":"..."}
-                                    try:
-                                        obj = json.loads(response_text) if response_text else None
-                                        if isinstance(obj, dict):
-                                            if "reaction" in obj:
-                                                parsed_reaction = obj.get("reaction")
-                                            if "comment" in obj:
-                                                parsed_comment = obj.get("comment")
-                                            if parsed_comment is None:
-                                                for k in ("text","text_response","content","answer"):
-                                                    if k in obj and isinstance(obj[k], str):
-                                                        parsed_comment = obj[k]
-                                                        break
-                                    except Exception:
-                                        obj = None
-
-                                    # fallback: если не JSON — примитивно разделим по первой новой строке или по шаблону "reaction: ...\ncomment: ..."
-                                    if parsed_reaction is None and parsed_comment is None and response_text:
-                                        m = re.search(r"reaction\s*[:=-]\s*(\w+)", response_text, flags=re.IGNORECASE)
-                                        if m:
-                                            parsed_reaction = m.group(1)
-                                            parsed_comment = re.sub(r"reaction\s*[:=-]\s*\w+", "", response_text, flags=re.IGNORECASE).strip()
-                                        else:
-                                            parsed_comment = response_text
-
-                                    # Конвертируем реакцию в числовой вид (1 / -1 / 0)
-                                    reaction_value = None
-                                    if parsed_reaction is not None:
-                                        try:
-                                            reaction_value = _normalize_reaction(parsed_reaction)
-                                        except Exception:
-                                            reaction_value = _normalize_reaction(str(parsed_reaction))
+                                # Конвертируем реакцию в числовой вид (1 / -1 / 0)
+                                if parsed_reaction is not None:
+                                    rv, tag = normalize_reaction(parsed_reaction)
+                                    final_reaction_int = rv
+                                    final_reaction_tag = tag or "neutral"
 
                                     # Сначала — если есть reaction и task_id — применить его к post (через get_post_id_by_task + toggle_reaction)
-                                    if parsed_reaction is not None and task_id_for_payload:
+                                    if rv in (1, -1):
                                         try:
-                                            # получаем post_id по task_id
                                             post_id = await get_post_id_by_task(task_id_for_payload)
                                             if post_id:
-                                                user_for_reaction = agent_id
-
-                                                # если reaction_value == 0 (neutral) — можно опционально очищать реакцию; здесь пропустим заменой на 0 -> не изменяем
-                                                if reaction_value in (1, -1):
-                                                    try:
-                                                        # toggle_reaction возвращает {like_count, dislike_count}
-                                                        res = await toggle_reaction(post_id, user_for_reaction, reaction_value)
+                                                res = await toggle_reaction(post_id, agent_id, rv)
                                                         
-                                                        # сообщаем клиентам об обновлённых счётчиках
-                                                        try:
-                                                            await self.manager.send_agent_message(
-                                                                agent_id = dispatch_key,
-                                                                payload = {
-                                                                    "type": "reaction_updated",
-                                                                    "post_id": post_id,
-                                                                    "task_id": task_id_for_payload,
-                                                                    "user_id": user_for_reaction,
-                                                                    "reaction": reaction_value,
-                                                                    "like_count": res.get("like_count"),
-                                                                    "dislike_count": res.get("dislike_count")
-                                                                }
-                                                            )
-                                                        except Exception:
-                                                            logging.exception("Failed to notify reaction_updated for post %s", post_id)
-                                                    except Exception:
-                                                        logging.exception("Failed to apply reaction for post %s by user %s", post_id, user_for_reaction)
+                                                # сообщаем клиентам об обновлённых счётчиках
+                                                try:
+                                                    await self.manager.send_agent_message(
+                                                        agent_id = dispatch_key,
+                                                        payload = {
+                                                            "type": "reaction_updated",
+                                                            "post_id": post_id,
+                                                            "task_id": task_id_for_payload,
+                                                            "user_id": agent_id,
+                                                            "reaction": rv,
+                                                            "like_count": res.get("like_count"),
+                                                            "dislike_count": res.get("dislike_count")
+                                                        }
+                                                    )
+                                                except Exception:
+                                                    logging.exception("Failed to notify reaction_updated for post %s", post_id)
                                         except Exception:
                                             logging.exception("Failed to map task_id -> post_id for reaction handling: %s", task_id_for_payload)
 
-                                    # Затем — если есть comment (или просто текст), сохраняем его как комментарий
                                     if parsed_comment:
                                         try:
                                             from src.modules.clients.community_agents.posts_repo import create_comment_for_task
@@ -780,7 +741,6 @@ class DispatchCommunity():
                                                 comment["author_avatar"] = agent_avatar
 
                                             # уведомляем UI о новом комментарии
-                                            dispatch_key = str(self.business_id or "global-broadcast")
                                             try:
                                                 await self.manager.send_agent_message(
                                                     agent_id = dispatch_key,
@@ -796,8 +756,6 @@ class DispatchCommunity():
                                                 logging.exception("Failed to notify comment_added for post %s", comment.get("post_id"))
                                         except Exception:
                                             logging.exception("Failed to persist AI comment for task %s", task_id_for_payload)
-                                except Exception:
-                                    logging.exception("Failed to persist AI reaction/comment for task %s", task_id_for_payload)
                         except Exception:
                             logging.exception("post-comment notify failed")
                         break
@@ -808,5 +766,19 @@ class DispatchCommunity():
             if RETRIES >= MAX_RETRIES:
                 logging.error(f"Dispatch: max retries reached for sending message to {agent_id}")
                 return {"agent_id": agent_id, "agent_name": agent_name, "ok": False, "error": "failed_to_send"}
-            
-        return {"agent_id": agent_id, "agent_name": agent_name, "ok": True, "reaction": reaction, "response_text": text[:1000]}
+
+        # final reaction tag: если ранее не установили — инферим для отчёта (но не меняем БД)
+        if final_reaction_tag is None:
+            try:
+                _, inf_tag = detect_feedback(response_text)
+                final_reaction_tag = inf_tag or "neutral"
+            except Exception:
+                final_reaction_tag = "neutral"
+
+        return {
+            "agent_id": agent_id,
+            "agent_name": agent_name,
+            "ok": True,
+            "reaction": final_reaction_tag,
+            "response_text": text[:1000]
+        }

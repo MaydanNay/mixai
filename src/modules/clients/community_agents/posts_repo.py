@@ -195,12 +195,6 @@ async def toggle_reaction(post_id: str, user_id: str, reaction: int):
                 WHERE post_id = $1 AND user_id = $2;
             """, post_id, user_id, reaction)
 
-            # await conn.execute("""
-            #     UPDATE agents.community_posts
-            #         SET like_count = like_count + $3,
-            #             dislike_count = dislike_count + $4
-            #     WHERE post_id = $1;
-            # """, post_id, delta_like, delta_dislike)
             await conn.execute("""
                 UPDATE agents.community_posts
                 SET like_count = GREATEST(like_count + $3, 0),
@@ -221,6 +215,7 @@ async def toggle_reaction(post_id: str, user_id: str, reaction: int):
                 "like_count": int(row_counts["like_count"] or 0),
                 "dislike_count": int(row_counts["dislike_count"] or 0)
             }
+
 
 async def get_post_id_by_task(task_id: str) -> Optional[str]:
     rows = await db_conn.execute_query("""

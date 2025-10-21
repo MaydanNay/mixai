@@ -138,6 +138,17 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             raise
 
 
+    @agent_router.get("/posts")
+    async def http_list_posts(limit: int = 50, offset: int = 0):
+        limit = max(1, min(200, int(limit)))
+        offset = max(0, int(offset))
+        posts = await list_posts(
+            limit = limit, 
+            offset = offset
+        )
+        return JSONResponse({"ok": True, "posts": posts})
+    
+    
     @agent_router.post("/posts")
     async def http_create_post(payload: Dict[str, Any]):
         content = str(payload.get("content", "")).strip()
@@ -229,17 +240,6 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             post['broadcast_task'] = task_id
 
         return JSONResponse({"ok": True, "post": post, "task_id": task_id})
-
-
-    @agent_router.get("/posts")
-    async def http_list_posts(limit: int = 50, offset: int = 0):
-        limit = max(1, min(200, int(limit)))
-        offset = max(0, int(offset))
-        posts = await list_posts(
-            limit = limit, 
-            offset = offset
-        )
-        return JSONResponse({"ok": True, "posts": posts})
 
 
     @agent_router.get("/posts/{post_id}")
