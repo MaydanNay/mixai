@@ -12,7 +12,6 @@ from collections import OrderedDict
 from datetime import datetime, timezone
 
 from src.modules.clients.community_agents.agent import AI_agents
-from src.modules.clients.community_agents.utils import detect_feedback, normalize_reaction
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 from src.modules.clients.community_agents.posts_repo import get_post_id_by_task, toggle_reaction
@@ -321,9 +320,9 @@ class DispatchCommunity():
         # Построим requests: customer_id = agent_id из config
         requests = []
         for i, cfg in enumerate(all_agents):
-            aid = str(cfg.get("agent_id") or cfg.get("agent", {}).get("agent_id") or f"agent-{i}")
+            # aid = str(cfg.get("agent_id") or cfg.get("agent", {}).get("agent_id") or f"agent-{i}")
+            aid = str(cfg.get("agent_id") or f"agent-{i}")
             name = cfg.get("agent_name") or (cfg.get("agent") or {}).get("agent_name") or aid
-            _, feedback = detect_feedback(content)
             requests.append({
                 "thread_id": str(thread_id) if thread_id else str(uuid.uuid4()),
                 "agent_id": aid,
@@ -334,7 +333,7 @@ class DispatchCommunity():
                 "meta": {
                     "agent_name": name, 
                     "from_broadcast": True, 
-                    "feedback": feedback, 
+                    "feedback": "", 
                     "instruction_type": instruction_type,
                     "broadcast_task_id": broadcast_task_id,
                 }
@@ -361,35 +360,6 @@ class DispatchCommunity():
             per_request_timeout = per_request_timeout
         )
 
-        # Aggregate reactions from results into counts
-        results = summary.get("results", [])
-        counts = {"total": len(results), "positive": 0, "negative": 0, "neutral": 0, "errors": 0}
-        details = []
-        for r in results:
-            if not isinstance(r, dict):
-                counts["errors"] += 1
-                details.append({"ok": False, "raw": str(r)})
-                continue
-
-            # нормализуем любую входную реакцию (строка/число/None) к (int, tag)
-            raw = r.get("reaction")
-            try:
-                rv, tag = normalize_reaction(raw)
-            except Exception:
-                rv, tag = 0, "neutral"
-
-            if tag == "like":
-                counts["positive"] += 1
-            elif tag == "dislike":
-                counts["negative"] += 1
-            else:
-                counts["neutral"] += 1
-
-            if not r.get("ok"):
-                counts["errors"] += 1
-
-            details.append(r)
-
         try:
             if getattr(self, "manager", None):
                 dispatch_key = str(self.business_id or "global-broadcast")
@@ -401,8 +371,6 @@ class DispatchCommunity():
                 })
         except Exception:
             logging.exception("notify broadcast_done failed")
-
-        return {"summary": {**counts}, "details": details}
 
 
     async def _get_agent(self, 
@@ -496,11 +464,11 @@ class DispatchCommunity():
             agent_name = (cfg.get("agent_name") if isinstance(cfg, dict) else None) or str(agent_id)
             agent_gender = extract_gender_simple(cfg)
             if agent_gender == "female":
-                agent_avatar = "/store/images/defult_famale_avatar.svg"
+                agent_avatar = "/store/images/default_famale_avatar.svg"
             elif agent_gender == "male":
-                agent_avatar = "/store/images/defult_male_avatar.svg"
+                agent_avatar = "/store/images/default_male_avatar.svg"
             else:
-                agent_avatar = "/store/images/defult_avatar.svg"
+                agent_avatar = "/store/images/default_avatar.svg"
         except Exception:
             logging.exception("Failed to build system_instruction; falling back to empty")
             system_instr = None
@@ -615,9 +583,6 @@ class DispatchCommunity():
 
         logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
 
-        final_reaction_int = None
-        final_reaction_tag = None
-
         # Отправка с попытками
         for assistant_message in assistant_messages:
             RETRIES = 0
@@ -695,35 +660,28 @@ class DispatchCommunity():
 
                                 # Конвертируем реакцию в числовой вид (1 / -1 / 0)
                                 if parsed_reaction is not None:
-                                    rv, tag = normalize_reaction(parsed_reaction)
-                                    final_reaction_int = rv
-                                    final_reaction_tag = tag or "neutral"
-
-                                    # Сначала — если есть reaction и task_id — применить его к post (через get_post_id_by_task + toggle_reaction)
-                                    if rv in (1, -1):
-                                        try:
-                                            post_id = await get_post_id_by_task(task_id_for_payload)
-                                            if post_id:
-                                                res = await toggle_reaction(post_id, agent_id, rv)
-                                                        
-                                                # сообщаем клиентам об обновлённых счётчиках
-                                                try:
-                                                    await self.manager.send_agent_message(
-                                                        agent_id = dispatch_key,
-                                                        payload = {
-                                                            "type": "reaction_updated",
-                                                            "post_id": post_id,
-                                                            "task_id": task_id_for_payload,
-                                                            "user_id": agent_id,
-                                                            "reaction": rv,
-                                                            "like_count": res.get("like_count"),
-                                                            "dislike_count": res.get("dislike_count")
-                                                        }
-                                                    )
-                                                except Exception:
-                                                    logging.exception("Failed to notify reaction_updated for post %s", post_id)
-                                        except Exception:
-                                            logging.exception("Failed to map task_id -> post_id for reaction handling: %s", task_id_for_payload)
+                                    try:
+                                        post_id = await get_post_id_by_task(task_id_for_payload)
+                                        if post_id:
+                                            res = await toggle_reaction(post_id, agent_id)
+                                                    
+                                            # сообщаем клиентам об обновлённых счётчиках
+                                            try:
+                                                await self.manager.send_agent_message(
+                                                    agent_id = dispatch_key,
+                                                    payload = {
+                                                        "type": "reaction_updated",
+                                                        "post_id": post_id,
+                                                        "task_id": task_id_for_payload,
+                                                        "user_id": agent_id,
+                                                        "like_count": res.get("like_count"),
+                                                        "dislike_count": res.get("dislike_count")
+                                                    }
+                                                )
+                                            except Exception:
+                                                logging.exception("Failed to notify reaction_updated for post %s", post_id)
+                                    except Exception:
+                                        logging.exception("Failed to map task_id -> post_id for reaction handling: %s", task_id_for_payload)
 
                                     if parsed_comment:
                                         try:
@@ -767,18 +725,9 @@ class DispatchCommunity():
                 logging.error(f"Dispatch: max retries reached for sending message to {agent_id}")
                 return {"agent_id": agent_id, "agent_name": agent_name, "ok": False, "error": "failed_to_send"}
 
-        # final reaction tag: если ранее не установили — инферим для отчёта (но не меняем БД)
-        if final_reaction_tag is None:
-            try:
-                _, inf_tag = detect_feedback(response_text)
-                final_reaction_tag = inf_tag or "neutral"
-            except Exception:
-                final_reaction_tag = "neutral"
-
         return {
             "agent_id": agent_id,
             "agent_name": agent_name,
             "ok": True,
-            "reaction": final_reaction_tag,
             "response_text": text[:1000]
         }

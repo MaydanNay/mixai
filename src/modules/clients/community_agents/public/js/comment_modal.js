@@ -1,11 +1,23 @@
 // src/modules/clients/community_agents/public/js/comment_modal.js
 
 function openCommentsModal(post) {
+    if (!post) return;
+
     const modal = document.getElementById('commentsModal');
-    const postView = modal.querySelector('.comments-post-view');
-    const commentsList = modal.querySelector('.comments-list');
-    const textarea = modal.querySelector('textarea');
-    const sendBtn = modal.querySelector('.comment-input button'); 
+    if (!modal) return;
+
+    // const postView = modal.querySelector('.comments-post-view');
+    // const commentsList = modal.querySelector('.comments-list');
+    // const textarea = modal.querySelector('textarea');
+    // const sendBtn = modal.querySelector('.comment-input button'); 
+
+    const postView = window.q('.comments-post-view', modal);
+    const commentsList = window.q('.comments-list', modal);
+    const textarea = window.q('textarea', modal);
+    const sendBtn = window.q('.comment-input button', modal);
+
+    const escapeHtml = window.escapeHtml;
+    const attachServerReactions = window.attachServerReactions;
 
     window._activeCommentsPost = post;
 
@@ -20,11 +32,12 @@ function openCommentsModal(post) {
             const j = await resp.json();
             if (resp.ok && j && j.ok && Array.isArray(j.comments)) {
                 j.comments.forEach(c => {
+                    const avatar = window.getAvatarFor(c || {});
                     const el = document.createElement('div');
                     el.className = 'comment-item';
                     el.innerHTML = `
                         <div class="comment-avatar">
-                            <img src="/store/images/defult_avatar.svg" alt="User">
+                            <img src="${avatar}" alt="User">
                         </div>
                         <div class="comment-body">
                             <p class="comment-author"><strong>${escapeHtml(c.author_name ? c.author_name : 'Вы')}</strong></p>
@@ -41,20 +54,21 @@ function openCommentsModal(post) {
 
     const postId = post.dataset.postId;
     loadExistingComments(postId);
-
+    
+    let postIdObserver = null;
     if (!postId) {
         try {
             // Подождём появления data-post-id и затем подгрузим
-            const mo = new MutationObserver((mutations, observer) => {
+            postIdObserver = new MutationObserver((mutations, observer) => {
                 if (post.dataset.postId) {
                     observer.disconnect();
                     loadExistingComments(post.dataset.postId);
                 }
             });
-            mo.observe(post, { attributes: true, attributeFilter: ['data-post-id'] });
+            postIdObserver.observe(post, { attributes: true, attributeFilter: ['data-post-id'] });
+            post._postIdObserver = postIdObserver;
         } catch(e) {}
     }
-
     if (textarea) textarea.value = '';
 
     const origLikeBtn = post.querySelector('.like-btn');
@@ -67,7 +81,9 @@ function openCommentsModal(post) {
     const clone = post.cloneNode(true);
     clone.dataset.postId = post.dataset.postId;
     clone.classList.add('in-comments-modal');
-    if (window.attachServerReactions) window.attachServerReactions(post);
+    if (window.attachServerReactions) {
+        try { window.attachServerReactions(clone); } catch(e) {}
+    }
 
     postView.appendChild(clone);
 
@@ -102,7 +118,6 @@ function openCommentsModal(post) {
                 cloneLikeBtn.dataset.liked = "false";
                 cloneLikeCountEl.textContent = String(Math.max(0, Number(cloneLikeCountEl.textContent || 0) - 1));
             }
-
             if (origLikeCountEl) origLikeCountEl.textContent = cloneLikeCountEl.textContent;
             if (origDislikeCountEl) origDislikeCountEl.textContent = cloneDislikeCountEl.textContent;
         });
@@ -150,7 +165,7 @@ function openCommentsModal(post) {
             el.className = 'comment-item';
             el.innerHTML = `
                 <div class="comment-avatar">
-                    <img src="/store/images/defult_avatar.svg" alt="You">
+                    <img src="/store/images/default_avatar.svg" alt="You">
                 </div>
                 <div class="comment-body">
                     <p class="comment-author"><strong>Вы</strong></p>
@@ -177,6 +192,15 @@ function openCommentsModal(post) {
                     if (cloneCommentCountEl) cloneCommentCountEl.textContent = String(Math.max(0, Number(cloneCommentCountEl.textContent||1)-1));
                     if (origCommentCountEl) origCommentCountEl.textContent = cloneCommentCountEl.textContent;
                     console.warn('comment save failed', j);
+                    
+                    // when closing externally, ensure observer cleared
+                    if (post._postIdObserver) { 
+                        try { 
+                            post._postIdObserver.disconnect(); 
+                            post._postIdObserver = null; 
+                        } catch(e) {} 
+                    }
+
                     return;
                 }
             } catch(err) {
@@ -184,17 +208,7 @@ function openCommentsModal(post) {
             }
         });
     }
-
     modal.classList.add('show');
-
-    function escapeHtml(s) {
-        return String(s)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-    }
 }
 
 document.addEventListener('click', (e) => {
@@ -206,9 +220,19 @@ document.addEventListener('click', (e) => {
     if (e.target.matches('.close-comments') || e.target.id === 'commentsModal') {
         const modal = document.getElementById('commentsModal');
         modal.classList.remove('show');
+
+        // disconnect observers on clones inside modal
+        try {
+            const clones = modal.querySelectorAll('.post-card.in-comments-modal');
+            clones.forEach(c => { try { window.safeDisconnectObserver(c); } catch(_) {} });
+        } catch(_) {}
+
         const postView = modal && modal.querySelector('.comments-post-view');
         if (postView) postView.innerHTML = '';
-
+        
+        if (window._activeCommentsPost) {
+            try { window.safeDisconnectObserver(window._activeCommentsPost); } catch(e) {}
+        }
         window._activeCommentsPost = null;
     }
 });

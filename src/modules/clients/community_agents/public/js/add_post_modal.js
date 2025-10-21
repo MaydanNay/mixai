@@ -51,13 +51,20 @@ function setupTextareaAutoResize(textarea) {
         const addPostModal = document.getElementById("addPostModal");
         if (!addPostModal) return;
 
+        const escapeHtml = window.escapeHtml;
+        const attachServerReactions = window.attachServerReactions;
+        const safeDisconnectObserver = window.safeDisconnectObserver;
+
         const publishBtn = document.getElementById("publishPost");
         const postContainer = document.querySelector(".post");
         const textarea = document.querySelector("#addPostModal textarea");
-        const dispatchStatusEl = document.getElementById('dispatchStatus');
         const requestTypeSelect = document.getElementById('request_type');
 
         let cleanupTextareaAutoResize = () => {};
+        window.cleanupTextareaAutoResize = () => {
+            try { return cleanupTextareaAutoResize(); } catch(_) {}
+        };
+
         let resizeFallback = null;
 
         if (textarea) {
@@ -81,6 +88,13 @@ function setupTextareaAutoResize(textarea) {
 
         // If your modal is shown by toggling a class, try to detect 'show' toggle and call resize
         let modalClassObserver = null;
+        if (addPostModal && addPostModal._modalClassObserver) {
+            try { 
+                addPostModal._modalClassObserver.disconnect(); 
+                addPostModal._modalClassObserver = null; 
+            } catch(e) {}
+        }
+
         try {
             modalClassObserver = new MutationObserver((mutations) => {
                 for (const m of mutations) {
@@ -90,11 +104,7 @@ function setupTextareaAutoResize(textarea) {
                             if (textarea) {
                                 try {
                                     textarea.focus();
-                                    setTimeout(() => { 
-                                        try { 
-                                            resizeFallback && resizeFallback(); 
-                                        } catch(_) {} 
-                                    }, 0);
+                                    setTimeout(() => { try { resizeFallback && resizeFallback(); } catch(_) {} }, 0);
                                 } catch(_) {}
                             }
                         }
@@ -102,7 +112,9 @@ function setupTextareaAutoResize(textarea) {
                 }
             });
             modalClassObserver.observe(addPostModal, { attributes: true, attributeFilter: ['class'] });
+            addPostModal._modalClassObserver = modalClassObserver;
         } catch(e) {
+            addPostModal._modalClassObserver = null;
             modalClassObserver = null;
         }
 
@@ -128,8 +140,24 @@ function setupTextareaAutoResize(textarea) {
         }
 
         function clearAttachmentsPreview() {
-            if (attachmentsContainer) attachmentsContainer.innerHTML = '';
+            try {
+                if (selectedImageFile && selectedImageFile.previewUrl) {
+                    try { URL.revokeObjectURL(selectedImageFile.previewUrl); } catch(_) {}
+                }
+                if (selectedVideoFile && selectedVideoFile.previewUrl) {
+                    try { URL.revokeObjectURL(selectedVideoFile.previewUrl); } catch(_) {}
+                }
+            } finally {
+                selectedImageFile = null;
+                selectedVideoFile = null;
+                selectedFileObj = null;
+                if (attachmentsContainer) attachmentsContainer.innerHTML = '';
+            }
         }
+
+        window.clearAttachmentsPreview = function() {
+            try { return clearAttachmentsPreview(); } catch(_) {}
+        };
 
         // ---------- access dropdown ----------
         (function initAccessDropdown() {
@@ -197,6 +225,14 @@ function setupTextareaAutoResize(textarea) {
                 const file = e.target.files && e.target.files[0];
                 if (!file) return;
 
+                // revoke previous previews
+                if (selectedImageFile && selectedImageFile.previewUrl) try { 
+                    URL.revokeObjectURL(selectedImageFile.previewUrl); 
+                } catch(_) {}
+                if (selectedVideoFile && selectedVideoFile.previewUrl) try { 
+                    URL.revokeObjectURL(selectedVideoFile.previewUrl); 
+                } catch(_) {}
+
                 selectedImageFile = file;
                 selectedVideoFile = null;
                 selectedFileObj = null;
@@ -231,6 +267,14 @@ function setupTextareaAutoResize(textarea) {
             input.addEventListener('change', (e) => {
                 const file = e.target.files && e.target.files[0];
                 if (!file) return;
+
+                // revoke previous previews
+                if (selectedImageFile && selectedImageFile.previewUrl) try { 
+                    URL.revokeObjectURL(selectedImageFile.previewUrl); 
+                } catch(_) {}
+                if (selectedVideoFile && selectedVideoFile.previewUrl) try { 
+                    URL.revokeObjectURL(selectedVideoFile.previewUrl); 
+                } catch(_) {}
 
                 selectedVideoFile = file;
                 selectedImageFile = null;
@@ -267,6 +311,14 @@ function setupTextareaAutoResize(textarea) {
                 const file = e.target.files && e.target.files[0];
                 if (!file) return;
 
+                // revoke previous previews
+                if (selectedImageFile && selectedImageFile.previewUrl) try { 
+                    URL.revokeObjectURL(selectedImageFile.previewUrl); 
+                } catch(_) {}
+                if (selectedVideoFile && selectedVideoFile.previewUrl) try { 
+                    URL.revokeObjectURL(selectedVideoFile.previewUrl); 
+                } catch(_) {}
+
                 selectedFileObj = file;
                 selectedImageFile = null;
                 selectedVideoFile = null;
@@ -300,7 +352,7 @@ function setupTextareaAutoResize(textarea) {
                 <div class="modal-content post-view">
                     <header class="post-header">
                         <div class="user-avatar">
-                            <img src="/store/images/defult_avatar.svg" alt="User Avatar">
+                            <img src="/store/images/default_avatar.svg" alt="User Avatar">
                         </div>
                         <div class="user-info">
                             <p>@username</p>
@@ -335,16 +387,6 @@ function setupTextareaAutoResize(textarea) {
             return post;
         }
 
-        // escape helper
-        function escapeHtml(s) {
-            return String(s)
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#039;");
-        }
-
         // ---------- WS ----------
         const DISPATCH_ID = 'global-broadcast';
         const wsProto = (location.protocol === 'https:') ? 'wss' : 'ws';
@@ -354,29 +396,27 @@ function setupTextareaAutoResize(textarea) {
         let reconnectTimer = null;
         let connected = false;
 
-        function setDispatchStatus(text, color = '#666', visible = true) {
-            if (!dispatchStatusEl) return;
-            dispatchStatusEl.style.display = visible ? 'block' : 'none';
-            dispatchStatusEl.style.color = color;
-            dispatchStatusEl.innerText = text;
-        }
-
         function connectWS() {
             if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
-            setDispatchStatus('Connecting to dispatch...', '#d48000', true);
+            console.log('Connecting to dispatch...');
 
             try {
                 ws = new WebSocket(dispatchUrl);
             } catch(e) {
-                setDispatchStatus('WS init failed', 'red', true);
+                console.log('WS init failed', e);
                 scheduleReconnect();
                 return;
             }
 
             ws.onopen = () => {
                 connected = true;
-                setDispatchStatus('Dispatch connected', 'green', true);
-                try { ws.send(JSON.stringify({type: 'hello', client: 'main_front'})); } catch(e) {}
+                console.log('Dispatch connected');
+                try { 
+                    ws.send(JSON.stringify({
+                        type: 'hello', 
+                        client: 'main_front'
+                    })); 
+                } catch(e) {}
             };
 
             ws.onmessage = (ev) => {
@@ -413,9 +453,7 @@ function setupTextareaAutoResize(textarea) {
 
                         // Попытка обновить по post_id
                         let els = [];
-                        if (pid) {
-                            els = Array.from(document.querySelectorAll(`[data-post-id="${pid}"]`));
-                        }
+                        if (pid) els = Array.from(document.querySelectorAll(`[data-post-id="${pid}"]`));
 
                         // fallback: если не найдено и есть task_id — обновим по broadcastTask
                         if ((!els || els.length === 0) && data.task_id) {
@@ -437,15 +475,17 @@ function setupTextareaAutoResize(textarea) {
                                 const modal = document.getElementById('commentsModal');
                                 const list = modal && modal.querySelector('.comments-list');
                                 if (list) {
+                                    const avatar = window.getAvatarFor(comment || {});
+                                    const authorName = comment && (comment.author_name || comment.author_id) || 'Агент';
                                     const el = document.createElement('div');
                                     el.className = 'comment-item';
                                     el.innerHTML = `
                                         <div class="comment-avatar">
-                                            <img src="/store/images/defult_avatar.svg" alt="Agent">
+                                            <img src="${avatar}" alt="Agent">
                                         </div>
                                         <div class="comment-body">
                                             <p class="comment-author">
-                                                <strong>${escapeHtml(comment.author_id || 'User')}</strong>
+                                                <strong>${escapeHtml(authorName)}</strong>
                                             </p>
                                             <p class="comment-text">${escapeHtml(comment.text)}</p>
                                         </div>`;
@@ -470,7 +510,7 @@ function setupTextareaAutoResize(textarea) {
                         //             const el = document.createElement('div');
                         //             el.className = 'comment-item';
                         //             el.innerHTML = `
-                        //                 <div class="comment-avatar"><img src="/store/images/defult_avatar.svg" alt="Agent"></div>
+                        //                 <div class="comment-avatar"><img src="/store/images/default_avatar.svg" alt="Agent"></div>
                         //                 <div class="comment-body">
                         //                     <p class="comment-author"><strong>${escapeHtml(comment.author_id || 'User')}</strong></p>
                         //                     <p class="comment-text">${escapeHtml(comment.text)}</p>
@@ -490,7 +530,6 @@ function setupTextareaAutoResize(textarea) {
                         const text = (m.text_response || m.text || '').trim();
                         const attachments = (m.attachments || []).length ? (m.attachments.map(a => a.name || a.url || JSON.stringify(a)).join(', ')) : '';
                         const authorName = (data.agent_name || m.agent_name || (data.agent_id ? `agent:${data.agent_id}` : null)) || 'AI-Agent';
-
                         const nice = `${when} ${authorName}: ${text}${reaction}${attachments ? '\nAttachments: '+attachments : ''}`;
 
                         // Try to find post by task id (data.task_id) or fallback to latest post
@@ -525,6 +564,7 @@ function setupTextareaAutoResize(textarea) {
 
                                 if (active && active === targetPost && modal && modalCommentsList) {
                                     const authorNameForComment = (data.agent_name || m.agent_name || (data.agent_id ? `agent:${data.agent_id}` : null)) || 'AI-Agent';
+                                    const avatar = window.getAvatarFor({ agent_avatar: data.agent_avatar, agent_gender: data.agent_gender });
                                     const agentIdForComment = data.agent_id || null;
 
                                     const el = document.createElement('div');
@@ -533,7 +573,7 @@ function setupTextareaAutoResize(textarea) {
 
                                     el.innerHTML = `
                                         <div class="comment-avatar">
-                                            <img src="/store/images/defult_avatar.svg" alt="Agent">
+                                            <img src="${avatar}" alt="Agent">
                                         </div>
                                         <div class="comment-body">
                                             <p class="comment-author"><strong>${escapeHtml(authorNameForComment)}</strong></p>
@@ -557,13 +597,12 @@ function setupTextareaAutoResize(textarea) {
 
             ws.onclose = () => {
                 connected = false;
-                setDispatchStatus('Dispatch disconnected — reconnecting...', '#d48000', true);
+                console.log('Dispatch disconnected — reconnecting...');
                 scheduleReconnect();
             };
 
             ws.onerror = (err) => {
                 console.error('WS error', err);
-                setDispatchStatus('Dispatch WS error', 'red', true);
                 try { ws.close(); } catch(e) {}
             };
         }

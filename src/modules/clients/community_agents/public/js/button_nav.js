@@ -24,7 +24,6 @@
     window.addEventListener('load', restartTimer);
 })();
 
-
 const addPostButton = document.querySelector('a[href="/dashboard"]');
 const modal = document.getElementById('addPostModal');
 const closeModal = document.getElementById('closeModal');
@@ -37,11 +36,24 @@ if (addPostButton && modal) {
 }
 
 if (closeModal && modal) {
+    try {
+        if (modal && modal._modalClassObserver) {
+            modal._modalClassObserver.disconnect();
+            modal._modalClassObserver = null;
+        }
+    } catch(e) {}
+
     closeModal.addEventListener('click', () => {
         modal.classList.remove('show');
+        if (typeof window.clearAttachmentsPreview === 'function') window.clearAttachmentsPreview();
+        if (typeof window.cleanupTextareaAutoResize === 'function') window.cleanupTextareaAutoResize();
     });
 
     modal.addEventListener('click', (e) => {
-        if (e.target === modal) modal.classList.remove('show');
+        if (e.target === modal) {
+            modal.classList.remove('show');
+            if (typeof window.clearAttachmentsPreview === 'function') window.clearAttachmentsPreview();
+            if (typeof window.cleanupTextareaAutoResize === 'function') window.cleanupTextareaAutoResize();
+        }
     });
 }
