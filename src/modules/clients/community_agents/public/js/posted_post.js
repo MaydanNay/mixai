@@ -24,8 +24,14 @@
 
             const post = document.createElement('div');
             post.classList.add('post-card');
-            if (p.id) post.dataset.postId = p.id;
-            
+
+            // сервер возвращает post_id; поддерживаем также старый id как fallback
+            const serverPostId = p.post_id || null;
+            if (serverPostId) {
+                post.dataset.postId = serverPostId;
+                post.setAttribute('data-post-id', String(serverPostId));
+            }
+
             post.dataset.broadcastTask = p.broadcast_task || p.task_id || '';
             post.innerHTML = `
                 <div class="modal-content post-view">
