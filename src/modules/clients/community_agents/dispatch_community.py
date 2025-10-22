@@ -496,11 +496,11 @@ class DispatchCommunity():
                 text_payload = None
 
             # fallback: универсальная нормализация в строку
-            # if not text_payload:
-            #     try:
-            #         text_payload = response_to_text(assistant_response)
-            #     except Exception:
-            #         text_payload = str(assistant_response)
+            if not text_payload:
+                try:
+                    text_payload = response_to_text(assistant_response)
+                except Exception:
+                    text_payload = str(assistant_response)
 
             text_payload = (text_payload or "").strip()
 
