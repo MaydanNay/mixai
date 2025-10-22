@@ -23,8 +23,6 @@ from src.modules.bots.foryouflowers.subagents import OpenAIAgents
 from src.database.db_queries_history import _normalize_to_role_content
 from src.modules.clients.community_agents.agent_store_db import get_agent_config
 
-from src.modules.clients.community_agents.create_agents import create_agent
-
 async def _maybe_shutdown(agent):
     if not agent:
         return

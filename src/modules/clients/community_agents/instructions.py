@@ -1,7 +1,43 @@
 # src/modules/clients/community_agents/instructions.py
 
+import logging
 import os
 from typing import Optional
+
+# Специфичные модификаторы по типу содержимого
+TYPE_OVERRIDES = {
+    "target": (
+        "Тип: target (рекламный креатив). "
+        "Отреагируй как реальный пользователь, который увидел рекламное объявление в ленте. "
+        "Дай короткую реакцию: одно из ['like','dislike','neutral'] и очень короткий комментарий (1–2 предложения), почему. "
+        "Не давай советов по улучшению и не выступай как маркетолог. "
+        "Если система требует JSON — возвращай ТОЛЬКО JSON вида: "
+        "{\"reaction\": \"like|dislike|neutral\", \"comment\": \"короткая причина\"}."
+    ),
+    "landing": (
+        "Тип: landing (лендинг/страница товара). "
+        "Представь, что попал на лендинг: кратко скажи, понятен ли оффер, есть ли явный CTA, вызовет ли страница желание оставить контакт/купить. "
+        "Формат: 1–3 коротких предложения; можно добавить метку 'would_convert: yes/no' если подходит."
+    ),
+    "product": (
+        "Тип: product (товар). "
+        "Отвечай как покупатель: скажи 'куплю' / 'не куплю' / 'возможно' и короткая причина (цена/функция/доверие). "
+        "Не давай советы по оптимизации карточки — только честная реакция покупателя."
+    ),
+    "survey": (
+        "Тип: survey (опрос). "
+        "Дай честный и краткий ответ на вопрос опроса — 1 предложение. "
+        "Если вопрос многовариантный — выбери один вариант и поясни 1 короткой фразой."
+    ),
+    "support": (
+        "Тип: support (обращение в поддержку). "
+        "Отвечай мягко, эмпатично, от первого лица; если нужно — попроси дополнительные данные. "
+        "Но не выполняй действий, только сформулируй: 'я бы хотел/мне нужно ...'."
+    ),
+    "general": (
+        "Тип: general. Отвечай как реальный человек кратко и честно, без экспертного тона, 1–3 предложения."
+    )
+}
 
 # Базовая инструкция — человек, коротко, реакция (лайк/дизлайк/нейтрал)
 DEFAULT_BASE = (
@@ -13,22 +49,8 @@ DEFAULT_BASE = (
     "если нейтрально — «нейтрално»."
 )
 
-
 def get_base_instruction() -> str:
     return os.getenv("BASE_AGENT_INSTRUCTION", DEFAULT_BASE)
-
-
-def combine_instructions(personal: Optional[str]) -> str:
-    """Возвращает base + personal. 
-    Не дублирует, если base уже присутствует.
-    """
-    base = get_base_instruction().strip()
-    personal = (personal or "").strip()
-    if not personal:
-        return base
-    if personal.startswith(base):
-        return personal
-    return f"{base}\n\n{personal}"
 
 
 def _normalize_persona_cfg(cfg: Optional[dict]) -> dict:
@@ -40,6 +62,8 @@ def _normalize_persona_cfg(cfg: Optional[dict]) -> dict:
     """
     if not cfg:
         return {}
+
+    logging.info(f"[_normalize_persona_cfg] cfg: {cfg}")
 
     # Если нам уже передали profile-like
     if isinstance(cfg, dict):
@@ -85,6 +109,8 @@ def build_persona_instruction(cfg: dict) -> str:
     Поддерживает поля из реального JSON: tone, verbosity, use_emojis, behavioral.preferred_channels,
     demographics, financial, current_occupation и т.д.
     """
+    logging.info(f"[build_persona_instruction] cfg: {cfg}")
+
     profile = cfg or {}
     name = profile.get("name") or profile.get("display_name") or profile.get("agent_name") or "Агент"
     personality = profile.get("personality") or profile.get("tone") or ""
@@ -180,53 +206,16 @@ def build_persona_instruction(cfg: dict) -> str:
     return instruction
 
 
-
-
-# Специфичные модификаторы по типу содержимого
-TYPE_OVERRIDES = {
-    "target": (
-        "Тип: target (рекламный креатив). "
-        "Отреагируй как реальный пользователь, который увидел рекламное объявление в ленте. "
-        "Дай короткую реакцию: одно из ['like','dislike','neutral'] и очень короткий комментарий (1–2 предложения), почему. "
-        "Не давай советов по улучшению и не выступай как маркетолог. "
-        "Если система требует JSON — возвращай ТОЛЬКО JSON вида: "
-        "{\"reaction\": \"like|dislike|neutral\", \"comment\": \"короткая причина\"}."
-    ),
-    "landing": (
-        "Тип: landing (лендинг/страница товара). "
-        "Представь, что попал на лендинг: кратко скажи, понятен ли оффер, есть ли явный CTA, вызовет ли страница желание оставить контакт/купить. "
-        "Формат: 1–3 коротких предложения; можно добавить метку 'would_convert: yes/no' если подходит."
-    ),
-    "product": (
-        "Тип: product (товар). "
-        "Отвечай как покупатель: скажи 'куплю' / 'не куплю' / 'возможно' и короткая причина (цена/функция/доверие). "
-        "Не давай советы по оптимизации карточки — только честная реакция покупателя."
-    ),
-    "survey": (
-        "Тип: survey (опрос). "
-        "Дай честный и краткий ответ на вопрос опроса — 1 предложение. "
-        "Если вопрос многовариантный — выбери один вариант и поясни 1 короткой фразой."
-    ),
-    "support": (
-        "Тип: support (обращение в поддержку). "
-        "Отвечай мягко, эмпатично, от первого лица; если нужно — попроси дополнительные данные. "
-        "Но не выполняй действий, только сформулируй: 'я бы хотел/мне нужно ...'."
-    ),
-    "general": (
-        "Тип: general. Отвечай как реальный человек кратко и честно, без экспертного тона, 1–3 предложения."
-    )
-}
-
 def build_instruction(persona_cfg: Optional[dict] = None, content_type: str = None, extra: Optional[str] = None) -> str:
     """Составляет финальную system-инструкцию:
-      - базовая human-инструкция,
-      - персональная часть (персона/профиль агента),
-      - поведение по типу контента (target/landing/product/...),
-      - дополнение extra (если передано).
+        - базовая human-инструкция,
+        - персональная часть (персона/профиль агента),
+        - поведение по типу контента (target/landing/product/...),
+        - дополнение extra (если передано).
     """
     if not isinstance(content_type, str):
         content_type = str(content_type)
-
+ 
     content_type = content_type.lower()
 
     # Нормализуем профиль

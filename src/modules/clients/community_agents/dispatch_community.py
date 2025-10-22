@@ -264,7 +264,6 @@ class DispatchCommunity():
         # Построим requests: customer_id = agent_id из config
         requests = []
         for i, cfg in enumerate(all_agents):
-            # aid = str(cfg.get("agent_id") or cfg.get("agent", {}).get("agent_id") or f"agent-{i}")
             aid = str(cfg.get("agent_id") or f"agent-{i}")
             name = cfg.get("agent_name") or (cfg.get("agent") or {}).get("agent_name") or aid
             requests.append({
@@ -392,7 +391,7 @@ class DispatchCommunity():
         """
         # Создаем или получаем агента из кэша
         ai = await self._get_agent(agent_id, project_id)
-        logging.info(f"Всего агентов в кеше: {len(self._agents)}")
+        # logging.info(f"Всего агентов в кеше: {len(self._agents)}")
 
         # Нормализуем meta ДО построения system_instruction
         meta = meta or {}
@@ -458,7 +457,7 @@ class DispatchCommunity():
             if isinstance(resp, str):
                 return resp
             if isinstance(resp, dict):
-                for k in ("text_response", "content", "final_output", "answer"):
+                for k in ("text_response", "content", "final_output"):
                     if k in resp and isinstance(resp[k], (str, int, float)):
                         return str(resp[k])
                 try:
@@ -488,11 +487,8 @@ class DispatchCommunity():
         # Обработка ответа AI-агента
         assistant_messages = []
         try:
-            # task_id может пригодиться в логах / дальнейшей обработке
-            task_id_for_payload = (meta or {}).get("broadcast_task_id")
-
-            # Сначала пробуем взять final_output
             text_payload = None
+            task_id_for_payload = (meta or {}).get("broadcast_task_id")
             try:
                 if hasattr(assistant_response, "final_output"):
                     text_payload = getattr(assistant_response, "final_output")
@@ -500,11 +496,11 @@ class DispatchCommunity():
                 text_payload = None
 
             # fallback: универсальная нормализация в строку
-            if not text_payload:
-                try:
-                    text_payload = response_to_text(assistant_response)
-                except Exception:
-                    text_payload = str(assistant_response)
+            # if not text_payload:
+            #     try:
+            #         text_payload = response_to_text(assistant_response)
+            #     except Exception:
+            #         text_payload = str(assistant_response)
 
             text_payload = (text_payload or "").strip()
 
@@ -627,8 +623,8 @@ class DispatchCommunity():
                                                             "task_id": task_id_for_payload,
                                                             "user_id": agent_id,
                                                             "reaction": reaction_int,
-                                                            "like_count": res.get("like_count"),
-                                                            "dislike_count": res.get("dislike_count")
+                                                            # "like_count": res.get("like_count"),
+                                                            # "dislike_count": res.get("dislike_count")
                                                         }
                                                     )
                                                 except Exception:
@@ -653,8 +649,8 @@ class DispatchCommunity():
                                                 comment["author_gender"] = agent_gender
                                                 comment["author_avatar"] = agent_avatar
 
-                                            # уведомляем UI о новом комментарии
                                             try:
+                                                # Сообщаем клиентам о новом комментарии
                                                 await self.manager.send_agent_message(
                                                     agent_id = dispatch_key,
                                                     payload = {

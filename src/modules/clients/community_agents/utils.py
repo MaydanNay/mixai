@@ -4,7 +4,7 @@ import re
 import logging
 
 from src.modules.clients.community_agents.agent_store_db import get_agent_config
-from src.modules.clients.community_agents.instructions import _normalize_persona_cfg, build_instruction, combine_instructions
+from src.modules.clients.community_agents.instructions import _normalize_persona_cfg, build_instruction
 
 async def build_system_instruction_for_customer(agent_id: str, override_type: str | None = None) -> tuple[str | None, dict | None]:
     """Возвращает (system_instruction, cfg).
@@ -23,7 +23,6 @@ async def build_system_instruction_for_customer(agent_id: str, override_type: st
         system_instr = build_instruction(persona_meta, content_type=override_type)
     except Exception:
         logging.exception("Failed to build instruction for %s with type=%s", agent_id, override_type)
-        system_instr = combine_instructions("")
     return system_instr, cfg
 
 
@@ -84,10 +83,6 @@ def parse_reaction_to_int(val) -> int | None:
         return -1
     if re.search(r'\b(neutral|none|нейтрально|ничего|н/д)\b', s, flags=re.IGNORECASE):
         return 0
-
-    # эмодзи
-    if '👍' in s: return 1
-    if '👎' in s: return -1
 
     # числа отдельно
     m2 = re.search(r'([+-]?\d+)', s)
