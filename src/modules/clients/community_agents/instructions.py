@@ -80,7 +80,7 @@ def build_persona_instruction(cfg: dict) -> str:
         return profile_src.get(key, cfg.get(key, default))
     
     # Пол
-    gender = g("gender", "не указан")
+    gender = g("gender") or "-"
 
     # Дата рождения
     birth_raw = g("birth") or "-"
@@ -93,29 +93,29 @@ def build_persona_instruction(cfg: dict) -> str:
             pass
 
     # Страна и город
-    country = g("country", "не указана")
-    city = g("city", "не указан")
+    country = g("country") or "-"
+    city = g("city") or "-"
 
     # Образование
-    education = _to_list(g("education", "не указано"))
+    education = _to_list(g("education")) or "-"
 
     # Опыт и история занятости
-    occupation_history = _to_list(g("occupation_history"), sep='\n')
+    occupation_history = _to_list(g("occupation_history"), sep='\n') or "-"
 
     # Текущая профессия
     current_occupation = g("current_occupation") or "-"
 
     # Важные события в жизни (кратко)
-    major_events = g("major_events"),
+    major_events = g("major_events") or "-"
 
 
 
     # Области экспертизы
-    expertise = _to_list(g("expertise"))
+    expertise = _to_list(g("expertise")) or "-"
 
     # Hard-скиллы и Soft-скиллы
-    hard_skills = _to_list(g("hard_skills"))
-    soft_skills = _to_list(g("soft_skills"))
+    hard_skills = _to_list(g("hard_skills")) or "-"
+    soft_skills = _to_list(g("soft_skills")) or "-"
 
     # Языки общения
     languages = _to_list(g("languages")) or ["Русский"]
@@ -138,7 +138,7 @@ def build_persona_instruction(cfg: dict) -> str:
 
 
     # Личность
-    personality = g("personality") or ""
+    personality = g("personality") or "-"
 
     # Тон общения concise / detailed / formal / informal
     tone_explicit = g("tone")
@@ -174,40 +174,40 @@ def build_persona_instruction(cfg: dict) -> str:
     currency = fin.get("currency") or "KZT"
 
     # Ежемесячный доход
-    income_monthly = f"Ежемесячный доход: { _fmt_num(fin.get('income_monthly')) } {currency}"
+    income_monthly = f"Ежемесячный доход: { _fmt_num(fin.get('income_monthly')) or "-"} {currency}"
     
     # Тип дохода salary / freelance / business / pension / student / unemployed
     income_type = f"Тип дохода: {fin['income_type']}"
     
     # Источники дохода
-    income_sources = f"Источники дохода: {', '.join(_to_list(fin.get('income_sources')))}"
+    income_sources = f"Источники дохода: {', '.join(_to_list(fin.get('income_sources'))) or "-"}"
 
     # Ежемесячные расходы 
-    expenses_monthly = f"Ежемесячные расходы: { _fmt_num(fin.get('expenses_monthly')) } {currency}"
+    expenses_monthly = f"Ежемесячные расходы: { _fmt_num(fin.get('expenses_monthly')) or "-" } {currency}"
 
     # Распределение расходов
-    expenses_breakdown = f"Распределение расходов: { _fmt_num(fin.get('expenses_breakdown')) } {currency}"
+    expenses_breakdown = f"Распределение расходов: { _fmt_num(fin.get('expenses_breakdown')) or "-" } {currency}"
 
     # Располагаемый доход
-    disposable_income = f"Располагаемый доход: { _fmt_num(fin.get('disposable_income')) } {currency}"
+    disposable_income = f"Располагаемый доход: { _fmt_num(fin.get('disposable_income')) or "-" } {currency}"
 
     # Сбережения
-    savings_rate = f"Сбережения (%): {fin['savings_rate']}"
+    savings_rate = f"Сбережения (%): {fin.get('savings_rate') or "-"}"
 
     # Общий долг
-    debt_total = f"Общая сумма долга: { _fmt_num(fin.get('debt_total')) } {currency}"
+    debt_total = f"Общая сумма долга: { _fmt_num(fin.get('debt_total')) or "-" } {currency}"
 
     # Кредитный рейтинг
-    credit_score_sim = f"Кредитный рейтинг: { fin.get('credit_score_sim') }"
+    credit_score_sim = f"Кредитный рейтинг: { fin.get('credit_score_sim') or "-" }"
 
     # Готовый бюджет на продукт
-    budget_for_product = f"Бюджет на продукт: { fin.get('budget_for_product') }"
+    budget_for_product = f"Бюджет на продукт: { fin.get('budget_for_product') or "-" }"
 
     # Чувствительность к цене
-    price_sensitivity = f"Чувствительность к цене: { fin.get('price_sensitivity') }"
+    price_sensitivity = f"Чувствительность к цене: { fin.get('price_sensitivity') or "-" }"
 
     # Финансовая устойчивость к шокам месяцев
-    financial_shock_resilience_months = f"Финансовая устойчивость к шокам месяцев: { fin.get('financial_shock_resilience_months') }"
+    financial_shock_resilience_months = f"Финансовая устойчивость к шокам месяцев: { fin.get('financial_shock_resilience_months') or "-"}"
 
 
 
@@ -251,13 +251,13 @@ def build_persona_instruction(cfg: dict) -> str:
 
 
     # Любимые темы
-    favorite_topics = _to_list(g("favorite_topics"))
+    favorite_topics = _to_list(g("favorite_topics")) or "-"
 
     # Нелюбимые темы
-    disliked_topics = _to_list(g("disliked_topics"))
+    disliked_topics = _to_list(g("disliked_topics")) or "-"
 
     # Примечание
-    persona_notes = g("persona_notes") or ""
+    persona_notes = g("persona_notes") or "-"
 
 
 

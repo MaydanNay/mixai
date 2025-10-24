@@ -123,6 +123,7 @@ class DispatchCommunity():
                         logging.exception("prewarm: ensure_initialized failed for %s", aid)
                 except Exception:
                     logging.exception("prewarm: failed creating/initializing agent for %s", aid)
+                    
 
         tasks = [asyncio.create_task(_init_one(aid)) for aid in set(filter(None, agent_ids))]
         if tasks:
