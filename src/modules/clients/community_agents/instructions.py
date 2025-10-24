@@ -106,7 +106,7 @@ def build_persona_instruction(cfg: dict) -> str:
     current_occupation = g("current_occupation") or "-"
 
     # Важные события в жизни (кратко)
-    major_events = g.get("major_events"),
+    major_events = g("major_events"),
 
 
 
