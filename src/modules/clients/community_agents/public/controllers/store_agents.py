@@ -469,7 +469,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             }
 
             # upsert manager config so AI_agents.initialize() can find it
-            # await upsert_agent_config(manager_agent_id, manager_cfg)
+            await upsert_agent_config(manager_agent_id, manager_cfg)
 
             # Инициализируем управляющего агента
             manager = AI_agents(agent_id=manager_agent_id, business_id=manager_business_id, customer_id=None)
