@@ -3,8 +3,8 @@
 import re
 import logging
 
+from src.modules.clients.community_agents.instructions import build_instruction
 from src.modules.clients.community_agents.agent_store_db import get_agent_config
-from src.modules.clients.community_agents.instructions import _normalize_persona_cfg, build_instruction
 
 async def build_system_instruction_for_customer(agent_id: str, override_type: str | None = None) -> tuple[str | None, dict | None]:
     """Возвращает (system_instruction, cfg).
@@ -16,11 +16,8 @@ async def build_system_instruction_for_customer(agent_id: str, override_type: st
         logging.exception("Failed to load agent config for %s", agent_id)
         cfg = None
 
-    # Нормализуем profile из cfg
-    persona_meta = _normalize_persona_cfg(cfg if isinstance(cfg, dict) else {})
-    
     try:
-        system_instr = build_instruction(persona_meta, content_type=override_type)
+        system_instr = build_instruction(cfg, content_type=override_type)
     except Exception:
         logging.exception("Failed to build instruction for %s with type=%s", agent_id, override_type)
     return system_instr, cfg

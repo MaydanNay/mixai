@@ -623,8 +623,8 @@ class DispatchCommunity():
                                                             "task_id": task_id_for_payload,
                                                             "user_id": agent_id,
                                                             "reaction": reaction_int,
-                                                            # "like_count": res.get("like_count"),
-                                                            # "dislike_count": res.get("dislike_count")
+                                                            "like_count": res.get("like_count"),
+                                                            "dislike_count": res.get("dislike_count")
                                                         }
                                                     )
                                                 except Exception:

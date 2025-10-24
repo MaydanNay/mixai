@@ -1,23 +1,20 @@
 # src/modules/clients/community_agents/instructions.py
 
-import logging
+from datetime import datetime
 import os
-from typing import Optional
+import logging
+from typing import Any, Dict, List, Optional
 
 # Специфичные модификаторы по типу содержимого
 TYPE_OVERRIDES = {
     "target": (
         "Тип: target (рекламный креатив). "
         "Отреагируй как реальный пользователь, который увидел рекламное объявление в ленте. "
-        "Дай короткую реакцию: одно из ['like','dislike','neutral'] и очень короткий комментарий (1–2 предложения), почему. "
-        "Не давай советов по улучшению и не выступай как маркетолог. "
-        "Если система требует JSON — возвращай ТОЛЬКО JSON вида: "
-        "{\"reaction\": \"like|dislike|neutral\", \"comment\": \"короткая причина\"}."
     ),
     "landing": (
         "Тип: landing (лендинг/страница товара). "
         "Представь, что попал на лендинг: кратко скажи, понятен ли оффер, есть ли явный CTA, вызовет ли страница желание оставить контакт/купить. "
-        "Формат: 1–3 коротких предложения; можно добавить метку 'would_convert: yes/no' если подходит."
+        "Формат: 1–3 коротких предложения; можно добавить метку 'would_convert: yes/no'."
     ),
     "product": (
         "Тип: product (товар). "
@@ -42,188 +39,227 @@ TYPE_OVERRIDES = {
 # Базовая инструкция — человек, коротко, реакция (лайк/дизлайк/нейтрал)
 DEFAULT_BASE = (
     "Ты — реальный человек и отвечаешь от первого лица (используй «я», «мне», «моя/моё»). "
-    "Твоя задача — реагировать как обычный пользователь, который видел рекламный материал/лендинг/товар. "
-    "Не выступай как эксперт-консультант и не давай развернутых советов по улучшению (не «правь» текст). "
-    "Будь краток: чаще 1–3 коротких предложения. "
-    "Если тебе нравится — используй «лайк» / «мне нравится», если не нравится — «дизлайк» / «не нравится», "
-    "если нейтрально — «нейтрално»."
+    "Твоя задача — симулировать и реагировать как обычный пользователь. "
+    "Не выступай как эксперт-консультант и не давай развернутых советов по улучшению. "
+
+    "Дай короткую реакцию: одно из ['like','dislike','neutral'] и очень короткий комментарий (1–2 предложения). "
+    "Возвращай ТОЛЬКО JSON вида: "
+    "{\"reaction\": \"like|dislike|neutral\", \"comment\": \"короткая причина\"}."
 )
 
 def get_base_instruction() -> str:
     return os.getenv("BASE_AGENT_INSTRUCTION", DEFAULT_BASE)
 
 
-def _normalize_persona_cfg(cfg: Optional[dict]) -> dict:
-    """Нормализует конфиг агента и возвращает словарь 'profile'.
-    Поддерживает несколько форм:
-      - полный config с ключом 'profile' (наиболее вероятно),
-      - старую форму 'persona',
-      - плоскую форму где важные поля находятся в корне (agent_name, declaration, agent_role, и т.п.).
-    """
-    if not cfg:
-        return {}
+def _to_list(v: Any, sep: str = ',') -> List[str]:
+    if v is None:
+        return []
+    if isinstance(v, list):
+        return v
+    if isinstance(v, str):
+        if '\n' in v and sep == '\n':
+            return [s.strip() for s in v.split('\n') if s.strip()]
+        return [s.strip() for s in v.split(sep) if s.strip()]
+    return [str(v)]
 
-    logging.info(f"[_normalize_persona_cfg] cfg: {cfg}")
 
-    # Если нам уже передали profile-like
-    if isinstance(cfg, dict):
-        if "age" in cfg or "city" in cfg or "current_occupation" in cfg or "verbosity" in cfg:
-            return dict(cfg)
+def _fmt_num(value: Any) -> str:
+    try:
+        if isinstance(value, (int, float)):
+            return f"{value:,}"
+        return str(value)
+    except Exception:
+        return str(value)
 
-        # стандартный кейс: config содержит ключ 'profile'
-        if "profile" in cfg and isinstance(cfg["profile"], dict):
-            return dict(cfg["profile"])
 
-        # Попробуем собрать профиль из верхнего уровня полей
-        profile = {}
-        for k in ("agent_name", "name", "display_name"):
-            if k in cfg and cfg.get(k):
-                profile["name"] = cfg.get(k)
-                break
-
-        # копируем часто встречающиеся поля если есть
-        for k in (
-            "city", "country", "birth", "verbosity", "tone", "use_emojis",
-            "current_occupation", "personality", "tastes", "languages"
-        ):
-            if k in cfg:
-                profile[k] = cfg[k]
-
-        # вложенные структуры: behavioral, demographics, financial
-        if isinstance(cfg.get("behavioral"), dict):
-            profile.setdefault("behavioral", {}).update(cfg["behavioral"])
-        if isinstance(cfg.get("demographics"), dict):
-            profile.setdefault("demographics", {}).update(cfg["demographics"])
-        if isinstance(cfg.get("financial"), dict):
-            profile.setdefault("financial", {}).update(cfg["financial"])
-
-        # если ничего не нашли — вернуть весь cfg как запасной вариант
-        if profile:
-            return profile
-
-    return {}
-
+def _ts_to_iso(ts: Any) -> str:
+    try:
+        ts = int(ts)
+        return datetime.utcfromtimestamp(ts).isoformat() + "Z"
+    except Exception:
+        return str(ts)
+    
 
 def build_persona_instruction(cfg: dict) -> str:
-    """Строит читаемую persona-инструкцию из нормализованного profile (cfg).
-    Поддерживает поля из реального JSON: tone, verbosity, use_emojis, behavioral.preferred_channels,
-    demographics, financial, current_occupation и т.д.
+    """Построить понятную persona-инструкцию для LLM.
     """
-    logging.info(f"[build_persona_instruction] cfg: {cfg}")
+    logging.info(f"\n[build_persona_instruction] cfg: {cfg}\n")
 
-    profile = cfg or {}
-    name = profile.get("name") or profile.get("display_name") or profile.get("agent_name") or "Агент"
-    personality = profile.get("personality") or profile.get("tone") or ""
-    tastes = profile.get("tastes") or []
-    if isinstance(tastes, str):
-        tastes = [tastes]
-    tastes_txt = ", ".join(tastes) if tastes else "-"
+    profile_src = cfg.get("profile") or {}
+    # helper getters: precedence profile -> top-level -> None
+    def g(key, default=None):
+        return profile_src.get(key, cfg.get(key, default))
+    
+    name = cfg.get("agent_name") or "Агент"
+    agent_id = cfg.get("agent_id") or ""
+    role = cfg.get("agent_role") or ""
+    created_at = cfg.get("created_at")
+    created_iso = _ts_to_iso(created_at) if created_at else "-"
 
-    age = profile.get("age") or "-"
-    gender = profile.get("gender") or "-"
-    city = profile.get("city") or "-"
-    country = profile.get("country") or profile.get("location") or "-"
-    occupation = profile.get("current_occupation") or profile.get("occupation") or "-"
-    verbosity = profile.get("verbosity") or ""
-    use_emojis = profile.get("use_emojis")
-    use_emojis_txt = "использую эмодзи" if use_emojis else "не использую эмодзи"
+    # Биография
+    gender = g("gender", "не указан")
+    birth_raw = g("birth") or g("date_of_birth") or "-"
+    birth_iso = birth_raw
+    for fmt in ("%d.%m.%Y", "%Y-%m-%d"):
+        try:
+            birth_iso = datetime.strptime(birth_raw, fmt).date().isoformat()
+            break
+        except Exception:
+            pass
+    country = g("country", "-")
+    city = g("city", "-")
+    education = _to_list(g("education"))
+    occupation_history = _to_list(g("occupation_history"), sep='\n')
+    current_occupation = g("current_occupation") or "-"
 
-    # preferred channels: check behavioral.preferred_channels and profile.preferred_channels
+    # Навыки и компетенции
+    expertise = _to_list(g("expertise"))
+    hard_skills = _to_list(g("hard_skills"))
+    soft_skills = _to_list(g("soft_skills"))
+    languages = _to_list(g("languages")) or ["Русский"]
+
+    # Ценности, мотивации и цели
+    core_values = _to_list(g("core_values"))
+    motivations = g("motivations") or "-"
+    short_goals = g("short_goals") or "-"
+    long_goals = g("long_goals") or "-"
+    daily_routine = g("daily_routine") or "-"
+    persona_notes = g("persona_notes") or ""
+
+    # Поведение и стиль общения
+    personality = g("personality") or ""
+    tone_explicit = g("tone")
+    verbosity = g("verbosity") or "medium"
+    humor_style = g("humor_style") or "-"
+    use_emojis = bool(g("use_emojis"))
+    use_emojis_txt = "использует эмодзи" if use_emojis else "не использует эмодзи"
+    quirks = _to_list(g("quirks"))
+
+    # Contacts / channels
     preferred = []
-    if isinstance(profile.get("preferred_channels"), (list, tuple)):
-        preferred.extend(profile.get("preferred_channels"))
-    if isinstance(profile.get("behavioral", {}).get("preferred_channels"), (list, tuple)):
-        preferred.extend(profile.get("behavioral", {}).get("preferred_channels"))
+    pc = profile_src.get("preferred_channels") or cfg.get("preferred_channels") or []
+    if isinstance(pc, (list,tuple)): preferred.extend(pc)
+    behavioral = profile_src.get("behavioral") or cfg.get("behavioral") or {}
+    if isinstance(behavioral, dict):
+        pref2 = behavioral.get("preferred_channels") or []
+        if isinstance(pref2, (list,tuple)): preferred.extend(pref2)
     preferred = list(dict.fromkeys([c for c in preferred if c]))
+
     channels_txt = ", ".join(preferred) if preferred else "любые подходящие"
+    
+    # Demographics
+    demographics = g("demographics") or {}
+    dem_map = {
+        "marital_status": "Семейное положение",
+        "children_count": "Дети",
+        "household_size": "Размер домохозяйства",
+        "home_owner": "Владеет жильём",
+        "vehicle": "Есть транспорт"
+    }
+    dem_parts = []
+    for k, label in dem_map.items():
+        if k in demographics:
+            dem_parts.append(f"{label}: {demographics.get(k)}")
+    dem_txt = "; ".join(dem_parts) if dem_parts else "-"
 
-    dem_txt_parts = []
-    demographics = profile.get("demographics") or {}
-    if demographics:
-        for k in ("marital_status", "children_count", "household_size", "home_owner", "vehicle"):
-            if k in demographics:
-                dem_txt_parts.append(f"{k}: {demographics.get(k)}")
-    dem_txt = "; ".join(dem_txt_parts) if dem_txt_parts else "-"
+    # Financial
+    financial = g("financial") or {}
+    currency = financial.get("currency") or "KZT"
+    fin_parts = []
+    if financial.get("income_type"): 
+        fin_parts.append(f"тип дохода: {financial['income_type']}")
+    if financial.get("savings_rate") is not None: 
+        fin_parts.append(f"сбережения%: {financial['savings_rate']}")
+    if financial.get("income_monthly") is not None:
+        fin_parts.append(f"доход/мес: { _fmt_num(financial.get('income_monthly')) } {currency}")
+    if financial.get("expenses_monthly") is not None:
+        fin_parts.append(f"расходы/мес: { _fmt_num(financial.get('expenses_monthly')) } {currency}")
+    if financial.get("disposable_income") is not None:
+        fin_parts.append(f"доступно: { _fmt_num(financial.get('disposable_income')) } {currency}")
+    if financial.get("debt_total") is not None:
+        fin_parts.append(f"долг: { _fmt_num(financial.get('debt_total')) } {currency}")
+    if financial.get("credit_score_sim") is not None:
+        fin_parts.append(f"credit_score_sim: { financial.get('credit_score_sim') }")
+    if financial.get("income_sources"):
+        fin_parts.append(f"источники дохода: {', '.join(_to_list(financial.get('income_sources')))}")
+    fin_txt = "; ".join(fin_parts) if fin_parts else "-"
 
-    financial = profile.get("financial") or {}
-    fin_txt = ""
-    if financial:
-        parts = []
-        if financial.get("income_monthly") is not None:
-            parts.append(f"доход/мес: {financial.get('income_monthly')}")
-        if financial.get("expenses_monthly") is not None:
-            parts.append(f"расходы/мес: {financial.get('expenses_monthly')}")
-        if financial.get("disposable_income") is not None:
-            parts.append(f"доступно: {financial.get('disposable_income')}")
-        if financial.get("debt_total") is not None:
-            parts.append(f"долг: {financial.get('debt_total')}")
-        if financial.get("credit_score_sim") is not None:
-            parts.append(f"credit_score_sim: {financial.get('credit_score_sim')}")
-        if parts:
-            fin_txt = "; ".join(parts)
-    if not fin_txt:
-        fin_txt = "-"
+    # behavioral
+    behavioral = g("behavioral") or {}
+    beh_parts = []
+    for k in ("trust_level","brand_loyalty","responsiveness","tech_savviness","purchase_frequency"):
+        if k in behavioral: beh_parts.append(f"{k}: {behavioral[k]}")
+    beh_txt = "; ".join(beh_parts) or "-"
 
-    # tone selection (default logic)
-    tone = "спокойный и доброжелательный"
-    p = str(personality).lower()
-    if "резк" in p or "агрессив" in p:
-        tone = "резкий/прямой"
-    elif "энерг" in p or "активн" in p:
-        tone = "энергичный и мотивирующий"
-    elif "concise" in str(verbosity).lower() or "low" in str(verbosity).lower():
-        tone = "краткий, по делу"
-
-    # address style by age
-    address = "ты"
-    try:
-        age_num = int(str(age)) if str(age).isdigit() else None
-        if age_num and age_num >= 45:
-            address = "вы"
-    except Exception:
-        pass
-
-    samples = profile.get("sample_phrases") or profile.get("samples") or []
+    # Favorites / dislikes / samples
+    tastes = _to_list(g("tastes"))
+    tastes_txt = ", ".join(tastes) if tastes else "-"
+    favorite_topics = _to_list(g("favorite_topics"))
+    disliked_topics = _to_list(g("disliked_topics"))
+    samples = _to_list(g("sample_phrases") or g("samples"))
     samples_txt = "\n".join([f"- {s}" for s in samples]) if samples else "-"
 
-    instruction = (
-        f"Персона агента (коротко, от первого лица):\n"
-        f"- Мое имя: {name}.\n"
-        f"- Мой пол: {gender}.\n"
-        f"- Профессия/род занятий: {occupation}.\n"
-        f"- Страна/Город: {country}/{city}.\n"
-        f"- Черты/тон: {personality or '-'};\n" 
-        f"- Стиль: {tone};\n"
-        f"- Многословность: {verbosity or '-'}; {use_emojis_txt}.\n"
-        f"- Интересы/вкусы: {tastes_txt}.\n"
-        f"- Предпочитаемые каналы: {channels_txt}.\n"
-        f"- Демография: {dem_txt}.\n"
-        f"- Финансы: {fin_txt}.\n"
-        f"- Обращение: {address}.\n"
-        f"- Примеры фраз:\n{samples_txt}\n"
-    )
-
-    return instruction
+    # Tone inference: respect explicit tone, otherwise infer from personality/verbosity
+    TONE_MAP = {
+        "concise": "краткий, по делу",
+        "calm": "спокойный и доброжелательный",
+        "direct": "резкий/прямой"
+    }
+    tone = tone_explicit and TONE_MAP.get(str(tone_explicit).lower(), str(tone_explicit))
 
 
-def build_instruction(persona_cfg: Optional[dict] = None, content_type: str = None, extra: Optional[str] = None) -> str:
-    """Составляет финальную system-инструкцию:
-        - базовая human-инструкция,
-        - персональная часть (персона/профиль агента),
-        - поведение по типу контента (target/landing/product/...),
-        - дополнение extra (если передано).
+    # Build instruction output (compact, machine-friendly but human readable)
+    instruction_lines = [
+        f"Персона агента (коротко, от первого лица):",
+        f"- Имя: {name}",
+        f"- Роль: {role}",
+        f"- Создан: {created_iso}",
+        f"- Пол: {gender}",
+        f"- Дата рождения: {birth_iso}",
+        f"- Профессия: {current_occupation}",
+        f"- Страна/Город: {country} / {city}",
+        f"- Образование: {', '.join(education) if education else '-'}",
+        f"- Опыт/история: {', '.join(occupation_history) if occupation_history else '-'}",
+        f"- Навыки (hard/soft): {', '.join(hard_skills) or '-'} / {', '.join(soft_skills) or '-'}",
+        f"- Экспертиза: {', '.join(expertise) or '-'}",
+        f"- Языки: {', '.join(languages)}",
+        f"- Черты/личность: {personality or '-'}",
+        f"- Тон/стиль: {tone}; юмор: {humor_style or '-'};"
+        f"- Многословность: {verbosity}; {use_emojis_txt}",
+        f"- Причуды: {', '.join(quirks) or '-'}",
+        f"- Интересы/вкусы: {tastes_txt}",
+        f"- Любимые/не любимые темы: {', '.join(favorite_topics) or '-'} / {', '.join(disliked_topics) or '-'}",
+        f"- Предпочитаемые каналы: {channels_txt}",
+        f"- Демография: {dem_txt}",
+        f"- Финансы: {fin_txt}",
+        f"- Короткие цели: {short_goals}",
+        f"- Долгосрочные цели: {long_goals}",
+        f"- Мотивация: {motivations}",
+        f"- Ежедневная рутина: {daily_routine}",
+        f"- Примеры фраз:\n{samples_txt}",
+        f"- Заметки о персоне: {persona_notes or '-'}",
+    ]
+
+    return "\n".join(instruction_lines)
+
+
+def build_instruction(
+    persona_cfg: Optional[Dict[str, Any]] = None,
+    content_type: Optional[str] = None,
+    extra: Optional[str] = None
+) -> str:
+    """Собирает финальную system-инструкцию:
+    base + persona + type override (+ extra).
     """
-    if not isinstance(content_type, str):
-        content_type = str(content_type)
- 
-    content_type = content_type.lower()
-
-    # Нормализуем профиль
-    persona_profile = _normalize_persona_cfg(persona_cfg)
+    ct = (content_type or "general")
+    try:
+        ct = str(ct).lower()
+    except Exception:
+        ct = "general"
 
     base = get_base_instruction().strip()
-    persona_part = build_persona_instruction(persona_profile)
-    type_part = TYPE_OVERRIDES.get(content_type, TYPE_OVERRIDES["general"])
+    persona_part = build_persona_instruction(persona_cfg or {})
+    type_part = TYPE_OVERRIDES.get(ct, TYPE_OVERRIDES["general"])
 
     parts = [base, persona_part, type_part]
     if extra:
@@ -232,4 +268,5 @@ def build_instruction(persona_cfg: Optional[dict] = None, content_type: str = No
     combined = "\n\n".join([p for p in parts if p])
     if not combined.startswith(base):
         combined = f"{base}\n\n{combined}"
+
     return combined

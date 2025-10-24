@@ -187,7 +187,9 @@ async def setup_tables_mixlink(db_conn):
             post_id uuid NOT NULL REFERENCES agents.community_posts(post_id) ON DELETE CASCADE,
             author_id uuid NULL,
             author_name TEXT,
-            text text NOT NULL,
+            author_gender TEXT,
+            author_avatar TEXT,
+            text TEXT NOT NULL,
             created timestamptz DEFAULT now()
         );
     """)    

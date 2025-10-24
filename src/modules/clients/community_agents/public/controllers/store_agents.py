@@ -40,8 +40,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             if not agent_name:
                 return JSONResponse({"ok": False, "error": "agent_name required"}, status_code=400)
 
-            declaration = "Я - виртуальный помощник. У меня есть личность, но я не человек."
-
             profile_in = payload.get("profile") or {}
 
             def to_list(v, sep=','):
@@ -205,7 +203,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 "business_id": business_id,
                 "agent_name": agent_name,
                 "avatar": payload.get("avatar"),
-                "declaration": declaration,
                 "agent_role": payload.get("agent_role") or "assistant",
                 "profile": cfg_profile,
                 "created_at": int(time.time())
@@ -616,7 +613,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     # role = str(item.get("agent_role") or payload.get("agent_role") or "assistant")
                     role = str(item.get("agent_role") or "assistant")
                     avatar = ""
-                    declaration = "Я - виртуальный помощник. У меня есть личность, но я не человек."
 
                     # minimal normalization: ensure lists where expected
                     def as_list(v):
@@ -696,7 +692,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                         },
                         "favorite_topics": as_list(profile.get("favorite_topics", [])),
                         "disliked_topics": as_list(profile.get("disliked_topics", [])),
-                        "persona_notes": profile.get("persona_notes") or declaration
+                        "persona_notes": profile.get("persona_notes")
                     }
 
                     cfg = {
@@ -705,7 +701,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                         "agent_name": name,
                         "agent_role": role,
                         "avatar": avatar,
-                        "declaration": declaration,
                         "profile": cfg_profile,
                         "created_at": int(time.time())
                     }
