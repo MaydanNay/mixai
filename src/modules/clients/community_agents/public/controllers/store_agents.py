@@ -129,8 +129,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
             # demographics / family: влияет на расходы и потребности
             demo = profile_in.get("demographics") or {}
-
-            # поддерживаем и плоские поля из формы
             household_size = int(to_number(demo.get("household_size") or profile_in.get("household_size") or 1))
             marital_status = demo.get("marital_status") or profile_in.get("marital_status") or None
             children_count = int(to_number(demo.get("children_count") or profile_in.get("children_count") or 0))
@@ -190,12 +188,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 "disliked_topics": to_list(profile_in.get("disliked_topics", [])),
                 "persona_notes": profile_in.get("persona_notes"),
             }
-
-            # Дополнительная валидация безопасности: запрет на сохранение чувствительных личных данных в persona_notes
-            persona_notes = cfg_profile.get("persona_notes") or ""
-            if isinstance(persona_notes, str) and ("ssn" in persona_notes.lower() or "passport" in persona_notes.lower()):
-                logging.warning("persona_notes contains sensitive terms; stripping")
-                cfg_profile["persona_notes"] = ""
 
             # Сохраняем конфиг в Postgres
             await upsert_agent_config(agent_id, {
@@ -577,7 +569,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     context = manager.mcp_memory
                 )
                 out = getattr(run_res, "final_output", None)
-                # out = getattr(run_res, "final_output", None) or getattr(run_res, "content", None) or str(run_res)
             except Exception as e:
                 logging.exception("Runner.run failed")
                 return JSONResponse({"ok": False, "error": f"runner failed: {e}"}, status_code=500)
@@ -610,7 +601,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     # нормализуем поля
                     aid = str(uuid.uuid4())
                     name = str(item.get("agent_name") or f"Agent-{aid[:8]}")
-                    # role = str(item.get("agent_role") or payload.get("agent_role") or "assistant")
                     role = str(item.get("agent_role") or "assistant")
                     avatar = ""
 

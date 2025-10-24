@@ -1,3 +1,5 @@
 body{
     background-color: var(---backround-color);
+    background-image: radial-gradient(rgba(255, 255, 255, 0.096) 1px, transparent 1px);
+    background-size: 20px 20px;
 }

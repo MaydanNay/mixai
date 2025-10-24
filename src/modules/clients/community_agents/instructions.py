@@ -84,21 +84,18 @@ def build_persona_instruction(cfg: dict) -> str:
     """Построить понятную persona-инструкцию для LLM.
     """
     logging.info(f"\n[build_persona_instruction] cfg: {cfg}\n")
+    
+    agent_name = cfg.get("agent_name") or "Агент"
+    agent_role = cfg.get("agent_role") or "Ассистент"
+    agent_avatar = cfg.get("avatar") or ""
 
     profile_src = cfg.get("profile") or {}
-    # helper getters: precedence profile -> top-level -> None
     def g(key, default=None):
         return profile_src.get(key, cfg.get(key, default))
     
-    name = cfg.get("agent_name") or "Агент"
-    agent_id = cfg.get("agent_id") or ""
-    role = cfg.get("agent_role") or ""
-    created_at = cfg.get("created_at")
-    created_iso = _ts_to_iso(created_at) if created_at else "-"
-
     # Биография
     gender = g("gender", "не указан")
-    birth_raw = g("birth") or g("date_of_birth") or "-"
+    birth_raw = g("birth") or "-"
     birth_iso = birth_raw
     for fmt in ("%d.%m.%Y", "%Y-%m-%d"):
         try:
@@ -106,11 +103,12 @@ def build_persona_instruction(cfg: dict) -> str:
             break
         except Exception:
             pass
-    country = g("country", "-")
-    city = g("city", "-")
-    education = _to_list(g("education"))
+    country = g("country", "не указана")
+    city = g("city", "не указан")
+    education = _to_list(g("education", "не указано"))
     occupation_history = _to_list(g("occupation_history"), sep='\n')
     current_occupation = g("current_occupation") or "-"
+    major_events = g.get("major_events"),
 
     # Навыки и компетенции
     expertise = _to_list(g("expertise"))
@@ -139,6 +137,7 @@ def build_persona_instruction(cfg: dict) -> str:
     preferred = []
     pc = profile_src.get("preferred_channels") or cfg.get("preferred_channels") or []
     if isinstance(pc, (list,tuple)): preferred.extend(pc)
+
     behavioral = profile_src.get("behavioral") or cfg.get("behavioral") or {}
     if isinstance(behavioral, dict):
         pref2 = behavioral.get("preferred_channels") or []
@@ -146,7 +145,14 @@ def build_persona_instruction(cfg: dict) -> str:
     preferred = list(dict.fromkeys([c for c in preferred if c]))
 
     channels_txt = ", ".join(preferred) if preferred else "любые подходящие"
-    
+
+    # behavioral
+    behavioral = g("behavioral") or {}
+    beh_parts = []
+    for k in ("trust_level","brand_loyalty","responsiveness","tech_savviness","purchase_frequency"):
+        if k in behavioral: beh_parts.append(f"{k}: {behavioral[k]}")
+    beh_txt = "; ".join(beh_parts) or "-"
+
     # Demographics
     demographics = g("demographics") or {}
     dem_map = {
@@ -167,29 +173,30 @@ def build_persona_instruction(cfg: dict) -> str:
     currency = financial.get("currency") or "KZT"
     fin_parts = []
     if financial.get("income_type"): 
-        fin_parts.append(f"тип дохода: {financial['income_type']}")
+        fin_parts.append(f"Тип дохода: {financial['income_type']}")
+    
     if financial.get("savings_rate") is not None: 
-        fin_parts.append(f"сбережения%: {financial['savings_rate']}")
+        fin_parts.append(f"Сбережения (%): {financial['savings_rate']}")
+
     if financial.get("income_monthly") is not None:
-        fin_parts.append(f"доход/мес: { _fmt_num(financial.get('income_monthly')) } {currency}")
+        fin_parts.append(f"Доход в месяц: { _fmt_num(financial.get('income_monthly')) } {currency}")
+    
     if financial.get("expenses_monthly") is not None:
-        fin_parts.append(f"расходы/мес: { _fmt_num(financial.get('expenses_monthly')) } {currency}")
+        fin_parts.append(f"Расходы в месяц: { _fmt_num(financial.get('expenses_monthly')) } {currency}")
+    
     if financial.get("disposable_income") is not None:
-        fin_parts.append(f"доступно: { _fmt_num(financial.get('disposable_income')) } {currency}")
+        fin_parts.append(f"Доступно: { _fmt_num(financial.get('disposable_income')) } {currency}")
+    
     if financial.get("debt_total") is not None:
-        fin_parts.append(f"долг: { _fmt_num(financial.get('debt_total')) } {currency}")
+        fin_parts.append(f"Долг: { _fmt_num(financial.get('debt_total')) } {currency}")
+    
     if financial.get("credit_score_sim") is not None:
         fin_parts.append(f"credit_score_sim: { financial.get('credit_score_sim') }")
+    
     if financial.get("income_sources"):
-        fin_parts.append(f"источники дохода: {', '.join(_to_list(financial.get('income_sources')))}")
-    fin_txt = "; ".join(fin_parts) if fin_parts else "-"
+        fin_parts.append(f"Источники дохода: {', '.join(_to_list(financial.get('income_sources')))}")
 
-    # behavioral
-    behavioral = g("behavioral") or {}
-    beh_parts = []
-    for k in ("trust_level","brand_loyalty","responsiveness","tech_savviness","purchase_frequency"):
-        if k in behavioral: beh_parts.append(f"{k}: {behavioral[k]}")
-    beh_txt = "; ".join(beh_parts) or "-"
+    fin_txt = "; ".join(fin_parts) if fin_parts else "-"
 
     # Favorites / dislikes / samples
     tastes = _to_list(g("tastes"))
@@ -201,6 +208,7 @@ def build_persona_instruction(cfg: dict) -> str:
 
     # Tone inference: respect explicit tone, otherwise infer from personality/verbosity
     TONE_MAP = {
+        'informal': "",
         "concise": "краткий, по делу",
         "calm": "спокойный и доброжелательный",
         "direct": "резкий/прямой"
@@ -211,9 +219,8 @@ def build_persona_instruction(cfg: dict) -> str:
     # Build instruction output (compact, machine-friendly but human readable)
     instruction_lines = [
         f"Персона агента (коротко, от первого лица):",
-        f"- Имя: {name}",
-        f"- Роль: {role}",
-        f"- Создан: {created_iso}",
+        f"- Имя: {agent_name}",
+        f"- Роль: {agent_role}",
         f"- Пол: {gender}",
         f"- Дата рождения: {birth_iso}",
         f"- Профессия: {current_occupation}",
