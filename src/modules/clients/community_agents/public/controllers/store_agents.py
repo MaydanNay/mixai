@@ -29,7 +29,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         return templates.TemplateResponse("new-agents.html", {"request": request})
 
     @agent_router.post("/store/agents/create")
-    async def create_agent_endpoint(payload: Dict[str, Any], request: Request) -> JSONResponse:
+    async def create_agent_endpoint(payload: Dict[str, Any]) -> JSONResponse:
         """Принимает расширённый payload. 
         Собирает детальный config агента и сохраняет.
         """
@@ -40,8 +40,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             if not agent_name:
                 return JSONResponse({"ok": False, "error": "agent_name required"}, status_code=400)
 
-            profile_in = payload.get("profile") or {}
-
             def to_list(v, sep=','):
                 if v is None: return []
                 if isinstance(v, list): return v
@@ -50,7 +48,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     return [s.strip() for s in v.split(sep) if s.strip()]
                 return [v]
 
-            # helper: safe numeric parse
             def to_number(v, default=None):
                 try:
                     if v is None or v == "": return default
@@ -58,13 +55,16 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 except Exception:
                     return default
 
+            profile_in = payload.get("profile") or {}
+
             # financial section: для оценки бюджета и реакции на цену
             fin = profile_in.get("financial") or {}
-
-            # поддерживаем оба формата: прямные поля или flat поля из формы
-            income_monthly = to_number(fin.get("income_monthly") or profile_in.get("income_monthly"))
-            expenses_monthly = to_number(fin.get("expenses_monthly") or profile_in.get("expenses_monthly"))
-            expenses_breakdown = fin.get("expenses_breakdown") or profile_in.get("expenses_breakdown") or {}
+            income_monthly = to_number(fin.get("income_monthly"))
+            currency = fin.get("currency") or "KZT"
+            income_type = fin.get("income_type")
+            income_sources = to_list(fin.get("income_sources"))
+            expenses_monthly = to_number(fin.get("expenses_monthly"))
+            expenses_breakdown = fin.get("expenses_breakdown") or {}
             if isinstance(expenses_breakdown, str):
                 try:
                     parts = [p.strip() for p in expenses_breakdown.split(',') if p.strip()]
@@ -77,10 +77,10 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 except Exception:
                     expenses_breakdown = {}
 
-            savings_rate = to_number(fin.get("savings_rate") or profile_in.get("savings_rate"), default=0.0)
-            debt_total = to_number(fin.get("debt_total") or profile_in.get("debt_total"), default=0.0)
-            credit_score_sim = int(to_number(fin.get("credit_score_sim") or profile_in.get("credit_score_sim") or 0))
-            budget_for_product = to_number(fin.get("budget_for_product") or profile_in.get("budget_for_product"))
+            savings_rate = to_number(fin.get("savings_rate"), default=0.0)
+            debt_total = to_number(fin.get("debt_total"), default=0.0)
+            credit_score_sim = int(to_number(fin.get("credit_score_sim") or 0))
+            budget_for_product = to_number(fin.get("budget_for_product"))
 
             # вычисляем disposable и budget, если не предоставлены
             disposable_income = None
@@ -91,7 +91,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             price_sensitivity = min(1.0, max(0.0, (debt_total / max(1.0, income_monthly or 1.0)) * 0.5))
 
             if budget_for_product is None:
-                # простое эмпирическое правило: часть disposable уходит на покупки, зависит от savings_rate и price_sensitivity
+                # Часть disposable уходит на покупки, зависит от savings_rate и price_sensitivity
                 if disposable_income is not None:
                     k = 0.4 * (1.0 - (savings_rate or 0.0)) * (1.0 - price_sensitivity)
                     budget_for_product = round(disposable_income * k, 2)
@@ -100,8 +100,9 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
             financial = {
                 "income_monthly": income_monthly,
-                "income_type": fin.get("income_type") or profile_in.get("income_type"),
-                "income_sources": to_list(fin.get("income_sources") or profile_in.get("income_sources")),
+                "currency": currency,
+                "income_type": income_type,
+                "income_sources": income_sources,
                 "expenses_monthly": expenses_monthly,
                 "expenses_breakdown": expenses_breakdown,
                 "disposable_income": disposable_income,
@@ -113,29 +114,40 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 "price_sensitivity": price_sensitivity
             }
 
+
+
             # behavioral section: для моделирования реакции на офферы
             beh = profile_in.get("behavioral") or {}
+            purchase_frequency = beh.get("purchase_frequency")
+            avg_order_value = to_number(beh.get("avg_order_value"))
+            preferred_channels = to_list(beh.get("preferred_channels"))
+            decision_time_days = int(to_number(beh.get("decision_time_days") or 0))
+            brand_loyalty = float(to_number(beh.get("brand_loyalty") or 0.0))
+            trust_level = float(to_number(beh.get("trust_level") or 0.0))
+            tech_savviness = int(to_number(beh.get("tech_savviness") or 1))
+            responsiveness = float(to_number(beh.get("responsiveness") or 0.5))
+            peak_contact_hours = beh.get("peak_contact_hours") or []
             behavioral = {
-                "purchase_frequency": beh.get("purchase_frequency") or profile_in.get("purchase_frequency"),
-                "avg_order_value": to_number(beh.get("avg_order_value") or profile_in.get("avg_order_value")),
-                "preferred_channels": to_list(beh.get("preferred_channels") or profile_in.get("preferred_channels")),
-                "decision_time_days": int(to_number(beh.get("decision_time_days") or profile_in.get("decision_time_days") or 0)),
-                "brand_loyalty": float(to_number(beh.get("brand_loyalty") or profile_in.get("brand_loyalty") or 0.0)),
-                "trust_level": float(to_number(beh.get("trust_level") or profile_in.get("trust_level") or 0.0)),
-                "tech_savviness": int(to_number(beh.get("tech_savviness") or profile_in.get("tech_savviness") or 1)),
-                "responsiveness": float(to_number(beh.get("responsiveness") or profile_in.get("responsiveness") or 0.5)),
-                "peak_contact_hours": beh.get("peak_contact_hours") or profile_in.get("peak_contact_hours") or []
+                "purchase_frequency": purchase_frequency,
+                "avg_order_value": avg_order_value,
+                "preferred_channels": preferred_channels,
+                "decision_time_days": decision_time_days,
+                "brand_loyalty": brand_loyalty,
+                "trust_level": trust_level,
+                "tech_savviness": tech_savviness,
+                "responsiveness": responsiveness,
+                "peak_contact_hours": peak_contact_hours
             }
+
 
             # demographics / family: влияет на расходы и потребности
             demo = profile_in.get("demographics") or {}
-            household_size = int(to_number(demo.get("household_size") or profile_in.get("household_size") or 1))
-            marital_status = demo.get("marital_status") or profile_in.get("marital_status") or None
-            children_count = int(to_number(demo.get("children_count") or profile_in.get("children_count") or 0))
-            home_owner = (demo.get("home_owner") or profile_in.get("home_owner")) in (True, "true", "True", "True")
-            vehicle = (demo.get("vehicle") or profile_in.get("vehicle")) in (True, "true", "True", "True")
-            commute_minutes = int(to_number(demo.get("commute_minutes") or profile_in.get("commute_minutes") or 0))
-
+            household_size = int(to_number(demo.get("household_size") or 1))
+            marital_status = demo.get("marital_status") or None
+            children_count = int(to_number(demo.get("children_count") or 0))
+            home_owner = (demo.get("home_owner")) in (True, "true", "True", "True")
+            vehicle = (demo.get("vehicle")) in (True, "true", "True", "True")
+            commute_minutes = int(to_number(demo.get("commute_minutes") or 0))
             demographics = {
                 "household_size": household_size,
                 "marital_status": marital_status,
@@ -145,9 +157,10 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 "commute_minutes": commute_minutes,
             }
 
-            # bio, skills и т.д.
+
+            # Биография и тд
             cfg_profile = {
-                # идентификация/био
+                # Биография и контекст
                 "gender": profile_in.get("gender"),
                 "birth": profile_in.get("birth"),
                 "country": profile_in.get("country"),
@@ -157,20 +170,20 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 "current_occupation": profile_in.get("current_occupation"),
                 "major_events": profile_in.get("major_events"),
 
-                # навыки
+                # Навыки и компетенции
                 "expertise": to_list(profile_in.get("expertise", [])),
                 "hard_skills": to_list(profile_in.get("hard_skills", [])),
                 "soft_skills": to_list(profile_in.get("soft_skills", [])),
                 "languages": to_list(profile_in.get("languages", [])),
 
-                # ценности/цели
+                # Ценности, мотивации и цели
                 "core_values": to_list(profile_in.get("core_values", [])),
                 "motivations": profile_in.get("motivations"),
                 "short_goals": profile_in.get("short_goals"),
                 "long_goals": profile_in.get("long_goals"),
                 "daily_routine": profile_in.get("daily_routine"),
 
-                # стиль общения
+                # Поведение и стиль общения
                 "personality": profile_in.get("personality") or "",
                 "tone": profile_in.get("tone") or "concise",
                 "verbosity": profile_in.get("verbosity") or "medium",
@@ -178,12 +191,12 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 "use_emojis": bool(profile_in.get("use_emojis")),
                 "quirks": to_list(profile_in.get("quirks", [])),
 
-                # добавляем новые секции
+                # Добавляем новые секции
                 "financial": financial,
                 "behavioral": behavioral,
                 "demographics": demographics,
 
-                # доп.
+                # Дополнительно
                 "favorite_topics": to_list(profile_in.get("favorite_topics", [])),
                 "disliked_topics": to_list(profile_in.get("disliked_topics", [])),
                 "persona_notes": profile_in.get("persona_notes"),
@@ -257,7 +270,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             profile_existing = existing.get("profile") or {}
             profile_in = payload.get("profile") or {}
 
-            # helper: reuse small helpers from create endpoint (локально)
             def to_list(v, sep=','):
                 if v is None: return []
                 if isinstance(v, list): return v
@@ -290,8 +302,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 return d
             
             fin_in = profile_in.get("financial") or {}
-            
-            # allow flat fields in profile_in like in create form
             income_monthly = to_number(fin_in.get("income_monthly") or profile_in.get("income_monthly") or profile_existing.get("financial", {}).get("income_monthly"))
             expenses_monthly = to_number(fin_in.get("expenses_monthly") or profile_in.get("expenses_monthly") or profile_existing.get("financial", {}).get("expenses_monthly"))
             expenses_breakdown_raw = fin_in.get("expenses_breakdown") or profile_in.get("expenses_breakdown") or profile_existing.get("financial", {}).get("expenses_breakdown")
@@ -497,9 +507,10 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                             - use_emojis (bool), 
                             - quirks (array), 
                     4. financial (object)
-                        financial должен включать все поля: 
+                        financial должен включать: 
                         - income_monthly, 
                         - income_type (salary / freelance / business / pension / student / unemployed), 
+                        - currency (KZT, RUB, USD, EUR), 
                         - income_sources (array), 
                         - expenses_monthly,
                         - expenses_breakdown (object), 
@@ -531,7 +542,8 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     - disliked_topics (array), 
                     - persona_notes (string).
                                   
-                Важно: поля, которые ожидаются как числа — возвращай числом или null. Массивы — возвращай как JSON-массивы.
+                Важно: поля, которые ожидаются как числа — возвращай числом или null. 
+                Массивы — возвращай как JSON-массивы.
                 Никакого текста вне JSON. Ответ должен быть строго JSON.
             """).replace("{count}", str(count))
 

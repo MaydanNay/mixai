@@ -46,7 +46,7 @@
         <label>Области экспертизы<input id="expertise" placeholder="backend, r&d, product"/></label>
         <label>Hard-скиллы<input id="hard_skills" placeholder="Python, SQL, Qdrant"/></label>
         <label>Soft-скиллы<input id="soft_skills" placeholder="empathy, clarity"/></label>
-        <label>Языки<input id="languages" placeholder="Русский: C2, Английский: B2"/></label>
+        <label>Языки общения<input id="languages" placeholder="Русский: C2, Английский: B2"/></label>
     </fieldset>
 
     <fieldset>
@@ -75,8 +75,10 @@
         </label>
         <label>Тон общения
             <select id="tone">
-                <option value="concise">Лаконичный</option>
+                <option value="concise">Краткий, по делу</option>
                 <option value="detailed">Подробный</option>
+                <option value="calm">Спокойный и доброжелательный</option>
+                <option value="direct">Резкий и прямой</option>
                 <option value="formal">Формальный</option>
                 <option value="informal">Неформальный</option>
             </select>
@@ -105,6 +107,14 @@
     <fieldset>
         <legend>Финансы - нужны для оценки платёжеспособности и реакции на цену продукта</legend>
         <label>Ежемесячный доход<input id="income_monthly" class="small" placeholder="число в местной валюте"/></label>
+        <label>Валюта
+            <select id="currency">
+                <option value="KZT">KZT</option>
+                <option value="RUB">RUB</option>
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
+            </select>
+        </label>
         <label>Тип дохода
             <select id="income_type">
                 <option value="salary">Зарплата</option>
@@ -117,11 +127,11 @@
         </label>
         <label>Источники дохода<input id="income_sources" placeholder="employer, side_gig"/></label>
         <label>Ежемесячные расходы<input id="expenses_monthly" class="small" placeholder="число"/></label>
-        <label>Разбивка расходов<input id="expenses_breakdown" placeholder="rent:400, food:200,..."/></label>
+        <label>Распределение расходов<input id="expenses_breakdown" placeholder="rent:400, food:200,..."/></label>
         <label>Сбережения<input id="savings_rate" placeholder="0.05"/></label>
         <label>Общий долг<input id="debt_total" class="small" placeholder="число"/></label>
         <label>Кредитный рейтинг<input id="credit_score_sim" class="small" placeholder="300-850"/></label>
-        <label>Готовый бюджет на продукт<input id="budget_for_product" class="small" placeholder="число (если пусто вычисляем автоматически)"/></label>
+        <label>Бюджет на продукт<input id="budget_for_product" class="small" placeholder="число (если пусто вычисляем автоматически)"/></label>
     </fieldset>
 
     <fieldset>
@@ -166,7 +176,6 @@
         <label>Примечание<textarea id="persona_notes" rows="3"></textarea></label>
     </fieldset>
 
-    <button id="fill_sample">Автозаполнение</button>
     <button id="create">Создать</button>
     <div style="margin-top:12px">
         <strong>Ответ:</strong>
@@ -191,25 +200,6 @@
             });
             return obj;
         }
-
-        document.getElementById('fill_sample').addEventListener('click', ()=>{
-            document.getElementById('country').value = "Kazakhstan";
-            document.getElementById('city').value = "Almaty";
-            document.getElementById('education').value = "Bachelor";
-            document.getElementById('current_occupation').value = "Product Manager";
-            document.getElementById('income_monthly').value = "2000";
-            document.getElementById('income_type').value = "salary";
-            document.getElementById('expenses_monthly').value = "1400";
-            document.getElementById('expenses_breakdown').value = "rent:600,food:300,transport:100,utilities:100,subscriptions:50,healthcare:50,entertainment:200";
-            document.getElementById('savings_rate').value = "0.05";
-            document.getElementById('debt_total').value = "5000";
-            document.getElementById('credit_score_sim').value = "650";
-            document.getElementById('purchase_frequency').value = "monthly";
-            document.getElementById('preferred_channels').value = "instagram,whatsapp";
-            document.getElementById('household_size').value = "3";
-            document.getElementById('marital_status').value = "married";
-            document.getElementById('children_count').value = "1";
-        });
 
         document.getElementById('create').addEventListener('click', async () => {
             const agent_name = document.getElementById('agent_name').value.trim();
@@ -253,6 +243,7 @@
 
                     // financial
                     income_monthly: Number(document.getElementById('income_monthly').value) || null,
+                    currency: document.getElementById('currency').value,
                     income_type: document.getElementById('income_type').value,
                     income_sources: splitList(document.getElementById('income_sources').value),
                     expenses_monthly: Number(document.getElementById('expenses_monthly').value) || null,

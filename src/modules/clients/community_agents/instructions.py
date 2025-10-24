@@ -26,11 +26,6 @@ TYPE_OVERRIDES = {
         "Дай честный и краткий ответ на вопрос опроса — 1 предложение. "
         "Если вопрос многовариантный — выбери один вариант и поясни 1 короткой фразой."
     ),
-    "support": (
-        "Тип: support (обращение в поддержку). "
-        "Отвечай мягко, эмпатично, от первого лица; если нужно — попроси дополнительные данные. "
-        "Но не выполняй действий, только сформулируй: 'я бы хотел/мне нужно ...'."
-    ),
     "general": (
         "Тип: general. Отвечай как реальный человек кратко и честно, без экспертного тона, 1–3 предложения."
     )
@@ -72,29 +67,22 @@ def _fmt_num(value: Any) -> str:
         return str(value)
 
 
-def _ts_to_iso(ts: Any) -> str:
-    try:
-        ts = int(ts)
-        return datetime.utcfromtimestamp(ts).isoformat() + "Z"
-    except Exception:
-        return str(ts)
-    
-
 def build_persona_instruction(cfg: dict) -> str:
     """Построить понятную persona-инструкцию для LLM.
     """
-    logging.info(f"\n[build_persona_instruction] cfg: {cfg}\n")
+    # logging.info(f"\n[build_persona_instruction] cfg: {cfg}\n")
     
     agent_name = cfg.get("agent_name") or "Агент"
     agent_role = cfg.get("agent_role") or "Ассистент"
     agent_avatar = cfg.get("avatar") or ""
-
     profile_src = cfg.get("profile") or {}
     def g(key, default=None):
         return profile_src.get(key, cfg.get(key, default))
     
-    # Биография
+    # Пол
     gender = g("gender", "не указан")
+
+    # Дата рождения
     birth_raw = g("birth") or "-"
     birth_iso = birth_raw
     for fmt in ("%d.%m.%Y", "%Y-%m-%d"):
@@ -103,64 +91,156 @@ def build_persona_instruction(cfg: dict) -> str:
             break
         except Exception:
             pass
+
+    # Страна и город
     country = g("country", "не указана")
     city = g("city", "не указан")
+
+    # Образование
     education = _to_list(g("education", "не указано"))
+
+    # Опыт и история занятости
     occupation_history = _to_list(g("occupation_history"), sep='\n')
+
+    # Текущая профессия
     current_occupation = g("current_occupation") or "-"
+
+    # Важные события в жизни (кратко)
     major_events = g.get("major_events"),
 
-    # Навыки и компетенции
+
+
+    # Области экспертизы
     expertise = _to_list(g("expertise"))
+
+    # Hard-скиллы и Soft-скиллы
     hard_skills = _to_list(g("hard_skills"))
     soft_skills = _to_list(g("soft_skills"))
+
+    # Языки общения
     languages = _to_list(g("languages")) or ["Русский"]
 
-    # Ценности, мотивации и цели
+
+
+    # Основные ценности
     core_values = _to_list(g("core_values"))
+
+    # Мотивация
     motivations = g("motivations") or "-"
+
+    # Краткосрочные и долгосрочные цели
     short_goals = g("short_goals") or "-"
     long_goals = g("long_goals") or "-"
-    daily_routine = g("daily_routine") or "-"
-    persona_notes = g("persona_notes") or ""
 
-    # Поведение и стиль общения
+    # Ежедневная рутина
+    daily_routine = g("daily_routine") or "-"
+
+
+
+    # Личность
     personality = g("personality") or ""
+
+    # Тон общения concise / detailed / formal / informal
     tone_explicit = g("tone")
+    TONE_MAP = {
+        "concise": "Краткий, по делу",
+        "detailed": "Подробный",
+        "calm": "Спокойный и доброжелательный",
+        "direct": "Резкий и прямой",
+        "formal": "Формальный",
+        'informal': "Неформальный",
+    }
+    tone = tone_explicit and TONE_MAP.get(str(tone_explicit).lower(), str(tone_explicit))
+
+    # Многословность: low / medium / high
     verbosity = g("verbosity") or "medium"
+
+    # Стиль юмора
     humor_style = g("humor_style") or "-"
+
+    # Использует смайлики в общение
     use_emojis = bool(g("use_emojis"))
     use_emojis_txt = "использует эмодзи" if use_emojis else "не использует эмодзи"
+    
+    # Странности
     quirks = _to_list(g("quirks"))
 
-    # Contacts / channels
-    preferred = []
-    pc = profile_src.get("preferred_channels") or cfg.get("preferred_channels") or []
-    if isinstance(pc, (list,tuple)): preferred.extend(pc)
 
-    behavioral = profile_src.get("behavioral") or cfg.get("behavioral") or {}
-    if isinstance(behavioral, dict):
-        pref2 = behavioral.get("preferred_channels") or []
-        if isinstance(pref2, (list,tuple)): preferred.extend(pref2)
-    preferred = list(dict.fromkeys([c for c in preferred if c]))
 
-    channels_txt = ", ".join(preferred) if preferred else "любые подходящие"
+    # Финансы - нужны для оценки платёжеспособности и реакции на цену продукта
+    fin = g("financial") or {}
 
-    # behavioral
+    # Валюта
+    currency = fin.get("currency") or "KZT"
+
+    # Ежемесячный доход
+    income_monthly = f"Ежемесячный доход: { _fmt_num(fin.get('income_monthly')) } {currency}"
+    
+    # Тип дохода salary / freelance / business / pension / student / unemployed
+    income_type = f"Тип дохода: {fin['income_type']}"
+    
+    # Источники дохода
+    income_sources = f"Источники дохода: {', '.join(_to_list(fin.get('income_sources')))}"
+
+    # Ежемесячные расходы 
+    expenses_monthly = f"Ежемесячные расходы: { _fmt_num(fin.get('expenses_monthly')) } {currency}"
+
+    # Распределение расходов
+    expenses_breakdown = f"Распределение расходов: { _fmt_num(fin.get('expenses_breakdown')) } {currency}"
+
+    # Располагаемый доход
+    disposable_income = f"Располагаемый доход: { _fmt_num(fin.get('disposable_income')) } {currency}"
+
+    # Сбережения
+    savings_rate = f"Сбережения (%): {fin['savings_rate']}"
+
+    # Общий долг
+    debt_total = f"Общая сумма долга: { _fmt_num(fin.get('debt_total')) } {currency}"
+
+    # Кредитный рейтинг
+    credit_score_sim = f"Кредитный рейтинг: { fin.get('credit_score_sim') }"
+
+    # Готовый бюджет на продукт
+    budget_for_product = f"Бюджет на продукт: { fin.get('budget_for_product') }"
+
+    # Чувствительность к цене
+    price_sensitivity = f"Чувствительность к цене: { fin.get('price_sensitivity') }"
+
+    # Финансовая устойчивость к шокам месяцев
+    financial_shock_resilience_months = f"Финансовая устойчивость к шокам месяцев: { fin.get('financial_shock_resilience_months') }"
+
+
+
+    # Поведение покупателя - нужен для симуляции конверсии и каналов
     behavioral = g("behavioral") or {}
+    beh_map = {
+        "purchase_frequency": "Частота покупок",
+        "avg_order_value": "Средний чек",
+        "preferred_channels": "Предпочитаемые каналы связи",
+        "decision_time_days": "Время принятия решения, дней",
+        "brand_loyalty": "Лояльность бренду",
+        "trust_level": "Уровень доверия",
+        "tech_savviness": "Техническая грамотность",
+        "responsiveness": "Отзывчивость",
+        "peak_contact_hours": "Час пик",
+    }
     beh_parts = []
-    for k in ("trust_level","brand_loyalty","responsiveness","tech_savviness","purchase_frequency"):
-        if k in behavioral: beh_parts.append(f"{k}: {behavioral[k]}")
-    beh_txt = "; ".join(beh_parts) or "-"
+    for k, label in beh_map.items():
+        if k in behavioral:
+            beh_parts.append(f"{label}: {behavioral.get(k)}")
+    beh_txt = "; ".join(beh_parts) if beh_parts else "-"
 
-    # Demographics
+
+
+    # Демография и семья - влияет на расходы и предпочтения
     demographics = g("demographics") or {}
     dem_map = {
-        "marital_status": "Семейное положение",
-        "children_count": "Дети",
         "household_size": "Размер домохозяйства",
+        "marital_status": "Семейное положение",
+        "children_count": "Количество детей",
         "home_owner": "Владеет жильём",
-        "vehicle": "Есть транспорт"
+        "vehicle": "Есть транспорт",
+        "commute_minutes": "Время в пути до работы (в минутах)",
     }
     dem_parts = []
     for k, label in dem_map.items():
@@ -168,83 +248,77 @@ def build_persona_instruction(cfg: dict) -> str:
             dem_parts.append(f"{label}: {demographics.get(k)}")
     dem_txt = "; ".join(dem_parts) if dem_parts else "-"
 
-    # Financial
-    financial = g("financial") or {}
-    currency = financial.get("currency") or "KZT"
-    fin_parts = []
-    if financial.get("income_type"): 
-        fin_parts.append(f"Тип дохода: {financial['income_type']}")
-    
-    if financial.get("savings_rate") is not None: 
-        fin_parts.append(f"Сбережения (%): {financial['savings_rate']}")
 
-    if financial.get("income_monthly") is not None:
-        fin_parts.append(f"Доход в месяц: { _fmt_num(financial.get('income_monthly')) } {currency}")
-    
-    if financial.get("expenses_monthly") is not None:
-        fin_parts.append(f"Расходы в месяц: { _fmt_num(financial.get('expenses_monthly')) } {currency}")
-    
-    if financial.get("disposable_income") is not None:
-        fin_parts.append(f"Доступно: { _fmt_num(financial.get('disposable_income')) } {currency}")
-    
-    if financial.get("debt_total") is not None:
-        fin_parts.append(f"Долг: { _fmt_num(financial.get('debt_total')) } {currency}")
-    
-    if financial.get("credit_score_sim") is not None:
-        fin_parts.append(f"credit_score_sim: { financial.get('credit_score_sim') }")
-    
-    if financial.get("income_sources"):
-        fin_parts.append(f"Источники дохода: {', '.join(_to_list(financial.get('income_sources')))}")
 
-    fin_txt = "; ".join(fin_parts) if fin_parts else "-"
-
-    # Favorites / dislikes / samples
-    tastes = _to_list(g("tastes"))
-    tastes_txt = ", ".join(tastes) if tastes else "-"
+    # Любимые темы
     favorite_topics = _to_list(g("favorite_topics"))
+
+    # Нелюбимые темы
     disliked_topics = _to_list(g("disliked_topics"))
-    samples = _to_list(g("sample_phrases") or g("samples"))
-    samples_txt = "\n".join([f"- {s}" for s in samples]) if samples else "-"
 
-    # Tone inference: respect explicit tone, otherwise infer from personality/verbosity
-    TONE_MAP = {
-        'informal': "",
-        "concise": "краткий, по делу",
-        "calm": "спокойный и доброжелательный",
-        "direct": "резкий/прямой"
-    }
-    tone = tone_explicit and TONE_MAP.get(str(tone_explicit).lower(), str(tone_explicit))
+    # Примечание
+    persona_notes = g("persona_notes") or ""
 
 
-    # Build instruction output (compact, machine-friendly but human readable)
+
+    # Build instruction output
     instruction_lines = [
         f"Персона агента (коротко, от первого лица):",
         f"- Имя: {agent_name}",
         f"- Роль: {agent_role}",
+
+        f"Биография",
         f"- Пол: {gender}",
         f"- Дата рождения: {birth_iso}",
-        f"- Профессия: {current_occupation}",
-        f"- Страна/Город: {country} / {city}",
-        f"- Образование: {', '.join(education) if education else '-'}",
-        f"- Опыт/история: {', '.join(occupation_history) if occupation_history else '-'}",
-        f"- Навыки (hard/soft): {', '.join(hard_skills) or '-'} / {', '.join(soft_skills) or '-'}",
+        f"- Страна/Город: {country}/{city}",
+        f"- Образование: {', '.join(education)}",
+        f"- Опыт и история занятости: {', '.join(occupation_history)}",
+        f"- Текущая профессия: {current_occupation}",
+        f"- Важные события в жизни: {major_events}",
+
+        f"Навыки и компетенции",
         f"- Экспертиза: {', '.join(expertise) or '-'}",
+        f"- Hard-скиллы: {', '.join(hard_skills)}"
+        f"- Soft-скиллы: {', '.join(soft_skills)}",
         f"- Языки: {', '.join(languages)}",
-        f"- Черты/личность: {personality or '-'}",
-        f"- Тон/стиль: {tone}; юмор: {humor_style or '-'};"
-        f"- Многословность: {verbosity}; {use_emojis_txt}",
-        f"- Причуды: {', '.join(quirks) or '-'}",
-        f"- Интересы/вкусы: {tastes_txt}",
-        f"- Любимые/не любимые темы: {', '.join(favorite_topics) or '-'} / {', '.join(disliked_topics) or '-'}",
-        f"- Предпочитаемые каналы: {channels_txt}",
-        f"- Демография: {dem_txt}",
-        f"- Финансы: {fin_txt}",
-        f"- Короткие цели: {short_goals}",
-        f"- Долгосрочные цели: {long_goals}",
+
+        f"Ценности, мотивации и цели",
+        f"- Основные ценности: {core_values}",
         f"- Мотивация: {motivations}",
+        f"- Краткосрочные цели: {short_goals}",
+        f"- Долгосрочные цели: {long_goals}",
         f"- Ежедневная рутина: {daily_routine}",
-        f"- Примеры фраз:\n{samples_txt}",
-        f"- Заметки о персоне: {persona_notes or '-'}",
+
+        f"Поведение и стиль общения",
+        f"- Личность: {personality}",
+        f"- Тон общения: {tone}",
+        f"- Многословность: {verbosity}; {use_emojis_txt}",
+        f"- Стиль юмора: {humor_style}",
+        f"- Причуды и странности: {', '.join(quirks)}",
+
+        f"Финансы - нужны для оценки платёжеспособности и реакции на цену продукта",
+        f"- Валюта: {currency}",
+        f"- {income_monthly}",
+        f"- {income_type}",
+        f"- {income_sources}",
+        f"- {expenses_monthly}",
+        f"- {expenses_breakdown}",
+        f"- {disposable_income}",
+        f"- {savings_rate}",
+        f"- {debt_total}",
+        f"- {credit_score_sim}",
+        f"- {budget_for_product}",
+        f"- {price_sensitivity}",
+
+        f"Поведение покупателя - нужен для симуляции конверсии и каналов",
+        f"- {beh_txt}",
+
+        f"Демография и семья - влияет на расходы и предпочтения",
+        f"- {dem_txt}"
+
+        f"- Любимые темы: {', '.join(favorite_topics)}",
+        f"- Не любимые темы: {', '.join(disliked_topics)}",
+        f"- Заметки о персоне: {persona_notes}",
     ]
 
     return "\n".join(instruction_lines)
