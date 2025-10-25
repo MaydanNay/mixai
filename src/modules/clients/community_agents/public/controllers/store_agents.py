@@ -518,6 +518,8 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                         - debt_total, 
                         - credit_score_sim, 
                         - budget_for_product
+                        - price_sensitivity
+                        - financial_shock_resilience_months
                     5. behavioral (object)
                         behavioral должен включать все поля: 
                             - purchase_frequency, 
@@ -538,9 +540,10 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                             - vehicle (bool), 
                             - commute_minutes,
                                     
-                    - favorite_topics (array), 
-                    - disliked_topics (array), 
-                    - persona_notes (string).
+                    7. Дополнительно:
+                        - favorite_topics (array), 
+                        - disliked_topics (array), 
+                        - persona_notes (string).
                                   
                 Важно: поля, которые ожидаются как числа — возвращай числом или null. 
                 Массивы — возвращай как JSON-массивы.

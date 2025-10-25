@@ -106,7 +106,7 @@ def build_persona_instruction(cfg: dict) -> str:
     current_occupation = g("current_occupation") or "-"
 
     # Важные события в жизни (кратко)
-    major_events = g("major_events") or "-"
+    major_events = ', '.join(_to_list(g("major_events"))) or "-"
 
 
 
@@ -123,17 +123,17 @@ def build_persona_instruction(cfg: dict) -> str:
 
 
     # Основные ценности
-    core_values = _to_list(g("core_values"))
+    core_values = ', '.join(_to_list(g("core_values"))) or "-"
 
     # Мотивация
     motivations = g("motivations") or "-"
 
     # Краткосрочные и долгосрочные цели
-    short_goals = g("short_goals") or "-"
-    long_goals = g("long_goals") or "-"
+    short_goals = ', '.join(_to_list(g("short_goals"))) or "-"
+    long_goals = ', '.join(_to_list(g("long_goals"))) or "-"
 
     # Ежедневная рутина
-    daily_routine = g("daily_routine") or "-"
+    daily_routine = ', '.join(_to_list(g("daily_routine"))) or "-"
 
 
 
@@ -174,40 +174,45 @@ def build_persona_instruction(cfg: dict) -> str:
     currency = fin.get("currency") or "KZT"
 
     # Ежемесячный доход
-    income_monthly = f"Ежемесячный доход: { _fmt_num(fin.get('income_monthly')) or "-"} {currency}"
+    income_monthly = _fmt_num(fin.get('income_monthly')) or "-"
     
     # Тип дохода salary / freelance / business / pension / student / unemployed
-    income_type = f"Тип дохода: {fin['income_type']}"
+    income_type = fin['income_type']
     
     # Источники дохода
-    income_sources = f"Источники дохода: {', '.join(_to_list(fin.get('income_sources'))) or "-"}"
+    income_sources = ', '.join(_to_list(fin.get('income_sources'))) or "-"
 
     # Ежемесячные расходы 
-    expenses_monthly = f"Ежемесячные расходы: { _fmt_num(fin.get('expenses_monthly')) or "-" } {currency}"
+    expenses_monthly = _fmt_num(fin.get('expenses_monthly')) or "-"
 
     # Распределение расходов
-    expenses_breakdown = f"Распределение расходов: { _fmt_num(fin.get('expenses_breakdown')) or "-" } {currency}"
+    eb_raw = fin.get('expenses_breakdown')
+    if isinstance(eb_raw, dict) and eb_raw:
+        eb_parts = [f"{k}: {_fmt_num(v)}" for k, v in eb_raw.items()]
+        expenses_breakdown_txt = '; '.join(eb_parts)
+    else:
+        expenses_breakdown_txt = _fmt_num(eb_raw) or "-"
 
     # Располагаемый доход
-    disposable_income = f"Располагаемый доход: { _fmt_num(fin.get('disposable_income')) or "-" } {currency}"
+    disposable_income = _fmt_num(fin.get('disposable_income')) or "-"
 
     # Сбережения
-    savings_rate = f"Сбережения (%): {fin.get('savings_rate') or "-"}"
+    savings_rate = fin.get('savings_rate') or "-"
 
     # Общий долг
-    debt_total = f"Общая сумма долга: { _fmt_num(fin.get('debt_total')) or "-" } {currency}"
+    debt_total = _fmt_num(fin.get('debt_total')) or "-"
 
     # Кредитный рейтинг
-    credit_score_sim = f"Кредитный рейтинг: { fin.get('credit_score_sim') or "-" }"
+    credit_score_sim = fin.get('credit_score_sim') or "-"
 
     # Готовый бюджет на продукт
-    budget_for_product = f"Бюджет на продукт: { fin.get('budget_for_product') or "-" }"
+    budget_for_product = fin.get('budget_for_product') or "-"
 
     # Чувствительность к цене
-    price_sensitivity = f"Чувствительность к цене: { fin.get('price_sensitivity') or "-" }"
+    price_sensitivity = fin.get('price_sensitivity') or "-"
 
     # Финансовая устойчивость к шокам месяцев
-    financial_shock_resilience_months = f"Финансовая устойчивость к шокам месяцев: { fin.get('financial_shock_resilience_months') or "-"}"
+    financial_shock_resilience_months = fin.get('financial_shock_resilience_months') or "-"
 
 
 
@@ -298,17 +303,18 @@ def build_persona_instruction(cfg: dict) -> str:
 
         f"Финансы - нужны для оценки платёжеспособности и реакции на цену продукта",
         f"- Валюта: {currency}",
-        f"- {income_monthly}",
-        f"- {income_type}",
-        f"- {income_sources}",
-        f"- {expenses_monthly}",
-        f"- {expenses_breakdown}",
-        f"- {disposable_income}",
-        f"- {savings_rate}",
-        f"- {debt_total}",
-        f"- {credit_score_sim}",
-        f"- {budget_for_product}",
-        f"- {price_sensitivity}\n",
+        f"- Ежемесячный доход: {income_monthly}",
+        f"- Тип дохода: {income_type}",
+        f"- Источники дохода: {income_sources}",
+        f"- Ежемесячные расходы: {expenses_monthly}",
+        f"- Распределение расходов: {expenses_breakdown_txt} {currency}",
+        f"- Располагаемый доход: {disposable_income}",
+        f"- Сбережения (%): {savings_rate}",
+        f"- Общая сумма долга: {debt_total}",
+        f"- Кредитный рейтинг: {credit_score_sim}",
+        f"- Бюджет на продукт: {budget_for_product}",
+        f"- Чувствительность к цене: {price_sensitivity}"
+        f"- Финансовая устойчивость к шокам месяцев: {financial_shock_resilience_months}\n",
 
         f"Поведение покупателя - нужен для симуляции конверсии и каналов",
         f"- {beh_txt}\n",
