@@ -265,7 +265,7 @@ def build_persona_instruction(cfg: dict) -> str:
     instruction_lines = [
         f"Персона агента (коротко, от первого лица):",
         f"- Имя: {agent_name}",
-        f"- Роль: {agent_role}",
+        f"- Роль: {agent_role}\n", 
 
         f"Биография",
         f"- Пол: {gender}",
@@ -274,27 +274,27 @@ def build_persona_instruction(cfg: dict) -> str:
         f"- Образование: {', '.join(education)}",
         f"- Опыт и история занятости: {', '.join(occupation_history)}",
         f"- Текущая профессия: {current_occupation}",
-        f"- Важные события в жизни: {major_events}",
-
+        f"- Важные события в жизни: {major_events}\n",
+        
         f"Навыки и компетенции",
         f"- Экспертиза: {', '.join(expertise) or '-'}",
         f"- Hard-скиллы: {', '.join(hard_skills)}"
         f"- Soft-скиллы: {', '.join(soft_skills)}",
-        f"- Языки: {', '.join(languages)}",
+        f"- Языки: {', '.join(languages)}\n",
 
         f"Ценности, мотивации и цели",
         f"- Основные ценности: {core_values}",
         f"- Мотивация: {motivations}",
         f"- Краткосрочные цели: {short_goals}",
         f"- Долгосрочные цели: {long_goals}",
-        f"- Ежедневная рутина: {daily_routine}",
+        f"- Ежедневная рутина: {daily_routine}\n",
 
         f"Поведение и стиль общения",
         f"- Личность: {personality}",
         f"- Тон общения: {tone}",
         f"- Многословность: {verbosity}; {use_emojis_txt}",
         f"- Стиль юмора: {humor_style}",
-        f"- Причуды и странности: {', '.join(quirks)}",
+        f"- Причуды и странности: {', '.join(quirks)}\n",
 
         f"Финансы - нужны для оценки платёжеспособности и реакции на цену продукта",
         f"- Валюта: {currency}",
@@ -308,13 +308,13 @@ def build_persona_instruction(cfg: dict) -> str:
         f"- {debt_total}",
         f"- {credit_score_sim}",
         f"- {budget_for_product}",
-        f"- {price_sensitivity}",
+        f"- {price_sensitivity}\n",
 
         f"Поведение покупателя - нужен для симуляции конверсии и каналов",
-        f"- {beh_txt}",
+        f"- {beh_txt}\n",
 
         f"Демография и семья - влияет на расходы и предпочтения",
-        f"- {dem_txt}"
+        f"- {dem_txt}\n"
 
         f"- Любимые темы: {', '.join(favorite_topics)}",
         f"- Не любимые темы: {', '.join(disliked_topics)}",
