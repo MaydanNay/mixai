@@ -619,7 +619,11 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     role = str(item.get("agent_role") or "assistant")
                     avatar = ""
 
-                    # minimal normalization: ensure lists where expected
+                    # если LLM по ошибке вернул имя менеджера — пропускаем запись
+                    if name.strip().lower() == "llm-creator":
+                        logging.info("Skipping saving generated agent with reserved name LLM-Creator at index %s", idx)
+                        continue
+
                     def as_list(v):
                         if v is None: return []
                         if isinstance(v, list): return v
@@ -675,6 +679,8 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                             "debt_total": fin.get("debt_total") or 0,
                             "credit_score_sim": fin.get("credit_score_sim"),
                             "budget_for_product": fin.get("budget_for_product"),
+                            "price_sensitivity": fin.get("price_sensitivity"),
+                            "financial_shock_resilience_months": fin.get("financial_shock_resilience_months")
                         },
                         "behavioral": {
                             "purchase_frequency": beh.get("purchase_frequency"),
@@ -717,6 +723,12 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 except Exception:
                     logging.exception("failed to upsert generated agent at index %s", idx)
                     continue
+
+                # после создания — удаляем временный конфиг менеджера, чтобы он не остался в БД
+                try:
+                    await delete_agent_config(manager_agent_id)
+                except Exception:
+                    logging.exception("failed to delete temporary manager config %s", manager_agent_id)
 
             return JSONResponse({"ok": True, "created": len(created), "agents": created})
         except Exception as e:
