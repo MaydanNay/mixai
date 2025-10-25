@@ -19,6 +19,17 @@ from src.modules.clients.community_agents.dispatch_community import DispatchComm
 from src.modules.clients.community_agents.agent_store_db import (
     get_agent_config, upsert_agent_config, list_agent_configs, delete_agent_config
 )
+from datetime import datetime, timezone
+try:
+    from zoneinfo import ZoneInfo
+    local_tz = ZoneInfo("Asia/Almaty")
+except Exception:
+    local_tz = timezone.utc
+
+# внутри вашего обработчика, до формирования system_instruction
+now = datetime.now(local_tz)
+now_human = now.strftime("%Y-%m-%d %H:%M:%S %Z%z")
+now_iso = now.isoformat()  
 
 # Храним задачи (task_id -> status info)
 TASKS: Dict[str, Dict[str, Any]] = {}
@@ -430,6 +441,21 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     @agent_router.get("/store/agents/autocreate", response_class=HTMLResponse)
     async def autocreate_page(request: Request):
         return templates.TemplateResponse("autocreate.html", {"request": request})
@@ -465,7 +491,8 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     "verbosity": "low",
                     "persona_notes": "manager that generates JSON specs for new agents"
                 },
-                "created_at": int(time.time())
+                "created_at": int(time.time()),
+                "created_at_iso": now_iso
             }
 
             # upsert manager config so AI_agents.initialize() can find it
@@ -477,7 +504,29 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             # подготовим строгую инструкцию (system + user) — требуем только JSON-ответ
             system_instruction = ("""
                 Ты — генератор конфигураций виртуальных агентов.
-                Верни ТОЛЬКО валидный JSON-массив length={count} с объектами-спецификациями агентов.
+                Время формирования запроса: {now_human}
+                Машинный timestamp: {now_iso}
+                Каждая сгенерированная запись — это вымышленный, цельный и реалистичный человек: не реальная личность и не копия реального человека, но максимально приближенная. 
+                Возвращай ТОЛЬКО JSON-массив длины = {count} с объектами-спецификациями агентов. (никакого текста вне JSON). 
+                
+                Требования к каждому объекту:
+                - Поля: agent_name, agent_role, profile, financial, behavioral, demographics, favorite_topics, disliked_topics, persona_notes.
+                - profile.birth — дата в формате YYYY-MM-DD или null. compute age from birth and ensure age разумен (16–90) и соответствует описанию.
+                - country/city -> согласуй часовую зону и peak_contact_hours в пределах 0–23 часов.
+                - numeric fields — вернуть как число или null.
+                - массивы — вернуть как JSON-массив (можно пустой), строки — как строки.
+                - Если поле логически связано (например income_monthly и expenses_monthly), убедись, что expenses_monthly <= income_monthly * 1.5; savings_rate = (income - expenses) / income (если income задан).
+                - tone ∈ {concise, detailed, formal, informal}; verbosity ∈ {low, medium, high}.
+
+                Поведение при генерации:
+                - Делай профили разнообразными по полу, возрасту, опыту, навыкам и экономическому положению.
+                - Включай мелкие «человеческие» детали: 1–3 quirks, 1–2 major_events (с датами/годами), realistic daily_routine (короткая строка).
+                - Не используй реальные имена публичных фигур или известных брендов как часть личности (можно упоминать как интерес).
+                - Не генерируй контактные данные (email, phone).
+
+                Параметры вариативности:
+                - 30% профилей — low income / price sensitive, 50% — average, 20% — high income (если не заданы критерии).
+
                 Каждый объект должен содержать ключи:
                     1. agent_name, 
                     2. agent_role, 
@@ -548,7 +597,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 Важно: поля, которые ожидаются как числа — возвращай числом или null. 
                 Массивы — возвращай как JSON-массивы.
                 Никакого текста вне JSON. Ответ должен быть строго JSON.
-            """).replace("{count}", str(count))
+            """).replace("{count}", str(count)).replace("{now_human}", now_human).replace("{now_iso}", now_iso)
 
             # попробуем подготовить агента: heavy init + ensure_initialized
             try:
@@ -571,6 +620,7 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             # Сформируем пользовательский prompt — просим массив с count элементами; кратко запросить уникальность имени
             user_prompt = (
                 f"Сгенерируй {count} уникальных агентов для бизнес-id {manager_business_id}.\n"
+                f"Запрос отправлен: {now_iso}\n"
                 f"Учитывай критерии:\n{criteria_text}\n"
                 "Каждому агенту дай уникальное человеческое имя для agent_name и заполни все поля уникальными значениями.\n"
                 "Верни ТОЛЬКО JSON-массив соответствующих объектов, без текста."
@@ -713,7 +763,8 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                         "agent_role": role,
                         "avatar": avatar,
                         "profile": cfg_profile,
-                        "created_at": int(time.time())
+                        "created_at": int(time.time()),
+                        "created_at_iso": now_iso
                     }
 
                     # сохранение
