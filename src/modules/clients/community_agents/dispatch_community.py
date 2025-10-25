@@ -448,80 +448,33 @@ class DispatchCommunity():
             logging.exception("Error invoking agent for customer %s: %s", agent_id, e)
             return {"agent_id": agent_id, "agent_name": agent_name, "ok": False, "error": str(e)}
 
-        # Успешно получили assistant_response - нормализуем в текст
+
         def response_to_text(resp):
-            if resp is None:
+            if not resp:
                 return ""
-            
-            logging.info(f"[dispatch_community] response_to_text {resp}")
+            fo = resp.get("final_output") if isinstance(resp, dict) else getattr(resp, "final_output", None)
+            return str(fo) if fo is not None else ""
 
-            if isinstance(resp, str):
-                return resp
-            if isinstance(resp, dict):
-                for k in ("text_response", "content", "final_output"):
-                    if k in resp and isinstance(resp[k], (str, int, float)):
-                        return str(resp[k])
-                try:
-                    return json.dumps(resp, ensure_ascii=False)
-                except Exception:
-                    return str(resp)
-            if isinstance(resp, (list, tuple)):
-                out = []
-                for it in resp:
-                    if isinstance(it, (str, int, float)):
-                        out.append(str(it))
-                    elif isinstance(it, dict):
-                        for k in ("text_response", "content"):
-                            if k in it and isinstance(it[k], (str,int,float)):
-                                out.append(str(it[k])); break
-                        else:
-                            out.append(json.dumps(it, ensure_ascii=False))
-                    else:
-                        out.append(str(it))
-                return "\n".join(out)
-            return str(resp)
 
-        text = response_to_text(assistant_response) or ""
-        if not text:
+        # единый источник текста — final_output
+        text_payload = response_to_text(assistant_response).strip()
+        if not text_payload:
             return {"agent_id": agent_id, "agent_name": agent_name, "ok": False, "error": "empty_response"}
 
-        # Обработка ответа AI-агента
-        assistant_messages = []
+        # Поддерживаем возможную картинку/attachments
+        image_payload = ""
         try:
-            text_payload = None
-            task_id_for_payload = (meta or {}).get("broadcast_task_id")
-            try:
-                if hasattr(assistant_response, "final_output"):
-                    text_payload = getattr(assistant_response, "final_output")
-            except Exception:
-                text_payload = None
-
-            # fallback: универсальная нормализация в строку
-            if not text_payload:
-                try:
-                    text_payload = response_to_text(assistant_response)
-                except Exception:
-                    text_payload = str(assistant_response)
-
-            text_payload = (text_payload or "").strip()
-
-            # Поддерживаем возможную картинку/attachments
-            image_payload = ""
-            try:
-                if isinstance(assistant_response, dict):
-                    image_payload = assistant_response.get("image_response") or assistant_response.get("image") or ""
-                elif hasattr(assistant_response, "image_response"):
-                    image_payload = getattr(assistant_response, "image_response")
-            except Exception:
-                image_payload = ""
-
-            assistant_messages = [{
-                "text_response": str(text_payload or ""),
-                "image_response": image_payload or ""
-            }]
+            if isinstance(assistant_response, dict):
+                image_payload = assistant_response.get("image_response") or assistant_response.get("image") or ""
+            elif hasattr(assistant_response, "image_response"):
+                image_payload = getattr(assistant_response, "image_response")
         except Exception:
-            logging.exception("Failed to build assistant_messages; falling back to raw assistant_response")
-            assistant_messages = [{"text_response": str(assistant_response), "image_response": ""}]
+            image_payload = ""
+
+        assistant_messages = [{
+            "text_response": str(text_payload or ""),
+            "image_response": image_payload or ""
+        }]
 
         logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
 
@@ -531,7 +484,7 @@ class DispatchCommunity():
             MAX_RETRIES = 3
             while RETRIES < MAX_RETRIES:
                 try:
-                    response_text = assistant_message["text_response"]
+                    response_text = assistant_message.get("text_response")
 
                     # Подготовка attachments / images
                     assistant_images = []
@@ -577,28 +530,25 @@ class DispatchCommunity():
                             if task_id_for_payload:
                                 parsed_reaction = None
                                 parsed_comment = None
-
+                                maybe_obj = None
                                 try:
-                                    obj = json.loads(response_text) if response_text else None
-                                    if isinstance(obj, dict):
-                                        parsed_reaction = obj.get("reaction")
-                                        parsed_comment = obj.get("comment")
-                                        if parsed_comment is None:
-                                            for k in ("text", "text_response", "content"):
-                                                if k in obj and isinstance(obj[k], str):
-                                                    parsed_comment = obj[k]
-                                                    break
-                                except Exception:
-                                    obj = None
-
-                                # fallback: если не JSON — примитивно разделим по первой новой строке или по шаблону "reaction: ...\ncomment: ..."
-                                if parsed_reaction is None and parsed_comment is None and response_text:
-                                    m = re.search(r"reaction\s*[:=-]\s*(\w+)", response_text, flags=re.IGNORECASE)
-                                    if m:
-                                        parsed_reaction = m.group(1)
-                                        parsed_comment = re.sub(r"reaction\s*[:=-]\s*\w+", "", response_text, flags=re.IGNORECASE).strip()
+                                    if isinstance(assistant_response, dict) and "final_output" in assistant_response:
+                                        fo = assistant_response.get("final_output")
                                     else:
-                                        parsed_comment = response_text
+                                        fo = getattr(assistant_response, "final_output", None)
+
+                                    if isinstance(fo, str):
+                                        maybe_obj = json.loads(fo)
+                                    elif isinstance(fo, dict):
+                                        maybe_obj = fo
+                                    else:
+                                        maybe_obj = None
+                                except Exception:
+                                    maybe_obj = None
+
+                                if isinstance(maybe_obj, dict):
+                                    parsed_reaction = maybe_obj.get("reaction")
+                                    parsed_comment = maybe_obj.get("comment")
 
                                 # Конвертируем реакцию в числовой вид (1 / -1 / 0)
                                 if parsed_reaction is not None:
@@ -625,7 +575,8 @@ class DispatchCommunity():
                                                             "user_id": agent_id,
                                                             "reaction": reaction_int,
                                                             "like_count": res.get("like_count"),
-                                                            "dislike_count": res.get("dislike_count")
+                                                            "dislike_count": res.get("dislike_count"),
+                                                            "updated_at": datetime.now(timezone.utc).isoformat()
                                                         }
                                                     )
                                                 except Exception:
@@ -681,5 +632,5 @@ class DispatchCommunity():
             "agent_id": agent_id,
             "agent_name": agent_name,
             "ok": True,
-            "response_text": text[:1000]
+            "response_text": text_payload[:1000]
         }
