@@ -602,10 +602,6 @@ function setupTextareaAutoResize(textarea) {
             const postLog = post.querySelector('.post-dispatch-log');
             if (postLog) postLog.style.display = 'block';
 
-            clearAttachmentsPreview();
-            if (textarea) textarea.value = '';
-            selectedImageFile = selectedVideoFile = selectedFileObj = null;
-
             // Закрываем / скрываем модалку
             addPostModal.classList.remove('show');
             try { cleanupTextareaAutoResize(); } catch(_) {}
@@ -627,6 +623,40 @@ function setupTextareaAutoResize(textarea) {
                     prewarm: true
                 };
 
+                async function uploadFileToServer(file) {
+                    const form = new FormData();
+                    form.append('file', file);
+                    const resp = await fetch('/upload', { method: 'POST', body: form });
+                    const j = await resp.json();
+                    if (!resp.ok || !j || !j.ok) throw new Error('upload failed');
+                    return j.url; // ожидаем url публичного файла
+                }
+
+                const attachments = [];
+                if (selectedImageFile) {
+                    try {
+                        const url = await uploadFileToServer(selectedImageFile);
+                        attachments.push({ type: 'image', url, name: selectedImageFile.name });
+                    } catch (err) {
+                        console.warn('upload image failed', err);
+                    }
+                }
+                if (selectedVideoFile) {
+                    try {
+                        const url = await uploadFileToServer(selectedVideoFile);
+                        attachments.push({ type: 'video', url, name: selectedVideoFile.name });
+                    } catch (err) { console.warn('upload video failed', err); }
+                }
+                if (selectedFileObj) {
+                    try {
+                        const url = await uploadFileToServer(selectedFileObj);
+                        attachments.push({ type: 'file', url, name: selectedFileObj.name });
+                    } catch (err) { console.warn('upload file failed', err); }
+                }
+
+                payload.attachments = attachments;
+
+
                 // сгенерировать UUID
                 const clientTaskId = (typeof crypto !== 'undefined' && crypto.randomUUID) 
                     ? crypto.randomUUID() : ('task_' + Date.now() + '_' + Math.random().toString(36).slice(2));
@@ -644,6 +674,40 @@ function setupTextareaAutoResize(textarea) {
                 if (!j || !j.ok) return;
 
                 const returnedPost = j.post || {};
+
+                // render returned attachments into optimistic post
+                if (returnedPost && Array.isArray(returnedPost.attachments) && returnedPost.attachments.length) {
+                    try {
+                        const mediaArea = post.querySelector('.post-media-area');
+                        if (mediaArea) {
+                            returnedPost.attachments.forEach(a => {
+                                try {
+                                    if ((a.type === 'image') || (a.url && /\.(jpe?g|png|gif|webp)$/i.test(a.url))) {
+                                        const img = document.createElement('img');
+                                        img.src = a.url;
+                                        img.alt = a.name || '';
+                                        img.className = 'post-media-img';
+                                        mediaArea.appendChild(img);
+                                    } else if ((a.type === 'video') || (a.url && /\.(mp4|webm)$/i.test(a.url))) {
+                                        const v = document.createElement('video');
+                                        v.src = a.url;
+                                        v.controls = true;
+                                        v.className = 'post-media-video';
+                                        mediaArea.appendChild(v);
+                                    } else {
+                                        const link = document.createElement('a');
+                                        link.href = a.url;
+                                        link.target = '_blank';
+                                        link.textContent = a.name || 'file';
+                                        mediaArea.appendChild(link);
+                                    }
+                                } catch(e) { console.warn('render returned attachment failed', e); }
+                            });
+                        }
+                    } catch(e) { console.warn('render attachments failed', e); }
+                }
+
+
                 const returnedPostId = returnedPost.post_id || null;
                 if (returnedPostId) {
                     setPostIdSafe(post, returnedPostId);
@@ -695,6 +759,10 @@ function setupTextareaAutoResize(textarea) {
                     const c = post.querySelector('.comment-count');
                     if (c) c.textContent = String(returnedPost.comment_count || 0);
                 }
+
+                clearAttachmentsPreview();
+                if (textarea) textarea.value = '';
+                selectedImageFile = selectedVideoFile = selectedFileObj = null;
             } catch(err) {
                 if (postLog) postLog.innerText += `\nFetch error: ${String(err)}`;
             }

@@ -100,6 +100,34 @@ function getPostIdFromElement(el) {
                 <div class="post-dispatch-log" style="font-size:12px;color:#666;padding:6px 12px;display:none;"></div>
                 </div>
             `;
+
+            const mediaArea = post.querySelector('.post-media-area');
+            if (mediaArea && Array.isArray(p.attachments) && p.attachments.length) {
+                p.attachments.forEach(a => {
+                    try {
+                        if ((a.type === 'image') || (a.url && /\.(jpe?g|png|gif|webp)$/i.test(a.url))) {
+                            const img = document.createElement('img');
+                            img.src = a.url;
+                            img.alt = a.name || '';
+                            img.className = 'post-media-img';
+                            mediaArea.appendChild(img);
+                        } else if ((a.type === 'video') || (a.url && /\.(mp4|webm)$/i.test(a.url))) {
+                            const v = document.createElement('video');
+                            v.src = a.url;
+                            v.controls = true;
+                            v.className = 'post-media-video';
+                            mediaArea.appendChild(v);
+                        } else {
+                            const link = document.createElement('a');
+                            link.href = a.url;
+                            link.target = '_blank';
+                            link.textContent = a.name || 'file';
+                            mediaArea.appendChild(link);
+                        }
+                    } catch(e) { console.warn('render attachment failed', e); }
+                });
+            }
+
             return post;
         }
 
