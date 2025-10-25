@@ -26,16 +26,17 @@
 
 // --- CHOICE MODAL / open flow for "+" button ---
 (function(){
-    const addPostButton = document.querySelector('a[href="/dashboard"]');
+    const addPostButton = document.getElementById('addPostBtn');
     const choiceModal = document.getElementById('choiceModal');
-    const addPostModal = document.getElementById('addPostModal');
 
-    if (!addPostButton || !choiceModal) return;
+    if (!addPostButton || !choiceModal) {
+        console.warn('⛔ Не найден addPostButton или choiceModal');
+        return;
+    }
 
     // 1) клик на "+": показать choiceModal
     addPostButton.addEventListener('click', (e) => {
         e.preventDefault();
-        // если уже открыт addPostModal — можно просто показать его, но сейчас показываем выбор
         choiceModal.classList.add('show');
     });
 
