@@ -86,6 +86,37 @@
             }
         }
         loadPosts();
+
+        // Открывать комментарии при клике на карточку поста (кроме кликов по кнопкам/ссылкам)
+        document.addEventListener('click', function(e) {
+            try {
+                const post = e.target.closest && e.target.closest('.post-card');
+                if (!post) return;
+
+                // Не открываем, если клик был по элементам управления внутри .post-actions
+                if (e.target.closest('.post-actions')) return;
+
+                // Не открываем, если клик по кнопке, ссылке, remove-attachment и т.п.
+                if (e.target.closest('button') || e.target.closest('a') || e.target.closest('.remove-attachment')) return;
+
+                // Если это клон внутри модалки комментариев — не открываем (во избежание рекурсий)
+                if (post.classList && post.classList.contains('in-comments-modal')) return;
+
+                // Вызов существующей функции, которая уже показывает модалку
+                if (typeof openCommentsModal === 'function') {
+                    openCommentsModal(post);
+                } else {
+                    setTimeout(() => {
+                        if (typeof openCommentsModal === 'function') {
+                            openCommentsModal(post);
+                        }
+                    }, 50);
+                }
+            } catch (err) {
+                console.warn('open-on-post-click handler failed', err);
+            }
+        });
+
     });
 })();
 
