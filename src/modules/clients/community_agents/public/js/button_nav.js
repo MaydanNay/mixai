@@ -24,10 +24,12 @@
     window.addEventListener('load', restartTimer);
 })();
 
+
 // --- CHOICE MODAL / open flow for "+" button ---
 (function(){
     const addPostButton = document.getElementById('addPostBtn');
     const choiceModal = document.getElementById('choiceModal');
+    const addPostModal = document.getElementById('addPostModal');
 
     console.log('init choice modal ->', { addPostButton, choiceModal });
 
@@ -89,14 +91,35 @@
             // Для других типов можно либо открывать addPostModal с нужным типом,
             // либо показать сообщение/закрывать выбор — сейчас просто поставим тип и откроем модалку:
             if (type === 'target' || type === 'poll' || type === 'lending' || type === 'custom') {
-                // временно: закроем выбор и откроем общую модалку, установив соответствующий request_type если он совпадает
+                // map inside the click handler
+                const typeMap = {
+                    'text': 'general',
+                    'target': 'target',
+                    'lending': 'landing',
+                    'poll': 'survey',
+                    'custom': 'general'
+                };
+
                 const reqSelect = document.getElementById('request_type');
-                if (reqSelect) {
-                    // Попытка поставить ближайшее значение: для target/landing совпадает, для poll/custom оставим other
-                    if (type === 'target' && Array.from(reqSelect.options).some(o=>o.value==='target')) reqSelect.value = 'target';
-                    else if (type === 'lending' && Array.from(reqSelect.options).some(o=>o.value==='landing')) reqSelect.value = 'landing';
-                    else reqSelect.value = 'other';
+                if (!reqSelect) {
+                    const hidden = document.createElement('input');
+                    hidden.type = 'hidden';
+                    hidden.id = 'request_type';
+                    hidden.value = 'general';
+                    document.getElementById('addPostModal')?.querySelector('.modal-content')?.appendChild(hidden);
                 }
+
+                // resolve chosen type from data-type attribute, fallback to 'text'
+                const chosen = (item.dataset.type || 'text').toString().trim();
+                const mapped = typeMap[chosen] || 'general';
+                const finalReqSelect = document.getElementById('request_type');
+                if (finalReqSelect) finalReqSelect.value = mapped;
+
+                // if (reqSelect) {
+                //     if (type === 'target' && Array.from(reqSelect.options).some(o=>o.value==='target')) reqSelect.value = 'target';
+                //     else if (type === 'lending' && Array.from(reqSelect.options).some(o=>o.value==='landing')) reqSelect.value = 'landing';
+                //     else reqSelect.value = 'other';
+                // }
 
                 choiceModal.classList.remove('show');
                 if (addPostModal) {
@@ -144,39 +167,3 @@
         }
     });
 })();
-
-
-// const addPostButton = document.querySelector('a[href="/dashboard"]');
-// const modal = document.getElementById('addPostModal');
-// const closeModal = document.getElementById('closeModal');
-
-// if (addPostButton && modal) {
-//     addPostButton.addEventListener('click', (e) => {
-//         e.preventDefault(); 
-//         modal.classList.add('show');
-//     });
-// }
-
-// if (closeModal && modal) {
-//     try {
-//         if (modal && modal._modalClassObserver) {
-//             modal._modalClassObserver.disconnect();
-//             modal._modalClassObserver = null;
-//         }
-//     } catch(e) {}
-
-//     closeModal.addEventListener('click', () => {
-//         modal.classList.remove('show');
-//         if (typeof window.clearAttachmentsPreview === 'function') window.clearAttachmentsPreview();
-//         if (typeof window.cleanupTextareaAutoResize === 'function') window.cleanupTextareaAutoResize();
-//     });
-
-//     modal.addEventListener('click', (e) => {
-//         if (e.target === modal) {
-//             modal.classList.remove('show');
-//             if (typeof window.clearAttachmentsPreview === 'function') window.clearAttachmentsPreview();
-//             if (typeof window.cleanupTextareaAutoResize === 'function') window.cleanupTextareaAutoResize();
-//         }
-//     });
-// }
-

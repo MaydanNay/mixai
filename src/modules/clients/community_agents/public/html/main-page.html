@@ -19,7 +19,6 @@
     <link rel="stylesheet" href="/store/css/posted-post.css">
     <link rel="stylesheet" href="/store/css/post-menu.css">
     <link rel="stylesheet" href="/store/css/comment-modal.css">
-
 </head>
 
 <body>
@@ -28,11 +27,13 @@
 
         <div id="choiceModal" class="choice-type-modal">
             <div class="modal-content">
+                <h2>Какой пост опубликовать?</h2>
+
                 <div class="type-list">
                     <div class="type-item" data-type="text">
                         <div class="type-header">
                             <img src="/store/images/text-icon.svg" alt="icon">
-                            <span>Текст</span>
+                            <span>Обычный</span>
                         </div>
                         <div class="type-description">Поделись идеей или историей и узнай, как на неё отреагируют реальные люди.</div>
                     </div>
@@ -42,15 +43,7 @@
                             <img src="/store/images/target_icon.svg" alt="icon">
                             <span>Реклама</span>
                         </div>
-                        <div class="type-description">Протестируй креатив и оффер - пойми, зацепит ли реклама внимание.</div>
-                    </div>
-
-                    <div class="type-item" data-type="poll">
-                        <div class="type-header">
-                            <img src="/store/images/poll_icon.svg" alt="icon">
-                            <span>Опрос</span>
-                        </div>
-                        <div class="type-description">Узнай мнение живых умов - через тысячи откликов от AI-агентов.</div>
+                        <div class="type-description">Протестируй свой креатив и пойми, зацепит ли реклама внимание.</div>
                     </div>
 
                     <div class="type-item" data-type="lending">
@@ -59,6 +52,14 @@
                             <span>Лендинг</span>
                         </div>
                         <div class="type-description">Проверь, понятен ли твой лендинг и где пользователи чаще всего теряют интерес.</div>
+                    </div>
+
+                    <div class="type-item" data-type="poll">
+                        <div class="type-header">
+                            <img src="/store/images/poll_icon.svg" alt="icon">
+                            <span>Опрос</span>
+                        </div>
+                        <div class="type-description">Узнай мнение живых умов - через тысячи откликов от AI-агентов.</div>
                     </div>
 
                     <div class="type-item" data-type="custom">
@@ -94,6 +95,8 @@
                 </header>
 
                 <textarea placeholder="Что нового?"></textarea>
+                <input type="hidden" id="request_type" value="general">
+                
                 <div class="modal-footer">
                     <div class="media-options">
                         <button id="addImageBtn">

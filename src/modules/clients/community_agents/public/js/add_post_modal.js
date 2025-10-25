@@ -620,7 +620,7 @@ function setupTextareaAutoResize(textarea) {
             try {
                 const payload = {
                     content: text,
-                    type: (requestTypeSelect && requestTypeSelect.value) || 'other',
+                    type: (requestTypeSelect && requestTypeSelect.value) || 'general',
                     concurrency: 30,
                     init_concurrency: 10,
                     per_request_timeout: 60,
