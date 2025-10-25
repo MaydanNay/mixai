@@ -317,12 +317,6 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         Права: автор поста или админ (request.state.is_admin).
         Возвращает {"ok": True, "post_id": ...} или соответствующий error.
         """
-        # аутентификация
-        # user_id = getattr(request.state, "user_id", None)
-        # if not user_id:
-        #     return JSONResponse({"ok": False, "error": "auth_required"}, status_code=401)
-
-        # получим пост (чтобы проверить права и взять task_id для уведомления)
         try:
             post_obj = await get_post(post_id)
         except Exception:
@@ -331,13 +325,6 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
         if not post_obj:
             return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
-
-        # # проверка прав: если есть author_id (created_by/owner) — сравнить; иначе требуем admin
-        # author_id = post_obj.get("author_id") or post_obj.get("created_by") or post_obj.get("owner_id")
-        # is_admin = bool(getattr(request.state, "is_admin", False))
-
-        # if author_id and str(author_id) != str(user_id) and not is_admin:
-        #     return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
 
         # выполняем удаление
         try:

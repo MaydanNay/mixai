@@ -64,11 +64,13 @@
             if (type === 'text') {
                 choiceModal.classList.remove('show');
 
-                // Установим request_type (если есть select)
                 const reqSelect = document.getElementById('request_type');
                 if (reqSelect) {
-                    // если у вас есть option value="text" — будет поставлено 'text', иначе ставим 'other'
-                    reqSelect.value = Array.from(reqSelect.options).some(o => o.value === 'text') ? 'text' : 'other';
+                    if (reqSelect.tagName === 'SELECT' && reqSelect.options) {
+                        reqSelect.value = Array.from(reqSelect.options).some(o => o.value === 'text') ? 'text' : 'other';
+                    } else {
+                        reqSelect.value = 'text';
+                    }
                 }
 
                 // открыть addPostModal
@@ -114,12 +116,6 @@
                 const mapped = typeMap[chosen] || 'general';
                 const finalReqSelect = document.getElementById('request_type');
                 if (finalReqSelect) finalReqSelect.value = mapped;
-
-                // if (reqSelect) {
-                //     if (type === 'target' && Array.from(reqSelect.options).some(o=>o.value==='target')) reqSelect.value = 'target';
-                //     else if (type === 'lending' && Array.from(reqSelect.options).some(o=>o.value==='landing')) reqSelect.value = 'landing';
-                //     else reqSelect.value = 'other';
-                // }
 
                 choiceModal.classList.remove('show');
                 if (addPostModal) {
