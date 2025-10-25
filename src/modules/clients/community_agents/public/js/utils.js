@@ -83,7 +83,7 @@
         } catch(e) {}
 
         likeBtn.addEventListener('click', async ()=>{
-            const postId = post.dataset.postId;
+            const postId = getPostIdFromElement(post);
             if (!postId) {
                 post._pendingReactions.push({ reaction: 1 });
                 const l = post.querySelector('.like-count'); 
@@ -94,7 +94,7 @@
         });
 
         dislikeBtn.addEventListener('click', async ()=>{
-            const postId = post.dataset.postId;
+            const postId = getPostIdFromElement(post);
             if (!postId) {
                 post._pendingReactions.push({ reaction: -1 });
                 const d = post.querySelector('.dislike-count'); 

@@ -1,5 +1,47 @@
 // src/modules/clients/community_agents/public/js/posted_post.js
 
+// --- Helpers: безопасная установка/получение postId и broadcastTask ---
+function setPostIdSafe(el, id) {
+    try {
+        if (!el || !(el instanceof HTMLElement)) return;
+
+        // allow numbers/strings
+        if (id === null || id === undefined) return;
+        if (typeof id === 'number' || typeof id === 'string') {
+            const s = String(id);
+            el.dataset.postId = s;
+            try { el.setAttribute('data-post-id', s); } catch(_) {}
+            return;
+        }
+
+        // если передали объект { post_id: ... } — попробуем вытащить
+        if (typeof id === 'object') {
+            if (id.post_id) {
+                const s = String(id.post_id);
+                el.dataset.postId = s;
+                try { el.setAttribute('data-post-id', s); } catch(_) {}
+                return;
+            }
+        }
+        console.warn('Ignored attempt to set non-string postId:', id, el);
+        console.trace();
+    } catch (err) {
+        console.warn('setPostIdSafe error', err);
+    }
+}
+
+function getPostIdFromElement(el) {
+    try {
+        if (!el) return null;
+        let v = (el.dataset && el.dataset.postId) ? el.dataset.postId : (el.getAttribute ? el.getAttribute('data-post-id') : null);
+        if (!v) return null;
+        return String(v);
+    } catch (err) {
+        return null;
+    }
+}
+
+
 (function() {
     if (window._postsLoaderInited) return;
     window._postsLoaderInited = true;
@@ -21,10 +63,7 @@
 
             // сервер возвращает post_id; поддерживаем также старый id как fallback
             const serverPostId = p.post_id || null;
-            if (serverPostId) {
-                post.dataset.postId = serverPostId;
-                post.setAttribute('data-post-id', String(serverPostId));
-            }
+            if (serverPostId) setPostIdSafe(post, serverPostId);
 
             post.dataset.broadcastTask = p.broadcast_task || p.task_id || '';
             post.innerHTML = `
@@ -122,14 +161,60 @@
 
 
 window.sendReactionWithOptimistic = async function sendReactionWithOptimistic(postId, reaction) {
-    const els = Array.from(document.querySelectorAll(`[data-post-id="${postId}"]`));
+    // поддерживаем разные входные значения: строка, число, DOM-элемент
+    let pid = null;
+    if (!postId) {
+        console.warn('sendReactionWithOptimistic called with empty postId', postId);
+        return false;
+    }
+    if (typeof postId === 'string' || typeof postId === 'number') {
+        pid = String(postId);
+    } else if (postId instanceof HTMLElement) {
+        pid = getPostIdFromElement(postId);
+    } else if (typeof postId === 'object' && postId.post_id) {
+        pid = String(postId.post_id);
+    } else {
+        console.warn('sendReactionWithOptimistic called with unsupported postId type:', postId);
+        console.trace();
+        return false;
+    }
+
+    if (!pid) {
+        console.warn('sendReactionWithOptimistic resolved to empty pid from', postId);
+        return false;
+    }
+
+    // безопастно экранируем для селектора
+    let escapedPid;
+    try {
+        if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') escapedPid = CSS.escape(pid);
+        else escapedPid = pid.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    } catch (_) {
+        escapedPid = pid.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    }
+
+    let els = [];
+    try {
+        els = Array.from(document.querySelectorAll(`[data-post-id="${escapedPid}"]`));
+    } catch (err) {
+        console.warn('querySelectorAll failed for post id', pid, err);
+        // fallback: поиск по dataset вручную
+        els = Array.from(document.querySelectorAll('.post-card')).filter(e => getPostIdFromElement(e) === pid);
+    }
+
+    if (!els || els.length === 0) {
+        // возможно post находится в процессе создания — просто вернуть false
+        // но всё ещё логируем для отладки
+        // console.debug('No elements found for pid', pid);
+    }
+
     const oldValues = els.map(el => ({
         el,
         like: Number(el.querySelector('.like-count')?.textContent || 0),
         dislike: Number(el.querySelector('.dislike-count')?.textContent || 0)
     }));
 
-    // apply optimistic change locally
+    // optimistic update
     els.forEach((el, idx) => {
         const l = el.querySelector('.like-count');
         const d = el.querySelector('.dislike-count');
@@ -137,18 +222,16 @@ window.sendReactionWithOptimistic = async function sendReactionWithOptimistic(po
         if (reaction === -1 && d) d.textContent = String(oldValues[idx].dislike + 1);
     });
 
-    // send request
     let ok = false;
     try {
-        const resp = await fetch(`/posts/${encodeURIComponent(postId)}/reaction`, {
-            method: 'POST', 
+        const resp = await fetch(`/posts/${encodeURIComponent(pid)}/reaction`, {
+            method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({reaction})
         });
-        const j = await resp.json().catch(() => null);
+        const j = await resp.json().catch(()=>null);
         if (!resp.ok || !j || !j.ok) throw new Error('reaction failed');
 
-        // on success — if server returns proper counts, sync
         if (j.like_count !== undefined && j.dislike_count !== undefined) {
             els.forEach(el => {
                 const l = el.querySelector('.like-count');
@@ -159,6 +242,7 @@ window.sendReactionWithOptimistic = async function sendReactionWithOptimistic(po
         }
         ok = true;
     } catch (err) {
+        // rollback
         oldValues.forEach(v => {
             const l = v.el.querySelector('.like-count');
             const d = v.el.querySelector('.dislike-count');
@@ -168,7 +252,8 @@ window.sendReactionWithOptimistic = async function sendReactionWithOptimistic(po
         console.warn('reaction failed, rolled back', err);
     }
     return ok;
-}
+};
+
 
 /* === POST MENU PLUGIN ===*/
 (function () {

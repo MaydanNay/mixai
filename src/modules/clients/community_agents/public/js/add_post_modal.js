@@ -646,7 +646,7 @@ function setupTextareaAutoResize(textarea) {
                 const returnedPost = j.post || {};
                 const returnedPostId = returnedPost.post_id || null;
                 if (returnedPostId) {
-                    post.dataset.postId = String(returnedPostId);
+                    setPostIdSafe(post, returnedPostId);
                     try {
                         if (typeof post._pendingReactions !== 'undefined' && post._pendingReactions.length > 0) {
                             if (window.sendReactionWithOptimistic) {
