@@ -29,6 +29,8 @@
     const addPostButton = document.getElementById('addPostBtn');
     const choiceModal = document.getElementById('choiceModal');
 
+    console.log('init choice modal ->', { addPostButton, choiceModal });
+
     if (!addPostButton || !choiceModal) {
         console.warn('⛔ Не найден addPostButton или choiceModal');
         return;
@@ -37,6 +39,7 @@
     // 1) клик на "+": показать choiceModal
     addPostButton.addEventListener('click', (e) => {
         e.preventDefault();
+        console.log('✅ Клик по +, открываем choiceModal');
         choiceModal.classList.add('show');
     });
 
