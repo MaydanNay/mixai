@@ -501,29 +501,32 @@ class DispatchCommunity():
 
                     # Отправка в WebSocket
                     if self.channel in ("ws", "ws_test"):
-                        try:
-                            dispatch_key = str(self.business_id or "global-broadcast")
-                            await self.manager.send_agent_message(
-                                agent_id = dispatch_key,
-                                payload = {
-                                    "type": "ai_response",
-                                    "task_id": task_id_for_payload, 
-                                    "agent_id": agent_id,
-                                    "agent_name": agent_name,
-                                    "agent_gender": agent_gender, 
-                                    "agent_avatar": agent_avatar, 
-                                    "project_id": str(project_id) if project_id else None,
-                                    "thread_id": str(thread_id) if thread_id else None,
-                                    "message": {
-                                        "text_response": response_text or "",
-                                        "attachments": assistant_images or [],
-                                    },
-                                    "created_at": datetime.now(timezone.utc).isoformat()
-                                }
-                            )
-                        except Exception:
-                            logging.exception("Dispatch: manager.send_agent_message failed for %s", agent_id)
-                            raise
+                        # dispatch_key = str(self.business_id or "global-broadcast")
+                        dispatch_key = "global-broadcast" if True else str(self.business_id or "global-broadcast")
+
+                        # try:
+                        #     await self.manager.send_agent_message(
+                        #         agent_id = dispatch_key,
+                        #         payload = {
+                        #             "type": "ai_response",
+                        #             "task_id": task_id_for_payload, 
+                        #             "agent_id": agent_id,
+                        #             "agent_name": agent_name,
+                        #             "agent_gender": agent_gender, 
+                        #             "agent_avatar": agent_avatar, 
+                        #             "project_id": str(project_id) if project_id else None,
+                        #             "thread_id": str(thread_id) if thread_id else None,
+                        #             "message": {
+                        #                 "text_response": response_text or "",
+                        #                 "attachments": assistant_images or [],
+                        #             },
+                        #             "created_at": datetime.now(timezone.utc).isoformat(),
+                        #             "idempotency_key": f"ai_resp_{task_id_for_payload}_{agent_id}_{int(time.time())}"
+                        #         }
+                        #     )
+                        # except Exception:
+                        #     logging.exception("Dispatch: manager.send_agent_message failed for %s", agent_id)
+                        #     raise
 
                         # после успешной отправки ws-уведомления
                         try:
