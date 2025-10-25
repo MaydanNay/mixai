@@ -236,11 +236,11 @@ class DispatchCommunity():
         per_request_timeout: int = 60,
         instruction_type: str | None = None,
         broadcast_task_id: str | None = None,
+        platform: str | None = None,
+        strict_platform: bool = False,  
     ) -> dict:
         """Запускает обработку `content` параллельно на всех агентах,
         которые сохранены в agent_configs.
-
-        Возвращает summary аналогично bulk_dispatch_messages.
         """
         # Загружаем все конфиги агентов
         try:
@@ -249,6 +249,39 @@ class DispatchCommunity():
             logging.exception("broadcast_user_message: failed to load agent configs")
             all_agents = []
 
+        logging.info(f"[broadcast_user_message] all_agents:\n{all_agents}")
+
+        requested_platform = None
+        if platform:
+            requested_platform = str(platform).strip().lower()
+            matched = []
+            for cfg in all_agents:
+                cand = (
+                    cfg.get("platforms") or
+                    cfg.get("preferred_channels") or
+                    cfg.get("channels") or
+                    (cfg.get("profile") or {}).get("preferred_channels") or
+                    []
+                )
+                items = []
+                if isinstance(cand, str):
+                    items = [s.strip().lower() for s in cand.split(',') if s.strip()]
+                elif isinstance(cand, (list, tuple, set)):
+                    items = [str(x).strip().lower() for x in cand if x is not None and str(x).strip()]
+                if requested_platform in items:
+                    matched.append(cfg)
+
+            if matched:
+                logging.info("broadcast_user_message: filtering agents by platform=%s -> %d matched", requested_platform, len(matched))
+                all_agents = matched
+            else:
+                # fallback behavior
+                if strict_platform:
+                    logging.info("broadcast_user_message: no agents matched platform=%s and strict_platform=True — aborting", requested_platform)
+                    return {"total": 0, "ok": 0, "errors": 0, "results": []}
+                else:
+                    logging.info("broadcast_user_message: no agents matched platform=%s — fallback to all agents", requested_platform)
+        
         try:
             if getattr(self, "manager", None):
                 dispatch_key = str(self.business_id or "global-broadcast")
@@ -266,7 +299,17 @@ class DispatchCommunity():
         requests = []
         for i, cfg in enumerate(all_agents):
             aid = str(cfg.get("agent_id") or f"agent-{i}")
-            name = cfg.get("agent_name") or (cfg.get("agent") or {}).get("agent_name") or aid
+            aname = cfg.get("agent_name") or aid
+            req_meta = {
+                "agent_name": aname,
+                "from_broadcast": True,
+                "feedback": "",
+                "instruction_type": instruction_type,
+                "broadcast_task_id": broadcast_task_id,
+            }
+            if requested_platform:
+                req_meta["platform"] = requested_platform
+
             requests.append({
                 "thread_id": str(thread_id) if thread_id else str(uuid.uuid4()),
                 "agent_id": aid,
@@ -274,13 +317,7 @@ class DispatchCommunity():
                 "images": images,
                 "files": files,
                 "project_id": project_id,
-                "meta": {
-                    "agent_name": name, 
-                    "from_broadcast": True, 
-                    "feedback": "", 
-                    "instruction_type": instruction_type,
-                    "broadcast_task_id": broadcast_task_id,
-                }
+                "meta": req_meta
             })
 
         # Prewarm agents

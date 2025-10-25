@@ -5,6 +5,36 @@ import os
 import logging
 from typing import Any, Dict, List, Optional
 
+# Платформенные подсказки — коротко и по делу
+PLATFORM_OVERRIDES = {
+    "instagram": (
+        "Platform: instagram. Оцени креатив как пользователь ленты Instagram: визуал и картинка важнее текста; "
+        "высокая вероятность сохранения/чат-сообщения/перехода по ссылке с сильным CTA. Оцени композицию, контраст, лицо/люди на фото."
+    ),
+    "tiktok": (
+        "Platform: tiktok. Оцени как зритель короткого вертикального видео: звук, ритм и начало ролика решают; "
+        "пользователи быстро свайпают, поэтому внимание нужно выигрывать за первые 2–3 секунды."
+    ),
+    "facebook": (
+        "Platform: facebook. Оцени как пользователь ленты/рекламы: текст + визуал важны; доверие бренду и отзывы влияют сильнее."
+    ),
+    "vk": (
+        "Platform: vk. Оцени как пользователь VK: допускаются более длинные тексты, внимание к офферу и цене."
+    ),
+    "telegram": (
+        "Platform: telegram. Оцени как пользователь в канале/чате: кратко, ценность/ссылка/скидка важнее креатива."
+    ),
+    "youtube": (
+        "Platform: youtube. Оцени как зритель видеоролика/преролла: длина и качество видео, наличие CTA и тайминга влияют."
+    ),
+    "stories": (
+        "Platform: stories. Очень быстрое потребление; либо мгновенная реакция/скролл. Оцени призыв к быстрому действию."
+    ),
+    "default": (
+        "Platform: default. Оцени как пользователь стандартной ленты; если платформа не указана — используем это."
+    )
+}
+
 # Специфичные модификаторы по типу содержимого
 TYPE_OVERRIDES = {
     "target": (
@@ -361,10 +391,13 @@ def build_persona_instruction(cfg: dict) -> str:
 def build_instruction(
     persona_cfg: Optional[Dict[str, Any]] = None,
     content_type: Optional[str] = None,
-    extra: Optional[str] = None
+    platform: Optional[str] = None,
+    extra: Optional[str] = None,
+    mode: str = "consumer"
 ) -> str:
     """Собирает финальную system-инструкцию:
-    base + persona + type override (+ extra).
+    base + persona + type override + platform override (+ extra).
+    mode: 'consumer' (обычный пользователь) или 'expert' (эксперт/аналитик).
     """
     ct = (content_type or "general")
     try:
@@ -376,7 +409,16 @@ def build_instruction(
     persona_part = build_persona_instruction(persona_cfg or {})
     type_part = TYPE_OVERRIDES.get(ct, TYPE_OVERRIDES["general"])
 
-    parts = [base, persona_part, type_part]
+    # platform override
+    platform_part = ""
+    if platform:
+        key = str(platform).strip().lower()
+        platform_part = PLATFORM_OVERRIDES.get(key) or PLATFORM_OVERRIDES.get("default", "")
+
+    # mode: consumer (ordinary) or expert
+    mode_part = ORDINARY if mode in (None, "consumer", "ordinary") else EXPERT_AGENT
+
+    parts = [base, mode_part, persona_part, type_part, platform_part]
     if extra:
         parts.append(str(extra).strip())
 
