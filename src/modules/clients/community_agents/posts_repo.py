@@ -1,5 +1,6 @@
 import uuid
 import json
+import logging
 from typing import Optional, List, Dict, Any
 
 from src.database.db_connection import db_conn
@@ -272,3 +273,47 @@ async def create_comment_for_task(
         "text": text,
         "created": row["created"].isoformat() if hasattr(row["created"], "isoformat") else row["created"]
     }
+
+
+async def delete_post(post_id: str) -> bool:
+    """Удаляет пост и связанные с ним комментарии и реакции в одной транзакции.
+    Возвращает True, если пост был удалён (row returned), иначе False.
+    Бросает исключение при ошибках.
+    """
+    if not post_id:
+        return False
+
+    pool = await db_conn.init_db_pool()
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            post_row = await conn.fetchrow("""
+                SELECT post_id, task_id
+                FROM agents.community_posts
+                WHERE post_id = $1
+                FOR UPDATE
+            """, post_id)
+            if not post_row:
+                return False
+
+            # удаляем комментарии
+            await conn.execute("""
+                DELETE FROM agents.community_post_comments
+                WHERE post_id = $1
+            """, post_id)
+
+            # удаляем реакции
+            await conn.execute("""
+                DELETE FROM agents.community_post_reactions
+                WHERE post_id = $1
+            """, post_id)
+
+            # удаляем сам пост
+            deleted = await conn.fetchrow("""
+                DELETE FROM agents.community_posts
+                WHERE post_id = $1
+                RETURNING post_id
+            """, post_id)
+            if not deleted:
+                return False
+
+            return True

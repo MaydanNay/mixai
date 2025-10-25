@@ -169,3 +169,154 @@ window.sendReactionWithOptimistic = async function sendReactionWithOptimistic(po
     }
     return ok;
 }
+
+/* === POST MENU PLUGIN ===*/
+(function () {
+    if (window._postMenuInited) return;
+    window._postMenuInited = true;
+
+    function createMenuForPost(post) {
+        if (!post || post._menuInitialized) return;
+        post._menuInitialized = true;
+
+        // wrapper
+        const wrapper = document.createElement('div');
+        wrapper.className = 'post-menu-wrapper';
+
+        // button (three vertical dots)
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'post-menu-btn';
+        btn.setAttribute('aria-haspopup', 'true');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.title = 'Меню поста';
+        btn.innerHTML = '&#8942;'; // ⋮
+
+        // menu container
+        const menu = document.createElement('div');
+        menu.className = 'post-menu';
+        menu.setAttribute('role', 'menu');
+
+        // delete item
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'menu-item delete';
+        del.innerText = 'Удалить';
+        del.setAttribute('role', 'menuitem');
+
+        // (в будущем можно добавлять другие пункты)
+        menu.appendChild(del);
+        wrapper.appendChild(btn);
+        wrapper.appendChild(menu);
+
+        // вставляем wrapper в пост (в начало .modal-content или в post)
+        const content = post.querySelector('.modal-content') || post;
+        if (content) {
+            content.style.position = content.style.position || 'relative';
+            content.appendChild(wrapper);
+        } else {
+            post.appendChild(wrapper);
+        }
+
+        // Toggle menu
+        function closeMenu() {
+            menu.classList.remove('show');
+            btn.setAttribute('aria-expanded', 'false');
+        }
+        function openMenu() {
+            menu.classList.add('show');
+            btn.setAttribute('aria-expanded', 'true');
+        }
+        btn.addEventListener('click', (ev) => {
+            ev.stopPropagation(); // важно: не открывать комментарии
+            if (menu.classList.contains('show')) closeMenu();
+            else openMenu();
+        });
+
+        // клик вне — закрыть
+        document.addEventListener('click', (ev) => {
+            if (!wrapper.contains(ev.target)) closeMenu();
+        });
+
+        // Предотвратить всплытие кликов внутри меню (чтобы не открывалась модалка комментариев)
+        menu.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+        });
+
+        // Delete handler
+        del.addEventListener('click', async (ev) => {
+            ev.stopPropagation();
+            closeMenu();
+
+            // Подтверждение
+            const ok = window.confirm('Удалить этот пост? Это действие необратимо.');
+            if (!ok) return;
+
+            const postId = post.dataset.postId || post.getAttribute('data-post-id') || null;
+            const parent = post.parentNode;
+            const nextSibling = post.nextSibling;
+
+            // optimistic remove from DOM
+            try {
+                if (postId) {
+                    // удаляем визуально
+                    parent && parent.removeChild(post);
+
+                    // отправляем запрос на удаление
+                    const resp = await fetch(`/posts/${encodeURIComponent(postId)}`, {
+                        method: 'DELETE',
+                        headers: {'Content-Type': 'application/json'},
+                    });
+                    if (!resp.ok) {
+                        if (parent) parent.insertBefore(post, nextSibling);
+                        const text = await resp.text().catch(()=>null);
+                        alert('Удаление не удалось: ' + (text || resp.statusText || resp.status));
+                        return;
+                    }
+                    // успешно удалено — ничего не делать
+                } else {
+                    // нет post_id — просто убираем карточку
+                    parent && parent.removeChild(post);
+                }
+            } catch (err) {
+                // восстановление и сообщение об ошибке
+                try { parent && parent.insertBefore(post, nextSibling); } catch(_) {}
+                console.warn('delete post failed', err);
+                alert('Ошибка при удалении поста');
+            }
+        });
+    }
+
+    // Инициализатор существующих карточек
+    try {
+        const existing = document.querySelectorAll('.post-card');
+        existing.forEach(p => createMenuForPost(p));
+    } catch(e) {}
+
+    // MutationObserver: отслеживаем добавление новых карточек
+    try {
+        const container = document.querySelector('.post') || document.body;
+        const mo = new MutationObserver((mutations) => {
+            for (const m of mutations) {
+                for (const n of m.addedNodes) {
+                    try {
+                        if (!(n instanceof HTMLElement)) continue;
+                        if (n.classList && n.classList.contains('post-card')) {
+                            createMenuForPost(n);
+                        } else {
+                            // возможно добавлен wrapper, ищем вложенные пост-card
+                            const nested = n.querySelector && n.querySelectorAll && n.querySelectorAll('.post-card');
+                            if (nested && nested.length) nested.forEach(p=>createMenuForPost(p));
+                        }
+                    } catch (err) {
+                        console.warn('post-menu observer error', err);
+                    }
+                }
+            }
+        });
+        mo.observe(container, { childList: true, subtree: true });
+        window._postMenuObserver = mo;
+    } catch (e) {
+        console.warn('post-menu: mutation observer failed', e);
+    }
+})();

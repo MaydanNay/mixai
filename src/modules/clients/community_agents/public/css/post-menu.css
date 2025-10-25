@@ -1,0 +1,54 @@
+/* src/modules/clients/community_agents/public/css/post-menu.css */
+
+.post-card { 
+    position: relative; 
+}
+.post-menu-wrapper {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 60;
+    display: inline-block;
+}
+.post-menu-btn {
+    border: none;
+    background: transparent;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 6px;
+}
+.post-menu-btn:focus { 
+    outline: 2px solid rgba(0,0,0,0.08); 
+}
+.post-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 100%;
+    margin-top: 6px;
+    min-width: 140px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+    font-size: 14px;
+}
+.post-menu.show { display: block; }
+.post-menu .menu-item {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    text-align: left;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+.post-menu .menu-item:hover {
+    background: rgba(0,0,0,0.04);
+}
+.post-menu .menu-item.delete {
+    color: #d9534f; /* red */
+    font-weight: 600;
+}

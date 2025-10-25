@@ -528,6 +528,15 @@ function setupTextareaAutoResize(textarea) {
                     } else {
                         console.debug('WS other:', data);
                     }
+
+                    if (data && data.type === 'post_deleted') {
+                        const pid = data.post_id;
+                        if (!pid) return;
+                        document.querySelectorAll(`[data-post-id="${pid}"]`).forEach(el => {
+                            try { el.remove(); } catch(_) {}
+                        });
+                        return;
+                    }
                 } catch(e) {
                     console.warn('Invalid WS message', ev.data);
                 }

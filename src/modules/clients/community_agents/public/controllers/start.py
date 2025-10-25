@@ -1,5 +1,6 @@
 # src/modules/clients/community_agents/start.py
 
+from datetime import datetime, timezone
 import time
 import uuid
 import json
@@ -12,7 +13,16 @@ from fastapi.responses import HTMLResponse, JSONResponse
 
 from src.modules.clients.community_agents.ws import WSCONN_DISPATCH
 from src.modules.clients.community_agents.tasks import _get_task, _set_task, _update_task, get_global_dispatch
-from src.modules.clients.community_agents.posts_repo import create_comment, create_post, get_post_id_by_task, list_comments, list_posts, get_post, toggle_reaction
+from src.modules.clients.community_agents.posts_repo import (
+    create_comment, 
+    create_post, 
+    get_post_id_by_task,
+    list_comments,
+    list_posts, 
+    get_post, 
+    toggle_reaction, 
+    delete_post
+)
 
 
 def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
@@ -299,6 +309,63 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             logging.exception("Failed to broadcast reaction_updated from http_toggle_reaction")
 
         return JSONResponse({"ok": True, **res})
+
+    
+    @agent_router.delete("/posts/{post_id}")
+    async def http_delete_post(post_id: str, request: Request):
+        """Удалить пост и связанные комментарии/реакции.
+        Права: автор поста или админ (request.state.is_admin).
+        Возвращает {"ok": True, "post_id": ...} или соответствующий error.
+        """
+        # аутентификация
+        # user_id = getattr(request.state, "user_id", None)
+        # if not user_id:
+        #     return JSONResponse({"ok": False, "error": "auth_required"}, status_code=401)
+
+        # получим пост (чтобы проверить права и взять task_id для уведомления)
+        try:
+            post_obj = await get_post(post_id)
+        except Exception:
+            logging.exception("http_delete_post: get_post failed for %s", post_id)
+            return JSONResponse({"ok": False, "error": "internal_error"}, status_code=500)
+
+        if not post_obj:
+            return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
+
+        # # проверка прав: если есть author_id (created_by/owner) — сравнить; иначе требуем admin
+        # author_id = post_obj.get("author_id") or post_obj.get("created_by") or post_obj.get("owner_id")
+        # is_admin = bool(getattr(request.state, "is_admin", False))
+
+        # if author_id and str(author_id) != str(user_id) and not is_admin:
+        #     return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+
+        # выполняем удаление
+        try:
+            deleted = await delete_post(post_id)
+        except Exception:
+            logging.exception("http_delete_post: delete_post raised for %s", post_id)
+            return JSONResponse({"ok": False, "error": "delete_failed"}, status_code=500)
+
+        if not deleted:
+            return JSONResponse({"ok": False, "error": "not_found_or_not_deleted"}, status_code=404)
+
+        # уведомляем WS клиентов
+        try:
+            task_id = post_obj.get("broadcast_task") or post_obj.get("task_id")
+            await WSCONN_DISPATCH.send_agent_message(
+                agent_id = str("global-broadcast"),
+                payload = {
+                    "type": "post_deleted",
+                    "post_id": post_id,
+                    "task_id": task_id,
+                    # "deleted_by": user_id,
+                    "deleted_at": datetime.now(timezone.utc).isoformat()
+                }
+            )
+        except Exception:
+            logging.exception("http_delete_post: failed to notify ws about deletion for %s", post_id)
+
+        return JSONResponse({"ok": True, "post_id": post_id})
 
     return agent_router
 

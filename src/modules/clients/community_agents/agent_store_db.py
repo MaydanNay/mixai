@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional
 
 from src.database.db_connection import db_conn
 
+
 async def upsert_agent_config(agent_id: str, config: Dict[str, Any]) -> None:
     """Вставляет или обновляет запись. config — произвольная dict (будет сохранена в JSONB).
     Ожидает что config уже содержит agent_id (если нет, присвоит).
