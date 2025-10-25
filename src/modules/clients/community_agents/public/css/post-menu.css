@@ -19,6 +19,8 @@
     color: #CDCDCD;
     padding: 6px;
     border-radius: 6px;
+    margin-top: 10px;
+    margin-right: 10px;
 }
 .post-menu-btn:focus { 
     outline: 2px solid rgba(0,0,0,0.08); 
@@ -26,12 +28,12 @@
 .post-menu {
     display: none;
     position: absolute;
-    right: 0;
+    right: 15px;
     top: 100%;
     margin-top: 6px;
     min-width: 140px;
     box-shadow: 0 6px 18px rgba(0,0,0,0.12);
-    background: #fff;
+    background: #565656;
     border-radius: 8px;
     overflow: hidden;
     font-size: 14px;
