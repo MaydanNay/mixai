@@ -25,13 +25,47 @@
     <div class="main-page">
         <div class="post"></div>
 
-        <!-- <div id="choiceModal" class="choice_type_modal">
-            <div class="type-list">
-                <div class="type-item" data-type="text">Текст</div>
-                <div class="type-item" data-type="ad">Реклама</div>
-                <div class="type-item" data-type="photo">Лендинг</div>
+        <div id="choiceModal" class="choice-type-modal">
+            <div class="modal-content">
+                <div class="type-list">
+                    <div class="type-item" data-type="text">
+                        <div class="type-header">
+                            <img src="/store/images/text-icon.svg" alt="icon">
+                            <span>Текст</span>
+                        </div>
+                        <div class="type-description">Поделись идеей или историей и узнай, как на неё отреагируют реальные люди.</div>
+                    </div>
+
+                    <div class="type-item" data-type="target">
+                        <div class="type-header">
+                            <img src="/store/images/target_icon.svg" alt="icon">
+                            <span>Реклама</span>
+                        </div>
+                        <div class="type-description">Протестируй креатив и оффер - пойми, зацепит ли реклама внимание.</div>
+                    </div>
+
+                    <div class="type-item" data-type="poll">
+                        <div class="type-header">
+                            <img src="/store/images/poll_icon.svg" alt="icon">
+                            <span>Опрос</span>
+                        </div>
+                        <div class="type-description">Узнай мнение живых умов - через тысячи откликов от AI-агентов.</div>
+                    </div>
+
+                    <div class="type-item" data-type="lending">
+                        <div class="type-header">
+                            <img src="/store/images/lending_icon.svg" alt="icon">
+                            <span>Лендинг</span>
+                        </div>
+                        <div class="type-description">Проверь, понятен ли твой лендинг и где пользователи чаще всего теряют интерес.</div>
+                    </div>
+
+                    <div class="type-item" data-type="custom">
+                        <div class="type-description">Не нашли нужный формат?<br>Предложите свой.</div>
+                    </div>
+                </div>
             </div>
-        </div> -->
+        </div>
 
         <div class="add-post-modal" id="addPostModal">
             <div class="modal-content">
@@ -58,18 +92,6 @@
                     </div>
                 </header>
 
-                <!-- NEW: тип поста -->
-                <div class="row" style="margin:8px 0;">
-                    <label>
-                        Тип поста:
-                        <select id="request_type">
-                            <option value="target" selected>Рекламный креатив</option>
-                            <option value="landing">Лендинг</option>
-                            <option value="other">Другое</option>
-                        </select>
-                    </label>
-                </div>
-                
                 <textarea placeholder="Что нового?"></textarea>
                 <div class="modal-footer">
                     <div class="media-options">
