@@ -20,6 +20,30 @@
         .row{margin:6px 0}
         label{display:block; font-size:13px; margin-bottom:4px}
         input[type="text"], textarea, select{width:100%; box-sizing:border-box; padding:6px}
+
+        /* таблица: фиксируем макет чтобы ширины колонок предсказуемы */
+        #tbl { table-layout: fixed; }
+
+        /* делаем колонку профиля шириной ~40% (подкорректируй) */
+        #tbl th:nth-child(5),
+        #tbl td:nth-child(5) {
+        width: 40%;
+        vertical-align: top; /* важно — чтобы профиль начинался сверху */
+        padding: 8px;
+        }
+
+        /* фиксированная высота для профиля: внутри ячейки прокручиваемая область */
+        .profile-block {
+        display: block;        /* чтобы overflow работал корректно внутри td */
+        max-height: 200px;     /* <- желаемая фиксированная высота, поменяй по вкусу */
+        overflow-y: auto;      /* вертикальная прокрутка */
+        padding-right: 8px;    /* место под скролл */
+        box-sizing: border-box;
+        }
+
+        /* немножко стилей для читабельности */
+        .profile-row .label { min-width: 140px; flex-shrink: 0; }
+
     </style>
 </head>
 <body>
@@ -256,20 +280,6 @@
                     const name = a.agent_name || (a.agent && a.agent.agent_name) || '';
                     const role = a.agent_role || (a.agent && a.agent.agent_role) || '';
                     const profileObj = a.profile ? a.profile : (a.agent && a.agent.profile ? a.agent.profile : {});
-                    // const profile = JSON.stringify(profileObj, null, 2);
-                    // const tr = document.createElement('tr');
-                    // tr.innerHTML = `
-                    //     <td>${escapeHtml(pid)}</td>
-                    //     <td>${escapeHtml(bid)}</td>
-                    //     <td>${escapeHtml(name)}</td>
-                    //     <td>${escapeHtml(role)}</td>
-                    //     <td><pre>${escapeHtml(profile)}</pre></td>
-                    //     <td>
-                    //         <button onclick="openEdit('${encodeURIComponent(pid)}')">Редактировать</button>
-                    //         <button onclick="deleteAgent('${encodeURIComponent(pid)}')">Удалить</button>
-                    //     </td>
-                    // `;
-                    // tbody.appendChild(tr);
                     tbody.appendChild(buildRowForAgent(a));
                 }
             } catch(e) {
