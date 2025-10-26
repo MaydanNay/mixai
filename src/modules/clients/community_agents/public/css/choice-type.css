@@ -68,57 +68,91 @@
     font-size: 15px;
     color: #fff;
     overflow: hidden;
-    /* background: rgba(255, 255, 255, 0.018); */
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
     background-size: 12px 12px;
-    transition: all 0.3s ease;
+    transition: transform 0.4s ease;
 }
 
 .type-item:hover {
-    transform: scale(1.03);
-    background: rgba(63, 55, 55, 0.08);
+    transform: scale(1.04);
     cursor: pointer;
 }
 
+/* -------------------- Анимация бликов -------------------- */
 .type-item::before {
     content: "";
     position: absolute;
-    top: 10%;
-    left: 10%;
-    width: 150px;
-    height: 150px;
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
+    inset: 0;
+    border-radius: 17px;
     filter: blur(30px);
     opacity: 0.8;
     z-index: 0;
-    transition: opacity 0.3s ease;
+    transition: all 0.6s ease;
+    background-size: 200% 200%;
+    animation: glowPulse 5s ease-in-out infinite alternate;
 }
 
+/* Эффект мягкого "дыхания" */
+@keyframes glowPulse {
+    0% {
+        transform: scale(3) translate(0px, 0px);
+        opacity: 1.7;
+    }
+    100% {
+        transform: scale(3.05) translate(10px, -10px);
+        opacity: 2.9;
+    }
+    100% {
+        transform: scale(1) translate(0px, 0px);
+        opacity: 1.7;
+    }
+}
 
 .type-item * {
     position: relative;
     z-index: 1;
 }
 
+/* Цвета для каждого типа */
 .type-item[data-type="text"]::before {
-    background: radial-gradient(circle, #bc0530, #a40404);
+  background:
+    radial-gradient(100px circle at 10% 30%, #921414 10%, transparent 50%),
+    radial-gradient(40px circle at 20% 80%, #FFFF00 50%, transparent 50%);
 }
 
 .type-item[data-type="target"]::before {
-    background: radial-gradient(circle, #8b1eff, #5d0cbf);
+  background:
+    radial-gradient(100px circle at 10% 30%, #6E1097 10%, transparent 50%),
+    radial-gradient(40px circle at 20% 80%, #FF0062 50%, transparent 50%);
 }
 
 .type-item[data-type="poll"]::before {
-    background: radial-gradient(circle, #00c851, #007e33);
+  background:
+    radial-gradient(100px circle at 10% 30%, #149800 10%, transparent 50%),
+    radial-gradient(40px circle at 20% 80%, #00FFAA 50%, transparent 50%);
 }
 
 .type-item[data-type="lending"]::before {
-    background: radial-gradient(circle, #0091ff, #004cff);
+  background:
+    radial-gradient(100px circle at 10% 30%, #0091ff 10%, transparent 50%),
+    radial-gradient(40px circle at 20% 80%, #7ab8ff 50%, transparent 50%);
 }
 
 .type-item[data-type="custom"]::before {
-    background: radial-gradient(circle, #555, #222);
+  background:
+    radial-gradient(100px circle at 50% 50%, #444 30%, transparent 50%),
+    radial-gradient(40px circle at 50% 50%, #222 50%, transparent 50%);
+}
+
+.type-item[data-type="custom"]{
+    height: 69px;
+}
+
+.type-item[data-type="custom"] .type-description {
+    padding: 18px;
+    font-size: 13px;
+    font-weight: 300;
+    text-align: center;
 }

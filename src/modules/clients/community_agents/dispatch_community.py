@@ -513,7 +513,11 @@ class DispatchCommunity():
         #     "image_response": image_payload or ""
         # }]
 
-        assistant_messages = await assistant_response_handler.process_and_split_block_response(assistant_response, max_length=999)
+        assistant_messages = await assistant_response_handler.process_and_split_block_response(
+            assistant_response = assistant_response, 
+            max_length = 999, 
+            allow_block_split = False
+        )
         logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
 
         # Отправка с попытками

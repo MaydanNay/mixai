@@ -1,5 +1,6 @@
 # src/modules/bots/handler/handler_agent_response.py
 
+import json
 import re
 import logging
 import textwrap
@@ -20,8 +21,8 @@ class AIResponseHandler:
         for ch in ["*", "'", '"', "|", "#", "<", ">", "«", "»"]:
             text = text.replace(ch, "")
 
-        # Заменяем символ «-» на стандартный дефис «-»
-        text = text.replace("-", "-")
+        # Заменяем тире «—» на стандартный дефис «-»
+        text = text.replace("—", "-")
 
         # Заменяем табуляции на пробелы
         text = text.replace("\t", " ")
@@ -106,7 +107,12 @@ class AIResponseHandler:
         return [cls.process_block(entry)]
 
     @classmethod
-    async def process_and_split_block_response(cls, assistant_response: str, max_length: int = 999) -> List[Dict[str, str]]:
+    async def process_and_split_block_response(
+        cls, 
+        assistant_response: str, 
+        max_length: int = 999,
+        allow_block_split: bool = True
+    ) -> List[Dict[str, str]]:
         """Обрабатывает ответ ассистента, разбивая его на текстовые и изображенческие части.
         Сначала текст делится на блоки по символу '|' и двойным переводам строки, затем каждый блок обрабатывается.
         Если текст блока превышает max_length, он дополнительно разбивается.
@@ -115,8 +121,64 @@ class AIResponseHandler:
             logging.error("Пустой assistant_response")
             return []
 
+
+
+
+        # Преобразуем assistant_response в строку (если это dict/obj)
+        text_input = None
+        try:
+            if isinstance(assistant_response, dict):
+                # Попытки найти полезное поле
+                for key in ("final_output", "final", "output", "text", "content", "message"):
+                    if key in assistant_response and assistant_response.get(key):
+                        val = assistant_response.get(key)
+                        text_input = val if isinstance(val, str) else json.dumps(val, ensure_ascii=False)
+                        break
+                # fallback — если есть choices/message->content
+                if text_input is None:
+                    # примеры структуры: {"choices":[{"message":{"content":"..."}}]}
+                    try:
+                        if "choices" in assistant_response and isinstance(assistant_response["choices"], (list, tuple)) and assistant_response["choices"]:
+                            first = assistant_response["choices"][0]
+                            if isinstance(first, dict):
+                                # common path: {"message":{"content": "..."}}
+                                msg = first.get("message") or first
+                                if isinstance(msg, dict) and msg.get("content"):
+                                    text_input = msg.get("content")
+                    except Exception:
+                        pass
+                # окончательный fallback — сериализуем весь dict
+                if text_input is None:
+                    text_input = json.dumps(assistant_response, ensure_ascii=False)
+            else:
+                # если это объект с атрибутом final_output
+                if hasattr(assistant_response, "final_output"):
+                    fo = getattr(assistant_response, "final_output")
+                    text_input = fo if isinstance(fo, str) else json.dumps(fo, ensure_ascii=False)
+                else:
+                    text_input = str(assistant_response)
+        except Exception:
+            logging.exception("Ошибка при приведении assistant_response к тексту; используем str()")
+            try:
+                text_input = str(assistant_response)
+            except Exception:
+                text_input = ""
+
+        if not text_input:
+            return []
+
+
+
         result: List[Dict[str, str]] = []
-        blocks = cls.split_into_blocks(assistant_response)
+
+        # Если запрещено разделение по блокам — рассматриваем весь текст как один блок
+        if allow_block_split:
+            blocks = cls.split_into_blocks(text_input)
+        else:
+            # Очищаем и используем как единый блок (без разбиения по '|' и пустым строкам)
+            single = text_input.strip()
+            blocks = [single] if single else []
+
         for block in blocks:
             msg = cls.process_block(block)
             text_entry = msg["text_response"]
