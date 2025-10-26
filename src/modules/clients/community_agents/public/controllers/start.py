@@ -429,7 +429,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             logging.exception("upload_post_media failed")
             return JSONResponse({"ok": False, "detail": str(e)}, status_code=500)
 
-        url = f"/uploads/posts/{final_name}"
+        url = f"https://mxr.kz/uploads/posts/{final_name}"
         logging.info("upload_post_media done: %s -> %s", orig_name, url)
         return JSONResponse({"ok": True, "url": url, "name": orig_name})
 
