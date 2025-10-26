@@ -31,7 +31,6 @@ from src.modules.clients.community_agents.tasks import start_global_dispatch_bac
 
 # sub-apps агентов
 from src.modules.bots.assistant.agent_server import assistant
-from src.modules.bots.foryouflowers.agent_server import consultant
 
 # Инициализация планировщика
 scheduler = AsyncIOScheduler()
