@@ -18,7 +18,7 @@ async def build_system_instruction_for_customer(agent_id: str, override_type: st
 
     try:
         system_instr = build_instruction(cfg, content_type=override_type)
-        logging.info(f"system_instr: {system_instr}")
+        # logging.info(f"system_instr: {system_instr}")
     except Exception:
         logging.exception("Failed to build instruction for %s with type=%s", agent_id, override_type)
     return system_instr, cfg
