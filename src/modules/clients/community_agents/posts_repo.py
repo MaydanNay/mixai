@@ -5,20 +5,6 @@ from typing import Optional, List, Dict, Any
 
 from src.database.db_connection import db_conn
 
-# def _record_to_dict(r: Any) -> Dict[str, Any]:
-#     return {
-#         "post_id": str(r["post_id"]),
-#         "thread_id": str(r["thread_id"]),
-#         "content": r["content"],
-#         "access": r["access"],
-#         "request_type": r["request_type"],
-#         "attachments": r["attachments"] if r["attachments"] is not None else [],
-#         "created": r["created"].isoformat() if hasattr(r["created"], "isoformat") else r["created"],
-#         "like_count": int(r["like_count"]),
-#         "dislike_count": int(r["dislike_count"]),
-#         "comment_count": int(r["comment_count"]),
-#         "broadcast_task": r["task_id"],
-#     }
 def _record_to_dict(r: Any) -> Dict[str, Any]:
     attachments = r.get("attachments") if r is not None else None
     if attachments is None:

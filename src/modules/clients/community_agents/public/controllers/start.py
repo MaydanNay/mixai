@@ -189,7 +189,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         else:
             task_id = None
 
-        logging.info(attachments)
+        logging.info(f"[start.py] attachments: {attachments}")
         
         # Сохраняем пост в БД
         post = await create_post(
@@ -231,11 +231,19 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             async def _run_broadcast(tid: str, cont: str, rtype: str, pl: Dict[str, Any]):
                 try:
                     dispatch = get_global_dispatch()
+
+                    images_to_send = pl.get("images") or pl.get("attachments") or []
+                    files_to_send = pl.get("files") or pl.get("files_meta") or []
+
+                    logging.info("broadcast task %s: images_to_send count=%d, files_to_send count=%d",
+                        tid, len(images_to_send), len(files_to_send)
+                    )
+
                     summary = await dispatch.broadcast_user_message(
                         thread_id = thread_id,
                         content = cont,
-                        images = pl.get("images"),
-                        files = pl.get("files"),
+                        images = images_to_send,
+                        files = files_to_send,
                         project_id = pl.get("project_id"),
                         concurrency = concurrency,
                         prewarm = prewarm,
@@ -431,7 +439,6 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             logging.exception("upload_post_media failed")
             return JSONResponse({"ok": False, "detail": str(e)}, status_code=500)
 
-        # url = f"https://mxr.kz/uploads/posts/{final_name}"
         url = f"/uploads_posts/posts/{final_name}"
         logging.info("upload_post_media done: %s -> %s", orig_name, url)
         logging.info("Saved file on disk: %s", final_path)
