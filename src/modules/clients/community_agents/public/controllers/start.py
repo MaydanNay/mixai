@@ -1,15 +1,20 @@
 # src/modules/clients/community_agents/start.py
 
-from datetime import datetime, timezone
+import os
 import time
 import uuid
 import json
 import asyncio
 import logging
+import aiofiles
+import mimetypes
+from PIL import Image
+from io import BytesIO
 from typing import Dict, Any
-from fastapi import APIRouter, Request
+from datetime import datetime, timezone
 from fastapi import WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
+from fastapi import APIRouter, HTTPException, UploadFile, File, Request
 
 from src.modules.clients.community_agents.ws import WSCONN_DISPATCH
 from src.modules.clients.community_agents.tasks import _get_task, _set_task, _update_task, get_global_dispatch
@@ -24,11 +29,14 @@ from src.modules.clients.community_agents.posts_repo import (
     delete_post
 )
 
+BASE_UPLOAD = os.path.join(os.getcwd(), ".uploads", "posts")
+os.makedirs(BASE_UPLOAD, exist_ok=True)
 
 def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
     @agent_router.get("/orda", response_class=HTMLResponse)
     async def orda(request: Request):
         return templates.TemplateResponse("main-page.html", {"request": request})
+
 
 
     @agent_router.websocket("/ws/agent/{agent_id}")
@@ -354,5 +362,65 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
         return JSONResponse({"ok": True, "post_id": post_id})
 
+
+
+
+    @agent_router.post("/posts/media/upload")
+    async def upload_post_media(file: UploadFile = File(...)):
+        orig_name = file.filename or "file"
+        ext = os.path.splitext(orig_name)[1].lower()
+        unique = uuid.uuid4().hex
+        safe_name = f"{unique}_{orig_name}"
+        target_path = os.path.join(BASE_UPLOAD, safe_name)
+
+        max_size = 100 * 1024 * 1024
+
+        # if image and not svg -> try convert to jpeg to normalize
+        content_type = file.content_type or ""
+        try:
+            if content_type.startswith("image/") and ext not in (".svg", ".svgz"):
+                data = await file.read()
+                if len(data) > max_size:
+                    raise HTTPException(status_code=400, detail="File too large")
+                try:
+                    img = Image.open(BytesIO(data)).convert("RGB")
+                    safe_name = f"{unique}_{os.path.splitext(orig_name)[0]}.jpg"
+                    target_path = os.path.join(BASE_UPLOAD, safe_name)
+                    img.save(target_path, "JPEG", quality=85)
+                except Exception:
+                    async with aiofiles.open(target_path, "wb") as out_f:
+                        await out_f.write(data)
+            else:
+                size = 0
+                async with aiofiles.open(target_path, "wb") as out_f:
+                    while True:
+                        chunk = await file.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        size += len(chunk)
+                        if size > max_size:
+                            await out_f.close()
+                            os.remove(target_path)
+                            raise HTTPException(status_code=400, detail="File too large")
+                        await out_f.write(chunk)
+        except HTTPException:
+            raise
+        except Exception as e:
+            logging.exception("upload_post_media failed")
+            raise HTTPException(status_code=500, detail="upload failed")
+
+        url = f"/uploads/posts/{safe_name}"
+        return JSONResponse({"ok": True, "url": url, "name": orig_name})
+
+
+    @agent_router.get("/uploads/posts/{filename:path}")
+    async def serve_post_media(filename: str, request: Request):
+        path = os.path.join(BASE_UPLOAD, filename)
+        if not os.path.exists(path):
+            raise HTTPException(status_code=404, detail="Not found")
+        ext = os.path.splitext(filename)[1].lower()
+        media_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        return FileResponse(path, media_type=media_type, headers={"Access-Control-Allow-Origin": "*"})
+        
     return agent_router
 

@@ -14,3 +14,11 @@ class OpenAIAgents():
             agent_id=self.agent_id, 
             customer_id=self.customer_id
         )
+
+        # # Главный агент - AI-консультант
+        # self.AI_agent = Agent(
+        #     name=f"AI-консультант",
+        #     instructions=INSTRUCTION + INSTRUCTION_PRODUCT_SUBAGENT + INSTRUCTION_ORDER_SUBAGENT,
+        #     model="gpt-4o-mini",
+        #     mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
+        # )

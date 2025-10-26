@@ -626,10 +626,13 @@ function setupTextareaAutoResize(textarea) {
                 async function uploadFileToServer(file) {
                     const form = new FormData();
                     form.append('file', file);
-                    const resp = await fetch('/upload', { method: 'POST', body: form });
-                    const j = await resp.json();
-                    if (!resp.ok || !j || !j.ok) throw new Error('upload failed');
-                    return j.url; // ожидаем url публичного файла
+                    const resp = await fetch('/posts/media/upload', { 
+                        method: 'POST', 
+                        body: form 
+                    });
+                    const j = await resp.json().catch(() => null);
+                    if (!resp.ok || !j || !j.ok) throw new Error('upload failed'+ (j && j.detail || resp.status));
+                    return j.url;
                 }
 
                 const attachments = [];

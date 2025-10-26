@@ -18,7 +18,7 @@
         clearTimeout(hideTimeout);
         hideTimeout = setTimeout(hideNav, HIDE_DELAY);
     }
-    ['mousemove','keydown','scroll','touchstart','touchmove']
+    ['mousemove', 'keydown', 'scroll', 'touchstart', 'touchmove']
         .forEach(evt => document.addEventListener(evt, showNav, { passive: true }));
 
     window.addEventListener('load', restartTimer);
@@ -58,7 +58,7 @@
             // предотвратить всплытие если надо
             ev.stopPropagation();
 
-            const type = item.dataset.type || 'other';
+            const type = item.dataset.type || 'general';
 
             // Пока требование: при клике на "Текст" — открыть модалку ввода текста
             if (type === 'text') {
@@ -67,7 +67,7 @@
                 const reqSelect = document.getElementById('request_type');
                 if (reqSelect) {
                     if (reqSelect.tagName === 'SELECT' && reqSelect.options) {
-                        reqSelect.value = Array.from(reqSelect.options).some(o => o.value === 'text') ? 'text' : 'other';
+                        reqSelect.value = Array.from(reqSelect.options).some(o => o.value === 'text') ? 'text' : 'general';
                     } else {
                         reqSelect.value = 'text';
                     }
@@ -127,8 +127,6 @@
                 }
                 return;
             }
-
-            // fallback
             choiceModal.classList.remove('show');
         });
     });

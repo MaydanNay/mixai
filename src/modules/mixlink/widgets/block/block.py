@@ -4,24 +4,17 @@ import json
 import uuid
 import logging
 import aiofiles
+from PIL import Image
 from urllib.parse import urlparse
 from typing import Any, Dict, List, Optional
 from fastapi.templating import Jinja2Templates
+from starlette.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Body, File, Form, Request, HTTPException, UploadFile, Depends
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
-import aiofiles
-import os
-import uuid
-import json
-import logging
-from typing import List, Optional, Dict, Any
-from fastapi import Form, File, UploadFile
-from starlette.concurrency import run_in_threadpool
-from PIL import Image
 
 # Размеры блоков (пока не используется в коде, но оставляем для будущего)
 SIZE_MAP = {"large": (1520, 720), "small": (360, 360),}

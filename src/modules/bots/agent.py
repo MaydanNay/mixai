@@ -24,7 +24,7 @@ from src.database.db_connection import db_conn
 from src.modules.bots.agent_role import agent_role
 from src.server.mcp.mcp_memory import MemoryServer
 from src.modules.base.utils.openai_client import OpenAIWrapper
-from src.modules.bots.foryouflowers.subagents import OpenAIAgents
+from src.modules.bots.assistant.subagents import OpenAIAgents
 from src.modules.bots.tools.parse_tool import make_parse_document_tool
 from src.database.db_queries_history import _normalize_to_role_content
 from src.modules.bots.agent_tools import _register_tool_use, knowledge_retriever

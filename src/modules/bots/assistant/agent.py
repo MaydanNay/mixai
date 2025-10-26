@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from agents import Agent, Runner, FunctionTool, RunContextWrapper
 
 from src.server.mcp.mcp_a2a_list import A2AList
-from src.modules.bots.foryouflowers.subagents import OpenAIAgents
+from src.modules.bots.assistant.subagents import OpenAIAgents
 from src.modules.bots.assistant.agent_client import call_agent
 
 # Настройка логирования

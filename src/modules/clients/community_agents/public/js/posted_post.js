@@ -124,7 +124,9 @@ function getPostIdFromElement(el) {
                             link.textContent = a.name || 'file';
                             mediaArea.appendChild(link);
                         }
-                    } catch(e) { console.warn('render attachment failed', e); }
+                    } catch(e) { 
+                        console.warn('render attachment failed', e); 
+                    }
                 });
             }
 
