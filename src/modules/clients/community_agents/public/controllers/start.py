@@ -187,6 +187,8 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         else:
             task_id = None
 
+        logging.info(attachments)
+
         # Сохраняем пост в БД
         post = await create_post(
             post_id = pid,
@@ -248,7 +250,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                     except Exception:
                         logging.exception("failed to update task on error")
             try:
-                asyncio.create_task(_run_broadcast(task_id, content, request_type, payload or {}))
+                asyncio.create_task(_run_broadcast(task_id, content, request_type, {}))
             except Exception:
                 logging.exception("failed to create background broadcast task")
 
