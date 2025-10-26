@@ -434,8 +434,8 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             logging.exception("upload_post_media failed")
             return JSONResponse({"ok": False, "detail": str(e)}, status_code=500)
 
-        url = f"https://mxr.kz/uploads/posts/{final_name}"
-        # url = f"/uploads/posts/{final_name}"
+        # url = f"https://mxr.kz/uploads/posts/{final_name}"
+        url = f"/uploads/posts/{final_name}"
         logging.info("upload_post_media done: %s -> %s", orig_name, url)
         logging.info("Saved file on disk: %s", final_path)
 
@@ -449,9 +449,14 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
         if not os.path.exists(path):
             raise HTTPException(status_code=404, detail="Not found")
+        
         ext = os.path.splitext(filename)[1].lower()
         media_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
-        return FileResponse(path, media_type=media_type, headers={"Access-Control-Allow-Origin": "*"})
+        return FileResponse(
+            path, 
+            media_type = media_type, 
+            headers = { "Access-Control-Allow-Origin": "*" }
+        )
         
     return agent_router
 
