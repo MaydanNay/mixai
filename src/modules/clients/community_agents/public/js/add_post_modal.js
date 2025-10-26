@@ -364,7 +364,7 @@ function setupTextareaAutoResize(textarea) {
                     </header>
                     <div class="post-body">
                         ${text ? `<p class="post-text">${escapeHtml(text)}</p>` : ""}
-                        <div class="post-media-area"></div>
+                        <div class="preview"></div>
                     </div>
                     <div class="post-actions">
                         <button class="like-btn">
@@ -680,7 +680,7 @@ function setupTextareaAutoResize(textarea) {
                 // render returned attachments into optimistic post
                 if (returnedPost && Array.isArray(returnedPost.attachments) && returnedPost.attachments.length) {
                     try {
-                        const mediaArea = post.querySelector('.post-media-area');
+                        const mediaArea = post.querySelector('.preview');
                         if (mediaArea) {
                             returnedPost.attachments.forEach(a => {
                                 try {
