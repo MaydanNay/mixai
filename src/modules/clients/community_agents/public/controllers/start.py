@@ -171,12 +171,12 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
     @agent_router.post("/posts")
     async def http_create_post(payload: Dict[str, Any]):
         content = str(payload.get("content", "")).strip()
+        attachments = payload.get("attachments", None)
         if not content and not attachments:
             return JSONResponse({"ok": False, "error": "content_required"}, status_code=400)
 
         access = payload.get("access", "public")
         request_type = payload.get("request_type", payload.get("type", "other"))
-        attachments = payload.get("attachments", None)
 
         pid = str(uuid.uuid4())
         thread_id = str(uuid.uuid4())
