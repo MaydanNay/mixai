@@ -30,7 +30,12 @@ from src.modules.clients.community_agents.posts_repo import (
     delete_post
 )
 
-BASE_UPLOAD = os.path.join(os.getcwd(), ".uploads", "posts")
+# BASE_UPLOAD = os.environ.get("MXR_UPLOAD_DIR", os.path.join(os.getcwd(), ".uploads", "posts"))
+# BASE_UPLOAD = os.path.abspath(BASE_UPLOAD)
+# os.makedirs(BASE_UPLOAD, exist_ok=True)
+
+# Создаём все возможные папки раз и навсегда
+BASE_UPLOAD = ".uploads/posts"
 os.makedirs(BASE_UPLOAD, exist_ok=True)
 
 def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
@@ -430,7 +435,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             return JSONResponse({"ok": False, "detail": str(e)}, status_code=500)
 
         # url = f"https://mxr.kz/uploads/posts/{final_name}"
-        url = f"/uploads/media/{final_name}"
+        url = f"/uploads/posts/{final_name}"
         logging.info("upload_post_media done: %s -> %s", orig_name, url)
         logging.info("Saved file on disk: %s", final_path)
 
