@@ -51,10 +51,10 @@
     </table>
 
     <div id="modalOverlay"></div>
+    
     <div id="editModal" role="dialog" aria-hidden="true" style="display:none; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); background:#fff; padding:16px; border:1px solid #ccc; box-shadow:0 2px 10px rgba(0,0,0,.2); z-index:1000; width:880px; max-height:80vh; overflow:auto;">
         <h4>Редактировать</h4>
         <div class="row"><label>Agent ID</label><input id="edit_agent_id" type="text" readonly/></div>
-        <div class="row"><label>Business ID</label><input id="edit_business_id" type="text" readonly/></div>
         <div class="row"><label>Agent name</label><input id="edit_agent_name" type="text"/></div>
         <div class="row"><label>Agent role</label><input id="edit_agent_role" type="text"/></div>
 
@@ -110,7 +110,8 @@
             </select>
         <div class="row">
             <label>Стиль юмора</label>
-            <input id="edit_humor_style" type="text"/></div>
+            <input id="edit_humor_style" type="text"/>
+        </div>
         <div class="row">
             <label>Использует смайлики в общение</label>
             <select id="edit_use_emojis">
@@ -230,276 +231,404 @@
         </div>
     </div>
 
-<script>
-// заменить существующий обработчик autoCreate5 на это:
-document.getElementById('autoCreate').addEventListener('click', async () => {
-    // Переход на страницу автосоздания, где можно задать критерии
-    window.location.href = '/store/agents/autocreate';
-});
+    <script>
+        document.getElementById('autoCreate').addEventListener('click', async () => {
+            window.location.href = '/store/agents/autocreate';
+        });
 
-async function load(business_id) {
-    const q = business_id ? '?business_id=' + encodeURIComponent(business_id) : '';
-    document.getElementById('count').innerText = 'loading...';
-    try {
-        const res = await fetch('/store/agents/list.json' + q);
-        const j = await res.json();
-        if (!j.ok) {
-            document.getElementById('count').innerText = 'error';
-            console.error(j);
-            return;
+        async function load(business_id) {
+            const q = business_id ? '?business_id=' + encodeURIComponent(business_id) : '';
+            document.getElementById('count').innerText = 'loading...';
+            try {
+                const res = await fetch('/store/agents/list.json' + q);
+                const j = await res.json();
+                if (!j.ok) {
+                    document.getElementById('count').innerText = 'error';
+                    console.error(j);
+                    return;
+                }
+                const tbody = document.querySelector('#tbl tbody');
+                tbody.innerHTML = '';
+                document.getElementById('count').innerText = `${j.count} agents`;
+                for (const a of j.agents) {
+                    const pid = a.agent_id || (a.agent && a.agent.agent_id) || '';
+                    const bid = a.business_id || (a.agent && a.agent.business_id) || '';
+                    const name = a.agent_name || (a.agent && a.agent.agent_name) || '';
+                    const role = a.agent_role || (a.agent && a.agent.agent_role) || '';
+                    const profileObj = a.profile ? a.profile : (a.agent && a.agent.profile ? a.agent.profile : {});
+                    // const profile = JSON.stringify(profileObj, null, 2);
+                    // const tr = document.createElement('tr');
+                    // tr.innerHTML = `
+                    //     <td>${escapeHtml(pid)}</td>
+                    //     <td>${escapeHtml(bid)}</td>
+                    //     <td>${escapeHtml(name)}</td>
+                    //     <td>${escapeHtml(role)}</td>
+                    //     <td><pre>${escapeHtml(profile)}</pre></td>
+                    //     <td>
+                    //         <button onclick="openEdit('${encodeURIComponent(pid)}')">Редактировать</button>
+                    //         <button onclick="deleteAgent('${encodeURIComponent(pid)}')">Удалить</button>
+                    //     </td>
+                    // `;
+                    // tbody.appendChild(tr);
+                    tbody.appendChild(buildRowForAgent(a));
+                }
+            } catch(e) {
+                document.getElementById('count').innerText = 'fetch error';
+                console.error(e);
+            }
         }
-        const tbody = document.querySelector('#tbl tbody');
-        tbody.innerHTML = '';
-        document.getElementById('count').innerText = `${j.count} agents`;
-        for (const a of j.agents) {
+
+        function escapeHtml(s) {
+            if (!s) return '';
+            return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+        }
+
+        function esc(s) {
+            if (s === null || s === undefined) return '';
+            return escapeHtml(String(s));
+        }
+
+        const LABELS = {
+            gender: "Пол",
+            birth: "Дата рождения",
+            country: "Страна",
+            city: "Город",
+            education: "Образование",
+            occupation_history: "История занятости",
+            current_occupation: "Текущая профессия",
+            major_events: "Важные события",
+            expertise: "Области экспертизы",
+            hard_skills: "Hard-скиллы",
+            soft_skills: "Soft-скиллы",
+            languages: "Языки",
+            core_values: "Основные ценности",
+            motivations: "Мотивация",
+            short_goals: "Краткосрочные цели",
+            long_goals: "Долгосрочные цели",
+            daily_routine: "Ежедневная рутина",
+            personality: "Личность",
+            tone: "Тон общения",
+            verbosity: "Многословность",
+            humor_style: "Стиль юмора",
+            use_emojis: "Использует смайлики",
+            quirks: "Странности",
+            financial: "Финансы",
+            behavioral: "Поведение",
+            demographics: "Демография",
+            favorite_topics: "Любимые темы",
+            disliked_topics: "Нелюбимые темы",
+            persona_notes: "Примечания"
+        };
+
+        // --- маппинг значений ключей -> Русский текст
+        const VALUE_MAPS = {
+            gender: { male: "Мужской", female: "Женский" },
+            tone: { formal: "Формальный", informal: "Неформальный", concise: "Лаконичный", detailed: "Подробный" },
+            verbosity: { low: "Низкая", medium: "Средняя", high: "Высокая" },
+            income_type: { salary: "Зарплата", freelance: "Фриланс", business: "Бизнес", pension: "Пенсия", student: "Студент", unemployed: "Безработный" },
+            marital_status: { married: "В браке", single: "Не в браке", divorced: "Разведён" },
+            use_emojis: { "true": "Да", "false": "Нет", true: "Да", false: "Нет" }
+        };
+
+        // --- рендер значения (поддерживает массивы и объекты)
+        function renderValueItem(key, val) {
+            if (val === null || val === undefined || val === '') return '';
+            // если есть маппинг — используем
+            if (VALUE_MAPS[key] && VALUE_MAPS[key][String(val)] !== undefined) return VALUE_MAPS[key][String(val)];
+            return val;
+        }
+
+        function renderValue(key, value) {
+            if (value === null || value === undefined || value === '') return '<span class="empty">—</span>';
+            if (Array.isArray(value)) {
+                if (value.length === 0) return '<span class="empty">—</span>';
+                return '<ul class="profile-list">' + value.map(v => `<li>${esc(renderValueItem(key, v))}</li>`).join('') + '</ul>';
+            }
+            if (typeof value === 'object') {
+                if (key === 'financial' || key === 'behavioral' || key === 'demographics') {
+                    return '<div class="nested">' + Object.entries(value).map(([k,v]) => `<div class="kv"><strong>${esc(k)}:</strong> ${esc(String(v))}</div>`).join('') + '</div>';
+                }
+                return '<div class="nested">' + Object.entries(value).map(([k,v]) => `<div class="kv"><strong>${esc(k)}:</strong> ${esc(String(v))}</div>`).join('') + '</div>';
+            }
+            return esc(renderValueItem(key, value));
+        }
+
+        // --- собираем HTML профиля по заранее упорядоченному списку полей
+        function generateProfileHtml(p) {
+            if (!p || Object.keys(p).length === 0) return '<i>профиль пуст</i>';
+            const ordered = [
+                'gender','birth','country','city','education','occupation_history','current_occupation','major_events',
+                'expertise','hard_skills','soft_skills','languages','core_values','motivations','short_goals','long_goals','daily_routine',
+                'personality','tone','verbosity','humor_style','use_emojis','quirks',
+                'financial','behavioral','demographics','favorite_topics','disliked_topics','persona_notes'
+            ];
+            let out = '<div class="profile-block">';
+            for (const key of ordered) {
+                if (!(key in p)) continue;
+                const label = LABELS[key] || key;
+                out += `<div class="profile-row"><div class="label">${esc(label)}:</div><div class="value">${renderValue(key, p[key])}</div></div>`;
+            }
+            out += '</div>';
+            return out;
+        }
+
+        // --- небольшой CSS (можно добавить в <style>)
+        const styleEl = document.createElement('style');
+        styleEl.textContent = `
+            .profile-block{font-size:13px; line-height:1.35}
+            .profile-row{display:flex; gap:10px; padding:4px 0; border-bottom:1px solid #f0f0f0}
+            .profile-row .label{min-width:160px; font-weight:600; color:#222}
+            .profile-row .value{flex:1}
+            .profile-list{margin:0 0 0 12px;padding-left:16px}
+            .nested{background:#fafafa;padding:6px;border-radius:6px}
+            .empty{color:#999}
+        `;
+        document.head.appendChild(styleEl);
+
+        function buildRowForAgent(a) {
             const pid = a.agent_id || (a.agent && a.agent.agent_id) || '';
             const bid = a.business_id || (a.agent && a.agent.business_id) || '';
             const name = a.agent_name || (a.agent && a.agent.agent_name) || '';
             const role = a.agent_role || (a.agent && a.agent.agent_role) || '';
             const profileObj = a.profile ? a.profile : (a.agent && a.agent.profile ? a.agent.profile : {});
-            const profile = JSON.stringify(profileObj, null, 2);
+
             const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td>${escapeHtml(pid)}</td>
-                <td>${escapeHtml(bid)}</td>
-                <td>${escapeHtml(name)}</td>
-                <td>${escapeHtml(role)}</td>
-                <td><pre>${escapeHtml(profile)}</pre></td>
-                <td>
-                    <button onclick="openEdit('${encodeURIComponent(pid)}')">Редактировать</button>
-                    <button onclick="deleteAgent('${encodeURIComponent(pid)}')">Удалить</button>
-                </td>
-            `;
-            tbody.appendChild(tr);
+
+            const td1 = document.createElement('td'); td1.textContent = pid; tr.appendChild(td1);
+            const td2 = document.createElement('td'); td2.textContent = bid; tr.appendChild(td2);
+            const td3 = document.createElement('td'); td3.textContent = name; tr.appendChild(td3);
+            const td4 = document.createElement('td'); td4.textContent = role; tr.appendChild(td4);
+
+            const tdProfile = document.createElement('td');
+            tdProfile.innerHTML = generateProfileHtml(profileObj); // уже экранируем внутри
+            tr.appendChild(tdProfile);
+
+            const tdActions = document.createElement('td');
+            tdActions.innerHTML = `<button onclick="openEdit('${encodeURIComponent(pid)}')">Редактировать</button>
+                                <button onclick="deleteAgent('${encodeURIComponent(pid)}')">Удалить</button>`;
+            tr.appendChild(tdActions);
+
+            return tr;
         }
-    } catch(e) {
-        document.getElementById('count').innerText = 'fetch error';
-        console.error(e);
-    }
-}
 
-function escapeHtml(s) {
-    if (!s) return '';
-    return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-}
-
-document.getElementById('refresh').addEventListener('click', () => {
-    load(document.getElementById('filter').value.trim());
-});
-document.getElementById('createManual').addEventListener('click', () => {
-    window.open('/store/agents/create', '_blank');
-});
-window.addEventListener('focus', () => load(document.getElementById('filter').value.trim()));
-window.addEventListener('DOMContentLoaded', () => load(''));
-
-
-/* Modal + edit flow */
-function showModal(show) {
-    document.getElementById('modalOverlay').style.display = show ? 'block' : 'none';
-    document.getElementById('editModal').style.display = show ? 'block' : 'none';
-    document.getElementById('editModal').setAttribute('aria-hidden', show ? 'false' : 'true');
-}
-
-async function openEdit(agent_id) {
-    const id = decodeURIComponent(agent_id);
-    try {
-        const res = await fetch('/store/agents/' + encodeURIComponent(id) + '.json');
-        const j = await res.json();
-        if(!j.ok) {
-            alert('agent not found');
-            return;
-        }
-        const a = j.agent;
-        document.getElementById('edit_agent_id').value = a.agent_id || '';
-        document.getElementById('edit_business_id').value = a.business_id || '';
-        document.getElementById('edit_agent_name').value = a.agent_name || '';
-        document.getElementById('edit_agent_role').value = a.agent_role || '';
-
-        const p = a.profile || {};
-
-        // простые поля
-        document.getElementById('edit_gender').value = p.gender || '';
-        document.getElementById('edit_birth').value = p.birth || '';
-        document.getElementById('edit_country').value = p.country || '';
-        document.getElementById('edit_city').value = p.city || '';
-        document.getElementById('edit_education').value = Array.isArray(p.education) ? p.education.join(', ') : (p.education || '');
-        document.getElementById('edit_occupation_history').value = Array.isArray(p.occupation_history) ? p.occupation_history.join('\n') : (p.occupation_history || '');
-        document.getElementById('edit_current_occupation').value = p.current_occupation || '';
-        document.getElementById('edit_major_events').value = p.major_events || '';
-
-        document.getElementById('edit_expertise').value = Array.isArray(p.expertise) ? p.expertise.join(', ') : (p.expertise || '');
-        document.getElementById('edit_hard_skills').value = Array.isArray(p.hard_skills) ? p.hard_skills.join(', ') : (p.hard_skills || '');
-        document.getElementById('edit_soft_skills').value = Array.isArray(p.soft_skills) ? p.soft_skills.join(', ') : (p.soft_skills || '');
-        document.getElementById('edit_languages').value = Array.isArray(p.languages) ? p.languages.join(', ') : (p.languages || '');
-
-        document.getElementById('edit_core_values').value = Array.isArray(p.core_values) ? p.core_values.join(', ') : (p.core_values || '');
-        document.getElementById('edit_motivations').value = p.motivations || '';
-        document.getElementById('edit_short_goals').value = p.short_goals || '';
-        document.getElementById('edit_long_goals').value = p.long_goals || '';
-        document.getElementById('edit_daily_routine').value = p.daily_routine || '';
-
-        document.getElementById('edit_personality').value = p.personality || '';
-        document.getElementById('edit_tone').value = p.tone || '';
-        document.getElementById('edit_verbosity').value = p.verbosity || '';
-        document.getElementById('edit_humor_style').value = p.humor_style || '';
-        document.getElementById('edit_use_emojis').value = p.use_emojis ? 'true' : 'false';
-        document.getElementById('edit_quirks').value = Array.isArray(p.quirks) ? p.quirks.join(', ') : (p.quirks || '');
-
-        // financial
-        const fin = p.financial || {};
-        document.getElementById('edit_income_monthly').value = fin.income_monthly || '';
-        document.getElementById('edit_income_type').value = fin.income_type || '';
-        document.getElementById('edit_income_sources').value = Array.isArray(fin.income_sources) ? fin.income_sources.join(', ') : (fin.income_sources || '');
-        document.getElementById('edit_expenses_monthly').value = fin.expenses_monthly || '';
-        document.getElementById('edit_expenses_breakdown').value = (fin.expenses_breakdown && typeof fin.expenses_breakdown === 'object') ? Object.entries(fin.expenses_breakdown).map(([k,v]) => `${k}:${v}`).join(',') : (fin.expenses_breakdown || '');
-        document.getElementById('edit_savings_rate').value = fin.savings_rate || '';
-        document.getElementById('edit_debt_total').value = fin.debt_total || '';
-        document.getElementById('edit_credit_score_sim').value = fin.credit_score_sim || '';
-        document.getElementById('edit_budget_for_product').value = fin.budget_for_product || '';
-
-        // behavioral
-        const beh = p.behavioral || {};
-        document.getElementById('edit_purchase_frequency').value = beh.purchase_frequency || '';
-        document.getElementById('edit_avg_order_value').value = beh.avg_order_value || '';
-        document.getElementById('edit_preferred_channels').value = Array.isArray(beh.preferred_channels) ? beh.preferred_channels.join(', ') : (beh.preferred_channels || '');
-        document.getElementById('edit_decision_time_days').value = beh.decision_time_days || '';
-        document.getElementById('edit_brand_loyalty').value = beh.brand_loyalty || '';
-        document.getElementById('edit_trust_level').value = beh.trust_level || '';
-        document.getElementById('edit_tech_savviness').value = beh.tech_savviness || '';
-        document.getElementById('edit_responsiveness').value = beh.responsiveness || '';
-        document.getElementById('edit_peak_contact_hours').value = Array.isArray(beh.peak_contact_hours) ? beh.peak_contact_hours.join(',') : (beh.peak_contact_hours || '');
-
-        // demographics
-        const dem = p.demographics || {};
-        document.getElementById('edit_household_size').value = dem.household_size || '';
-        document.getElementById('edit_marital_status').value = dem.marital_status || '';
-        document.getElementById('edit_children_count').value = dem.children_count || '';
-        document.getElementById('edit_home_owner').value = dem.home_owner ? 'true' : 'false';
-        document.getElementById('edit_vehicle').value = dem.vehicle ? 'true' : 'false';
-        document.getElementById('edit_commute_minutes').value = dem.commute_minutes || '';
-
-        document.getElementById('edit_favorite_topics').value = Array.isArray(p.favorite_topics) ? p.favorite_topics.join(', ') : (p.favorite_topics || '');
-        document.getElementById('edit_disliked_topics').value = Array.isArray(p.disliked_topics) ? p.disliked_topics.join(', ') : (p.disliked_topics || '');
-        document.getElementById('edit_persona_notes').value = p.persona_notes || '';
-
-        showModal(true);
-    } catch(e) {
-        console.error(e);
-        alert('failed to load agent');
-    }
-}
-
-async function deleteAgent(agent_id_encoded) {
-    const id = decodeURIComponent(agent_id_encoded);
-    if (!id) return alert('agent_id missing');
-    if (!confirm('Удалить агента ' + id + ' ?')) return;
-    try {
-        const res = await fetch('/store/agents/' + encodeURIComponent(id) + '/delete', {
-            method: 'POST'
+        document.getElementById('refresh').addEventListener('click', () => {
+            load(document.getElementById('filter').value.trim());
         });
-        const j = await res.json();
-        if (!j.ok) {
-            alert('delete failed: ' + (j.error || 'unknown'));
-            return;
-        }
-        load(document.getElementById('filter').value.trim());
-    } catch (e) {
-        console.error(e);
-        alert('delete failed');
-    }
-}
-
-document.getElementById('modalCancel').addEventListener('click', () => showModal(false));
-
-document.getElementById('modalSave').addEventListener('click', async () => {
-    const agent_id = document.getElementById('edit_agent_id').value;
-    const profile = {
-        gender: document.getElementById('edit_gender').value || null,
-        birth: document.getElementById('edit_birth').value || null,
-        country: document.getElementById('edit_country').value || null,
-        city: document.getElementById('edit_city').value || null,
-        education: document.getElementById('edit_education').value.trim(),
-        occupation_history: document.getElementById('edit_occupation_history').value.trim(),
-        current_occupation: document.getElementById('edit_current_occupation').value.trim(),
-        major_events: document.getElementById('edit_major_events').value.trim(),
-
-        expertise: document.getElementById('edit_expertise').value.trim(),
-        hard_skills: document.getElementById('edit_hard_skills').value.trim(),
-        soft_skills: document.getElementById('edit_soft_skills').value.trim(),
-        languages: document.getElementById('edit_languages').value.trim(),
-
-        core_values: document.getElementById('edit_core_values').value.trim(),
-        motivations: document.getElementById('edit_motivations').value.trim(),
-        short_goals: document.getElementById('edit_short_goals').value.trim(),
-        long_goals: document.getElementById('edit_long_goals').value.trim(),
-        daily_routine: document.getElementById('edit_daily_routine').value.trim(),
-
-        personality: document.getElementById('edit_personality').value.trim(),
-        tone: document.getElementById('edit_tone').value.trim(),
-        verbosity: document.getElementById('edit_verbosity').value.trim(),
-        humor_style: document.getElementById('edit_humor_style').value.trim(),
-        use_emojis: document.getElementById('edit_use_emojis').value === 'true',
-        quirks: document.getElementById('edit_quirks').value.trim(),
-
-        // финансы
-        income_monthly: document.getElementById('edit_income_monthly').value.trim(),
-        income_type: document.getElementById('edit_income_type').value.trim(),
-        income_sources: document.getElementById('edit_income_sources').value.trim(),
-        expenses_monthly: document.getElementById('edit_expenses_monthly').value.trim(),
-        expenses_breakdown: document.getElementById('edit_expenses_breakdown').value.trim(),
-        savings_rate: document.getElementById('edit_savings_rate').value.trim(),
-        debt_total: document.getElementById('edit_debt_total').value.trim(),
-        credit_score_sim: document.getElementById('edit_credit_score_sim').value.trim(),
-        budget_for_product: document.getElementById('edit_budget_for_product').value.trim(),
-
-        // behavioral
-        purchase_frequency: document.getElementById('edit_purchase_frequency').value.trim(),
-        avg_order_value: document.getElementById('edit_avg_order_value').value.trim(),
-        preferred_channels: document.getElementById('edit_preferred_channels').value.trim(),
-        decision_time_days: document.getElementById('edit_decision_time_days').value.trim(),
-        brand_loyalty: document.getElementById('edit_brand_loyalty').value.trim(),
-        trust_level: document.getElementById('edit_trust_level').value.trim(),
-        tech_savviness: document.getElementById('edit_tech_savviness').value.trim(),
-        responsiveness: document.getElementById('edit_responsiveness').value.trim(),
-        peak_contact_hours: document.getElementById('edit_peak_contact_hours').value.trim(),
-
-        // demographics
-        household_size: document.getElementById('edit_household_size').value.trim(),
-        marital_status: document.getElementById('edit_marital_status').value.trim(),
-        children_count: document.getElementById('edit_children_count').value.trim(),
-        home_owner: document.getElementById('edit_home_owner').value,
-        vehicle: document.getElementById('edit_vehicle').value,
-        commute_minutes: document.getElementById('edit_commute_minutes').value.trim(),
-
-        favorite_topics: document.getElementById('edit_favorite_topics').value.trim(),
-        disliked_topics: document.getElementById('edit_disliked_topics').value.trim(),
-        persona_notes: document.getElementById('edit_persona_notes').value.trim()
-    };
-
-    const payload = {
-        agent_name: document.getElementById('edit_agent_name').value.trim(),
-        agent_role: document.getElementById('edit_agent_role').value.trim(),
-        profile
-    };
-
-    try {
-        const res = await fetch('/store/agents/' + encodeURIComponent(agent_id) + '/update', {
-            method: 'POST',
-            headers: {'Content-Type':'application/json'},
-            body: JSON.stringify(payload)
+        document.getElementById('createManual').addEventListener('click', () => {
+            window.open('/store/agents/create', '_blank');
         });
-        const j = await res.json();
-        if(!j.ok) {
-            alert('save failed: ' + (j.error || 'unknown'));
-            return;
+        window.addEventListener('focus', () => load(document.getElementById('filter').value.trim()));
+        window.addEventListener('DOMContentLoaded', () => load(''));
+
+
+        /* Modal + edit flow */
+        function showModal(show) {
+            document.getElementById('modalOverlay').style.display = show ? 'block' : 'none';
+            document.getElementById('editModal').style.display = show ? 'block' : 'none';
+            document.getElementById('editModal').setAttribute('aria-hidden', show ? 'false' : 'true');
         }
-        showModal(false);
-        load(document.getElementById('filter').value.trim());
-    } catch(e) {
-        console.error(e);
-        alert('save failed');
-    }
-});
-</script>
+
+        async function openEdit(agent_id) {
+            const id = decodeURIComponent(agent_id);
+            try {
+                const res = await fetch('/store/agents/' + encodeURIComponent(id) + '.json');
+                const j = await res.json();
+                if(!j.ok) {
+                    alert('agent not found');
+                    return;
+                }
+                const a = j.agent;
+                document.getElementById('edit_agent_id').value = a.agent_id || '';
+                document.getElementById('edit_agent_name').value = a.agent_name || '';
+                document.getElementById('edit_agent_role').value = a.agent_role || '';
+
+                const p = a.profile || {};
+
+                // простые поля
+                document.getElementById('edit_gender').value = p.gender || '';
+                document.getElementById('edit_birth').value = p.birth || '';
+                document.getElementById('edit_country').value = p.country || '';
+                document.getElementById('edit_city').value = p.city || '';
+                document.getElementById('edit_education').value = Array.isArray(p.education) ? p.education.join(', ') : (p.education || '');
+                document.getElementById('edit_occupation_history').value = Array.isArray(p.occupation_history) ? p.occupation_history.join('\n') : (p.occupation_history || '');
+                document.getElementById('edit_current_occupation').value = p.current_occupation || '';
+                document.getElementById('edit_major_events').value = p.major_events || '';
+
+                document.getElementById('edit_expertise').value = Array.isArray(p.expertise) ? p.expertise.join(', ') : (p.expertise || '');
+                document.getElementById('edit_hard_skills').value = Array.isArray(p.hard_skills) ? p.hard_skills.join(', ') : (p.hard_skills || '');
+                document.getElementById('edit_soft_skills').value = Array.isArray(p.soft_skills) ? p.soft_skills.join(', ') : (p.soft_skills || '');
+                document.getElementById('edit_languages').value = Array.isArray(p.languages) ? p.languages.join(', ') : (p.languages || '');
+
+                document.getElementById('edit_core_values').value = Array.isArray(p.core_values) ? p.core_values.join(', ') : (p.core_values || '');
+                document.getElementById('edit_motivations').value = p.motivations || '';
+                document.getElementById('edit_short_goals').value = p.short_goals || '';
+                document.getElementById('edit_long_goals').value = p.long_goals || '';
+                document.getElementById('edit_daily_routine').value = p.daily_routine || '';
+
+                document.getElementById('edit_personality').value = p.personality || '';
+                document.getElementById('edit_tone').value = p.tone || '';
+                document.getElementById('edit_verbosity').value = p.verbosity || '';
+                document.getElementById('edit_humor_style').value = p.humor_style || '';
+                document.getElementById('edit_use_emojis').value = p.use_emojis ? 'true' : 'false';
+                document.getElementById('edit_quirks').value = Array.isArray(p.quirks) ? p.quirks.join(', ') : (p.quirks || '');
+
+                // financial
+                const fin = p.financial || {};
+                document.getElementById('edit_income_monthly').value = fin.income_monthly || '';
+                document.getElementById('edit_income_type').value = fin.income_type || '';
+                document.getElementById('edit_income_sources').value = Array.isArray(fin.income_sources) ? fin.income_sources.join(', ') : (fin.income_sources || '');
+                document.getElementById('edit_expenses_monthly').value = fin.expenses_monthly || '';
+                document.getElementById('edit_expenses_breakdown').value = (fin.expenses_breakdown && typeof fin.expenses_breakdown === 'object') ? Object.entries(fin.expenses_breakdown).map(([k,v]) => `${k}:${v}`).join(',') : (fin.expenses_breakdown || '');
+                document.getElementById('edit_savings_rate').value = fin.savings_rate || '';
+                document.getElementById('edit_debt_total').value = fin.debt_total || '';
+                document.getElementById('edit_credit_score_sim').value = fin.credit_score_sim || '';
+                document.getElementById('edit_budget_for_product').value = fin.budget_for_product || '';
+
+                // behavioral
+                const beh = p.behavioral || {};
+                document.getElementById('edit_purchase_frequency').value = beh.purchase_frequency || '';
+                document.getElementById('edit_avg_order_value').value = beh.avg_order_value || '';
+                document.getElementById('edit_preferred_channels').value = Array.isArray(beh.preferred_channels) ? beh.preferred_channels.join(', ') : (beh.preferred_channels || '');
+                document.getElementById('edit_decision_time_days').value = beh.decision_time_days || '';
+                document.getElementById('edit_brand_loyalty').value = beh.brand_loyalty || '';
+                document.getElementById('edit_trust_level').value = beh.trust_level || '';
+                document.getElementById('edit_tech_savviness').value = beh.tech_savviness || '';
+                document.getElementById('edit_responsiveness').value = beh.responsiveness || '';
+                document.getElementById('edit_peak_contact_hours').value = Array.isArray(beh.peak_contact_hours) ? beh.peak_contact_hours.join(',') : (beh.peak_contact_hours || '');
+
+                // demographics
+                const dem = p.demographics || {};
+                document.getElementById('edit_household_size').value = dem.household_size || '';
+                document.getElementById('edit_marital_status').value = dem.marital_status || '';
+                document.getElementById('edit_children_count').value = dem.children_count || '';
+                document.getElementById('edit_home_owner').value = dem.home_owner ? 'true' : 'false';
+                document.getElementById('edit_vehicle').value = dem.vehicle ? 'true' : 'false';
+                document.getElementById('edit_commute_minutes').value = dem.commute_minutes || '';
+
+                document.getElementById('edit_favorite_topics').value = Array.isArray(p.favorite_topics) ? p.favorite_topics.join(', ') : (p.favorite_topics || '');
+                document.getElementById('edit_disliked_topics').value = Array.isArray(p.disliked_topics) ? p.disliked_topics.join(', ') : (p.disliked_topics || '');
+                document.getElementById('edit_persona_notes').value = p.persona_notes || '';
+
+                showModal(true);
+            } catch(e) {
+                console.error(e);
+                alert('failed to load agent');
+            }
+        }
+
+        async function deleteAgent(agent_id_encoded) {
+            const id = decodeURIComponent(agent_id_encoded);
+            if (!id) return alert('agent_id missing');
+            if (!confirm('Удалить агента ' + id + ' ?')) return;
+            try {
+                const res = await fetch('/store/agents/' + encodeURIComponent(id) + '/delete', {
+                    method: 'POST'
+                });
+                const j = await res.json();
+                if (!j.ok) {
+                    alert('delete failed: ' + (j.error || 'unknown'));
+                    return;
+                }
+                load(document.getElementById('filter').value.trim());
+            } catch (e) {
+                console.error(e);
+                alert('delete failed');
+            }
+        }
+
+        document.getElementById('modalCancel').addEventListener('click', () => showModal(false));
+
+        document.getElementById('modalSave').addEventListener('click', async () => {
+            const agent_id = document.getElementById('edit_agent_id').value;
+            if (!agent_id) return alert('agent_id missing');
+
+            const profile = {
+                gender: document.getElementById('edit_gender').value || null,
+                birth: document.getElementById('edit_birth').value || null,
+                country: document.getElementById('edit_country').value || null,
+                city: document.getElementById('edit_city').value || null,
+                education: document.getElementById('edit_education').value.trim(),
+                occupation_history: document.getElementById('edit_occupation_history').value.trim(),
+                current_occupation: document.getElementById('edit_current_occupation').value.trim(),
+                major_events: document.getElementById('edit_major_events').value.trim(),
+
+                expertise: document.getElementById('edit_expertise').value.trim(),
+                hard_skills: document.getElementById('edit_hard_skills').value.trim(),
+                soft_skills: document.getElementById('edit_soft_skills').value.trim(),
+                languages: document.getElementById('edit_languages').value.trim(),
+
+                core_values: document.getElementById('edit_core_values').value.trim(),
+                motivations: document.getElementById('edit_motivations').value.trim(),
+                short_goals: document.getElementById('edit_short_goals').value.trim(),
+                long_goals: document.getElementById('edit_long_goals').value.trim(),
+                daily_routine: document.getElementById('edit_daily_routine').value.trim(),
+
+                personality: document.getElementById('edit_personality').value.trim(),
+                tone: document.getElementById('edit_tone').value.trim(),
+                verbosity: document.getElementById('edit_verbosity').value.trim(),
+                humor_style: document.getElementById('edit_humor_style').value.trim(),
+                use_emojis: document.getElementById('edit_use_emojis').value === 'true',
+                quirks: document.getElementById('edit_quirks').value.trim(),
+
+                // финансы
+                income_monthly: document.getElementById('edit_income_monthly').value.trim(),
+                income_type: document.getElementById('edit_income_type').value.trim(),
+                income_sources: document.getElementById('edit_income_sources').value.trim(),
+                expenses_monthly: document.getElementById('edit_expenses_monthly').value.trim(),
+                expenses_breakdown: document.getElementById('edit_expenses_breakdown').value.trim(),
+                savings_rate: document.getElementById('edit_savings_rate').value.trim(),
+                debt_total: document.getElementById('edit_debt_total').value.trim(),
+                credit_score_sim: document.getElementById('edit_credit_score_sim').value.trim(),
+                budget_for_product: document.getElementById('edit_budget_for_product').value.trim(),
+
+                // behavioral
+                purchase_frequency: document.getElementById('edit_purchase_frequency').value.trim(),
+                avg_order_value: document.getElementById('edit_avg_order_value').value.trim(),
+                preferred_channels: document.getElementById('edit_preferred_channels').value.trim(),
+                decision_time_days: document.getElementById('edit_decision_time_days').value.trim(),
+                brand_loyalty: document.getElementById('edit_brand_loyalty').value.trim(),
+                trust_level: document.getElementById('edit_trust_level').value.trim(),
+                tech_savviness: document.getElementById('edit_tech_savviness').value.trim(),
+                responsiveness: document.getElementById('edit_responsiveness').value.trim(),
+                peak_contact_hours: document.getElementById('edit_peak_contact_hours').value.trim(),
+
+                // demographics
+                household_size: document.getElementById('edit_household_size').value.trim(),
+                marital_status: document.getElementById('edit_marital_status').value.trim(),
+                children_count: document.getElementById('edit_children_count').value.trim(),
+                home_owner: document.getElementById('edit_home_owner').value,
+                vehicle: document.getElementById('edit_vehicle').value,
+                commute_minutes: document.getElementById('edit_commute_minutes').value.trim(),
+
+                favorite_topics: document.getElementById('edit_favorite_topics').value.trim(),
+                disliked_topics: document.getElementById('edit_disliked_topics').value.trim(),
+                persona_notes: document.getElementById('edit_persona_notes').value.trim()
+            };
+
+            const payload = {
+                agent_name: document.getElementById('edit_agent_name').value.trim(),
+                agent_role: document.getElementById('edit_agent_role').value.trim(),
+                profile
+            };
+
+            try {
+                const res = await fetch('/store/agents/' + encodeURIComponent(agent_id) + '/update', {
+                    method: 'POST',
+                    headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const j = await res.json();
+                if(!j.ok) {
+                    alert('save failed: ' + (j.error || 'unknown'));
+                    return;
+                }
+                showModal(false);
+                load(document.getElementById('filter').value.trim());
+            } catch(e) {
+                console.error(e);
+                alert('save failed');
+            }
+        });
+    </script>
 </body>
 </html>

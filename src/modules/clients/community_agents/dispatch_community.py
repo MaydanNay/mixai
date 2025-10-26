@@ -463,7 +463,7 @@ class DispatchCommunity():
                 user_message = content,
                 business_id = self.business_id,
                 business_name = self.business_name,
-                agent_id = self.agent_id,
+                agent_id = agent_id,
                 thread_id = thread_id,
                 customer_id = agent_id,
                 project_id = project_id,

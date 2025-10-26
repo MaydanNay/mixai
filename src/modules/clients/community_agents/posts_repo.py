@@ -1,9 +1,15 @@
+import asyncio
+import os
+from urllib.parse import urlparse
 import uuid
 import json
 import logging
 from typing import Optional, List, Dict, Any
 
 from src.database.db_connection import db_conn
+
+BASE_UPLOAD = os.environ.get("MXR_UPLOAD_DIR", os.path.join(os.getcwd(), ".uploads", "posts"))
+BASE_UPLOAD = os.path.abspath(BASE_UPLOAD)
 
 def _record_to_dict(r: Any) -> Dict[str, Any]:
     attachments = r.get("attachments") if r is not None else None
@@ -313,11 +319,12 @@ async def delete_post(post_id: str) -> bool:
     if not post_id:
         return False
 
+    files_to_remove: list[str] = []
     pool = await db_conn.init_db_pool()
     async with pool.acquire() as conn:
         async with conn.transaction():
             post_row = await conn.fetchrow("""
-                SELECT post_id, task_id
+                SELECT post_id, task_id, attachments
                 FROM agents.community_posts
                 WHERE post_id = $1
                 FOR UPDATE
@@ -325,6 +332,69 @@ async def delete_post(post_id: str) -> bool:
             if not post_row:
                 return False
 
+            # Нормализуем attachments в список (jsonb -> python)
+            attachments = post_row.get("attachments") or []
+            if isinstance(attachments, str):
+                try:
+                    attachments = json.loads(attachments)
+                except Exception:
+                    logging.exception("delete_post: failed to parse attachments json; continuing with empty list")
+                    attachments = []
+            if not isinstance(attachments, list):
+                attachments = []
+
+            # Составляем список локальных файлов, которые можно безопасно удалить
+            uploads_abs = os.path.abspath(BASE_UPLOAD)
+            for a in attachments:
+                try:
+                    u = None
+                    if isinstance(a, dict):
+                        if a.get("url"):
+                            u = str(a.get("url"))
+                        else:
+                            payload = a.get("payload")
+                            if isinstance(payload, dict):
+                                u = str(payload.get("url") or payload.get("id") or "")
+                            else:
+                                u = str(payload or a.get("id") or "")
+                    else:
+                        u = str(a)
+                except Exception:
+                    logging.exception("delete_post: unable to extract url from attachment %r", a)
+                    continue
+
+                if not u:
+                    continue
+
+                # Игнорируем data: URI
+                if u.startswith("data:"):
+                    continue
+
+                # Если относительный путь — ожидаем /uploads_posts/posts/<filename>
+                try:
+                    if u.startswith("/"):
+                        path = u
+                    else:
+                        if u.startswith("http://") or u.startswith("https://"):
+                            parsed = urlparse(u)
+                            path = parsed.path or ""
+                        else:
+                            path = ""
+
+                    if path and "/uploads_posts/posts/" in path:
+                        filename = os.path.basename(path)
+                        if not filename:
+                            continue
+                        local_path = os.path.abspath(os.path.join(uploads_abs, filename))
+                        if not local_path.startswith(uploads_abs + os.sep):
+                            logging.warning("delete_post: path traversal attempt or outside upload dir ignored: %s -> %s", u, local_path)
+                            continue
+                        if os.path.exists(local_path):
+                            files_to_remove.append(local_path)
+                except Exception:
+                    logging.exception("delete_post: error handling attachment url %r", u)
+                    continue
+                
             # удаляем комментарии
             await conn.execute("""
                 DELETE FROM agents.community_post_comments
@@ -346,4 +416,18 @@ async def delete_post(post_id: str) -> bool:
             if not deleted:
                 return False
 
-            return True
+    # Удаление файлов выполняем после коммита (чтобы не откатить DB в случае ошибки удаления файла)
+    if files_to_remove:
+        loop = asyncio.get_running_loop()
+        for fp in files_to_remove:
+            try:
+                # используем run_in_executor чтобы не блокировать event loop синхронным os.remove
+                await loop.run_in_executor(None, os.remove, fp)
+                logging.info("delete_post: removed file %s for post %s", fp, post_id)
+            except FileNotFoundError:
+                logging.warning("delete_post: file already removed %s for post %s", fp, post_id)
+            except Exception:
+                logging.exception("delete_post: failed to remove file %s for post %s", fp, post_id)
+
+
+    return True

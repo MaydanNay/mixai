@@ -320,7 +320,6 @@ class AI_agents(OpenAIAgents):
             async with httpx.AsyncClient(timeout=30.0) as client:
                 for item in attachments:
                     try:
-                        # нормализуем вход: dict или str
                         if isinstance(item, dict):
                             url_candidate = item.get("url") or item.get("payload") or item.get("id") or ""
                         else:
@@ -338,8 +337,6 @@ class AI_agents(OpenAIAgents):
 
                         # Попробуем локальную файловую систему при относительном пути
                         if url_candidate.startswith("/"):
-                            # Ожидаем, что относительный URL вида '/uploads_posts/posts/<filename>'
-                            # попадает в LOCAL_UPLOAD_DIR — пробуем найти файл на диске
                             filename = url_candidate.split("/")[-1]
                             local_path = os.path.join(LOCAL_UPLOAD_DIR, filename)
                             if os.path.exists(local_path):
@@ -347,8 +344,6 @@ class AI_agents(OpenAIAgents):
                                     with open(local_path, "rb") as f:
                                         content = f.read()
                                     mime = "image/jpeg"
-
-                                    # попытка угадать mime по расширению
                                     import mimetypes
                                     guessed = mimetypes.guess_type(local_path)[0]
                                     if guessed:
@@ -360,19 +355,15 @@ class AI_agents(OpenAIAgents):
                                     continue
                                 except Exception as e:
                                     logging.exception("Failed to read local file %s: %s", local_path, e)
-                            # если локального файла нет — попытаемся сделать абсолютный URL через PUBLIC_BASE
                             if PUBLIC_BASE:
                                 fetch_url = urljoin(PUBLIC_BASE + "/", url_candidate.lstrip("/"))
                             else:
-                                # Ничего не можем сделать корректно — логируем и пропускаем
                                 logging.error("Relative URL %s but MXR_PUBLIC_BASE_URL not set and local file %s not found; skipping", url_candidate, local_path)
                                 continue
                         else:
-                            # абсолютный URL (http/https)
                             if url_candidate.startswith("http://") or url_candidate.startswith("https://"):
                                 fetch_url = url_candidate
                             else:
-                                # неявная схема (например "example.com/foo") — принудительно дополняем PUBLIC_BASE если есть
                                 if PUBLIC_BASE:
                                     fetch_url = urljoin(PUBLIC_BASE + "/", url_candidate.lstrip("/"))
                                 else:
@@ -434,9 +425,7 @@ class AI_agents(OpenAIAgents):
 
         # Если агент не инициализирован - возвращаем ошибку
         if not getattr(self, "AI_agent", None) or not getattr(self, "_initialized", False):
-            logging.error(
-                "[invoke_for_user] AI_agent не инициализирован для agent_id=%s business=%s customer=%s", self.agent_id, business_id, customer_id,
-            )
+            logging.error("[invoke_for_user] AI_agent не инициализирован для agent_id=%s business=%s customer=%s", self.agent_id, business_id, customer_id)
             raise RuntimeError("AI agent not initialized; call ensure_initialized() before invoking the agent")
 
         def summarize_input_msgs(msgs):
