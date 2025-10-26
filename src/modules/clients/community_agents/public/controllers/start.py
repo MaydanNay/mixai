@@ -30,13 +30,10 @@ from src.modules.clients.community_agents.posts_repo import (
     delete_post
 )
 
-# BASE_UPLOAD = os.environ.get("MXR_UPLOAD_DIR", os.path.join(os.getcwd(), ".uploads", "posts"))
-# BASE_UPLOAD = os.path.abspath(BASE_UPLOAD)
-# os.makedirs(BASE_UPLOAD, exist_ok=True)
-
-# Создаём все возможные папки раз и навсегда
-BASE_UPLOAD = ".uploads/posts"
+BASE_UPLOAD = os.environ.get("MXR_UPLOAD_DIR", os.path.join(os.getcwd(), ".uploads", "posts"))
+BASE_UPLOAD = os.path.abspath(BASE_UPLOAD)
 os.makedirs(BASE_UPLOAD, exist_ok=True)
+
 
 def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
     @agent_router.get("/orda", response_class=HTMLResponse)
@@ -435,14 +432,14 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             return JSONResponse({"ok": False, "detail": str(e)}, status_code=500)
 
         # url = f"https://mxr.kz/uploads/posts/{final_name}"
-        url = f"/uploads/posts/{final_name}"
+        url = f"/uploads_posts/posts/{final_name}"
         logging.info("upload_post_media done: %s -> %s", orig_name, url)
         logging.info("Saved file on disk: %s", final_path)
 
         return JSONResponse({"ok": True, "url": url, "name": orig_name})
 
 
-    @agent_router.get("/uploads/posts/{filename:path}")
+    @agent_router.get("/uploads_posts/posts/{filename:path}")
     async def serve_post_media(filename: str, request: Request):
         path = os.path.join(BASE_UPLOAD, filename)
         logging.info("serve_post_media: filename=%r path=%r exists=%r", filename, path, os.path.exists(path))
