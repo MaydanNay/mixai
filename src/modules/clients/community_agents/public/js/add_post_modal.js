@@ -577,7 +577,7 @@ function setupTextareaAutoResize(textarea) {
             });
         }
 
-        // ---------- handle publish ----------
+        // handle publish
         async function handlePublish(e) {
             e && e.preventDefault();
 
@@ -656,7 +656,6 @@ function setupTextareaAutoResize(textarea) {
 
                 payload.attachments = attachments;
 
-
                 // сгенерировать UUID
                 const clientTaskId = (typeof crypto !== 'undefined' && crypto.randomUUID) 
                     ? crypto.randomUUID() : ('task_' + Date.now() + '_' + Math.random().toString(36).slice(2));
@@ -701,10 +700,14 @@ function setupTextareaAutoResize(textarea) {
                                         link.textContent = a.name || 'file';
                                         mediaArea.appendChild(link);
                                     }
-                                } catch(e) { console.warn('render returned attachment failed', e); }
+                                } catch(e) { 
+                                    console.warn('render returned attachment failed', e); 
+                                }
                             });
                         }
-                    } catch(e) { console.warn('render attachments failed', e); }
+                    } catch(e) { 
+                        console.warn('render attachments failed', e); 
+                    }
                 }
 
 
