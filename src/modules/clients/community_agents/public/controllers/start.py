@@ -16,6 +16,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from fastapi import APIRouter, HTTPException, UploadFile, File, Request
 
+from src.modules.clients.chat.utils.chat_utils import sanitize_filename
 from src.modules.clients.community_agents.ws import WSCONN_DISPATCH
 from src.modules.clients.community_agents.tasks import _get_task, _set_task, _update_task, get_global_dispatch
 from src.modules.clients.community_agents.posts_repo import (
@@ -370,29 +371,36 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         orig_name = file.filename or "file"
         ext = os.path.splitext(orig_name)[1].lower()
         unique = uuid.uuid4().hex
-        safe_name = f"{unique}_{orig_name}"
-        target_path = os.path.join(BASE_UPLOAD, safe_name)
-
         max_size = 100 * 1024 * 1024
-
-        # if image and not svg -> try convert to jpeg to normalize
         content_type = file.content_type or ""
+        logging.info("upload_post_media: filename=%s content_type=%s", orig_name, content_type)
+
+        safe_orig = sanitize_filename(orig_name)
+        final_name = f"{unique}_{safe_orig}"
+        final_path = os.path.join(BASE_UPLOAD, final_name)
+        tmp_path = final_path + ".part"
+
+        # Image
         try:
             if content_type.startswith("image/") and ext not in (".svg", ".svgz"):
                 data = await file.read()
+                logging.info("upload_post_media read bytes=%d", len(data))
                 if len(data) > max_size:
-                    raise HTTPException(status_code=400, detail="File too large")
+                    return JSONResponse({"ok": False, "detail": "File too large"}, status_code=400)
                 try:
                     img = Image.open(BytesIO(data)).convert("RGB")
-                    safe_name = f"{unique}_{os.path.splitext(orig_name)[0]}.jpg"
-                    target_path = os.path.join(BASE_UPLOAD, safe_name)
-                    img.save(target_path, "JPEG", quality=85)
+                    final_name = f"{unique}_{os.path.splitext(safe_orig)[0]}.jpg"
+                    tmp_path = os.path.join(BASE_UPLOAD, final_name + ".part")
+                    final_path = os.path.join(BASE_UPLOAD, final_name)
+                    img.save(tmp_path, "JPEG", quality=85)
+                    os.replace(tmp_path, final_path)
                 except Exception:
-                    async with aiofiles.open(target_path, "wb") as out_f:
+                    async with aiofiles.open(tmp_path, "wb") as out_f:
                         await out_f.write(data)
+                    os.replace(tmp_path, final_path)
             else:
                 size = 0
-                async with aiofiles.open(target_path, "wb") as out_f:
+                async with aiofiles.open(tmp_path, "wb") as out_f:
                     while True:
                         chunk = await file.read(1024 * 1024)
                         if not chunk:
@@ -400,16 +408,27 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                         size += len(chunk)
                         if size > max_size:
                             await out_f.close()
-                            os.remove(target_path)
-                            raise HTTPException(status_code=400, detail="File too large")
+                            try: os.remove(tmp_path)
+                            except Exception: pass
+                            return JSONResponse({"ok": False, "detail": "File too large"}, status_code=400)
                         await out_f.write(chunk)
+                os.replace(tmp_path, final_path)
+                try: 
+                    await file.close()
+                except Exception: 
+                    pass
         except HTTPException:
             raise
         except Exception as e:
+            try: 
+                os.remove(tmp_path)
+            except Exception: 
+                pass
             logging.exception("upload_post_media failed")
-            raise HTTPException(status_code=500, detail="upload failed")
+            return JSONResponse({"ok": False, "detail": str(e)}, status_code=500)
 
-        url = f"/uploads/posts/{safe_name}"
+        url = f"/uploads/posts/{final_name}"
+        logging.info("upload_post_media done: %s -> %s", orig_name, url)
         return JSONResponse({"ok": True, "url": url, "name": orig_name})
 
 
