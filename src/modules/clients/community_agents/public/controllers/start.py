@@ -429,15 +429,19 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             logging.exception("upload_post_media failed")
             return JSONResponse({"ok": False, "detail": str(e)}, status_code=500)
 
-        url = f"https://mxr.kz/uploads/posts/{final_name}"
-        # url = f"/uploads/posts/{final_name}"
+        # url = f"https://mxr.kz/uploads/posts/{final_name}"
+        url = f"/uploads/posts/{final_name}"
         logging.info("upload_post_media done: %s -> %s", orig_name, url)
+        logging.info("Saved file on disk: %s", final_path)
+
         return JSONResponse({"ok": True, "url": url, "name": orig_name})
 
 
     @agent_router.get("/uploads/posts/{filename:path}")
     async def serve_post_media(filename: str, request: Request):
         path = os.path.join(BASE_UPLOAD, filename)
+        logging.info("serve_post_media: filename=%r path=%r exists=%r", filename, path, os.path.exists(path))
+
         if not os.path.exists(path):
             raise HTTPException(status_code=404, detail="Not found")
         ext = os.path.splitext(filename)[1].lower()

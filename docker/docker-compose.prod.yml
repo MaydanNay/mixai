@@ -54,6 +54,7 @@ services:
             - INTERNAL_WA_URL=http://whatsapp:8070/wa/internal/cleanup
             - INTERNAL_WA_SECRET=maydan2000223
         volumes:
+            - ./uploads:/app/.uploads
             - ./uploads_business:/app/.uploads/business
             - ./uploads_manager:/app/.uploads/manager
             - ./download:/app/.download
