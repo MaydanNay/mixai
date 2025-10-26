@@ -22,7 +22,7 @@ class AIResponseHandler:
             text = text.replace(ch, "")
 
         # Заменяем тире «—» на стандартный дефис «-»
-        text = text.replace("—", "-")
+        text = text.replace("-", "—")
 
         # Заменяем табуляции на пробелы
         text = text.replace("\t", " ")
