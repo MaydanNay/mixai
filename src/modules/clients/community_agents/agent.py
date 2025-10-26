@@ -24,7 +24,8 @@ from src.modules.bots.assistant.subagents import OpenAIAgents
 from src.database.db_queries_history import _normalize_to_role_content
 from src.modules.clients.community_agents.agent_store_db import get_agent_config
 
-PUBLIC_BASE = os.environ.get("MXR_PUBLIC_BASE_URL", "mxr.kz")
+PUBLIC_BASE = os.environ.get("MXR_PUBLIC_BASE_URL", "https://mxr.kz").rstrip("/")
+LOCAL_UPLOAD_DIR = os.environ.get("MXR_UPLOAD_DIR", os.path.join(os.getcwd(), ".uploads", "posts"))
 
 async def _maybe_shutdown(agent):
     if not agent:
@@ -319,43 +320,85 @@ class AI_agents(OpenAIAgents):
             async with httpx.AsyncClient(timeout=30.0) as client:
                 for item in attachments:
                     try:
-                        # нормализуем значение
+                        # нормализуем вход: dict или str
                         if isinstance(item, dict):
-                            url_candidate = item.get("url") or ""
+                            url_candidate = item.get("url") or item.get("payload") or item.get("id") or ""
                         else:
-                            url_candidate = item
-                        if not url_candidate or not isinstance(url_candidate, str):
-                            logging.warning("Skipping non-string attachment: %r", item)
+                            url_candidate = item or ""
+
+                        if not isinstance(url_candidate, str) or not url_candidate:
+                            logging.warning("Skipping non-string/empty attachment: %r", item)
                             continue
 
-                        # если относительный путь — делаем абсолютный
-                        if url_candidate.startswith("/"):
-                            fetch_url = urljoin(PUBLIC_BASE, url_candidate)
-                        else:
-                            fetch_url = url_candidate
+                        # если это data URI — используем как есть
+                        if url_candidate.startswith("data:"):
+                            imgs.append({"type": "input_image", "image_url": url_candidate})
+                            logging.info("Attachment is data URI, added (len=%d)", len(url_candidate))
+                            continue
 
+                        # Попробуем локальную файловую систему при относительном пути
+                        if url_candidate.startswith("/"):
+                            # Ожидаем, что относительный URL вида '/uploads_posts/posts/<filename>'
+                            # попадает в LOCAL_UPLOAD_DIR — пробуем найти файл на диске
+                            filename = url_candidate.split("/")[-1]
+                            local_path = os.path.join(LOCAL_UPLOAD_DIR, filename)
+                            if os.path.exists(local_path):
+                                try:
+                                    with open(local_path, "rb") as f:
+                                        content = f.read()
+                                    mime = "image/jpeg"
+
+                                    # попытка угадать mime по расширению
+                                    import mimetypes
+                                    guessed = mimetypes.guess_type(local_path)[0]
+                                    if guessed:
+                                        mime = guessed
+                                    b64 = base64.b64encode(content).decode("ascii")
+                                    data_uri = f"data:{mime};base64,{b64}"
+                                    imgs.append({"type": "input_image", "image_url": data_uri})
+                                    logging.info("Read local attachment %s (bytes=%d mime=%s b64_len=%d)", local_path, len(content), mime, len(b64))
+                                    continue
+                                except Exception as e:
+                                    logging.exception("Failed to read local file %s: %s", local_path, e)
+                            # если локального файла нет — попытаемся сделать абсолютный URL через PUBLIC_BASE
+                            if PUBLIC_BASE:
+                                fetch_url = urljoin(PUBLIC_BASE + "/", url_candidate.lstrip("/"))
+                            else:
+                                # Ничего не можем сделать корректно — логируем и пропускаем
+                                logging.error("Relative URL %s but MXR_PUBLIC_BASE_URL not set and local file %s not found; skipping", url_candidate, local_path)
+                                continue
+                        else:
+                            # абсолютный URL (http/https)
+                            if url_candidate.startswith("http://") or url_candidate.startswith("https://"):
+                                fetch_url = url_candidate
+                            else:
+                                # неявная схема (например "example.com/foo") — принудительно дополняем PUBLIC_BASE если есть
+                                if PUBLIC_BASE:
+                                    fetch_url = urljoin(PUBLIC_BASE + "/", url_candidate.lstrip("/"))
+                                else:
+                                    logging.error("Attachment url %s missing scheme and PUBLIC_BASE not set; skipping", url_candidate)
+                                    continue
+
+                        # Теперь выполняем HTTP fetch
                         logging.info("Fetching attachment for agent: %s", fetch_url)
                         resp = await client.get(fetch_url, follow_redirects=True)
                         resp.raise_for_status()
                         content = resp.content
-
                         if len(content) > 5_000_000:
-                            logging.warning("Attachment too large, skip: %s size=%d", fetch_url, len(content))
+                            logging.warning("Attachment too large, skipping: %s size=%d", fetch_url, len(content))
                             continue
 
                         mime = resp.headers.get("content-type") or "image/jpeg"
                         b64 = base64.b64encode(content).decode("ascii")
                         data_uri = f"data:{mime};base64,{b64}"
-
-                        # SDK ожидает объект типа input_image: используем именно эту форму
-                        imgs.append({"type": "input_image", "image": data_uri})
-                        logging.info("Appended image (mime=%s, b64_len=%d) for %s", mime, len(b64), fetch_url)
+                        imgs.append({"type": "input_image", "image_url": data_uri})
+                        logging.info("Fetched and encoded %s (bytes=%d mime=%s b64_len=%d)", fetch_url, len(content), mime, len(b64))
                     except Exception as e:
                         logging.exception("Failed to fetch/encode attachment %r: %s", item, e)
 
             if imgs:
                 input_messages.append({"role": "user", "content": imgs})
-                logging.info("invoke_for_user_agent: appended %d images to input_messages", len(imgs))
+                logging.info("invoke_for_user: appended %d images to input_messages", len(imgs))
 
 
         # files_meta может быть либо list of urls, либо list of dicts (id/url/mime/preview)
@@ -395,6 +438,25 @@ class AI_agents(OpenAIAgents):
                 "[invoke_for_user] AI_agent не инициализирован для agent_id=%s business=%s customer=%s", self.agent_id, business_id, customer_id,
             )
             raise RuntimeError("AI agent not initialized; call ensure_initialized() before invoking the agent")
+
+        def summarize_input_msgs(msgs):
+            s = []
+            for m in msgs:
+                try:
+                    c = m.get("content")
+                    if isinstance(c, list):
+                        imgs = [x for x in c if isinstance(x, dict) and x.get("type") == "input_image"]
+                        if imgs:
+                            s.append(f"role={m.get('role')} imgs={len(imgs)} sizes={[len(i.get('image_url') or '') for i in imgs]}")
+                        else:
+                            s.append(f"role={m.get('role')} text_len={len(str(c))}")
+                    else:
+                        s.append(f"role={m.get('role')} text_len={len(str(c))}")
+                except Exception:
+                    s.append("role=unknown")
+            return "; ".join(s)
+
+        logging.info("Runner.run input summary: %s", summarize_input_msgs(input_messages))
 
         try:
             result = await Runner.run(self.AI_agent, input=input_messages, context=self.mcp_memory)
