@@ -274,7 +274,6 @@ h2 {
 }
 
 .preview img,
-/* .post-media-area, */
 .preview video {
   max-width: 100%;
   max-height: 380px;
