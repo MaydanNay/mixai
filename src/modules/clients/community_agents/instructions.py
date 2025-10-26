@@ -131,7 +131,7 @@ def _fmt_num(value: Any) -> str:
 def build_persona_instruction(cfg: dict) -> str:
     """Построить понятную persona-инструкцию для LLM.
     """
-    logging.info(f"\n[build_persona_instruction] cfg: {cfg}\n")
+    # logging.info(f"\n[build_persona_instruction] cfg: {cfg}\n")
     
     agent_name = cfg.get("agent_name") or "Агент"
     agent_role = cfg.get("agent_role") or "Ассистент"
