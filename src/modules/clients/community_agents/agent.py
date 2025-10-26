@@ -10,6 +10,7 @@ import logging
 import asyncio
 from uuid import UUID
 from openai import AsyncOpenAI
+from urllib.parse import urljoin
 from types import SimpleNamespace
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
@@ -22,6 +23,8 @@ from src.modules.base.utils.openai_client import OpenAIWrapper
 from src.modules.bots.assistant.subagents import OpenAIAgents
 from src.database.db_queries_history import _normalize_to_role_content
 from src.modules.clients.community_agents.agent_store_db import get_agent_config
+
+PUBLIC_BASE = os.environ.get("MXR_PUBLIC_BASE_URL", "mxr.kz")
 
 async def _maybe_shutdown(agent):
     if not agent:
@@ -313,29 +316,47 @@ class AI_agents(OpenAIAgents):
         # Текущие изображения
         if attachments:
             imgs = []
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                for url in attachments:
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                for item in attachments:
                     try:
-                        if isinstance(url, str) and url.startswith("data:"):
-                            imgs.append({"type": "input_image", "image_url": url})
+                        # нормализуем значение
+                        if isinstance(item, dict):
+                            url_candidate = item.get("url") or ""
+                        else:
+                            url_candidate = item
+                        if not url_candidate or not isinstance(url_candidate, str):
+                            logging.warning("Skipping non-string attachment: %r", item)
                             continue
 
-                        # Обычный HTTP / HTTPS URL
-                        resp = await client.get(url, follow_redirects=True)
+                        # если относительный путь — делаем абсолютный
+                        if url_candidate.startswith("/"):
+                            fetch_url = urljoin(PUBLIC_BASE, url_candidate)
+                        else:
+                            fetch_url = url_candidate
+
+                        logging.info("Fetching attachment for agent: %s", fetch_url)
+                        resp = await client.get(fetch_url, follow_redirects=True)
                         resp.raise_for_status()
                         content = resp.content
-                        if len(content) > 5_000_000:
-                            raise ValueError("file too large")
 
-                        # Попробуем определить mime
+                        if len(content) > 5_000_000:
+                            logging.warning("Attachment too large, skip: %s size=%d", fetch_url, len(content))
+                            continue
+
                         mime = resp.headers.get("content-type") or "image/jpeg"
                         b64 = base64.b64encode(content).decode("ascii")
                         data_uri = f"data:{mime};base64,{b64}"
-                        imgs.append({"type": "input_image", "image_url": data_uri})
+
+                        # SDK ожидает объект типа input_image: используем именно эту форму
+                        imgs.append({"type": "input_image", "image": data_uri})
+                        logging.info("Appended image (mime=%s, b64_len=%d) for %s", mime, len(b64), fetch_url)
                     except Exception as e:
-                        logging.error(f"Не удалось получить или закодировать {url}: {e}")
+                        logging.exception("Failed to fetch/encode attachment %r: %s", item, e)
+
             if imgs:
                 input_messages.append({"role": "user", "content": imgs})
+                logging.info("invoke_for_user_agent: appended %d images to input_messages", len(imgs))
+
 
         # files_meta может быть либо list of urls, либо list of dicts (id/url/mime/preview)
         if files_meta:
