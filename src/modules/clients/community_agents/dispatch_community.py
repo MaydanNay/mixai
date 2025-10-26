@@ -249,7 +249,7 @@ class DispatchCommunity():
             logging.exception("broadcast_user_message: failed to load agent configs")
             all_agents = []
 
-        logging.info(f"[broadcast_user_message] all_agents:\n{all_agents}")
+        # logging.info(f"[broadcast_user_message] all_agents:\n{all_agents}")
 
         requested_platform = None
         if platform:

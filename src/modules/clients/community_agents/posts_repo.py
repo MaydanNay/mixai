@@ -5,20 +5,64 @@ from typing import Optional, List, Dict, Any
 
 from src.database.db_connection import db_conn
 
+# def _record_to_dict(r: Any) -> Dict[str, Any]:
+#     return {
+#         "post_id": str(r["post_id"]),
+#         "thread_id": str(r["thread_id"]),
+#         "content": r["content"],
+#         "access": r["access"],
+#         "request_type": r["request_type"],
+#         "attachments": r["attachments"] if r["attachments"] is not None else [],
+#         "created": r["created"].isoformat() if hasattr(r["created"], "isoformat") else r["created"],
+#         "like_count": int(r["like_count"]),
+#         "dislike_count": int(r["dislike_count"]),
+#         "comment_count": int(r["comment_count"]),
+#         "broadcast_task": r["task_id"],
+#     }
 def _record_to_dict(r: Any) -> Dict[str, Any]:
+    attachments = r.get("attachments") if r is not None else None
+    if attachments is None:
+        attachments_list = []
+    else:
+        if isinstance(attachments, str):
+            try:
+                attachments_list = json.loads(attachments)
+            except Exception:
+                logging.exception("failed to parse attachments json; fallback to empty list")
+                attachments_list = []
+        else:
+            attachments_list = attachments if isinstance(attachments, list) else []
+
+    # Нормализуем URL в attachments: гарантируем leading slash или абсолютный http(s)
+    for a in attachments_list:
+        try:
+            if not isinstance(a, dict):
+                continue
+            u = a.get("url")
+            if not u:
+                continue
+            u = str(u)
+            if not (u.startswith("http://") or u.startswith("https://") or u.startswith("/")):
+                a["url"] = "/" + u
+            else:
+                a["url"] = u
+        except Exception:
+            continue
+
     return {
         "post_id": str(r["post_id"]),
         "thread_id": str(r["thread_id"]),
         "content": r["content"],
         "access": r["access"],
         "request_type": r["request_type"],
-        "attachments": r["attachments"] if r["attachments"] is not None else [],
+        "attachments": attachments_list,
         "created": r["created"].isoformat() if hasattr(r["created"], "isoformat") else r["created"],
         "like_count": int(r["like_count"]),
         "dislike_count": int(r["dislike_count"]),
         "comment_count": int(r["comment_count"]),
-        "broadcast_task": r["task_id"],
+        "broadcast_task": r.get("task_id"),
     }
+
 
 
 async def create_post(
