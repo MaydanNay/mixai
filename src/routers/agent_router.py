@@ -9,6 +9,7 @@ from src.modules.clients.business_platform.controllers.agent_access import agent
 from src.modules.clients.business_platform.controllers.agent_knowledge import agent_knowledge
 from src.modules.clients.community_agents.public.controllers.start import community_agents_router
 from src.modules.clients.community_agents.public.controllers.store_agents import store_agents_router
+from src.modules.clients.community_agents.public.controllers.autocreate import autocreate_router
 from src.modules.clients.business_platform.controllers.agent_instructions import agent_instructions
 
 # Создаем экземпляры APIRouter
@@ -33,3 +34,4 @@ agent(agent_router, templates)
 
 community_agents_router(agent_router, templates)
 store_agents_router(agent_router, templates)
+autocreate_router(agent_router, templates)

@@ -245,10 +245,6 @@
             <label>Нелюбимые темы</label>
             <input id="edit_disliked_topics" type="text"/>
         </div>
-        <div class="row">
-            <label>Примечание</label>
-            <textarea id="edit_persona_notes" rows="3"></textarea>
-        </div>
 
         <div style="margin-top:12px; text-align:right">
             <button id="modalCancel">Отмена</button>
@@ -307,72 +303,125 @@
             education: "Образование",
             occupation_history: "История занятости",
             current_occupation: "Текущая профессия",
+
             major_events: "Важные события",
+            worst_events: "Худшие события",
+            top_events: "Лучшие события",
+                
+            intelligence: "Интеллект",
             expertise: "Области экспертизы",
             hard_skills: "Hard-скиллы",
             soft_skills: "Soft-скиллы",
             languages: "Языки",
+
+            religion: "Религия",
+            worldview: "Мировоззрение",
             core_values: "Основные ценности",
+            moral_principles: "Моральные принципы",
+
+            fears: "Страхи",
+            dream: "Мечта",
             motivations: "Мотивация",
+            achievements: "Достижение в жизни",
             short_goals: "Краткосрочные цели",
             long_goals: "Долгосрочные цели",
             daily_routine: "Ежедневная рутина",
+
+            character: "Характер",
             personality: "Личность",
+            temperament: "Темперамент",
+
             tone: "Тон общения",
+            communication_style: "Стиль общения",
             verbosity: "Многословность",
             humor_style: "Стиль юмора",
             use_emojis: "Использует смайлики",
             quirks: "Странности",
+
+            favorite_topics: "Любимые темы",
+            disliked_topics: "Нелюбимые темы",
+
             financial: "Финансы",
             behavioral: "Поведение",
             demographics: "Демография",
-            favorite_topics: "Любимые темы",
-            disliked_topics: "Нелюбимые темы",
-            persona_notes: "Примечания"
         };
 
         // ---- Расширенные маппинги ключей и значений (заменить старые VALUE_MAPS)
         const VALUE_MAPS = {
-            gender: { male: "Мужской", female: "Женский" },
-            tone: { formal: "Формальный", informal: "Неформальный", concise: "Лаконичный", detailed: "Подробный" },
-            verbosity: { low: "Низкая", medium: "Средняя", high: "Высокая" },
-            income_type: { salary: "Зарплата", freelance: "Фриланс", business: "Бизнес", pension: "Пенсия", student: "Студент", unemployed: "Безработный" },
-            marital_status: { married: "В браке", single: "Не в браке", divorced: "Разведён" },
-            use_emojis: { "true": "Да", "false": "Нет", true: "Да", false: "Нет" },
-            boolean: { true: "Да", false: "Нет" }
+            gender: { 
+                male: "Мужской", 
+                female: "Женский" 
+            },
+            tone: { 
+                formal: "Формальный", 
+                informal: "Неформальный", 
+                concise: "Лаконичный", 
+                detailed: "Подробный" 
+            },
+            verbosity: { 
+                low: "Низкая", 
+                medium: "Средняя", 
+                high: "Высокая" 
+            },
+            income_type: { 
+                salary: "Зарплата", 
+                freelance: "Фриланс",
+                business: "Бизнес", 
+                pension: "Пенсия", 
+                student: "Студент", 
+                unemployed: "Безработный" 
+            },
+            marital_status: { 
+                married: "В браке", 
+                single: "Не в браке", 
+                divorced: "Разведён" 
+            },
+            use_emojis: { 
+                "true": "Да", 
+                "false": "Нет", 
+                true: "Да", 
+                false: "Нет" 
+            },
+            boolean: { 
+                true: "Да", 
+                false: "Нет" 
+            }
         };
 
         // подписи внутри вложенных секций
         const INNER_LABELS = {
             financial: {
-                debt_total: "Общий долг",
-                income_type: "Тип дохода",
-                savings_rate: "Доля сбережений",
+                currency: "Валюта",
                 income_monthly: "Ежемесячный доход",
+                income_type: "Тип дохода",
                 income_sources: "Источники дохода",
-                credit_score_sim: "Кредитный рейтинг (симуляция)",
                 expenses_monthly: "Ежемесячные расходы",
+                expenses_breakdown: "Распределение расходов",
                 disposable_income: "Доступный доход",
+                savings_rate: "Доля сбережений",
+                debt_total: "Общий долг",
+                credit_score_sim: "Кредитный рейтинг",
                 budget_for_product: "Бюджет на продукт",
-                expenses_breakdown: "Распределение расходов"
+                price_sensitivity: "Чувствительность к цене",
+                financial_shock_resilience_months: "Устойчивость к финансовым потрясениям (месяцы)"
             },
             behavioral: {
-                trust_level: "Уровень доверия",
-                brand_loyalty: "Лояльность бренду",
-                responsiveness: "Отзывчивость",
-                tech_savviness: "Техническая грамотность",
+                purchase_frequency: "Частота покупок",
                 avg_order_value: "Средний чек",
-                decision_time_days: "Время принятия решения (дн.)",
-                peak_contact_hours: "Часы пика",
                 preferred_channels: "Предпочитаемые каналы",
-                purchase_frequency: "Частота покупок"
+                decision_time_days: "Время принятия решения (дн.)",
+                brand_loyalty: "Лояльность брендам",
+                trust_level: "Уровень доверия",
+                tech_savviness: "Техническая грамотность",
+                responsiveness: "Отзывчивость",
+                peak_contact_hours: "Часы пика",
             },
             demographics: {
-                vehicle: "Есть авто",
-                home_owner: "Владеет жильём",
-                children_count: "Количество детей",
                 household_size: "Размер домохозяйства",
                 marital_status: "Семейное положение",
+                children_count: "Количество детей",
+                home_owner: "Владеет жильём",
+                vehicle: "Наличие авто",
                 commute_minutes: "Время в пути (мин)"
             }
         };
@@ -385,17 +434,13 @@
             return esc(String(v));
         }
 
-        // расширенный render для элементов (учитываем VALUE_MAPS)
         function renderValueItem(key, val) {
             if (val === null || val === undefined || val === '') return '';
-            // сначала общий VALUE_MAPS
             if (VALUE_MAPS[key] && VALUE_MAPS[key][String(val)] !== undefined) return VALUE_MAPS[key][String(val)];
-            // булеан-строки
             if (val === true || val === false) return VALUE_MAPS.boolean[String(val)];
             return val;
         }
 
-        // main renderValue (заменяет старую)
         function renderValue(key, value) {
             if (value === null || value === undefined || value === '') return '<span class="empty">—</span>';
 
@@ -431,10 +476,10 @@
                     for (const [k, v] of Object.entries(value)) {
                         const label = esc(INNER_LABELS.behavioral[k] || k);
                         if (Array.isArray(v)) {
-                        rows.push(`<div class="kv"><strong>${label}:</strong> ${renderValue(k, v)}</div>`);
+                            rows.push(`<div class="kv"><strong>${label}:</strong> ${renderValue(k, v)}</div>`);
                         } else {
-                        const valStr = (typeof v === 'number' ? v.toLocaleString('ru-RU') : (typeof v === 'boolean' ? (v ? 'Да' : 'Нет') : esc(String(v))));
-                        rows.push(`<div class="kv"><strong>${label}:</strong> ${valStr}</div>`);
+                            const valStr = (typeof v === 'number' ? v.toLocaleString('ru-RU') : (typeof v === 'boolean' ? (v ? 'Да' : 'Нет') : esc(String(v))));
+                            rows.push(`<div class="kv"><strong>${label}:</strong> ${valStr}</div>`);
                         }
                     }
                     return '<div class="nested">' + rows.join('') + '</div>';
@@ -450,16 +495,10 @@
                     }
                     return '<div class="nested">' + rows.join('') + '</div>';
                 }
-
-                // fallback: общий объект — распаковать ключи
                 return '<div class="nested">' + Object.entries(value).map(([k, v]) => `<div class="kv"><strong>${esc(k)}:</strong> ${esc(String(v))}</div>`).join('') + '</div>';
             }
-
-            // простые типы
-            // если VALUE_MAPS содержит соответствие для ключа — применим
             const mapped = VALUE_MAPS[key] && VALUE_MAPS[key][String(value)];
             if (mapped !== undefined) return esc(mapped);
-            // числа / булевы / строка
             if (typeof value === 'number') return esc(String(value.toLocaleString('ru-RU')));
             if (typeof value === 'boolean') return esc(value ? 'Да' : 'Нет');
             return esc(String(value));
@@ -472,7 +511,7 @@
                 'gender','birth','country','city','education','occupation_history','current_occupation','major_events',
                 'expertise','hard_skills','soft_skills','languages','core_values','motivations','short_goals','long_goals','daily_routine',
                 'personality','tone','verbosity','humor_style','use_emojis','quirks',
-                'financial','behavioral','demographics','favorite_topics','disliked_topics','persona_notes'
+                'financial','behavioral','demographics','favorite_topics','disliked_topics',
             ];
             let out = '<div class="profile-block">';
             for (const key of ordered) {
@@ -512,12 +551,14 @@
             const td4 = document.createElement('td'); td4.textContent = role; tr.appendChild(td4);
 
             const tdProfile = document.createElement('td');
-            tdProfile.innerHTML = generateProfileHtml(profileObj); // уже экранируем внутри
+            tdProfile.innerHTML = generateProfileHtml(profileObj);
             tr.appendChild(tdProfile);
 
             const tdActions = document.createElement('td');
-            tdActions.innerHTML = `<button onclick="openEdit('${encodeURIComponent(pid)}')">Редактировать</button>
-                                <button onclick="deleteAgent('${encodeURIComponent(pid)}')">Удалить</button>`;
+            tdActions.innerHTML = `
+                <button onclick="openEdit('${encodeURIComponent(pid)}')">Редактировать</button>
+                <button onclick="deleteAgent('${encodeURIComponent(pid)}')">Удалить</button>
+            `;
             tr.appendChild(tdActions);
 
             return tr;
@@ -619,7 +660,6 @@
 
                 document.getElementById('edit_favorite_topics').value = Array.isArray(p.favorite_topics) ? p.favorite_topics.join(', ') : (p.favorite_topics || '');
                 document.getElementById('edit_disliked_topics').value = Array.isArray(p.disliked_topics) ? p.disliked_topics.join(', ') : (p.disliked_topics || '');
-                document.getElementById('edit_persona_notes').value = p.persona_notes || '';
 
                 showModal(true);
             } catch(e) {
@@ -681,6 +721,8 @@
                 humor_style: document.getElementById('edit_humor_style').value.trim(),
                 use_emojis: document.getElementById('edit_use_emojis').value === 'true',
                 quirks: document.getElementById('edit_quirks').value.trim(),
+                favorite_topics: document.getElementById('edit_favorite_topics').value.trim(),
+                disliked_topics: document.getElementById('edit_disliked_topics').value.trim(),
 
                 // финансы
                 income_monthly: document.getElementById('edit_income_monthly').value.trim(),
@@ -711,10 +753,6 @@
                 home_owner: document.getElementById('edit_home_owner').value,
                 vehicle: document.getElementById('edit_vehicle').value,
                 commute_minutes: document.getElementById('edit_commute_minutes').value.trim(),
-
-                favorite_topics: document.getElementById('edit_favorite_topics').value.trim(),
-                disliked_topics: document.getElementById('edit_disliked_topics').value.trim(),
-                persona_notes: document.getElementById('edit_persona_notes').value.trim()
             };
 
             const payload = {

@@ -4,7 +4,7 @@
 <html>
     <head>
         <meta charset="utf-8"/>
-        <title>Автосоздание агентов</title>
+        <title>Автосоздание AI-людей</title>
         <style>
             body{font-family:Arial; margin:18px; max-width:980px}
             label{display:block; margin:8px 0}
@@ -17,9 +17,8 @@
         </style>
     </head>
     <body>
-        <h3>Автосоздание агентов (LLM)</h3>
-
-        <p>Задай ключевые параметры - LLM сам создаст профили агентов.</p>
+        <h3>Автосоздание AI-людей</h3>
+        <p>Задай ключевые параметры и LLM сам создаст профили агентов.</p>
 
         <div class="row two">
             <label>Сколько агентов создать?
@@ -40,35 +39,35 @@
         </div>
 
         <div class="row">
-            <label>Ключевые навыки / expertise (comma-separated)
+            <label>Ключевые навыки
             <input id="expertise" placeholder="backend, product, sales"/>
             </label>
         </div>
 
         <div class="row">
-            <label>Возраст / диапазон
+            <label>Возрастной диапазон
             <input id="age" placeholder="25-40 или 30"/>
             </label>
         </div>
 
         <div class="row">
-            <label>Пол (male/female/any)
-            <select id="gender">
-                <option value="any">any</option>
-                <option value="male">male</option>
-                <option value="female">female</option>
-            </select>
+            <label>Пол
+                <select id="gender">
+                    <option value="any">Любой</option>
+                    <option value="male">Мужской</option>
+                    <option value="female">Женский</option>
+                </select>
             </label>
         </div>
 
         <div class="row">
-            <label>Языки (comma-separated)
+            <label>Языки
             <input id="languages" placeholder="Russian: C2, English: B2"/>
             </label>
         </div>
 
         <div class="row">
-            <label>Дополнительные пожелания / инструкция (напр. "генерируй агентов ориентированных на мобильный e-commerce")
+            <label>Дополнительные пожелания (напр. "генерируй агентов ориентированных на мобильный e-commerce")
             <textarea id="free_text" rows="4" placeholder="Напиши дополнительные требования, которые LLM должен учесть"></textarea>
             </label>
         </div>

@@ -1,8 +1,8 @@
 # src/modules/clients/community_agents/instructions.py
 
-from datetime import datetime
 import os
 import logging
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 # Платформенные подсказки — коротко и по делу
@@ -52,30 +52,39 @@ TYPE_OVERRIDES = {
         "Не быть слишком логичным: допустима небольшая противоречивость (например, reaction: like но would_convert: maybe), это нормально и правдоподобно."
         "Если креатив явно обманчив (слишком хорошее для правды) — comment = «выглядит сомнительно / слишком красиво чтобы быть правдой»."
         "Добавляй небольшую вариативность в формулировке comment (1 предложение)."
-        "\n\nschema_target:\n"
-        "{\n"
-        "  \"reaction\": \"like|dislike|neutral\",\n"
-        "  \"comment\": \"короткая причина (1 предложение)\",\n"
-        "  \"would_convert\": \"yes|no|maybe\",\n"
-        "  \"convert_confidence\": 0.0-1.0,    # вероятность/уверенность в конверсии\n"
-        "  \"immediate_action\": \"click|save|share|ignore|message|call|none\",\n"
-        "  \"attention_reasons\": [\"краткие теги, почему заметил (headline, image, price, color, person)\"]\n"
-        "}\n"
+
+        "Возвращай ТОЛЬКО JSON вида: "
+        "{"
+        "\"reaction\": \"like|dislike|neutral\", \"comment\": \"причина\", "
+        "\"would_convert\": \"yes|no|maybe\", "
+        "\"convert_confidence\": 0.0-1.0,    # вероятность/уверенность в конверсии "
+        "\"immediate_action\": \"click|save|share|ignore|message|call|none\", "
+        "\"attention_reasons\": [\"краткие теги, почему заметил (headline, image, price, color, person)\"]"
+        "}"
     ),
     "landing": (
         "Тип: landing (лендинг/страница товара). "
         "Представь, что попал на лендинг: кратко скажи, понятен ли оффер, есть ли явный CTA, вызовет ли страница желание оставить контакт/купить. "
         "Формат: 1–3 коротких предложения; можно добавить метку 'would_convert: yes/no'."
+        
+        "Возвращай ТОЛЬКО JSON вида: "
+        "{\"reaction\": \"like|dislike|neutral\", \"comment\": \"короткая причина\"}."
     ),
     "product": (
         "Тип: product (товар). "
         "Отвечай как покупатель: скажи 'куплю' / 'не куплю' / 'возможно' и короткая причина (цена/функция/доверие). "
         "Не давай советы по оптимизации карточки — только честная реакция покупателя."
+        
+        "Возвращай ТОЛЬКО JSON вида: "
+        "{\"reaction\": \"like|dislike|neutral\", \"comment\": \"короткая причина\"}."
     ),
     "survey": (
         "Тип: survey (опрос). "
         "Дай честный однозначный ответ (1 вариант) и одну фразу-обоснование. "
         "Если вопрос многовариантный — выбери один вариант и поясни 1 короткой фразой."
+       
+        "Возвращай ТОЛЬКО JSON вида: "
+        "{\"reaction\": \"like|dislike|neutral\", \"comment\": \"короткая причина\"}."
     )
 }
 
@@ -225,6 +234,11 @@ def build_persona_instruction(cfg: dict) -> str:
     # Странности
     quirks = _to_list(g("quirks"))
 
+    # Любимые темы
+    favorite_topics = _to_list(g("favorite_topics")) or "-"
+
+    # Нелюбимые темы
+    disliked_topics = _to_list(g("disliked_topics")) or "-"
 
 
     # Финансы - нужны для оценки платёжеспособности и реакции на цену продукта
@@ -315,17 +329,6 @@ def build_persona_instruction(cfg: dict) -> str:
 
 
 
-    # Любимые темы
-    favorite_topics = _to_list(g("favorite_topics")) or "-"
-
-    # Нелюбимые темы
-    disliked_topics = _to_list(g("disliked_topics")) or "-"
-
-    # Примечание
-    persona_notes = g("persona_notes") or "-"
-
-
-
     # Build instruction output
     instruction_lines = [
         f"Вот твои данные AI-человека:",
@@ -357,9 +360,12 @@ def build_persona_instruction(cfg: dict) -> str:
         f"Поведение и стиль общения",
         f"- Личность: {personality}",
         f"- Тон общения: {tone}",
-        f"- Многословность: {verbosity}; {use_emojis_txt}",
+        f"- Многословность: {verbosity}", 
+        f"- Использую эмоджи в общении: {use_emojis_txt}",
         f"- Стиль юмора: {humor_style}",
         f"- Причуды и странности: {', '.join(quirks)}\n",
+        f"- Любимые темы: {', '.join(favorite_topics)}",
+        f"- Не любимые темы: {', '.join(disliked_topics)}",
 
         f"Финансы - нужны для оценки платёжеспособности и реакции на цену продукта",
         f"- Валюта: {currency}",
@@ -381,10 +387,6 @@ def build_persona_instruction(cfg: dict) -> str:
 
         f"Демография и семья - влияет на расходы и предпочтения",
         f"- {dem_txt}\n"
-
-        f"- Любимые темы: {', '.join(favorite_topics)}",
-        f"- Не любимые темы: {', '.join(disliked_topics)}",
-        f"- Заметки о персоне: {persona_notes}",
     ]
 
     return "\n".join(instruction_lines)

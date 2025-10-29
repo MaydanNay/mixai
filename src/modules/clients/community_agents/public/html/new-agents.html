@@ -20,7 +20,7 @@
     <h3>Создание AI-агента</h3>
     <fieldset>
         <label>Имя агента<input id="agent_name" placeholder="required"/></label>
-        <label>Avatar<input id="avatar" placeholder="URL"/></label>
+        <label>Аватарка<input id="avatar" placeholder="URL"/></label>
     </fieldset>
 
     <fieldset>
@@ -173,7 +173,6 @@
         <legend>Дополнительно</legend>
         <label>Любимые темы<input id="favorite_topics"/></label>
         <label>Нелюбимые темы<input id="disliked_topics"/></label>
-        <label>Примечание<textarea id="persona_notes" rows="3"></textarea></label>
     </fieldset>
 
     <button id="create">Создать</button>
@@ -275,7 +274,6 @@
                     // Дополнительно
                     favorite_topics: splitList(document.getElementById('favorite_topics').value),
                     disliked_topics: splitList(document.getElementById('disliked_topics').value),
-                    persona_notes: document.getElementById('persona_notes').value.trim(),
                 }
             };
 
