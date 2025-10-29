@@ -1,122 +1,122 @@
-2025/10/18-08:18:21.793954 52 RocksDB version: 9.9.3
-2025/10/18-08:18:21.793981 52 Compile date 2024-12-05 01:25:31
-2025/10/18-08:18:21.793984 52 DB SUMMARY
-2025/10/18-08:18:21.793986 52 Host name (Env):  62c3cfb0aee2
-2025/10/18-08:18:21.793988 52 DB Session ID:  DUHUYALJMZIGXLYJIMUY
-2025/10/18-08:18:21.794021 52 CURRENT file:  CURRENT
-2025/10/18-08:18:21.794023 52 IDENTITY file:  IDENTITY
-2025/10/18-08:18:21.794029 52 MANIFEST file:  MANIFEST-001265 size: 174 Bytes
-2025/10/18-08:18:21.794032 52 SST files in ./storage/collections/products/0/segments/a68c5296-91fc-41f1-837a-2109f3128b0c/payload_index dir, Total Num: 0, files: 
-2025/10/18-08:18:21.794035 52 Write Ahead Log file in ./storage/collections/products/0/segments/a68c5296-91fc-41f1-837a-2109f3128b0c/payload_index: 001264.log size: 0 ; 
-2025/10/18-08:18:21.794037 52                         Options.error_if_exists: 0
-2025/10/18-08:18:21.794039 52                       Options.create_if_missing: 1
-2025/10/18-08:18:21.794041 52                         Options.paranoid_checks: 1
-2025/10/18-08:18:21.794042 52             Options.flush_verify_memtable_count: 1
-2025/10/18-08:18:21.794044 52          Options.compaction_verify_record_count: 1
-2025/10/18-08:18:21.794046 52                               Options.track_and_verify_wals_in_manifest: 0
-2025/10/18-08:18:21.794048 52        Options.verify_sst_unique_id_in_manifest: 1
-2025/10/18-08:18:21.794049 52                                     Options.env: 0x7f90c0a360e0
-2025/10/18-08:18:21.794051 52                                      Options.fs: PosixFileSystem
-2025/10/18-08:18:21.794053 52                                Options.info_log: 0x7f90c1953300
-2025/10/18-08:18:21.794055 52                Options.max_file_opening_threads: 16
-2025/10/18-08:18:21.794057 52                              Options.statistics: (nil)
-2025/10/18-08:18:21.794058 52                               Options.use_fsync: 0
-2025/10/18-08:18:21.794060 52                       Options.max_log_file_size: 1048576
-2025/10/18-08:18:21.794062 52                  Options.max_manifest_file_size: 1073741824
-2025/10/18-08:18:21.794064 52                   Options.log_file_time_to_roll: 0
-2025/10/18-08:18:21.794065 52                       Options.keep_log_file_num: 1
-2025/10/18-08:18:21.794067 52                    Options.recycle_log_file_num: 0
-2025/10/18-08:18:21.794069 52                         Options.allow_fallocate: 1
-2025/10/18-08:18:21.794070 52                        Options.allow_mmap_reads: 0
-2025/10/18-08:18:21.794072 52                       Options.allow_mmap_writes: 0
-2025/10/18-08:18:21.794075 52                        Options.use_direct_reads: 0
-2025/10/18-08:18:21.794077 52                        Options.use_direct_io_for_flush_and_compaction: 0
-2025/10/18-08:18:21.794078 52          Options.create_missing_column_families: 1
-2025/10/18-08:18:21.794080 52                              Options.db_log_dir: 
-2025/10/18-08:18:21.794082 52                                 Options.wal_dir: 
-2025/10/18-08:18:21.794083 52                Options.table_cache_numshardbits: 6
-2025/10/18-08:18:21.794085 52                         Options.WAL_ttl_seconds: 0
-2025/10/18-08:18:21.794087 52                       Options.WAL_size_limit_MB: 0
-2025/10/18-08:18:21.794089 52                        Options.max_write_batch_group_size_bytes: 1048576
-2025/10/18-08:18:21.794090 52             Options.manifest_preallocation_size: 4194304
-2025/10/18-08:18:21.794092 52                     Options.is_fd_close_on_exec: 1
-2025/10/18-08:18:21.794093 52                   Options.advise_random_on_open: 1
-2025/10/18-08:18:21.794095 52                    Options.db_write_buffer_size: 0
-2025/10/18-08:18:21.794096 52                    Options.write_buffer_manager: 0x7f90c1801aa0
-2025/10/18-08:18:21.794098 52           Options.random_access_max_buffer_size: 1048576
-2025/10/18-08:18:21.794100 52                      Options.use_adaptive_mutex: 0
-2025/10/18-08:18:21.794102 52                            Options.rate_limiter: (nil)
-2025/10/18-08:18:21.794104 52     Options.sst_file_manager.rate_bytes_per_sec: 0
-2025/10/18-08:18:21.794106 52                       Options.wal_recovery_mode: 0
-2025/10/18-08:18:21.794108 52                  Options.enable_thread_tracking: 0
-2025/10/18-08:18:21.794109 52                  Options.enable_pipelined_write: 0
-2025/10/18-08:18:21.794110 52                  Options.unordered_write: 0
-2025/10/18-08:18:21.794112 52         Options.allow_concurrent_memtable_write: 1
-2025/10/18-08:18:21.794114 52      Options.enable_write_thread_adaptive_yield: 1
-2025/10/18-08:18:21.794115 52             Options.write_thread_max_yield_usec: 100
-2025/10/18-08:18:21.794117 52            Options.write_thread_slow_yield_usec: 3
-2025/10/18-08:18:21.794118 52                               Options.row_cache: None
-2025/10/18-08:18:21.794120 52                              Options.wal_filter: None
-2025/10/18-08:18:21.794122 52             Options.avoid_flush_during_recovery: 0
-2025/10/18-08:18:21.794123 52             Options.allow_ingest_behind: 0
-2025/10/18-08:18:21.794124 52             Options.two_write_queues: 0
-2025/10/18-08:18:21.794126 52             Options.manual_wal_flush: 0
-2025/10/18-08:18:21.794127 52             Options.wal_compression: 0
-2025/10/18-08:18:21.794129 52             Options.background_close_inactive_wals: 0
-2025/10/18-08:18:21.794130 52             Options.atomic_flush: 0
-2025/10/18-08:18:21.794131 52             Options.avoid_unnecessary_blocking_io: 0
-2025/10/18-08:18:21.794133 52             Options.prefix_seek_opt_in_only: 0
-2025/10/18-08:18:21.794135 52                 Options.persist_stats_to_disk: 0
-2025/10/18-08:18:21.794136 52                 Options.write_dbid_to_manifest: 1
-2025/10/18-08:18:21.794137 52                 Options.write_identity_file: 1
-2025/10/18-08:18:21.794139 52                 Options.log_readahead_size: 0
-2025/10/18-08:18:21.794140 52                 Options.file_checksum_gen_factory: Unknown
-2025/10/18-08:18:21.794141 52                 Options.best_efforts_recovery: 0
-2025/10/18-08:18:21.794143 52                Options.max_bgerror_resume_count: 2147483647
-2025/10/18-08:18:21.794144 52            Options.bgerror_resume_retry_interval: 1000000
-2025/10/18-08:18:21.794146 52             Options.allow_data_in_errors: 0
-2025/10/18-08:18:21.794147 52             Options.db_host_id: __hostname__
-2025/10/18-08:18:21.794149 52             Options.enforce_single_del_contracts: true
-2025/10/18-08:18:21.794151 52             Options.metadata_write_temperature: kUnknown
-2025/10/18-08:18:21.794153 52             Options.wal_write_temperature: kUnknown
-2025/10/18-08:18:21.794154 52             Options.max_background_jobs: 2
-2025/10/18-08:18:21.794156 52             Options.max_background_compactions: -1
-2025/10/18-08:18:21.794157 52             Options.max_subcompactions: 1
-2025/10/18-08:18:21.794159 52             Options.avoid_flush_during_shutdown: 0
-2025/10/18-08:18:21.794160 52           Options.writable_file_max_buffer_size: 1048576
-2025/10/18-08:18:21.794161 52             Options.delayed_write_rate : 16777216
-2025/10/18-08:18:21.794163 52             Options.max_total_wal_size: 0
-2025/10/18-08:18:21.794164 52             Options.delete_obsolete_files_period_micros: 180000000
-2025/10/18-08:18:21.794168 52                   Options.stats_dump_period_sec: 600
-2025/10/18-08:18:21.794169 52                 Options.stats_persist_period_sec: 600
-2025/10/18-08:18:21.794171 52                 Options.stats_history_buffer_size: 1048576
-2025/10/18-08:18:21.794173 52                          Options.max_open_files: 256
-2025/10/18-08:18:21.794174 52                          Options.bytes_per_sync: 0
-2025/10/18-08:18:21.794176 52                      Options.wal_bytes_per_sync: 0
-2025/10/18-08:18:21.794178 52                   Options.strict_bytes_per_sync: 0
-2025/10/18-08:18:21.794180 52       Options.compaction_readahead_size: 2097152
-2025/10/18-08:18:21.794181 52                  Options.max_background_flushes: -1
-2025/10/18-08:18:21.794183 52 Options.daily_offpeak_time_utc: 
-2025/10/18-08:18:21.794186 52 Compression algorithms supported:
-2025/10/18-08:18:21.794188 52 	kZSTD supported: 0
-2025/10/18-08:18:21.794190 52 	kXpressCompression supported: 0
-2025/10/18-08:18:21.794192 52 	kBZip2Compression supported: 0
-2025/10/18-08:18:21.794194 52 	kZSTDNotFinalCompression supported: 0
-2025/10/18-08:18:21.794195 52 	kLZ4Compression supported: 1
-2025/10/18-08:18:21.794198 52 	kZlibCompression supported: 0
-2025/10/18-08:18:21.794200 52 	kLZ4HCCompression supported: 1
-2025/10/18-08:18:21.794202 52 	kSnappyCompression supported: 1
-2025/10/18-08:18:21.794205 52 Fast CRC32 supported: Not supported on x86
-2025/10/18-08:18:21.794209 52 DMutex implementation: pthread_mutex_t
-2025/10/18-08:18:21.794211 52 Jemalloc supported: 0
-2025/10/18-08:18:21.794460 52               Options.comparator: leveldb.BytewiseComparator
-2025/10/18-08:18:21.794464 52           Options.merge_operator: None
-2025/10/18-08:18:21.794466 52        Options.compaction_filter: None
-2025/10/18-08:18:21.794468 52        Options.compaction_filter_factory: None
-2025/10/18-08:18:21.794469 52  Options.sst_partitioner_factory: None
-2025/10/18-08:18:21.794471 52         Options.memtable_factory: SkipListFactory
-2025/10/18-08:18:21.794473 52            Options.table_factory: BlockBasedTable
-2025/10/18-08:18:21.794505 52            table_factory options:   flush_block_policy_factory: FlushBlockBySizePolicyFactory (0x7f90c19283c0)
+2025/10/29-11:36:33.811086 50 RocksDB version: 9.9.3
+2025/10/29-11:36:33.811117 50 Compile date 2024-12-05 01:25:31
+2025/10/29-11:36:33.811120 50 DB SUMMARY
+2025/10/29-11:36:33.811122 50 Host name (Env):  3b9fc8b1c0d2
+2025/10/29-11:36:33.811123 50 DB Session ID:  VNXQE91G23DLX65YXSVH
+2025/10/29-11:36:33.811154 50 CURRENT file:  CURRENT
+2025/10/29-11:36:33.811156 50 IDENTITY file:  IDENTITY
+2025/10/29-11:36:33.811160 50 MANIFEST file:  MANIFEST-001309 size: 174 Bytes
+2025/10/29-11:36:33.811162 50 SST files in ./storage/collections/products/0/segments/a68c5296-91fc-41f1-837a-2109f3128b0c/payload_index dir, Total Num: 0, files: 
+2025/10/29-11:36:33.811164 50 Write Ahead Log file in ./storage/collections/products/0/segments/a68c5296-91fc-41f1-837a-2109f3128b0c/payload_index: 001308.log size: 0 ; 
+2025/10/29-11:36:33.811165 50                         Options.error_if_exists: 0
+2025/10/29-11:36:33.811167 50                       Options.create_if_missing: 1
+2025/10/29-11:36:33.811168 50                         Options.paranoid_checks: 1
+2025/10/29-11:36:33.811169 50             Options.flush_verify_memtable_count: 1
+2025/10/29-11:36:33.811170 50          Options.compaction_verify_record_count: 1
+2025/10/29-11:36:33.811172 50                               Options.track_and_verify_wals_in_manifest: 0
+2025/10/29-11:36:33.811172 50        Options.verify_sst_unique_id_in_manifest: 1
+2025/10/29-11:36:33.811174 50                                     Options.env: 0x7f5beb8360e0
+2025/10/29-11:36:33.811176 50                                      Options.fs: PosixFileSystem
+2025/10/29-11:36:33.811177 50                                Options.info_log: 0x7f5becf52300
+2025/10/29-11:36:33.811178 50                Options.max_file_opening_threads: 16
+2025/10/29-11:36:33.811180 50                              Options.statistics: (nil)
+2025/10/29-11:36:33.811180 50                               Options.use_fsync: 0
+2025/10/29-11:36:33.811182 50                       Options.max_log_file_size: 1048576
+2025/10/29-11:36:33.811183 50                  Options.max_manifest_file_size: 1073741824
+2025/10/29-11:36:33.811184 50                   Options.log_file_time_to_roll: 0
+2025/10/29-11:36:33.811186 50                       Options.keep_log_file_num: 1
+2025/10/29-11:36:33.811187 50                    Options.recycle_log_file_num: 0
+2025/10/29-11:36:33.811188 50                         Options.allow_fallocate: 1
+2025/10/29-11:36:33.811189 50                        Options.allow_mmap_reads: 0
+2025/10/29-11:36:33.811190 50                       Options.allow_mmap_writes: 0
+2025/10/29-11:36:33.811191 50                        Options.use_direct_reads: 0
+2025/10/29-11:36:33.811192 50                        Options.use_direct_io_for_flush_and_compaction: 0
+2025/10/29-11:36:33.811193 50          Options.create_missing_column_families: 1
+2025/10/29-11:36:33.811194 50                              Options.db_log_dir: 
+2025/10/29-11:36:33.811195 50                                 Options.wal_dir: 
+2025/10/29-11:36:33.811196 50                Options.table_cache_numshardbits: 6
+2025/10/29-11:36:33.811197 50                         Options.WAL_ttl_seconds: 0
+2025/10/29-11:36:33.811198 50                       Options.WAL_size_limit_MB: 0
+2025/10/29-11:36:33.811199 50                        Options.max_write_batch_group_size_bytes: 1048576
+2025/10/29-11:36:33.811200 50             Options.manifest_preallocation_size: 4194304
+2025/10/29-11:36:33.811201 50                     Options.is_fd_close_on_exec: 1
+2025/10/29-11:36:33.811202 50                   Options.advise_random_on_open: 1
+2025/10/29-11:36:33.811203 50                    Options.db_write_buffer_size: 0
+2025/10/29-11:36:33.811204 50                    Options.write_buffer_manager: 0x7f5bece00aa0
+2025/10/29-11:36:33.811205 50           Options.random_access_max_buffer_size: 1048576
+2025/10/29-11:36:33.811206 50                      Options.use_adaptive_mutex: 0
+2025/10/29-11:36:33.811207 50                            Options.rate_limiter: (nil)
+2025/10/29-11:36:33.811208 50     Options.sst_file_manager.rate_bytes_per_sec: 0
+2025/10/29-11:36:33.811209 50                       Options.wal_recovery_mode: 0
+2025/10/29-11:36:33.811210 50                  Options.enable_thread_tracking: 0
+2025/10/29-11:36:33.811211 50                  Options.enable_pipelined_write: 0
+2025/10/29-11:36:33.811212 50                  Options.unordered_write: 0
+2025/10/29-11:36:33.811213 50         Options.allow_concurrent_memtable_write: 1
+2025/10/29-11:36:33.811214 50      Options.enable_write_thread_adaptive_yield: 1
+2025/10/29-11:36:33.811215 50             Options.write_thread_max_yield_usec: 100
+2025/10/29-11:36:33.811216 50            Options.write_thread_slow_yield_usec: 3
+2025/10/29-11:36:33.811217 50                               Options.row_cache: None
+2025/10/29-11:36:33.811218 50                              Options.wal_filter: None
+2025/10/29-11:36:33.811219 50             Options.avoid_flush_during_recovery: 0
+2025/10/29-11:36:33.811220 50             Options.allow_ingest_behind: 0
+2025/10/29-11:36:33.811221 50             Options.two_write_queues: 0
+2025/10/29-11:36:33.811224 50             Options.manual_wal_flush: 0
+2025/10/29-11:36:33.811225 50             Options.wal_compression: 0
+2025/10/29-11:36:33.811226 50             Options.background_close_inactive_wals: 0
+2025/10/29-11:36:33.811227 50             Options.atomic_flush: 0
+2025/10/29-11:36:33.811228 50             Options.avoid_unnecessary_blocking_io: 0
+2025/10/29-11:36:33.811229 50             Options.prefix_seek_opt_in_only: 0
+2025/10/29-11:36:33.811230 50                 Options.persist_stats_to_disk: 0
+2025/10/29-11:36:33.811231 50                 Options.write_dbid_to_manifest: 1
+2025/10/29-11:36:33.811232 50                 Options.write_identity_file: 1
+2025/10/29-11:36:33.811233 50                 Options.log_readahead_size: 0
+2025/10/29-11:36:33.811234 50                 Options.file_checksum_gen_factory: Unknown
+2025/10/29-11:36:33.811235 50                 Options.best_efforts_recovery: 0
+2025/10/29-11:36:33.811236 50                Options.max_bgerror_resume_count: 2147483647
+2025/10/29-11:36:33.811237 50            Options.bgerror_resume_retry_interval: 1000000
+2025/10/29-11:36:33.811238 50             Options.allow_data_in_errors: 0
+2025/10/29-11:36:33.811239 50             Options.db_host_id: __hostname__
+2025/10/29-11:36:33.811240 50             Options.enforce_single_del_contracts: true
+2025/10/29-11:36:33.811242 50             Options.metadata_write_temperature: kUnknown
+2025/10/29-11:36:33.811243 50             Options.wal_write_temperature: kUnknown
+2025/10/29-11:36:33.811243 50             Options.max_background_jobs: 2
+2025/10/29-11:36:33.811244 50             Options.max_background_compactions: -1
+2025/10/29-11:36:33.811245 50             Options.max_subcompactions: 1
+2025/10/29-11:36:33.811247 50             Options.avoid_flush_during_shutdown: 0
+2025/10/29-11:36:33.811248 50           Options.writable_file_max_buffer_size: 1048576
+2025/10/29-11:36:33.811251 50             Options.delayed_write_rate : 16777216
+2025/10/29-11:36:33.811252 50             Options.max_total_wal_size: 0
+2025/10/29-11:36:33.811253 50             Options.delete_obsolete_files_period_micros: 180000000
+2025/10/29-11:36:33.811254 50                   Options.stats_dump_period_sec: 600
+2025/10/29-11:36:33.811255 50                 Options.stats_persist_period_sec: 600
+2025/10/29-11:36:33.811256 50                 Options.stats_history_buffer_size: 1048576
+2025/10/29-11:36:33.811257 50                          Options.max_open_files: 256
+2025/10/29-11:36:33.811258 50                          Options.bytes_per_sync: 0
+2025/10/29-11:36:33.811259 50                      Options.wal_bytes_per_sync: 0
+2025/10/29-11:36:33.811260 50                   Options.strict_bytes_per_sync: 0
+2025/10/29-11:36:33.811262 50       Options.compaction_readahead_size: 2097152
+2025/10/29-11:36:33.811263 50                  Options.max_background_flushes: -1
+2025/10/29-11:36:33.811263 50 Options.daily_offpeak_time_utc: 
+2025/10/29-11:36:33.811264 50 Compression algorithms supported:
+2025/10/29-11:36:33.811266 50 	kZSTD supported: 0
+2025/10/29-11:36:33.811267 50 	kXpressCompression supported: 0
+2025/10/29-11:36:33.811269 50 	kBZip2Compression supported: 0
+2025/10/29-11:36:33.811270 50 	kZSTDNotFinalCompression supported: 0
+2025/10/29-11:36:33.811271 50 	kLZ4Compression supported: 1
+2025/10/29-11:36:33.811272 50 	kZlibCompression supported: 0
+2025/10/29-11:36:33.811273 50 	kLZ4HCCompression supported: 1
+2025/10/29-11:36:33.811275 50 	kSnappyCompression supported: 1
+2025/10/29-11:36:33.811276 50 Fast CRC32 supported: Not supported on x86
+2025/10/29-11:36:33.811277 50 DMutex implementation: pthread_mutex_t
+2025/10/29-11:36:33.811278 50 Jemalloc supported: 0
+2025/10/29-11:36:33.811486 50               Options.comparator: leveldb.BytewiseComparator
+2025/10/29-11:36:33.811488 50           Options.merge_operator: None
+2025/10/29-11:36:33.811490 50        Options.compaction_filter: None
+2025/10/29-11:36:33.811491 50        Options.compaction_filter_factory: None
+2025/10/29-11:36:33.811492 50  Options.sst_partitioner_factory: None
+2025/10/29-11:36:33.811493 50         Options.memtable_factory: SkipListFactory
+2025/10/29-11:36:33.811494 50            Options.table_factory: BlockBasedTable
+2025/10/29-11:36:33.811517 50            table_factory options:   flush_block_policy_factory: FlushBlockBySizePolicyFactory (0x7f5becf27420)
   cache_index_and_filter_blocks: 0
   cache_index_and_filter_blocks_with_high_priority: 1
   pin_l0_filter_and_index_blocks_in_cache: 0
@@ -127,7 +127,7 @@
   data_block_hash_table_util_ratio: 0.750000
   checksum: 4
   no_block_cache: 0
-  block_cache: 0x7f90c182bfd0
+  block_cache: 0x7f5bece2afd0
   block_cache_name: LRUCache
   block_cache_options:
     capacity : 33554432
@@ -155,93 +155,93 @@
   prepopulate_block_cache: 0
   initial_auto_readahead_size: 8192
   num_file_reads_for_auto_readahead: 2
-2025/10/18-08:18:21.794510 52        Options.write_buffer_size: 10485760
-2025/10/18-08:18:21.794512 52  Options.max_write_buffer_number: 2
-2025/10/18-08:18:21.794514 52          Options.compression: LZ4
-2025/10/18-08:18:21.794516 52                  Options.bottommost_compression: Disabled
-2025/10/18-08:18:21.794518 52       Options.prefix_extractor: nullptr
-2025/10/18-08:18:21.794519 52   Options.memtable_insert_with_hint_prefix_extractor: nullptr
-2025/10/18-08:18:21.794521 52             Options.num_levels: 7
-2025/10/18-08:18:21.794523 52        Options.min_write_buffer_number_to_merge: 1
-2025/10/18-08:18:21.794524 52     Options.max_write_buffer_number_to_maintain: 0
-2025/10/18-08:18:21.794526 52     Options.max_write_buffer_size_to_maintain: 0
-2025/10/18-08:18:21.794527 52            Options.bottommost_compression_opts.window_bits: -14
-2025/10/18-08:18:21.794529 52                  Options.bottommost_compression_opts.level: 32767
-2025/10/18-08:18:21.794530 52               Options.bottommost_compression_opts.strategy: 0
-2025/10/18-08:18:21.794532 52         Options.bottommost_compression_opts.max_dict_bytes: 0
-2025/10/18-08:18:21.794533 52         Options.bottommost_compression_opts.zstd_max_train_bytes: 0
-2025/10/18-08:18:21.794535 52         Options.bottommost_compression_opts.parallel_threads: 1
-2025/10/18-08:18:21.794536 52                  Options.bottommost_compression_opts.enabled: false
-2025/10/18-08:18:21.794538 52         Options.bottommost_compression_opts.max_dict_buffer_bytes: 0
-2025/10/18-08:18:21.794540 52         Options.bottommost_compression_opts.use_zstd_dict_trainer: true
-2025/10/18-08:18:21.794541 52            Options.compression_opts.window_bits: -14
-2025/10/18-08:18:21.794543 52                  Options.compression_opts.level: 32767
-2025/10/18-08:18:21.794544 52               Options.compression_opts.strategy: 0
-2025/10/18-08:18:21.794546 52         Options.compression_opts.max_dict_bytes: 0
-2025/10/18-08:18:21.794547 52         Options.compression_opts.zstd_max_train_bytes: 0
-2025/10/18-08:18:21.794548 52         Options.compression_opts.use_zstd_dict_trainer: true
-2025/10/18-08:18:21.794550 52         Options.compression_opts.parallel_threads: 1
-2025/10/18-08:18:21.794551 52                  Options.compression_opts.enabled: false
-2025/10/18-08:18:21.794553 52         Options.compression_opts.max_dict_buffer_bytes: 0
-2025/10/18-08:18:21.794554 52      Options.level0_file_num_compaction_trigger: 4
-2025/10/18-08:18:21.794556 52          Options.level0_slowdown_writes_trigger: 20
-2025/10/18-08:18:21.794557 52              Options.level0_stop_writes_trigger: 36
-2025/10/18-08:18:21.794558 52                   Options.target_file_size_base: 67108864
-2025/10/18-08:18:21.794560 52             Options.target_file_size_multiplier: 1
-2025/10/18-08:18:21.794561 52                Options.max_bytes_for_level_base: 268435456
-2025/10/18-08:18:21.794563 52 Options.level_compaction_dynamic_level_bytes: 1
-2025/10/18-08:18:21.794567 52          Options.max_bytes_for_level_multiplier: 10.000000
-2025/10/18-08:18:21.794569 52 Options.max_bytes_for_level_multiplier_addtl[0]: 1
-2025/10/18-08:18:21.794573 52 Options.max_bytes_for_level_multiplier_addtl[1]: 1
-2025/10/18-08:18:21.794575 52 Options.max_bytes_for_level_multiplier_addtl[2]: 1
-2025/10/18-08:18:21.794577 52 Options.max_bytes_for_level_multiplier_addtl[3]: 1
-2025/10/18-08:18:21.794578 52 Options.max_bytes_for_level_multiplier_addtl[4]: 1
-2025/10/18-08:18:21.794580 52 Options.max_bytes_for_level_multiplier_addtl[5]: 1
-2025/10/18-08:18:21.794582 52 Options.max_bytes_for_level_multiplier_addtl[6]: 1
-2025/10/18-08:18:21.794583 52       Options.max_sequential_skip_in_iterations: 8
-2025/10/18-08:18:21.794585 52                    Options.max_compaction_bytes: 1677721600
-2025/10/18-08:18:21.794587 52                        Options.arena_block_size: 1048576
-2025/10/18-08:18:21.794588 52   Options.soft_pending_compaction_bytes_limit: 68719476736
-2025/10/18-08:18:21.794590 52   Options.hard_pending_compaction_bytes_limit: 274877906944
-2025/10/18-08:18:21.794591 52                Options.disable_auto_compactions: 0
-2025/10/18-08:18:21.794594 52                        Options.compaction_style: kCompactionStyleLevel
-2025/10/18-08:18:21.794619 52                          Options.compaction_pri: kMinOverlappingRatio
-2025/10/18-08:18:21.794623 52 Options.compaction_options_universal.size_ratio: 1
-2025/10/18-08:18:21.794625 52 Options.compaction_options_universal.min_merge_width: 2
-2025/10/18-08:18:21.794628 52 Options.compaction_options_universal.max_merge_width: 4294967295
-2025/10/18-08:18:21.794629 52 Options.compaction_options_universal.max_size_amplification_percent: 200
-2025/10/18-08:18:21.794631 52 Options.compaction_options_universal.compression_size_percent: -1
-2025/10/18-08:18:21.794633 52 Options.compaction_options_universal.stop_style: kCompactionStopStyleTotalSize
-2025/10/18-08:18:21.794634 52 Options.compaction_options_universal.max_read_amp: -1
-2025/10/18-08:18:21.794636 52 Options.compaction_options_fifo.max_table_files_size: 1073741824
-2025/10/18-08:18:21.794637 52 Options.compaction_options_fifo.allow_compaction: 0
-2025/10/18-08:18:21.794643 52                   Options.table_properties_collectors: 
-2025/10/18-08:18:21.794645 52                   Options.inplace_update_support: 0
-2025/10/18-08:18:21.794646 52                 Options.inplace_update_num_locks: 10000
-2025/10/18-08:18:21.794648 52               Options.memtable_prefix_bloom_size_ratio: 0.000000
-2025/10/18-08:18:21.794650 52               Options.memtable_whole_key_filtering: 0
-2025/10/18-08:18:21.794651 52   Options.memtable_huge_page_size: 0
-2025/10/18-08:18:21.794652 52                           Options.bloom_locality: 0
-2025/10/18-08:18:21.794656 52                    Options.max_successive_merges: 0
-2025/10/18-08:18:21.794657 52             Options.strict_max_successive_merges: 0
-2025/10/18-08:18:21.794659 52                Options.optimize_filters_for_hits: 0
-2025/10/18-08:18:21.794661 52                Options.paranoid_file_checks: 0
-2025/10/18-08:18:21.794662 52                Options.force_consistency_checks: 1
-2025/10/18-08:18:21.794664 52                Options.report_bg_io_stats: 0
-2025/10/18-08:18:21.794666 52                               Options.ttl: 2592000
-2025/10/18-08:18:21.794667 52          Options.periodic_compaction_seconds: 0
-2025/10/18-08:18:21.794670 52                        Options.default_temperature: kUnknown
-2025/10/18-08:18:21.794671 52  Options.preclude_last_level_data_seconds: 0
-2025/10/18-08:18:21.794673 52    Options.preserve_internal_time_seconds: 0
-2025/10/18-08:18:21.794676 52                       Options.enable_blob_files: false
-2025/10/18-08:18:21.794677 52                           Options.min_blob_size: 0
-2025/10/18-08:18:21.794679 52                          Options.blob_file_size: 268435456
-2025/10/18-08:18:21.794681 52                   Options.blob_compression_type: NoCompression
-2025/10/18-08:18:21.794682 52          Options.enable_blob_garbage_collection: false
-2025/10/18-08:18:21.794684 52      Options.blob_garbage_collection_age_cutoff: 0.250000
-2025/10/18-08:18:21.794686 52 Options.blob_garbage_collection_force_threshold: 1.000000
-2025/10/18-08:18:21.794688 52          Options.blob_compaction_readahead_size: 0
-2025/10/18-08:18:21.794690 52                Options.blob_file_starting_level: 0
-2025/10/18-08:18:21.794691 52         Options.experimental_mempurge_threshold: 0.000000
-2025/10/18-08:18:21.794693 52            Options.memtable_max_range_deletions: 0
-2025/10/18-08:18:21.816648 52 DB pointer 0x7f90c1886800
+2025/10/29-11:36:33.811519 50        Options.write_buffer_size: 10485760
+2025/10/29-11:36:33.811521 50  Options.max_write_buffer_number: 2
+2025/10/29-11:36:33.811522 50          Options.compression: LZ4
+2025/10/29-11:36:33.811524 50                  Options.bottommost_compression: Disabled
+2025/10/29-11:36:33.811525 50       Options.prefix_extractor: nullptr
+2025/10/29-11:36:33.811526 50   Options.memtable_insert_with_hint_prefix_extractor: nullptr
+2025/10/29-11:36:33.811527 50             Options.num_levels: 7
+2025/10/29-11:36:33.811528 50        Options.min_write_buffer_number_to_merge: 1
+2025/10/29-11:36:33.811529 50     Options.max_write_buffer_number_to_maintain: 0
+2025/10/29-11:36:33.811530 50     Options.max_write_buffer_size_to_maintain: 0
+2025/10/29-11:36:33.811532 50            Options.bottommost_compression_opts.window_bits: -14
+2025/10/29-11:36:33.811533 50                  Options.bottommost_compression_opts.level: 32767
+2025/10/29-11:36:33.811534 50               Options.bottommost_compression_opts.strategy: 0
+2025/10/29-11:36:33.811535 50         Options.bottommost_compression_opts.max_dict_bytes: 0
+2025/10/29-11:36:33.811536 50         Options.bottommost_compression_opts.zstd_max_train_bytes: 0
+2025/10/29-11:36:33.811537 50         Options.bottommost_compression_opts.parallel_threads: 1
+2025/10/29-11:36:33.811538 50                  Options.bottommost_compression_opts.enabled: false
+2025/10/29-11:36:33.811539 50         Options.bottommost_compression_opts.max_dict_buffer_bytes: 0
+2025/10/29-11:36:33.811540 50         Options.bottommost_compression_opts.use_zstd_dict_trainer: true
+2025/10/29-11:36:33.811541 50            Options.compression_opts.window_bits: -14
+2025/10/29-11:36:33.811542 50                  Options.compression_opts.level: 32767
+2025/10/29-11:36:33.811543 50               Options.compression_opts.strategy: 0
+2025/10/29-11:36:33.811544 50         Options.compression_opts.max_dict_bytes: 0
+2025/10/29-11:36:33.811545 50         Options.compression_opts.zstd_max_train_bytes: 0
+2025/10/29-11:36:33.811546 50         Options.compression_opts.use_zstd_dict_trainer: true
+2025/10/29-11:36:33.811547 50         Options.compression_opts.parallel_threads: 1
+2025/10/29-11:36:33.811549 50                  Options.compression_opts.enabled: false
+2025/10/29-11:36:33.811550 50         Options.compression_opts.max_dict_buffer_bytes: 0
+2025/10/29-11:36:33.811551 50      Options.level0_file_num_compaction_trigger: 4
+2025/10/29-11:36:33.811552 50          Options.level0_slowdown_writes_trigger: 20
+2025/10/29-11:36:33.811553 50              Options.level0_stop_writes_trigger: 36
+2025/10/29-11:36:33.811554 50                   Options.target_file_size_base: 67108864
+2025/10/29-11:36:33.811554 50             Options.target_file_size_multiplier: 1
+2025/10/29-11:36:33.811555 50                Options.max_bytes_for_level_base: 268435456
+2025/10/29-11:36:33.811556 50 Options.level_compaction_dynamic_level_bytes: 1
+2025/10/29-11:36:33.811558 50          Options.max_bytes_for_level_multiplier: 10.000000
+2025/10/29-11:36:33.811560 50 Options.max_bytes_for_level_multiplier_addtl[0]: 1
+2025/10/29-11:36:33.811561 50 Options.max_bytes_for_level_multiplier_addtl[1]: 1
+2025/10/29-11:36:33.811562 50 Options.max_bytes_for_level_multiplier_addtl[2]: 1
+2025/10/29-11:36:33.811563 50 Options.max_bytes_for_level_multiplier_addtl[3]: 1
+2025/10/29-11:36:33.811563 50 Options.max_bytes_for_level_multiplier_addtl[4]: 1
+2025/10/29-11:36:33.811564 50 Options.max_bytes_for_level_multiplier_addtl[5]: 1
+2025/10/29-11:36:33.811565 50 Options.max_bytes_for_level_multiplier_addtl[6]: 1
+2025/10/29-11:36:33.811566 50       Options.max_sequential_skip_in_iterations: 8
+2025/10/29-11:36:33.811567 50                    Options.max_compaction_bytes: 1677721600
+2025/10/29-11:36:33.811568 50                        Options.arena_block_size: 1048576
+2025/10/29-11:36:33.811569 50   Options.soft_pending_compaction_bytes_limit: 68719476736
+2025/10/29-11:36:33.811570 50   Options.hard_pending_compaction_bytes_limit: 274877906944
+2025/10/29-11:36:33.811571 50                Options.disable_auto_compactions: 0
+2025/10/29-11:36:33.811572 50                        Options.compaction_style: kCompactionStyleLevel
+2025/10/29-11:36:33.811574 50                          Options.compaction_pri: kMinOverlappingRatio
+2025/10/29-11:36:33.811575 50 Options.compaction_options_universal.size_ratio: 1
+2025/10/29-11:36:33.811576 50 Options.compaction_options_universal.min_merge_width: 2
+2025/10/29-11:36:33.811577 50 Options.compaction_options_universal.max_merge_width: 4294967295
+2025/10/29-11:36:33.811578 50 Options.compaction_options_universal.max_size_amplification_percent: 200
+2025/10/29-11:36:33.811579 50 Options.compaction_options_universal.compression_size_percent: -1
+2025/10/29-11:36:33.811580 50 Options.compaction_options_universal.stop_style: kCompactionStopStyleTotalSize
+2025/10/29-11:36:33.811581 50 Options.compaction_options_universal.max_read_amp: -1
+2025/10/29-11:36:33.811582 50 Options.compaction_options_fifo.max_table_files_size: 1073741824
+2025/10/29-11:36:33.811583 50 Options.compaction_options_fifo.allow_compaction: 0
+2025/10/29-11:36:33.811591 50                   Options.table_properties_collectors: 
+2025/10/29-11:36:33.811592 50                   Options.inplace_update_support: 0
+2025/10/29-11:36:33.811593 50                 Options.inplace_update_num_locks: 10000
+2025/10/29-11:36:33.811595 50               Options.memtable_prefix_bloom_size_ratio: 0.000000
+2025/10/29-11:36:33.811596 50               Options.memtable_whole_key_filtering: 0
+2025/10/29-11:36:33.811596 50   Options.memtable_huge_page_size: 0
+2025/10/29-11:36:33.811601 50                           Options.bloom_locality: 0
+2025/10/29-11:36:33.811602 50                    Options.max_successive_merges: 0
+2025/10/29-11:36:33.811603 50             Options.strict_max_successive_merges: 0
+2025/10/29-11:36:33.811604 50                Options.optimize_filters_for_hits: 0
+2025/10/29-11:36:33.811605 50                Options.paranoid_file_checks: 0
+2025/10/29-11:36:33.811606 50                Options.force_consistency_checks: 1
+2025/10/29-11:36:33.811607 50                Options.report_bg_io_stats: 0
+2025/10/29-11:36:33.811608 50                               Options.ttl: 2592000
+2025/10/29-11:36:33.811609 50          Options.periodic_compaction_seconds: 0
+2025/10/29-11:36:33.811610 50                        Options.default_temperature: kUnknown
+2025/10/29-11:36:33.811611 50  Options.preclude_last_level_data_seconds: 0
+2025/10/29-11:36:33.811612 50    Options.preserve_internal_time_seconds: 0
+2025/10/29-11:36:33.811613 50                       Options.enable_blob_files: false
+2025/10/29-11:36:33.811614 50                           Options.min_blob_size: 0
+2025/10/29-11:36:33.811615 50                          Options.blob_file_size: 268435456
+2025/10/29-11:36:33.811616 50                   Options.blob_compression_type: NoCompression
+2025/10/29-11:36:33.811618 50          Options.enable_blob_garbage_collection: false
+2025/10/29-11:36:33.811619 50      Options.blob_garbage_collection_age_cutoff: 0.250000
+2025/10/29-11:36:33.811620 50 Options.blob_garbage_collection_force_threshold: 1.000000
+2025/10/29-11:36:33.811622 50          Options.blob_compaction_readahead_size: 0
+2025/10/29-11:36:33.811623 50                Options.blob_file_starting_level: 0
+2025/10/29-11:36:33.811624 50         Options.experimental_mempurge_threshold: 0.000000
+2025/10/29-11:36:33.811625 50            Options.memtable_max_range_deletions: 0
+2025/10/29-11:36:33.922832 50 DB pointer 0x7f5bece82800

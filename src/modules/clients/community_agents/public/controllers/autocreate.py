@@ -115,21 +115,37 @@ def autocreate_router(agent_router: APIRouter, templates) -> APIRouter:
                 "Каждому агенту дай уникальное человеческое имя для agent_name и заполни все поля уникальными значениями.\n"
             )
 
+            # schema — то, что вы уже формируете и которое сейчас имеет type: "array"
+            wrapper_schema = {
+                "type": "object",
+                "properties": {
+                    "agents": {
+                        "type": "array",
+                        "items": schema
+                    }
+                },
+                "required": ["agents"],
+                "additionalProperties": False,
+            }
+
             # ---------------- Call Responses API directly ----------------
             try:
                 resp = await openai_client.responses.create(
-                    model="gpt-5-nano",
-                    messages=[
+                    model = "gpt-4o-mini",
+                    input = [
                         {"role": "system", "content": system_instruction},
                         {"role": "user", "content": user_prompt}
                     ],
-                    response_format={
-                        "type": "json_schema",
-                        "json_schema": schema,
-                        "strict": True
+                    text = {
+                        "format": {
+                            "type": "json_schema",
+                            "name": "core",
+                            "schema": wrapper_schema,
+                            "strict": True
+                        }
                     },
-                    temperature=0.0,
-                    max_output_tokens=12000
+                    temperature = 0.0,
+                    max_output_tokens = 12000
                 )
             except Exception as e:
                 logging.exception("Responses API call failed")
