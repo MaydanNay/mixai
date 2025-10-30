@@ -13,7 +13,8 @@ from fastapi import Depends, APIRouter, Request, Query
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from src.modules.clients.community_agents.schemas.core import core_schema
-from src.modules.clients.community_agents.agent_store_db import get_agent_config, upsert_agent_config, delete_agent_config
+from src.modules.clients.community_agents.schemas.capabilities import get_capabilities_schema
+from src.modules.clients.community_agents.agent_store_db import get_agent_config, upsert_agent_config
 
 from datetime import datetime, timezone
 try:
@@ -29,23 +30,36 @@ if not openai_key:
 openai_client = AsyncOpenAI(api_key=openai_key)
 
 
-def as_list(v):
-    if v is None: 
-        return []
-    if isinstance(v, list): 
-        return v
-    if isinstance(v, str):
-        if '\n' in v:
-            return [s.strip() for s in v.split('\n') if s.strip()]
-        return [s.strip() for s in v.split(',') if s.strip()]
-    return [v]
+async def call_responses_api(system_instruction, user_prompt, wrapper_schema):
+    # response_format={
+    #     "type": "json_schema",
+    #     "json_schema": cap_schema,
+    #     "strict": True
+    # },
 
-def as_bool(v):
-    if isinstance(v, bool): 
-        return v
-    if v is None: 
-        return False
-    return str(v).lower() in ("true", "1", "yes")
+    try:
+        resp = await openai_client.responses.create(
+            model = "gpt-4o-mini",
+            input = [
+                {"role": "system", "content": system_instruction},
+                {"role": "user", "content": user_prompt}
+            ],
+            text = {
+                "format": {
+                    "type": "json_schema",
+                    "name": "core",
+                    "schema": wrapper_schema,
+                    "strict": True
+                }
+            },
+            temperature = 0.0,
+            max_output_tokens = 12000
+        )
+        return resp
+    except Exception as e:
+        logging.exception("Responses API call failed")
+        return JSONResponse({"ok": False, "error": f"responses api failed: {e}"}, status_code=500)
+
 
 
 def autocreate_router(agent_router: APIRouter, templates) -> APIRouter:
@@ -74,20 +88,10 @@ def autocreate_router(agent_router: APIRouter, templates) -> APIRouter:
 
             criteria = payload.get("criteria") or {}
             business_id_in = payload.get("business_id")
-            # manager_agent_id = str(uuid.uuid4())
             manager_business_id = business_id_in or str(uuid.uuid4())
-            # manager_cfg = {
-            #     "agent_id": manager_agent_id,
-            #     "business_id": manager_business_id,
-            #     "agent_name": "LLM-Creator",
-            #     "agent_role": "system",
-            #     "created_at": int(time.time()),
-            #     "created_at_iso": now_iso
-            # }
-            # await upsert_agent_config(manager_agent_id, manager_cfg)
 
             # Получаем основную схему
-            explanation_and_example, schema = await core_schema(count)
+            explanation_and_example, schema = await core_schema()
 
             # подготовим строгую инструкцию
             system_instruction = ("""
@@ -121,6 +125,8 @@ def autocreate_router(agent_router: APIRouter, templates) -> APIRouter:
                 "properties": {
                     "agents": {
                         "type": "array",
+                        "minItems": count,
+                        "maxItems": count,
                         "items": schema
                     }
                 },
@@ -128,33 +134,113 @@ def autocreate_router(agent_router: APIRouter, templates) -> APIRouter:
                 "additionalProperties": False,
             }
 
+            # --- вставить сразу тут, прямо после определения wrapper_schema ---
+            def forbid_additional(sch):
+                if not isinstance(sch, dict):
+                    return sch
+                if sch.get("type") == "object" or "properties" in sch:
+                    sch.setdefault("additionalProperties", False)
+                props = sch.get("properties")
+                if isinstance(props, dict):
+                    for v in props.values():
+                        forbid_additional(v)
+                items = sch.get("items")
+                if isinstance(items, dict):
+                    forbid_additional(items)
+                elif isinstance(items, list):
+                    for it in items:
+                        forbid_additional(it)
+                for comb in ("oneOf", "anyOf", "allOf"):
+                    if comb in sch and isinstance(sch[comb], list):
+                        for sub in sch[comb]:
+                            forbid_additional(sub)
+                return sch
+
+            forbid_additional(wrapper_schema)
+
+
+
             # ---------------- Call Responses API directly ----------------
-            try:
-                resp = await openai_client.responses.create(
-                    model = "gpt-4o-mini",
-                    input = [
-                        {"role": "system", "content": system_instruction},
-                        {"role": "user", "content": user_prompt}
-                    ],
-                    text = {
-                        "format": {
-                            "type": "json_schema",
-                            "name": "core",
-                            "schema": wrapper_schema,
-                            "strict": True
-                        }
-                    },
-                    temperature = 0.0,
-                    max_output_tokens = 12000
-                )
-            except Exception as e:
-                logging.exception("Responses API call failed")
-                return JSONResponse({"ok": False, "error": f"responses api failed: {e}"}, status_code=500)
+            resp = call_responses_api(
+                system_instruction = system_instruction,
+                user_prompt = user_prompt,
+                wrapper_schema = wrapper_schema
+            )
+
 
 
             # ---------------- Parse the API result robustly ----------------
             parsed = None
             parsed = getattr(resp, "output_parsed", None)
+            if parsed is not None and not isinstance(parsed, (dict, list)):
+                try:
+                    parsed = json.loads(json.dumps(parsed))
+                except Exception:
+                    parsed = None
+
+            # If parsed is a dict and contains the named format (e.g. "core") or wrapper "agents", unwrap it
+            if isinstance(parsed, dict):
+                if "core" in parsed and isinstance(parsed["core"], (dict, list)):
+                    parsed = parsed["core"]
+                elif "agents" in parsed and isinstance(parsed["agents"], list):
+                    parsed = parsed["agents"]
+                else:
+                    for v in parsed.values():
+                        if isinstance(v, list):
+                            parsed = v
+                            break
+
+            # If still None or not list, try to extract JSON text from resp.output (SDK objects) robustly
+            if not isinstance(parsed, list):
+                try:
+                    outputs = getattr(resp, "output", None)
+                    texts = []
+
+                    # outputs may be a list of ResponseOutputMessage objects or dicts
+                    if isinstance(outputs, list):
+                        for frag in outputs:
+                            content = getattr(frag, "content", None) if not isinstance(frag, dict) else frag.get("content")
+                            if isinstance(content, list):
+                                for c in content:
+                                    text_piece = None
+                                    if isinstance(c, dict):
+                                        if c.get("type") == "output_text":
+                                            text_piece = c.get("text")
+                                    else:
+                                        text_piece = getattr(c, "text", None)
+                                    if text_piece:
+                                        texts.append(text_piece)
+                    out_text = "\n".join(texts).strip() if texts else None
+
+                    # fallback: resp.output_text attribute (some SDK responses provide this)
+                    if not out_text and hasattr(resp, "output_text"):
+                        out_text = getattr(resp, "output_text", None)
+
+                    # If we have some text, try to json.loads it (try object or array)
+                    if out_text:
+                        try:
+                            parsed_candidate = json.loads(out_text)
+                            parsed = parsed_candidate
+                        except Exception:
+                            m = re.search(r'(\{.*\}|\[.*\])', out_text, flags=re.S)
+                            if m:
+                                try:
+                                    parsed = json.loads(m.group(1))
+                                except Exception:
+                                    parsed = None
+                except Exception:
+                    parsed = None
+
+            # If parsed is a dict with agents key, unwrap to list
+            if isinstance(parsed, dict) and "agents" in parsed and isinstance(parsed["agents"], list):
+                parsed = parsed["agents"]
+
+            # Final check: require list
+            if not isinstance(parsed, list):
+                logging.error("Responses API did not return a JSON array after robust parsing; resp=%r", resp)
+                raw = getattr(resp, "raw", None) or str(resp)
+                return JSONResponse({"ok": False, "error": "LLM returned non-list or unparsable JSON", "raw": raw}, status_code=500)
+
             if parsed is None:
                 try:
                     if hasattr(resp, "output") and isinstance(resp.output, list) and len(resp.output) > 0:
@@ -195,6 +281,17 @@ def autocreate_router(agent_router: APIRouter, templates) -> APIRouter:
                 return JSONResponse({"ok": False, "error": "LLM returned non-list or unparsable JSON", "raw": raw}, status_code=500)
 
 
+            # "metadata": {
+            #     "type": "object",
+            #     "required": ["schema_version", "generated_at"],
+            #     "properties": {
+            #         "schema_version": {"type": "string"},
+            #         "generated_at": {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$"},
+            #         "source": {"type": "string"},
+            #         "seed": {"type": ["string","integer"]}
+            #     }
+            # }
+
             # ---------------- Post-process each generated profile and save ----------------
             created = []
             for idx, item in enumerate(parsed):
@@ -208,12 +305,6 @@ def autocreate_router(agent_router: APIRouter, templates) -> APIRouter:
                     role = str(item.get("agent_role"))
                     profile = item.get("profile")
                     avatar = ""
-
-                    # # Если LLM по ошибке вернул имя менеджера — пропускаем запись
-                    # if name.strip().lower() == "llm-creator":
-                    #     logging.info("Skipping saving generated agent with reserved name LLM-Creator at index %s", idx)
-                    #     continue
-                    
 
                     dem = item.get("demographics") or {}
                     cfg_demographics = {
@@ -234,7 +325,7 @@ def autocreate_router(agent_router: APIRouter, templates) -> APIRouter:
                     }
                 
                     psy = item.get("psychology") or {}
-                    personality = psy.get("personality")
+                    personality = psy.get("personality") or {}
                     cfg_psychology = {
                         "religion": psy.get("religion"),
                         "worldview": psy.get("worldview"),
@@ -261,15 +352,14 @@ def autocreate_router(agent_router: APIRouter, templates) -> APIRouter:
                     phy_h = item.get("physical_health") or {}
                     cfg_physical_health = {
                         "height_cm": phy_h.get("height_cm"),
-                        "weight_kg": phy_h.get("religion"),
-                        "hair_growth": phy_h.get("religion"),
-                        "disabilities": phy_h.get("religion"),
-                        "chronic_conditions": phy_h.get("religion"),
-                        "healthy_habits": phy_h.get("religion"),
-                        "bad_habits": phy_h.get("religion"),
+                        "weight_kg": phy_h.get("weight_kg"),
+                        "hair_growth": phy_h.get("hair_growth"),
+                        "disabilities": phy_h.get("disabilities"),
+                        "chronic_conditions": phy_h.get("chronic_conditions"),
+                        "healthy_habits": phy_h.get("healthy_habits"),
+                        "bad_habits": phy_h.get("bad_habits"),
                     }
                 
-
                     cfg = {
                         "business_id": manager_business_id,
                         "meta": {
@@ -290,6 +380,57 @@ def autocreate_router(agent_router: APIRouter, templates) -> APIRouter:
                         "normalized": True,
                     }
 
+
+                    # --- Сгенерировать capabilities на основе одного core-профиля ---
+                    try:
+                        cap_sys, cap_schema = await get_capabilities_schema(1)
+
+                        user_prompt_for_cap = (
+                            "Input core_profile (JSON). Generate exactly 1 capabilities object "
+                            "matching the provided JSON schema. Return ONLY the JSON array/object.\n\n"
+                            f"core_profile: {json.dumps(item, ensure_ascii=False)}"
+                        )
+
+                        # ---------------- Call Responses API directly ----------------
+                        cap_resp = call_responses_api(
+                            system_instruction = cap_sys,
+                            user_prompt = user_prompt_for_cap,
+                            wrapper_schema = cap_schema
+                        )
+
+                        # парсинг аналогично core (robust)
+                        cap_parsed = getattr(cap_resp, "output_parsed", None)
+                        if cap_parsed is None:
+                            # попробовать извлечь из output_text
+                            try:
+                                if hasattr(cap_resp, "output_text"):
+                                    cap_parsed = json.loads(cap_resp.output_text)
+                            except Exception:
+                                m = re.search(r'(\{.*\}|\[.*\])', str(getattr(cap_resp, "output_text", "")), flags=re.S)
+                                if m:
+                                    try:
+                                        cap_parsed = json.loads(m.group(1))
+                                    except Exception:
+                                        cap_parsed = None
+
+                        # приведение к объекту (возвращаем один объект)
+                        cap_obj = None
+                        if isinstance(cap_parsed, list) and len(cap_parsed) > 0:
+                            cap_obj = cap_parsed[0]
+                        elif isinstance(cap_parsed, dict):
+                            cap_obj = cap_parsed
+
+                        if not isinstance(cap_obj, dict):
+                            logging.warning("capabilities generation failed or returned invalid JSON for agent %s", aid)
+                            cap_obj = {"note": "capabilities_generation_failed", "inference_notes": "see logs"}
+
+                    except Exception:
+                        logging.exception("failed to generate capabilities for agent %s", aid)
+                        cap_obj = {"note": "capabilities_generation_error"}
+
+                    # Добалвяем capabilities в cfg
+                    cfg["capabilities"] = cap_obj
+
                     # Сохранение
                     await upsert_agent_config(aid, cfg)
                     saved = await get_agent_config(aid) or {}
@@ -297,12 +438,6 @@ def autocreate_router(agent_router: APIRouter, templates) -> APIRouter:
                 except Exception:
                     logging.exception("failed to upsert generated agent at index %s", idx)
                     continue
-
-            # try:
-            #     await delete_agent_config(manager_agent_id)
-            # except Exception:
-            #     logging.exception("failed to delete temporary manager config %s", manager_agent_id)
-
             return JSONResponse({"ok": True, "created": len(created), "agents": created})
         except Exception as e:
             logging.exception("autocreate_llm failed")

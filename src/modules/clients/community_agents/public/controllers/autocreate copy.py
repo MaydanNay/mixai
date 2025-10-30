@@ -87,7 +87,7 @@ def autocreate_router(agent_router: APIRouter, templates) -> APIRouter:
             await upsert_agent_config(manager_agent_id, manager_cfg)
 
             # Получаем основную схему
-            explanation_and_example, schema = await core_schema(count)
+            explanation_and_example, schema = await core_schema()
 
             # подготовим строгую инструкцию
             system_instruction = ("""

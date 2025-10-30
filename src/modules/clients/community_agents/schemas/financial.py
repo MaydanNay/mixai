@@ -36,28 +36,6 @@ async def fin_schema(count):
 
                     }
                 },
-
-                "typical_active_hours": {
-                    "type": "object",
-                    "properties": {
-                        "daily_routine": {"type": "string"},
-                        "social_circle_size": {
-                            "type": "object",
-                            "properties": {
-                                "start": {"type": "datetime"},
-                                "end": {"type": "datetime"},
-                            }
-                        },
-                        "weekend_behavior": {"type": "string"},
-                        "vacation_patterns": {
-                            "type": "object",
-                            "properties": {
-                                "frequency": {"type": "string"},
-                                "preferred_destination": {"type": "string"},
-                            }
-                        },
-                    }
-                },
             }
         }
     }

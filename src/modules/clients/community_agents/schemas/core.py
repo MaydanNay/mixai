@@ -1,4 +1,6 @@
-async def core_schema(count):
+# src/modules/clients/community_agents/schemas/core.py
+
+async def core_schema():
     system_instruction_core = """
         Поведение при генерации:
             - Делай профили разнообразными по полу, возрасту, опыту, навыкам и экономическому положению.
@@ -73,112 +75,107 @@ async def core_schema(count):
     """
 
     schema_core = {
-        "type": "array",
-        "minItems": count,
-        "maxItems": count,
-        "items": {
-            "type": "object",
-            "required": ["agent_name", "agent_role", "profile", "demographics", "psychology"],
-            "properties": {
-                "agent_name": {"type": "string"},
-                "agent_role": {"type": "string"},
-                "profile": {"type": "string"},
+        "type": "object",
+        "required": ["agent_name", "agent_role", "profile", "demographics", "psychology", "physical_health"],
+        "properties": {
+            "agent_name": {"type": "string"},
+            "agent_role": {"type": "string"},
+            "profile": {"type": "string"},
 
-                "demographics": {
-                    "type": "object",
-                    "required": [
-                        "gender", "birth", "age", "country", "region", "city",
-                        "timezone", "marital_status", "children_count",
-                        "education_level", "hobbies", "home_owner", "vehicle", "family_tree"
-                    ],
-                    "properties": {
-                        "gender": {"type": "string"},
-                        "birth": {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"},
-                        "age": {"type": "integer", "minimum": 16, "maximum": 70},
-                        "country": {"type": "string"},
-                        "region": {"type": "string"},
-                        "city": {"type": "string"},
-                        "timezone": {"type": "string"},
-                        "marital_status": {"type": "string"},
-                        "children_count": {"type": "integer", "minimum": 0},
-                        "education_level": {"type": "string"},
-                        "hobbies": {"type": "array", "items": {"type": "string"}},
-                        "home_owner": {"type": "boolean"},
-                        "vehicle": {"type": "boolean"},
-                        "family_tree": {"type": "array", "items": {"type": "string"}},
-                    }
-                },
+            "demographics": {
+                "type": "object",
+                "required": [
+                    "gender", "birth", "age", "country", "region", "city",
+                    "timezone", "marital_status", "children_count",
+                    "education_level", "hobbies", "home_owner", "vehicle", "family_tree"
+                ],
+                "properties": {
+                    "gender": {"type": "string"},
+                    "birth": {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"},
+                    "age": {"type": "integer", "minimum": 16, "maximum": 70},
+                    "country": {"type": "string"},
+                    "region": {"type": "string"},
+                    "city": {"type": "string"},
+                    "timezone": {"type": "string"},
+                    "marital_status": {"type": "string"},
+                    "children_count": {"type": "integer", "minimum": 0},
+                    "education_level": {"type": "string"},
+                    "hobbies": {"type": "array", "items": {"type": "string"}},
+                    "home_owner": {"type": "boolean"},
+                    "vehicle": {"type": "boolean"},
+                    "family_tree": {"type": "array", "items": {"type": "string"}},
+                }
+            },
 
-                "psychology": {
-                    "type": "object",
-                    "required": [
-                        "religion", "worldview", "core_values", "moral_principles", "self_concept",
-                        "fears", "dream", "motivations", "achievements", "character", "temperament",
-                        "personality", "advantages", "disadvantages", "major_events", "realistic_daily_routine"
-                    ],
-                    "properties": {
-                        "religion": {"type": "string"},
-                        "worldview": {"type": "string"},
-                        "core_values": {"type": "string"},
-                        "moral_principles": {"type": "string"},
-                        "self_concept": {"type": "string"},
-                        "fears": {"type": "string"},
-                        "dream": {"type": "string"},
-                        "motivations": {"type": "string"},
-                        "achievements": {"type": "string"},
-                        "character": {"type": "string"},
-                        "temperament": {"type": "string"},
+            "psychology": {
+                "type": "object",
+                "required": [
+                    "religion","worldview","core_values","moral_principles","self_concept",
+                    "fears","dream","motivations","achievements","character","temperament",
+                    "personality","advantages","disadvantages"
+                ],
+                "properties": {
+                    "religion": {"type": "string"},
+                    "worldview": {"type": "string"},
+                    "core_values": {"type": "string"},
+                    "moral_principles": {"type": "string"},
+                    "self_concept": {"type": "string"},
+                    "fears": {"type": "string"},
+                    "dream": {"type": "string"},
+                    "motivations": {"type": "string"},
+                    "achievements": {"type": "string"},
+                    "character": {"type": "string"},
+                    "temperament": {"type": "string"},
 
-                        "personality": {
-                            "type": "object",
-                            "required": ["big5", "values", "quirks"],
-                            "properties": {
-                                "big5": {
-                                    "type": "object",
-                                    "required": ["openness", "conscientiousness", "extraversion", "agreeableness", "neuroticism"],
-                                    "properties": {
-                                        "openness": {"type": "number", "minimum": 0, "maximum": 1}, 
-                                        "conscientiousness": {"type": "number", "minimum": 0, "maximum": 1}, 
-                                        "extraversion": {"type": "number", "minimum": 0, "maximum": 1}, 
-                                        "agreeableness": {"type": "number", "minimum": 0, "maximum": 1}, 
-                                        "neuroticism": {"type": "number", "minimum": 0, "maximum": 1} 
-                                    },
+                    "personality": {
+                        "type": "object",
+                        "required": ["big5", "values", "quirks"],
+                        "properties": {
+                            "big5": {
+                                "type": "object",
+                                "required": ["openness", "conscientiousness", "extraversion", "agreeableness", "neuroticism"],
+                                "properties": {
+                                    "openness": {"type": "number", "minimum": 0, "maximum": 1}, 
+                                    "conscientiousness": {"type": "number", "minimum": 0, "maximum": 1}, 
+                                    "extraversion": {"type": "number", "minimum": 0, "maximum": 1}, 
+                                    "agreeableness": {"type": "number", "minimum": 0, "maximum": 1}, 
+                                    "neuroticism": {"type": "number", "minimum": 0, "maximum": 1} 
                                 },
-                                "values": {"type": "array", "minItems": 1, "items": {"type": "string"}},
-                                "quirks": {"type": "array", "minItems": 1, "items": {"type": "string"}},
-                            }
-                        },
-                        "advantages": {"type": "string"},
-                        "disadvantages": {"type": "string"},
-                    }
-                },
+                            },
+                            "values": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+                            "quirks": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+                        }
+                    },
+                    "advantages": {"type": "string"},
+                    "disadvantages": {"type": "string"},
+                }
+            },
 
-                "physical_health": {
-                    "type": "object",
-                    "required": [
-                        "height_cm", "weight_kg", "hair_growth", "disabilities",
-                        "allergies", "chronic_conditions", "healthy_habits", "bad_habits"
-                    ],
-                    "properties": {
-                        "height_cm": {"type": "number", "minimum": 120, "maximum": 220},
-                        "weight_kg": {"type": "number", "minimum": 30, "maximum": 200},
-                        "hair_growth": {
-                            "type": "object",
-                            "required": ["head", "face", "body", "hands", "legs"],
-                            "properties": {
-                                "head": {"type": "string", "enum": ["normal", "sparse", "thick", "receding", "bald"]},
-                                "face": {"type": "string", "enum": ["normal", "sparse", "thick", "receding", "bald"]},
-                                "body": {"type": "string", "enum": ["normal", "sparse", "thick", "receding", "bald"]},
-                                "hands": {"type": "string", "enum": ["normal", "sparse", "thick", "receding", "bald"]},
-                                "legs": {"type": "string", "enum": ["normal", "sparse", "thick", "receding", "bald"]}
-                            }
-                        },
-                        "disabilities": {"type": "array", "items": {"type": "string"}},
-                        "allergies": {"type": "array", "items": {"type": "string"}},
-                        "chronic_conditions": {"type": "array", "items": {"type": "string"}},
-                        "healthy_habits": {"type": "array", "items": {"type": "string"}},
-                        "bad_habits": {"type": "array", "items": {"type": "string"}},
-                    }
+            "physical_health": {
+                "type": "object",
+                "required": [
+                    "height_cm", "weight_kg", "hair_growth", "disabilities",
+                    "allergies", "chronic_conditions", "healthy_habits", "bad_habits"
+                ],
+                "properties": {
+                    "height_cm": {"type": "number", "minimum": 120, "maximum": 220},
+                    "weight_kg": {"type": "number", "minimum": 30, "maximum": 200},
+                    "hair_growth": {
+                        "type": "object",
+                        "required": ["head", "face", "body", "hands", "legs"],
+                        "properties": {
+                            "head": {"type": "string", "enum": ["normal", "sparse", "thick", "receding", "bald"]},
+                            "face": {"type": "string", "enum": ["normal", "sparse", "thick", "receding", "bald"]},
+                            "body": {"type": "string", "enum": ["normal", "sparse", "thick", "receding", "bald"]},
+                            "hands": {"type": "string", "enum": ["normal", "sparse", "thick", "receding", "bald"]},
+                            "legs": {"type": "string", "enum": ["normal", "sparse", "thick", "receding", "bald"]}
+                        }
+                    },
+                    "disabilities": {"type": "array", "items": {"type": ["string", "null"]}},
+                    "allergies": {"type": "array", "items": {"type": ["string", "null"]}},
+                    "chronic_conditions": {"type": "array", "items": {"type": ["string", "null"]}},
+                    "healthy_habits": {"type": "array", "items": {"type": "string"}},
+                    "bad_habits": {"type": "array", "items": {"type": "string"}},
                 }
             }
         }

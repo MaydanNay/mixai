@@ -257,31 +257,18 @@
             window.location.href = '/store/agents/autocreate';
         });
 
-        async function load(business_id) {
-            const q = business_id ? '?business_id=' + encodeURIComponent(business_id) : '';
-            document.getElementById('count').innerText = 'loading...';
+        // --- util: безопасно парсим profile (строка JSON или объект) ---
+        function parseProfile(v) {
+            if (!v) return {};
+            if (typeof v === 'object') return v;
             try {
-                const res = await fetch('/store/agents/list.json' + q);
-                const j = await res.json();
-                if (!j.ok) {
-                    document.getElementById('count').innerText = 'error';
-                    console.error(j);
-                    return;
-                }
-                const tbody = document.querySelector('#tbl tbody');
-                tbody.innerHTML = '';
-                document.getElementById('count').innerText = `${j.count} agents`;
-                for (const a of j.agents) {
-                    const pid = a.agent_id || (a.agent && a.agent.agent_id) || '';
-                    const bid = a.business_id || (a.agent && a.agent.business_id) || '';
-                    const name = a.agent_name || (a.agent && a.agent.agent_name) || '';
-                    const role = a.agent_role || (a.agent && a.agent.agent_role) || '';
-                    const profileObj = a.profile ? a.profile : (a.agent && a.agent.profile ? a.agent.profile : {});
-                    tbody.appendChild(buildRowForAgent(a));
-                }
+                return JSON.parse(v);
             } catch(e) {
-                document.getElementById('count').innerText = 'fetch error';
-                console.error(e);
+                try {
+                    const m = v.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
+                    if (m) return JSON.parse(m[1]);
+                } catch (e2) {}
+                return {};
             }
         }
 
@@ -434,9 +421,18 @@
             return esc(String(v));
         }
 
+        function mapValue(key, val) {
+            if (val === null || val === undefined) return val;
+            const m = VALUE_MAPS[key];
+            if (!m) return val;
+            const low = String(val).toLowerCase();
+            return (m[low] !== undefined ? m[low] : m[String(val)] !== undefined ? m[String(val)] : val);
+        }
+
+
         function renderValueItem(key, val) {
             if (val === null || val === undefined || val === '') return '';
-            if (VALUE_MAPS[key] && VALUE_MAPS[key][String(val)] !== undefined) return VALUE_MAPS[key][String(val)];
+            if (VALUE_MAPS[key] && mapValue(key,val) !== undefined) return mapValue(key,val);
             if (val === true || val === false) return VALUE_MAPS.boolean[String(val)];
             return val;
         }
@@ -497,8 +493,8 @@
                 }
                 return '<div class="nested">' + Object.entries(value).map(([k, v]) => `<div class="kv"><strong>${esc(k)}:</strong> ${esc(String(v))}</div>`).join('') + '</div>';
             }
-            const mapped = VALUE_MAPS[key] && VALUE_MAPS[key][String(value)];
-            if (mapped !== undefined) return esc(mapped);
+            const mapped = mapValue(key, value);
+            if (mapped !== undefined && mapped !== value) return esc(String(mapped));
             if (typeof value === 'number') return esc(String(value.toLocaleString('ru-RU')));
             if (typeof value === 'boolean') return esc(value ? 'Да' : 'Нет');
             return esc(String(value));
@@ -523,47 +519,157 @@
             return out;
         }
 
-        // --- небольшой CSS (можно добавить в <style>)
-        const styleEl = document.createElement('style');
-        styleEl.textContent = `
-            .profile-block{font-size:13px; line-height:1.35}
-            .profile-row{display:flex; gap:10px; padding:4px 0; border-bottom:1px solid #f0f0f0}
-            .profile-row .label{min-width:160px; font-weight:600; color:#222}
-            .profile-row .value{flex:1}
-            .profile-list{margin:0 0 0 12px;padding-left:16px}
-            .nested{background:#fafafa;padding:6px;border-radius:6px}
-            .empty{color:#999}
-        `;
-        document.head.appendChild(styleEl);
+        // // --- небольшой CSS (можно добавить в <style>)
+        // const styleEl = document.createElement('style');
+        // styleEl.textContent = `
+        //     .profile-block{font-size:13px; line-height:1.35}
+        //     .profile-row{display:flex; gap:10px; padding:4px 0; border-bottom:1px solid #f0f0f0}
+        //     .profile-row .label{min-width:160px; font-weight:600; color:#222}
+        //     .profile-row .value{flex:1}
+        //     .profile-list{margin:0 0 0 12px;padding-left:16px}
+        //     .nested{background:#fafafa;padding:6px;border-radius:6px}
+        //     .empty{color:#999}
+        // `;
+        // document.head.appendChild(styleEl);
 
+        // краткая сводка для столбца profile (age, gender, location, education, income)
+        function profileSummary(p) {
+            if (!p || Object.keys(p).length === 0) return '<i>профиль пуст</i>';
+            const dem = p.demographics || {};
+            const fin = p.financial || {};
+            const parts = [];
+
+            if (dem.age) parts.push(`Возраст: ${esc(String(dem.age))}`);
+            if (dem.gender) parts.push(`Пол: ${esc(renderValueItem('gender', dem.gender) || dem.gender)}`);
+            if (dem.country) parts.push(`${esc(dem.country)}${dem.city ? ', ' + esc(dem.city) : ''}`);
+            if (dem.education || p.education) parts.push(`Образование: ${esc(dem.education || p.education)}`);
+            if (fin && (fin.income_monthly || fin.income_monthly === 0)) {
+                const income = typeof fin.income_monthly === 'number' ? fin.income_monthly.toLocaleString('ru-RU') : esc(String(fin.income_monthly));
+                parts.push(`Доход: ${income}`);
+            } else if (p.income_monthly) {
+                parts.push(`Доход: ${esc(String(p.income_monthly))}`);
+            }
+
+            // если ничего не собрали — взять пару ключевых полей
+            if (parts.length === 0) {
+                const fallback = p.profile || p.summary || p.role;
+                if (fallback) parts.push(esc(String(fallback).slice(0, 120)));
+            }
+
+            return `<div style="font-size:13px;line-height:1.3">${parts.map(x => `<div>${x}</div>`).join('')}</div>`;
+        }
+
+        // изменённая buildRowForAgent: использует parseProfile, показывает summary + profile block + raw toggle
         function buildRowForAgent(a) {
             const pid = a.agent_id || (a.agent && a.agent.agent_id) || '';
             const bid = a.business_id || (a.agent && a.agent.business_id) || '';
             const name = a.agent_name || (a.agent && a.agent.agent_name) || '';
             const role = a.agent_role || (a.agent && a.agent.agent_role) || '';
-            const profileObj = a.profile ? a.profile : (a.agent && a.agent.profile ? a.agent.profile : {});
+            const profileRaw = a.profile ?? (a.agent && a.agent.profile) ?? {};
+            const profileObj = parseProfile(profileRaw);
 
             const tr = document.createElement('tr');
-
             const td1 = document.createElement('td'); td1.textContent = pid; tr.appendChild(td1);
             const td2 = document.createElement('td'); td2.textContent = bid; tr.appendChild(td2);
             const td3 = document.createElement('td'); td3.textContent = name; tr.appendChild(td3);
             const td4 = document.createElement('td'); td4.textContent = role; tr.appendChild(td4);
 
+            // profile: краткая сводка + раскрываемый профиль + raw JSON
             const tdProfile = document.createElement('td');
-            tdProfile.innerHTML = generateProfileHtml(profileObj);
+            const summaryDiv = document.createElement('div');
+            summaryDiv.innerHTML = profileSummary(profileObj);
+
+            // profile block (full readable)
+            const fullDiv = document.createElement('div');
+            fullDiv.className = 'profile-block';
+            fullDiv.style.marginTop = '8px';
+            fullDiv.innerHTML = generateProfileHtml(profileObj);
+
+            // raw JSON (hidden by default)
+            const rawPre = document.createElement('pre');
+            // rawPre.id = `raw-${encodeURIComponent(pid || Math.random().toString(36).slice(2,8))}`;
+            const safeId = 'raw-' + (pid || Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9_-]/gi,'_');
+            rawPre.id = safeId;
+            rawPre.style.display = 'none';
+            rawPre.style.maxHeight = '160px';
+            rawPre.style.overflow = 'auto';
+            rawPre.style.background = '#fafafa';
+            rawPre.style.padding = '8px';
+            rawPre.style.border = '1px solid #eee';
+            try {
+                rawPre.textContent = JSON.stringify(profileObj, null, 2);
+            } catch (e) {
+                rawPre.textContent = String(profileRaw);
+            }
+
+            // raw toggle button
+            const btnRaw = document.createElement('button');
+            btnRaw.textContent = 'raw';
+            btnRaw.style.marginLeft = '8px';
+            btnRaw.addEventListener('click', () => {
+                rawPre.style.display = rawPre.style.display === 'none' ? 'block' : 'none';
+            });
+
+            // add elements
+            const topRow = document.createElement('div');
+            topRow.style.display = 'flex';
+            topRow.style.alignItems = 'center';
+            topRow.style.justifyContent = 'space-between';
+            const left = document.createElement('div'); left.appendChild(summaryDiv);
+            const right = document.createElement('div'); right.appendChild(btnRaw);
+            topRow.appendChild(left);
+            topRow.appendChild(right);
+
+            tdProfile.appendChild(topRow);
+            tdProfile.appendChild(fullDiv);
+            tdProfile.appendChild(rawPre);
             tr.appendChild(tdProfile);
 
             const tdActions = document.createElement('td');
-            tdActions.innerHTML = `
-                <button onclick="openEdit('${encodeURIComponent(pid)}')">Редактировать</button>
-                <button onclick="deleteAgent('${encodeURIComponent(pid)}')">Удалить</button>
-            `;
+            if (!pid) {
+                tdActions.innerHTML = '<span class="small">нет id</span>';
+            } else {
+                const btnEdit = document.createElement('button');
+                btnEdit.textContent = 'Редактировать';
+                btnEdit.addEventListener('click', () => openEdit(encodeURIComponent(pid)));
+                const btnDel = document.createElement('button');
+                btnDel.textContent = 'Удалить';
+                btnDel.style.marginLeft = '6px';
+                btnDel.addEventListener('click', () => deleteAgent(encodeURIComponent(pid)));
+                tdActions.appendChild(btnEdit);
+                tdActions.appendChild(btnDel);
+            }
             tr.appendChild(tdActions);
 
             return tr;
         }
 
+        // обновлённый load: гарантированно использует buildRowForAgent и аккуратно парсит ответ
+        async function load(business_id) {
+            const q = business_id ? '?business_id=' + encodeURIComponent(business_id) : '';
+            document.getElementById('count').innerText = 'loading...';
+            try {
+                const res = await fetch('/store/agents/list.json' + q);
+                const j = await res.json();
+                if (!j.ok) {
+                    document.getElementById('count').innerText = 'error';
+                    console.error(j);
+                    return;
+                }
+                const tbody = document.querySelector('#tbl tbody');
+                tbody.innerHTML = '';
+                document.getElementById('count').innerText = `${j.count || (j.agents && j.agents.length) || 0} agents`;
+                const agents = j.agents || [];
+                for (const a of agents) {
+                    tbody.appendChild(buildRowForAgent(a));
+                }
+            } catch(e) {
+                document.getElementById('count').innerText = 'fetch error';
+                console.error(e);
+            }
+        }
+
+        // Старт загрузки
         document.getElementById('refresh').addEventListener('click', () => {
             load(document.getElementById('filter').value.trim());
         });
@@ -572,6 +678,23 @@
         });
         window.addEventListener('focus', () => load(document.getElementById('filter').value.trim()));
         window.addEventListener('DOMContentLoaded', () => load(''));
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
         /* Modal + edit flow */
@@ -595,7 +718,7 @@
                 document.getElementById('edit_agent_name').value = a.agent_name || '';
                 document.getElementById('edit_agent_role').value = a.agent_role || '';
 
-                const p = a.profile || {};
+                const p = parseProfile(a.profile || a.agent && a.agent.profile || {});
 
                 // простые поля
                 document.getElementById('edit_gender').value = p.gender || '';

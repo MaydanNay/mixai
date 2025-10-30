@@ -16,20 +16,6 @@ from src.modules.clients.business_platform.controllers.agent_knowledge import se
 from src.modules.clients.business_platform.controllers.agent_utils import ROLE_LABELS, STYLE_LABELS, STYLE_LABELS_REVERSE
 
 
-async def _ensure_agent_belongs_to_business(business_id: str, agent_id: str) -> dict | None:
-    """Вспомогательная: возвращаем строку агента или None"""
-    try:
-        rows = await db_conn.execute_query("""
-            SELECT agent_id, agent_name, agent_role, is_main, agent_channels
-            FROM bots.agent_configs
-            WHERE business_id = $1 AND agent_id = $2
-            LIMIT 1
-        """, params=(business_id, agent_id), fetch=True)
-    except Exception:
-        return None
-    return dict(rows[0]) if rows else None
-
-
 def _service_candidates_for_channel(channel: str) -> list[str]:
     """Возвращает набор возможных значений поля service в bot_customers для данного channel.
     """
