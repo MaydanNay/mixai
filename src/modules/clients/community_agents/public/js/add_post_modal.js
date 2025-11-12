@@ -77,12 +77,12 @@ function setupTextareaAutoResize(textarea) {
 
             if (textarea) {
                 cleanupTextareaAutoResize = setupTextareaAutoResize(textarea);
-                textarea.addEventListener('input', () => {
-                    try { 
-                        textarea.style.height = 'auto'; 
-                        textarea.style.height = textarea.scrollHeight + 'px'; 
-                    } catch(_) {}
-                });
+                // textarea.addEventListener('input', () => {
+                    // try { 
+                        // textarea.style.height = 'auto'; 
+                        // textarea.style.height = textarea.scrollHeight + 'px'; 
+                    // } catch(_) {}
+                // });
             }
         }
 
@@ -419,6 +419,13 @@ function setupTextareaAutoResize(textarea) {
                 } catch(e) {}
             };
 
+            
+            // helper для безопасного селектора
+            function cssEscapeSafe(s) {
+                try { return (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(String(s)) : String(s).replace(/"/g,'\\"'); }
+                catch(_) { return String(s).replace(/"/g,'\\"'); }
+            }
+
             ws.onmessage = (ev) => {
                 try {
                     const data = JSON.parse(ev.data);
@@ -430,7 +437,9 @@ function setupTextareaAutoResize(textarea) {
                         const dislike = data.dislike_count;
 
                         // Попытка обновить по post_id
-                        let els = document.querySelectorAll(`[data-post-id="${pid}"]`);
+                        const pidSel = `[data-post-id="${cssEscapeSafe(pid)}"]`;
+                        let els = Array.from(document.querySelectorAll(pidSel)); 
+
                         if (!els || els.length === 0) {
                             if (data.task_id) {
                                 els = document.querySelectorAll(`[data-broadcast-task="${data.task_id}"]`);
@@ -447,13 +456,18 @@ function setupTextareaAutoResize(textarea) {
                         return;
                     }
 
+
                     if (data.type === 'comment_added') {
                         const pid = data.post_id;
                         const comment = data.comment;
 
                         // Попытка обновить по post_id
                         let els = [];
-                        if (pid) els = Array.from(document.querySelectorAll(`[data-post-id="${pid}"]`));
+                        if (pid) {
+                            const pidSel = `[data-post-id="${cssEscapeSafe(pid)}"]`;
+                            els = Array.from(document.querySelectorAll(pidSel));
+                        }
+
 
                         // fallback: если не найдено и есть task_id — обновим по broadcastTask
                         if ((!els || els.length === 0) && data.task_id) {
@@ -476,20 +490,43 @@ function setupTextareaAutoResize(textarea) {
                                 const list = modal && modal.querySelector('.comments-list');
                                 if (list) {
                                     const avatar = window.getAvatarFor(comment || {});
-                                    const authorName = comment && (comment.author_name || comment.author_id) || 'Агент';
                                     const el = document.createElement('div');
+                                    const rawAuthorId = comment.author_id ? String(comment.author_id) : (comment.author ? String(comment.author) : '');
+                                    const authorNameSafe = escapeHtml(comment.author_name ? comment.author_name : (comment.author_display_name ? comment.author_display_name : (rawAuthorId ? rawAuthorId : 'Агент')));
+
                                     el.className = 'comment-item';
+                                    if (rawAuthorId) el.setAttribute('data-agent-id', rawAuthorId);
+                                    const href = rawAuthorId ? '/agent/' + encodeURIComponent(rawAuthorId) : '#';
                                     el.innerHTML = `
                                         <div class="comment-avatar">
-                                            <img src="${avatar}" alt="Agent">
+                                            ${ rawAuthorId ? `<a href="${href}" class="agent-link" data-agent-id="${escapeHtml(rawAuthorId)}"><img src="${avatar}" alt="User"></a>` : `<img src="${avatar}" alt="User">` }
                                         </div>
                                         <div class="comment-body">
                                             <p class="comment-author">
-                                                <strong>${escapeHtml(authorName)}</strong>
+                                                <strong>
+                                                    ${ rawAuthorId ? `<a href="${href}" class="agent-link" data-agent-id="${escapeHtml(rawAuthorId)}">${authorNameSafe}</a>` : authorNameSafe }
+                                                </strong>
                                             </p>
-                                            <p class="comment-text">${escapeHtml(comment.text)}</p>
-                                        </div>`;
-                                    list.appendChild(el);
+                                            <p class="comment-text">${escapeHtml(comment.text || '')}</p>
+                                        </div>
+                                    `;
+                                    // list.appendChild(el);
+                                    if (comment.parent_id) {
+                                        const parentSelector = `[data-comment-id="${cssEscapeSafe(comment.parent_id)}"]`;
+                                        const parentEl = list.querySelector(parentSelector);
+                                        if (parentEl) {
+                                            const replies = parentEl.querySelector('.comment-replies');
+                                            if (replies) {
+                                                replies.appendChild(el);
+                                            } else {
+                                                list.appendChild(el);
+                                            }
+                                        } else {
+                                            list.appendChild(el);
+                                        }
+                                    } else {
+                                        list.appendChild(el);
+                                    }
                                     list.scrollTop = list.scrollHeight;
                                 }
                             }
@@ -532,7 +569,8 @@ function setupTextareaAutoResize(textarea) {
                     if (data && data.type === 'post_deleted') {
                         const pid = data.post_id;
                         if (!pid) return;
-                        document.querySelectorAll(`[data-post-id="${pid}"]`).forEach(el => {
+                        const pidSel = `[data-post-id="${cssEscapeSafe(pid)}"]`;
+                        document.querySelectorAll(pidSel).forEach(el => {
                             try { el.remove(); } catch(_) {}
                         });
                         return;

@@ -1,907 +1,228 @@
-<!-- src/modules/clients/community_agents/public/html/agents-list.html -->
-
+{# templates/agents-list.html #}
 <!doctype html>
 <html>
-<head>
-    <meta charset="utf-8"/>
-    <title>Список агентов</title>
-    <style>
-        body{font-family: Arial; margin:20px}
-        table{border-collapse:collapse; width:100%}
-        th,td{border:1px solid #ddd; padding:8px; text-align:left}
-        th{background:#f4f4f4}
-        pre{white-space:pre-wrap; max-height:200px; overflow:auto}
-        .small{font-size:12px; color:#666}
-        input{padding:6px; width:280px}
-        button{padding:6px 10px; margin-right:8px}
-        /* modal */
-        #editModal{display:none; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); background:#fff; padding:16px; border:1px solid #ccc; box-shadow:0 2px 10px rgba(0,0,0,.2); z-index:1000; width:640px}
-        #modalOverlay{display:none; position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(0,0,0,.3); z-index:900}
-        .row{margin:6px 0}
-        label{display:block; font-size:13px; margin-bottom:4px}
-        input[type="text"], textarea, select{width:100%; box-sizing:border-box; padding:6px}
+    <head>
+        <meta charset="utf-8">
+        <title>Список AI-людей</title>
+        <style>
+            body{font-family:Arial,Helvetica,sans-serif;margin:20px}
+            table{border-collapse:collapse;width:100%;table-layout:fixed}
+            th,td{border:1px solid #ddd;padding:8px;vertical-align:top}
+            th{background:#f4f4f4}
+            .small{font-size:12px;color:#666}
+            .btn{padding:6px 8px;margin-right:6px;cursor:pointer}
+            .json-pre{background:#f7f7f7;border:1px solid #eee;padding:8px;white-space:pre-wrap;overflow:auto;max-height:60vh}
+            .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:1000}
+            .modal{background:#fff;max-width:900px;width:95%;max-height:80vh;overflow:auto;border-radius:6px;padding:16px;box-shadow:0 6px 24px rgba(0,0,0,0.2)}
+            .modal .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+            .modal .modal-body{font-size:14px;line-height:1.35}
+            .modal .close-btn{background:#eee;border:0;padding:6px 10px;cursor:pointer}
+            .label-weak{color:#666;font-size:12px;margin-bottom:6px}
+            .label-block{margin-top:6px}
+            .label-block strong{display:block;margin-bottom:4px}
+            .small-muted{font-size:12px;color:#666}
+            .muted-msg{font-size:13px;color:#666;margin-left:8px}
+        </style>
+    </head>
+    <body>
+        <h3>Список AI-людей</h3>
 
-        /* таблица: фиксируем макет чтобы ширины колонок предсказуемы */
-        #tbl { table-layout: fixed; }
+        <div style="margin-bottom:12px">
+            <a class="btn" href="/store/agents/create">Создать агента</a>
+            <a class="btn" href="/store/agents/autocreate">Автосоздание (LLM)</a>
+            <span class="small">{{ agents | length }} агент(ов)</span>
+        </div>
 
-        /* делаем колонку профиля шириной ~40% (подкорректируй) */
-        #tbl th:nth-child(5),
-        #tbl td:nth-child(5) {
-        width: 40%;
-        vertical-align: top; /* важно — чтобы профиль начинался сверху */
-        padding: 8px;
-        }
-
-        /* фиксированная высота для профиля: внутри ячейки прокручиваемая область */
-        .profile-block {
-        display: block;        /* чтобы overflow работал корректно внутри td */
-        max-height: 200px;     /* <- желаемая фиксированная высота, поменяй по вкусу */
-        overflow-y: auto;      /* вертикальная прокрутка */
-        padding-right: 8px;    /* место под скролл */
-        box-sizing: border-box;
-        }
-
-        /* немножко стилей для читабельности */
-        .profile-row .label { min-width: 140px; flex-shrink: 0; }
-
-    </style>
-</head>
-<body>
-    <h3>Список агентов</h3>
-
-    <div style="margin-bottom:12px">
-        <button id="createManual">Создать агента</button>
-        <button id="autoCreate">Автосоздание агентов (LLM)</button>
-
-        <label style="margin-left:12px">Filter by business_id:
-            <input id="filter" placeholder="optional"/>
-        </label>
-        <button id="refresh">Обновить</button>
-        <span id="count" class="small"></span>
-    </div>
-
-    <table id="tbl">
-        <thead>
+        <table>
+            <thead>
             <tr>
-                <th>agent_id</th>
-                <th>business_id</th>
-                <th>name</th>
-                <th>role</th>
-                <th>profile / raw</th>
-                <th>actions</th>
+                <th style="width:12%">ID</th>
+                <th style="width:18%">Имя</th>
+                <th style="width:12%">Роль</th>
+                <th>Профиль</th>
+                <th style="width:15%">Действия</th>
             </tr>
-        </thead>
-        <tbody></tbody>
-    </table>
+            </thead>
+            <tbody>
+            {% for a in agents %}
+                {% set raw = a.raw_config or {} %}
+                {% set profile_obj = (raw.get('agent_data') if raw.get('agent_data') is not none else {}) %}
+                <tr class="agent-row" data-agent='{{ a | tojson | e }}'>
+                    <td class="agent-id">{{ a.agent_id }}</td>
+                    <td>{{ a.agent_name or 'Имя AI-человека не указана' }}</td>
+                    <td>{{ a.agent_role or 'Роль AI-человека не указана' }}</td>
+                    <td>
+                        <div style="font-size:13px;line-height:1.25">
+                            <div>{{ a.agent_profile }}</div>
+                        </div>
 
-    <div id="modalOverlay"></div>
-    
-    <div id="editModal" role="dialog" aria-hidden="true" style="display:none; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); background:#fff; padding:16px; border:1px solid #ccc; box-shadow:0 2px 10px rgba(0,0,0,.2); z-index:1000; width:880px; max-height:80vh; overflow:auto;">
-        <h4>Редактировать</h4>
-        <div class="row"><label>Agent ID</label><input id="edit_agent_id" type="text" readonly/></div>
-        <div class="row"><label>Agent name</label><input id="edit_agent_name" type="text"/></div>
-        <div class="row"><label>Agent role</label><input id="edit_agent_role" type="text"/></div>
+                        <div id="profile-{{ a.agent_id }}" style="display:none">
+                            {% if a.profile_html %}
+                                {{ a.profile_html | safe }}
+                            {% else %}
+                            {% set client_data = profile_obj %}
+                                <pre class="json-pre">{{ client_data | tojson(indent=2) if client_data else '{}' }}</pre>
+                            {% endif %}
+                        </div>
 
-        <h5>Биография</h5>
-        <div class="row">
-            <label>Пол</label>
-            <select id="edit_gender">
-                <option value="">Не выбран</option>
-                <option value="male">Мужской</option>
-                <option value="female">Женский</option>
-            </select>
-        </div>
-        <div class="row"><label>Дата рождения</label><input id="edit_birth" type="text"/></div>
-        <div class="row"><label>Страна</label><input id="edit_country" type="text"/></div>
-        <div class="row"><label>Город</label><input id="edit_city" type="text"/></div>
-        <div class="row"><label>Образование</label><input id="edit_education" type="text"/></div>
-        <div class="row"><label>История занятости</label><textarea id="edit_occupation_history" rows="3"></textarea></div>
-        <div class="row"><label>Текущая профессия</label><input id="edit_current_occupation" type="text"/></div>
-        <div class="row"><label>Важные события в жизни (кратко)</label><textarea id="edit_major_events" rows="2"></textarea></div>
+                        <div style="margin-top:6px">
+                            <button class="btn" onclick="openFromRow(this)">Открыть профиль</button>
+                            <button class="btn" onclick="openRawFromRow(this)">raw</button>
+                        </div>
+                    </td>
+                    <td>
+                        <a class="btn" href="/store/agents/{{ a.agent_id }}">Редактировать</a>
 
-        <h5>Навыки и компетенции</h5>
-        <div class="row"><label>Области экспертизы</label><input id="edit_expertise" type="text"/></div>
-        <div class="row"><label>Hard-скиллы</label><input id="edit_hard_skills" type="text"/></div>
-        <div class="row"><label>Soft-скиллы</label><input id="edit_soft_skills" type="text"/></div>
-        <div class="row"><label>Языки</label><input id="edit_languages" type="text"/></div>
+                        <!-- удаление через AJAX: форма с классом delete-form -->
+                        <form class="delete-form" method="post" action="/store/agents/{{ a.agent_id }}/delete" style="display:inline">
+                            <button class="btn delete-btn" type="submit" data-agent-id="{{ a.agent_id }}">Удалить</button>
+                        </form>
 
-        <h5>Ценности, мотивации и цели</h5>
-        <div class="row"><label>Основные ценности</label><input id="edit_core_values" type="text"/></div>
-        <div class="row"><label>Мотивация</label><input id="edit_motivations" type="text"/></div>
-        <div class="row"><label>Краткосрочные цели</label><textarea id="edit_short_goals" rows="2"></textarea></div>
-        <div class="row"><label>Долгосрочные цели</label><textarea id="edit_long_goals" rows="2"></textarea></div>
-        <div class="row"><label>Ежедневная рутина</label><textarea id="edit_daily_routine" rows="2"></textarea></div>
+                        <span class="muted-msg"> </span>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
 
-        <h5>Поведение и стиль общения</h5>
-        <div class="row">
-            <label>Личность</label>
-            <input id="edit_personality" type="text"/></div>
-        <div class="row">
-            <label>Тон общения</label>
-            <select id="edit_tone">
-                <option value="concise">Лаконичный</option>
-                <option value="detailed">Подробный</option>
-                <option value="formal">Формальный</option>
-                <option value="informal">Неформальный</option>
-            </select>
-        </div>
-        <div class="row">
-            <label>Многословность</label>
-            <select id="edit_verbosity">
-                <option value="low">Маленькая</option>
-                <option value="medium">Средняя</option>
-                <option value="high">Большая</option>
-            </select>
-        </div>
-        <div class="row">
-            <label>Стиль юмора</label>
-            <input id="edit_humor_style" type="text"/>
-        </div>
-        <div class="row">
-            <label>Использует смайлики в общение</label>
-            <select id="edit_use_emojis">
-                <option value="false">Нет</option>
-                <option value="true">Да</option>
-            </select>
-        </div>
-        <div class="row">
-            <label>Странности</label>
-            <input id="edit_quirks" type="text"/>
+        <!-- Модалка -->
+        <div id="modal-backdrop" class="modal-backdrop" role="dialog" aria-hidden="true" onclick="if(event.target.id==='modal-backdrop')closeModal()">
+            <div class="modal" id="modal" role="document" aria-modal="true">
+            <div class="modal-header">
+                <div>
+                    <strong id="modal-title">Профиль</strong>
+                    <div class="label-weak" id="modal-subtitle"></div>
+                </div>
+                <div>
+                <button class="close-btn" onclick="closeModal()">Закрыть</button>
+                </div>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+            </div>
         </div>
 
-        <h6>Финансы - нужны для оценки платёжеспособности и реакции на цену продукта</h6>
-        <div class="row">
-            <label>Ежемесячный доход</label>
-            <input id="edit_income_monthly" type="text"/>
-        </div>
-        <div class="row">
-            <label>Тип дохода</label>
-            <select id="edit_income_type">
-                <option value="salary">Зарплата</option>
-                <option value="freelance">Фриланс</option>
-                <option value="business">Бизнес</option>
-                <option value="pension">Пенсия</option>
-                <option value="student">Студент</option>
-                <option value="unemployed">Безработный</option>
-            </select>
-        </div>
-        <div class="row">
-            <label>Источники дохода</label>
-            <input id="edit_income_sources" type="text"/>
-        </div>
-        <div class="row">
-            <label>Ежемесячные расходы</label>
-            <input id="edit_expenses_monthly" type="text"/>
-        </div>
-        <div class="row">
-            <label>Распределение расходов</label>
-            <input id="edit_expenses_breakdown" type="text"/>
-        </div>
-        <div class="row">
-            <label>Сбережения</label>
-            <input id="edit_savings_rate" type="text"/>
-        </div>
-        <div class="row">
-            <label>Общий долг</label>
-            <input id="edit_debt_total" type="text"/>
-        </div>
-        <div class="row">
-            <label>Кредитный рейтинг</label>
-            <input id="edit_credit_score_sim" type="text"/>
-        </div>
-        <div class="row">
-            <label>Готовый бюджет на продукт</label>
-            <input id="edit_budget_for_product" type="text"/>
-        </div>
-
-        <h6>Поведение покупателя - нужен для симуляции конверсии и каналов</h6>
-        <div class="row"><label>Частота покупок</label><input id="edit_purchase_frequency" type="text"/></div>
-        <div class="row"><label>Средний чек</label><input id="edit_avg_order_value" type="text"/></div>
-        <div class="row"><label>Предпочитаемые каналы связи</label><input id="edit_preferred_channels" type="text"/></div>
-        <div class="row"><label>Время принятия решения, дней</label><input id="edit_decision_time_days" type="text"/></div>
-        <div class="row"><label>Лояльность бренду</label><input id="edit_brand_loyalty" type="text"/></div>
-        <div class="row"><label>Уровень доверия</label><input id="edit_trust_level" type="text"/></div>
-        <div class="row"><label>Техническая грамотность</label><input id="edit_tech_savviness" type="text"/></div>
-        <div class="row"><label>Отзывчивость</label><input id="edit_responsiveness" type="text"/></div>
-        <div class="row"><label>Час пик</label><input id="edit_peak_contact_hours" type="text"/></div>
-
-        <h6>Демография и семья - влияет на расходы и предпочтения</h6>
-        <div class="row">
-            <label>Размер домохозяйства</label>
-            <input id="edit_household_size" type="text"/>
-        </div>
-        <div class="row">
-            <label>Семейное положение</label>
-            <input id="edit_marital_status" type="text"/>
-        </div>
-        <div class="row">
-            <label>Количество детей</label>
-            <input id="edit_children_count" type="text"/>
-        </div>
-        <div class="row"><label>Владеет жильём</label>
-            <select id="edit_home_owner">
-                <option value="false">Нет</option>
-                <option value="true">Да</option>
-            </select>
-        </div>
-        <div class="row">
-            <label>Есть авто</label>
-            <select id="edit_vehicle">
-                <option value="false">Нет</option>
-                <option value="true">Да</option>
-            </select>
-        </div>
-        <div class="row">
-            <label>Время в пути до работы (мин)</label>
-            <input id="edit_commute_minutes" type="text"/>
-        </div>
-
-        <h6>Дополнительно</h6>
-        <div class="row">
-            <label>Любимые темы</label>
-            <input id="edit_favorite_topics" type="text"/>
-        </div>
-        <div class="row">
-            <label>Нелюбимые темы</label>
-            <input id="edit_disliked_topics" type="text"/>
-        </div>
-
-        <div style="margin-top:12px; text-align:right">
-            <button id="modalCancel">Отмена</button>
-            <button id="modalSave">Сохранить</button>
-        </div>
-    </div>
-
-    <script>
-        document.getElementById('autoCreate').addEventListener('click', async () => {
-            window.location.href = '/store/agents/autocreate';
-        });
-
-        // --- util: безопасно парсим profile (строка JSON или объект) ---
-        function parseProfile(v) {
-            if (!v) return {};
-            if (typeof v === 'object') return v;
-            try {
-                return JSON.parse(v);
-            } catch(e) {
-                try {
-                    const m = v.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
-                    if (m) return JSON.parse(m[1]);
-                } catch (e2) {}
-                return {};
-            }
-        }
-
-        function escapeHtml(s) {
-            if (!s) return '';
-            return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-        }
-
-        function esc(s) {
-            if (s === null || s === undefined) return '';
-            return escapeHtml(String(s));
-        }
-
-        const LABELS = {
-            gender: "Пол",
-            birth: "Дата рождения",
-            country: "Страна",
-            city: "Город",
-            education: "Образование",
-            occupation_history: "История занятости",
-            current_occupation: "Текущая профессия",
-
-            major_events: "Важные события",
-            worst_events: "Худшие события",
-            top_events: "Лучшие события",
-                
-            intelligence: "Интеллект",
-            expertise: "Области экспертизы",
-            hard_skills: "Hard-скиллы",
-            soft_skills: "Soft-скиллы",
-            languages: "Языки",
-
-            religion: "Религия",
-            worldview: "Мировоззрение",
-            core_values: "Основные ценности",
-            moral_principles: "Моральные принципы",
-
-            fears: "Страхи",
-            dream: "Мечта",
-            motivations: "Мотивация",
-            achievements: "Достижение в жизни",
-            short_goals: "Краткосрочные цели",
-            long_goals: "Долгосрочные цели",
-            daily_routine: "Ежедневная рутина",
-
-            character: "Характер",
-            personality: "Личность",
-            temperament: "Темперамент",
-
-            tone: "Тон общения",
-            communication_style: "Стиль общения",
-            verbosity: "Многословность",
-            humor_style: "Стиль юмора",
-            use_emojis: "Использует смайлики",
-            quirks: "Странности",
-
-            favorite_topics: "Любимые темы",
-            disliked_topics: "Нелюбимые темы",
-
-            financial: "Финансы",
-            behavioral: "Поведение",
-            demographics: "Демография",
-        };
-
-        // ---- Расширенные маппинги ключей и значений (заменить старые VALUE_MAPS)
-        const VALUE_MAPS = {
-            gender: { 
-                male: "Мужской", 
-                female: "Женский" 
-            },
-            tone: { 
-                formal: "Формальный", 
-                informal: "Неформальный", 
-                concise: "Лаконичный", 
-                detailed: "Подробный" 
-            },
-            verbosity: { 
-                low: "Низкая", 
-                medium: "Средняя", 
-                high: "Высокая" 
-            },
-            income_type: { 
-                salary: "Зарплата", 
-                freelance: "Фриланс",
-                business: "Бизнес", 
-                pension: "Пенсия", 
-                student: "Студент", 
-                unemployed: "Безработный" 
-            },
-            marital_status: { 
-                married: "В браке", 
-                single: "Не в браке", 
-                divorced: "Разведён" 
-            },
-            use_emojis: { 
-                "true": "Да", 
-                "false": "Нет", 
-                true: "Да", 
-                false: "Нет" 
-            },
-            boolean: { 
-                true: "Да", 
-                false: "Нет" 
-            }
-        };
-
-        // подписи внутри вложенных секций
-        const INNER_LABELS = {
-            financial: {
-                currency: "Валюта",
-                income_monthly: "Ежемесячный доход",
-                income_type: "Тип дохода",
-                income_sources: "Источники дохода",
-                expenses_monthly: "Ежемесячные расходы",
-                expenses_breakdown: "Распределение расходов",
-                disposable_income: "Доступный доход",
-                savings_rate: "Доля сбережений",
-                debt_total: "Общий долг",
-                credit_score_sim: "Кредитный рейтинг",
-                budget_for_product: "Бюджет на продукт",
-                price_sensitivity: "Чувствительность к цене",
-                financial_shock_resilience_months: "Устойчивость к финансовым потрясениям (месяцы)"
-            },
-            behavioral: {
-                purchase_frequency: "Частота покупок",
-                avg_order_value: "Средний чек",
-                preferred_channels: "Предпочитаемые каналы",
-                decision_time_days: "Время принятия решения (дн.)",
-                brand_loyalty: "Лояльность брендам",
-                trust_level: "Уровень доверия",
-                tech_savviness: "Техническая грамотность",
-                responsiveness: "Отзывчивость",
-                peak_contact_hours: "Часы пика",
-            },
-            demographics: {
-                household_size: "Размер домохозяйства",
-                marital_status: "Семейное положение",
-                children_count: "Количество детей",
-                home_owner: "Владеет жильём",
-                vehicle: "Наличие авто",
-                commute_minutes: "Время в пути (мин)"
-            }
-        };
-
-        // helper: формат значения (числа, булевы, null)
-        function prettyVal(v) {
-            if (v === null || v === undefined) return '<span class="empty">—</span>';
-            if (typeof v === 'boolean') return esc(VALUE_MAPS.boolean[String(v)]) || (v ? 'Да' : 'Нет');
-            if (typeof v === 'number' && isFinite(v)) return esc(String(v.toLocaleString('ru-RU')));
-            return esc(String(v));
-        }
-
-        function mapValue(key, val) {
-            if (val === null || val === undefined) return val;
-            const m = VALUE_MAPS[key];
-            if (!m) return val;
-            const low = String(val).toLowerCase();
-            return (m[low] !== undefined ? m[low] : m[String(val)] !== undefined ? m[String(val)] : val);
-        }
-
-
-        function renderValueItem(key, val) {
-            if (val === null || val === undefined || val === '') return '';
-            if (VALUE_MAPS[key] && mapValue(key,val) !== undefined) return mapValue(key,val);
-            if (val === true || val === false) return VALUE_MAPS.boolean[String(val)];
-            return val;
-        }
-
-        function renderValue(key, value) {
-            if (value === null || value === undefined || value === '') return '<span class="empty">—</span>';
-
-            // массивы — список
-            if (Array.isArray(value)) {
-                if (value.length === 0) return '<span class="empty">—</span>';
-                return '<ul class="profile-list">' + value.map(v => `<li>${prettyVal(renderValueItem(key, v))}</li>`).join('') + '</ul>';
+        <script>
+            /* --- Экранирование --- */
+            function escapeHtml(str){
+                if (str === null || str === undefined) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
             }
 
-            // объекты — разные обработки для вложенных секций
-            if (typeof value === 'object') {
-                // финансовый объект
-                if (key === 'financial') {
-                    const rows = [];
-                    for (const [k, v] of Object.entries(value)) {
-                        if (k === 'expenses_breakdown' && v && typeof v === 'object') {
-                        // распарсим breakdown: показать как список "категория — сумма"
-                        const breakdown = Object.entries(v).map(([cat, sum]) => `<li>${esc(cat)} — ${ (typeof sum === 'number' ? sum.toLocaleString('ru-RU') : esc(String(sum))) }</li>`).join('');
-                        rows.push(`<div class="kv"><strong>${esc(INNER_LABELS.financial.expenses_breakdown || k)}:</strong><ul class="profile-list">${breakdown}</ul></div>`);
-                        continue;
-                        }
-                        const label = esc(INNER_LABELS.financial[k] || k);
-                        // числа и булевы красиво
-                        const valStr = (typeof v === 'number' ? v.toLocaleString('ru-RU') : (typeof v === 'boolean' ? (v ? 'Да' : 'Нет') : esc(String(v))));
-                        rows.push(`<div class="kv"><strong>${label}:</strong> ${valStr}</div>`);
-                    }
-                    return '<div class="nested">' + rows.join('') + '</div>';
+            /* Простая логика модалки: используем server-rendered profile_html если он есть */
+            function openFromRow(btn) {
+                const row = btn.closest('.agent-row');
+                if (!row) return;
+                const id = (row.querySelector('.agent-id')||{}).textContent.trim();
+                const holder = document.getElementById('profile-' + id);
+                document.getElementById('modal-title').textContent = 'Профиль агента';
+                document.getElementById('modal-subtitle').textContent = (row.querySelector('td:nth-child(2)')||{}).textContent.trim() || id;
+                const body = document.getElementById('modal-body');
+                if (holder && holder.innerHTML && holder.innerHTML.trim()) {
+                    body.innerHTML = holder.innerHTML;
+                    showModal();
+                    return;
                 }
 
-                // behavioral
-                if (key === 'behavioral') {
-                    const rows = [];
-                    for (const [k, v] of Object.entries(value)) {
-                        const label = esc(INNER_LABELS.behavioral[k] || k);
-                        if (Array.isArray(v)) {
-                            rows.push(`<div class="kv"><strong>${label}:</strong> ${renderValue(k, v)}</div>`);
+                // fallback: запрашиваем JSON-версию и надеемся, что backend вернёт готовый HTML или cfg
+                fetch('/store/agents/' + encodeURIComponent(id) + '.json')
+                    .then(r => { if (!r.ok) throw new Error('not found'); return r.json(); })
+                    .then(j => {
+                        const cfg = j.agent || j;
+                        if (cfg.profile_html) {
+                            body.innerHTML = cfg.profile_html;
+                        } else if (cfg.profile) {
+                            body.innerHTML = '<pre class="json-pre">' + escapeHtml(JSON.stringify(cfg.profile, null, 2)) + '</pre>';
                         } else {
-                            const valStr = (typeof v === 'number' ? v.toLocaleString('ru-RU') : (typeof v === 'boolean' ? (v ? 'Да' : 'Нет') : esc(String(v))));
-                            rows.push(`<div class="kv"><strong>${label}:</strong> ${valStr}</div>`);
+                            body.innerHTML = '<div><i>Профиль пуст</i></div>';
                         }
-                    }
-                    return '<div class="nested">' + rows.join('') + '</div>';
-                }
-
-                // demographics
-                if (key === 'demographics') {
-                    const rows = [];
-                    for (const [k, v] of Object.entries(value)) {
-                        const label = esc(INNER_LABELS.demographics[k] || k);
-                        const valStr = (typeof v === 'number' ? v.toLocaleString('ru-RU') : (typeof v === 'boolean' ? (v ? 'Да' : 'Нет') : esc(String(v))));
-                        rows.push(`<div class="kv"><strong>${label}:</strong> ${valStr}</div>`);
-                    }
-                    return '<div class="nested">' + rows.join('') + '</div>';
-                }
-                return '<div class="nested">' + Object.entries(value).map(([k, v]) => `<div class="kv"><strong>${esc(k)}:</strong> ${esc(String(v))}</div>`).join('') + '</div>';
-            }
-            const mapped = mapValue(key, value);
-            if (mapped !== undefined && mapped !== value) return esc(String(mapped));
-            if (typeof value === 'number') return esc(String(value.toLocaleString('ru-RU')));
-            if (typeof value === 'boolean') return esc(value ? 'Да' : 'Нет');
-            return esc(String(value));
-        }
-
-        // --- собираем HTML профиля по заранее упорядоченному списку полей
-        function generateProfileHtml(p) {
-            if (!p || Object.keys(p).length === 0) return '<i>профиль пуст</i>';
-            const ordered = [
-                'gender','birth','country','city','education','occupation_history','current_occupation','major_events',
-                'expertise','hard_skills','soft_skills','languages','core_values','motivations','short_goals','long_goals','daily_routine',
-                'personality','tone','verbosity','humor_style','use_emojis','quirks',
-                'financial','behavioral','demographics','favorite_topics','disliked_topics',
-            ];
-            let out = '<div class="profile-block">';
-            for (const key of ordered) {
-                if (!(key in p)) continue;
-                const label = LABELS[key] || key;
-                out += `<div class="profile-row"><div class="label">${esc(label)}:</div><div class="value">${renderValue(key, p[key])}</div></div>`;
-            }
-            out += '</div>';
-            return out;
-        }
-
-        // // --- небольшой CSS (можно добавить в <style>)
-        // const styleEl = document.createElement('style');
-        // styleEl.textContent = `
-        //     .profile-block{font-size:13px; line-height:1.35}
-        //     .profile-row{display:flex; gap:10px; padding:4px 0; border-bottom:1px solid #f0f0f0}
-        //     .profile-row .label{min-width:160px; font-weight:600; color:#222}
-        //     .profile-row .value{flex:1}
-        //     .profile-list{margin:0 0 0 12px;padding-left:16px}
-        //     .nested{background:#fafafa;padding:6px;border-radius:6px}
-        //     .empty{color:#999}
-        // `;
-        // document.head.appendChild(styleEl);
-
-        // краткая сводка для столбца profile (age, gender, location, education, income)
-        function profileSummary(p) {
-            if (!p || Object.keys(p).length === 0) return '<i>профиль пуст</i>';
-            const dem = p.demographics || {};
-            const fin = p.financial || {};
-            const parts = [];
-
-            if (dem.age) parts.push(`Возраст: ${esc(String(dem.age))}`);
-            if (dem.gender) parts.push(`Пол: ${esc(renderValueItem('gender', dem.gender) || dem.gender)}`);
-            if (dem.country) parts.push(`${esc(dem.country)}${dem.city ? ', ' + esc(dem.city) : ''}`);
-            if (dem.education || p.education) parts.push(`Образование: ${esc(dem.education || p.education)}`);
-            if (fin && (fin.income_monthly || fin.income_monthly === 0)) {
-                const income = typeof fin.income_monthly === 'number' ? fin.income_monthly.toLocaleString('ru-RU') : esc(String(fin.income_monthly));
-                parts.push(`Доход: ${income}`);
-            } else if (p.income_monthly) {
-                parts.push(`Доход: ${esc(String(p.income_monthly))}`);
+                        showModal();
+                    })
+                    .catch(e => {
+                        body.innerHTML = '<div><i>Не удалось получить данные: ' + escapeHtml(e && e.message ? e.message : '') + '</i></div>';
+                        showModal();
+                    });
             }
 
-            // если ничего не собрали — взять пару ключевых полей
-            if (parts.length === 0) {
-                const fallback = p.profile || p.summary || p.role;
-                if (fallback) parts.push(esc(String(fallback).slice(0, 120)));
+            function openRawFromRow(btn) {
+                const row = btn.closest('.agent-row'); if(!row) return;
+                const id = (row.querySelector('.agent-id')||{}).textContent.trim();
+                const body = document.getElementById('modal-body');
+                document.getElementById('modal-title').textContent = 'Raw JSON';
+                document.getElementById('modal-subtitle').textContent = id;
+
+                fetch('/store/agents/' + encodeURIComponent(id) + '.json')
+                    .then(r => { if (!r.ok) throw new Error('not found'); return r.json(); })
+                    .then(j => { const cfg = j.agent || j; body.innerHTML = '<pre class="json-pre">' + escapeHtml(JSON.stringify(cfg, null, 2)) + '</pre>'; showModal(); })
+                    .catch(e => { body.innerHTML = '<div><i>Не удалось получить raw: ' + escapeHtml(e && e.message ? e.message : '') + '</i></div>'; showModal(); });
             }
 
-            return `<div style="font-size:13px;line-height:1.3">${parts.map(x => `<div>${x}</div>`).join('')}</div>`;
-        }
-
-        // изменённая buildRowForAgent: использует parseProfile, показывает summary + profile block + raw toggle
-        function buildRowForAgent(a) {
-            const pid = a.agent_id || (a.agent && a.agent.agent_id) || '';
-            const bid = a.business_id || (a.agent && a.agent.business_id) || '';
-            const name = a.agent_name || (a.agent && a.agent.agent_name) || '';
-            const role = a.agent_role || (a.agent && a.agent.agent_role) || '';
-            const profileRaw = a.profile ?? (a.agent && a.agent.profile) ?? {};
-            const profileObj = parseProfile(profileRaw);
-
-            const tr = document.createElement('tr');
-            const td1 = document.createElement('td'); td1.textContent = pid; tr.appendChild(td1);
-            const td2 = document.createElement('td'); td2.textContent = bid; tr.appendChild(td2);
-            const td3 = document.createElement('td'); td3.textContent = name; tr.appendChild(td3);
-            const td4 = document.createElement('td'); td4.textContent = role; tr.appendChild(td4);
-
-            // profile: краткая сводка + раскрываемый профиль + raw JSON
-            const tdProfile = document.createElement('td');
-            const summaryDiv = document.createElement('div');
-            summaryDiv.innerHTML = profileSummary(profileObj);
-
-            // profile block (full readable)
-            const fullDiv = document.createElement('div');
-            fullDiv.className = 'profile-block';
-            fullDiv.style.marginTop = '8px';
-            fullDiv.innerHTML = generateProfileHtml(profileObj);
-
-            // raw JSON (hidden by default)
-            const rawPre = document.createElement('pre');
-            // rawPre.id = `raw-${encodeURIComponent(pid || Math.random().toString(36).slice(2,8))}`;
-            const safeId = 'raw-' + (pid || Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9_-]/gi,'_');
-            rawPre.id = safeId;
-            rawPre.style.display = 'none';
-            rawPre.style.maxHeight = '160px';
-            rawPre.style.overflow = 'auto';
-            rawPre.style.background = '#fafafa';
-            rawPre.style.padding = '8px';
-            rawPre.style.border = '1px solid #eee';
-            try {
-                rawPre.textContent = JSON.stringify(profileObj, null, 2);
-            } catch (e) {
-                rawPre.textContent = String(profileRaw);
+            function showModal() { 
+                const md = document.getElementById('modal-backdrop'); 
+                md.style.display = 'flex'; 
+                md.setAttribute('aria-hidden','false'); 
+                const mb = document.getElementById('modal'); 
+                if (mb) mb.scrollTop = 0; 
             }
 
-            // raw toggle button
-            const btnRaw = document.createElement('button');
-            btnRaw.textContent = 'raw';
-            btnRaw.style.marginLeft = '8px';
-            btnRaw.addEventListener('click', () => {
-                rawPre.style.display = rawPre.style.display === 'none' ? 'block' : 'none';
+            function closeModal() { 
+                const md = document.getElementById('modal-backdrop'); 
+                md.style.display = 'none'; 
+                md.setAttribute('aria-hidden','true'); 
+                document.getElementById('modal-body').innerHTML = ''; 
+            }
+
+            /* --- AJAX delete: перехват форм .delete-form, остаёмся на странице --- */
+            document.addEventListener('DOMContentLoaded', function(){
+                const forms = document.querySelectorAll('form.delete-form');
+                forms.forEach(form => {
+                    form.addEventListener('submit', async function(ev) {
+                        ev.preventDefault();
+                        const btn = form.querySelector('button.delete-btn');
+                        const agentId = btn ? btn.dataset.agentId : null;
+                        const confirmed = confirm('Удалить агента ' + (agentId || '') + ' ?');
+                        if (!confirmed) return;
+                        try {
+                            if (btn) { btn.disabled = true; btn.textContent = 'Удаляем...'; }
+                            const res = await fetch(form.action, {
+                                method: 'POST',
+                                headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                                body: JSON.stringify({})
+                            });
+                            if (!res.ok) {
+                                let text;
+                                try { 
+                                    const j = await res.json(); 
+                                    text = j.error || JSON.stringify(j); 
+                                } catch(e) { 
+                                    text = await res.text(); 
+                                }
+                                alert('Ошибка удаления: ' + text);
+                                return;
+                            }
+                            const j = await res.json();
+                            if (j && j.ok) {
+                                const row = form.closest('.agent-row');
+                                if (row) row.remove();
+                            } else {
+                                alert('Сервер вернул ошибку при удалении: ' + (j && j.error ? j.error : JSON.stringify(j)));
+                            }
+                        } catch (err) {
+                            console.error('delete failed', err);
+                            alert('Ошибка сети или сервера: ' + (err && err.message ? err.message : String(err)));
+                        } finally {
+                            if (btn) { 
+                                btn.disabled = false; 
+                                btn.textContent = 'Удалить'; 
+                            }
+                        }
+                    });
+                });
             });
-
-            // add elements
-            const topRow = document.createElement('div');
-            topRow.style.display = 'flex';
-            topRow.style.alignItems = 'center';
-            topRow.style.justifyContent = 'space-between';
-            const left = document.createElement('div'); left.appendChild(summaryDiv);
-            const right = document.createElement('div'); right.appendChild(btnRaw);
-            topRow.appendChild(left);
-            topRow.appendChild(right);
-
-            tdProfile.appendChild(topRow);
-            tdProfile.appendChild(fullDiv);
-            tdProfile.appendChild(rawPre);
-            tr.appendChild(tdProfile);
-
-            const tdActions = document.createElement('td');
-            if (!pid) {
-                tdActions.innerHTML = '<span class="small">нет id</span>';
-            } else {
-                const btnEdit = document.createElement('button');
-                btnEdit.textContent = 'Редактировать';
-                btnEdit.addEventListener('click', () => openEdit(encodeURIComponent(pid)));
-                const btnDel = document.createElement('button');
-                btnDel.textContent = 'Удалить';
-                btnDel.style.marginLeft = '6px';
-                btnDel.addEventListener('click', () => deleteAgent(encodeURIComponent(pid)));
-                tdActions.appendChild(btnEdit);
-                tdActions.appendChild(btnDel);
-            }
-            tr.appendChild(tdActions);
-
-            return tr;
-        }
-
-        // обновлённый load: гарантированно использует buildRowForAgent и аккуратно парсит ответ
-        async function load(business_id) {
-            const q = business_id ? '?business_id=' + encodeURIComponent(business_id) : '';
-            document.getElementById('count').innerText = 'loading...';
-            try {
-                const res = await fetch('/store/agents/list.json' + q);
-                const j = await res.json();
-                if (!j.ok) {
-                    document.getElementById('count').innerText = 'error';
-                    console.error(j);
-                    return;
-                }
-                const tbody = document.querySelector('#tbl tbody');
-                tbody.innerHTML = '';
-                document.getElementById('count').innerText = `${j.count || (j.agents && j.agents.length) || 0} agents`;
-                const agents = j.agents || [];
-                for (const a of agents) {
-                    tbody.appendChild(buildRowForAgent(a));
-                }
-            } catch(e) {
-                document.getElementById('count').innerText = 'fetch error';
-                console.error(e);
-            }
-        }
-
-        // Старт загрузки
-        document.getElementById('refresh').addEventListener('click', () => {
-            load(document.getElementById('filter').value.trim());
-        });
-        document.getElementById('createManual').addEventListener('click', () => {
-            window.open('/store/agents/create', '_blank');
-        });
-        window.addEventListener('focus', () => load(document.getElementById('filter').value.trim()));
-        window.addEventListener('DOMContentLoaded', () => load(''));
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        /* Modal + edit flow */
-        function showModal(show) {
-            document.getElementById('modalOverlay').style.display = show ? 'block' : 'none';
-            document.getElementById('editModal').style.display = show ? 'block' : 'none';
-            document.getElementById('editModal').setAttribute('aria-hidden', show ? 'false' : 'true');
-        }
-
-        async function openEdit(agent_id) {
-            const id = decodeURIComponent(agent_id);
-            try {
-                const res = await fetch('/store/agents/' + encodeURIComponent(id) + '.json');
-                const j = await res.json();
-                if(!j.ok) {
-                    alert('agent not found');
-                    return;
-                }
-                const a = j.agent;
-                document.getElementById('edit_agent_id').value = a.agent_id || '';
-                document.getElementById('edit_agent_name').value = a.agent_name || '';
-                document.getElementById('edit_agent_role').value = a.agent_role || '';
-
-                const p = parseProfile(a.profile || a.agent && a.agent.profile || {});
-
-                // простые поля
-                document.getElementById('edit_gender').value = p.gender || '';
-                document.getElementById('edit_birth').value = p.birth || '';
-                document.getElementById('edit_country').value = p.country || '';
-                document.getElementById('edit_city').value = p.city || '';
-                document.getElementById('edit_education').value = Array.isArray(p.education) ? p.education.join(', ') : (p.education || '');
-                document.getElementById('edit_occupation_history').value = Array.isArray(p.occupation_history) ? p.occupation_history.join('\n') : (p.occupation_history || '');
-                document.getElementById('edit_current_occupation').value = p.current_occupation || '';
-                document.getElementById('edit_major_events').value = p.major_events || '';
-
-                document.getElementById('edit_expertise').value = Array.isArray(p.expertise) ? p.expertise.join(', ') : (p.expertise || '');
-                document.getElementById('edit_hard_skills').value = Array.isArray(p.hard_skills) ? p.hard_skills.join(', ') : (p.hard_skills || '');
-                document.getElementById('edit_soft_skills').value = Array.isArray(p.soft_skills) ? p.soft_skills.join(', ') : (p.soft_skills || '');
-                document.getElementById('edit_languages').value = Array.isArray(p.languages) ? p.languages.join(', ') : (p.languages || '');
-
-                document.getElementById('edit_core_values').value = Array.isArray(p.core_values) ? p.core_values.join(', ') : (p.core_values || '');
-                document.getElementById('edit_motivations').value = p.motivations || '';
-                document.getElementById('edit_short_goals').value = p.short_goals || '';
-                document.getElementById('edit_long_goals').value = p.long_goals || '';
-                document.getElementById('edit_daily_routine').value = p.daily_routine || '';
-
-                document.getElementById('edit_personality').value = p.personality || '';
-                document.getElementById('edit_tone').value = p.tone || '';
-                document.getElementById('edit_verbosity').value = p.verbosity || '';
-                document.getElementById('edit_humor_style').value = p.humor_style || '';
-                document.getElementById('edit_use_emojis').value = p.use_emojis ? 'true' : 'false';
-                document.getElementById('edit_quirks').value = Array.isArray(p.quirks) ? p.quirks.join(', ') : (p.quirks || '');
-
-                // financial
-                const fin = p.financial || {};
-                document.getElementById('edit_income_monthly').value = fin.income_monthly || '';
-                document.getElementById('edit_income_type').value = fin.income_type || '';
-                document.getElementById('edit_income_sources').value = Array.isArray(fin.income_sources) ? fin.income_sources.join(', ') : (fin.income_sources || '');
-                document.getElementById('edit_expenses_monthly').value = fin.expenses_monthly || '';
-                document.getElementById('edit_expenses_breakdown').value = (fin.expenses_breakdown && typeof fin.expenses_breakdown === 'object') ? Object.entries(fin.expenses_breakdown).map(([k,v]) => `${k}:${v}`).join(',') : (fin.expenses_breakdown || '');
-                document.getElementById('edit_savings_rate').value = fin.savings_rate || '';
-                document.getElementById('edit_debt_total').value = fin.debt_total || '';
-                document.getElementById('edit_credit_score_sim').value = fin.credit_score_sim || '';
-                document.getElementById('edit_budget_for_product').value = fin.budget_for_product || '';
-
-                // behavioral
-                const beh = p.behavioral || {};
-                document.getElementById('edit_purchase_frequency').value = beh.purchase_frequency || '';
-                document.getElementById('edit_avg_order_value').value = beh.avg_order_value || '';
-                document.getElementById('edit_preferred_channels').value = Array.isArray(beh.preferred_channels) ? beh.preferred_channels.join(', ') : (beh.preferred_channels || '');
-                document.getElementById('edit_decision_time_days').value = beh.decision_time_days || '';
-                document.getElementById('edit_brand_loyalty').value = beh.brand_loyalty || '';
-                document.getElementById('edit_trust_level').value = beh.trust_level || '';
-                document.getElementById('edit_tech_savviness').value = beh.tech_savviness || '';
-                document.getElementById('edit_responsiveness').value = beh.responsiveness || '';
-                document.getElementById('edit_peak_contact_hours').value = Array.isArray(beh.peak_contact_hours) ? beh.peak_contact_hours.join(',') : (beh.peak_contact_hours || '');
-
-                // demographics
-                const dem = p.demographics || {};
-                document.getElementById('edit_household_size').value = dem.household_size || '';
-                document.getElementById('edit_marital_status').value = dem.marital_status || '';
-                document.getElementById('edit_children_count').value = dem.children_count || '';
-                document.getElementById('edit_home_owner').value = dem.home_owner ? 'true' : 'false';
-                document.getElementById('edit_vehicle').value = dem.vehicle ? 'true' : 'false';
-                document.getElementById('edit_commute_minutes').value = dem.commute_minutes || '';
-
-                document.getElementById('edit_favorite_topics').value = Array.isArray(p.favorite_topics) ? p.favorite_topics.join(', ') : (p.favorite_topics || '');
-                document.getElementById('edit_disliked_topics').value = Array.isArray(p.disliked_topics) ? p.disliked_topics.join(', ') : (p.disliked_topics || '');
-
-                showModal(true);
-            } catch(e) {
-                console.error(e);
-                alert('failed to load agent');
-            }
-        }
-
-        async function deleteAgent(agent_id_encoded) {
-            const id = decodeURIComponent(agent_id_encoded);
-            if (!id) return alert('agent_id missing');
-            if (!confirm('Удалить агента ' + id + ' ?')) return;
-            try {
-                const res = await fetch('/store/agents/' + encodeURIComponent(id) + '/delete', {
-                    method: 'POST'
-                });
-                const j = await res.json();
-                if (!j.ok) {
-                    alert('delete failed: ' + (j.error || 'unknown'));
-                    return;
-                }
-                load(document.getElementById('filter').value.trim());
-            } catch (e) {
-                console.error(e);
-                alert('delete failed');
-            }
-        }
-
-        document.getElementById('modalCancel').addEventListener('click', () => showModal(false));
-
-        document.getElementById('modalSave').addEventListener('click', async () => {
-            const agent_id = document.getElementById('edit_agent_id').value;
-            if (!agent_id) return alert('agent_id missing');
-
-            const profile = {
-                gender: document.getElementById('edit_gender').value || null,
-                birth: document.getElementById('edit_birth').value || null,
-                country: document.getElementById('edit_country').value || null,
-                city: document.getElementById('edit_city').value || null,
-                education: document.getElementById('edit_education').value.trim(),
-                occupation_history: document.getElementById('edit_occupation_history').value.trim(),
-                current_occupation: document.getElementById('edit_current_occupation').value.trim(),
-                major_events: document.getElementById('edit_major_events').value.trim(),
-
-                expertise: document.getElementById('edit_expertise').value.trim(),
-                hard_skills: document.getElementById('edit_hard_skills').value.trim(),
-                soft_skills: document.getElementById('edit_soft_skills').value.trim(),
-                languages: document.getElementById('edit_languages').value.trim(),
-
-                core_values: document.getElementById('edit_core_values').value.trim(),
-                motivations: document.getElementById('edit_motivations').value.trim(),
-                short_goals: document.getElementById('edit_short_goals').value.trim(),
-                long_goals: document.getElementById('edit_long_goals').value.trim(),
-                daily_routine: document.getElementById('edit_daily_routine').value.trim(),
-
-                personality: document.getElementById('edit_personality').value.trim(),
-                tone: document.getElementById('edit_tone').value.trim(),
-                verbosity: document.getElementById('edit_verbosity').value.trim(),
-                humor_style: document.getElementById('edit_humor_style').value.trim(),
-                use_emojis: document.getElementById('edit_use_emojis').value === 'true',
-                quirks: document.getElementById('edit_quirks').value.trim(),
-                favorite_topics: document.getElementById('edit_favorite_topics').value.trim(),
-                disliked_topics: document.getElementById('edit_disliked_topics').value.trim(),
-
-                // финансы
-                income_monthly: document.getElementById('edit_income_monthly').value.trim(),
-                income_type: document.getElementById('edit_income_type').value.trim(),
-                income_sources: document.getElementById('edit_income_sources').value.trim(),
-                expenses_monthly: document.getElementById('edit_expenses_monthly').value.trim(),
-                expenses_breakdown: document.getElementById('edit_expenses_breakdown').value.trim(),
-                savings_rate: document.getElementById('edit_savings_rate').value.trim(),
-                debt_total: document.getElementById('edit_debt_total').value.trim(),
-                credit_score_sim: document.getElementById('edit_credit_score_sim').value.trim(),
-                budget_for_product: document.getElementById('edit_budget_for_product').value.trim(),
-
-                // behavioral
-                purchase_frequency: document.getElementById('edit_purchase_frequency').value.trim(),
-                avg_order_value: document.getElementById('edit_avg_order_value').value.trim(),
-                preferred_channels: document.getElementById('edit_preferred_channels').value.trim(),
-                decision_time_days: document.getElementById('edit_decision_time_days').value.trim(),
-                brand_loyalty: document.getElementById('edit_brand_loyalty').value.trim(),
-                trust_level: document.getElementById('edit_trust_level').value.trim(),
-                tech_savviness: document.getElementById('edit_tech_savviness').value.trim(),
-                responsiveness: document.getElementById('edit_responsiveness').value.trim(),
-                peak_contact_hours: document.getElementById('edit_peak_contact_hours').value.trim(),
-
-                // demographics
-                household_size: document.getElementById('edit_household_size').value.trim(),
-                marital_status: document.getElementById('edit_marital_status').value.trim(),
-                children_count: document.getElementById('edit_children_count').value.trim(),
-                home_owner: document.getElementById('edit_home_owner').value,
-                vehicle: document.getElementById('edit_vehicle').value,
-                commute_minutes: document.getElementById('edit_commute_minutes').value.trim(),
-            };
-
-            const payload = {
-                agent_name: document.getElementById('edit_agent_name').value.trim(),
-                agent_role: document.getElementById('edit_agent_role').value.trim(),
-                profile
-            };
-
-            try {
-                const res = await fetch('/store/agents/' + encodeURIComponent(agent_id) + '/update', {
-                    method: 'POST',
-                    headers: {'Content-Type':'application/json'},
-                    body: JSON.stringify(payload)
-                });
-                const j = await res.json();
-                if(!j.ok) {
-                    alert('save failed: ' + (j.error || 'unknown'));
-                    return;
-                }
-                showModal(false);
-                load(document.getElementById('filter').value.trim());
-            } catch(e) {
-                console.error(e);
-                alert('save failed');
-            }
-        });
-    </script>
-</body>
+        </script>
+    </body>
 </html>

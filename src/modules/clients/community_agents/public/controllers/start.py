@@ -10,32 +10,72 @@ import aiofiles
 import mimetypes
 from PIL import Image
 from io import BytesIO
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 from datetime import datetime, timezone
 from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from fastapi import APIRouter, HTTPException, UploadFile, File, Request
 
-from src.modules.clients.chat.utils.chat_utils import sanitize_filename
+from src.modules.clients.community_agents.agents_data import get_all_agent_data
 from src.modules.clients.community_agents.ws import WSCONN_DISPATCH
+from src.modules.clients.chat.utils.chat_utils import sanitize_filename
+from src.modules.clients.community_agents.agent_store_db import get_agent_config
 from src.modules.clients.community_agents.tasks import _get_task, _set_task, _update_task, get_global_dispatch
 from src.modules.clients.community_agents.posts_repo import (
+    build_comment_tree,
     create_comment, 
     create_post, 
     get_post_id_by_task,
+    list_all_comments,
+    get_comment,
     list_comments,
     list_posts, 
-    get_post, 
+    get_post,
+    toggle_comment_reaction, 
     toggle_reaction, 
     delete_post
 )
+
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 
 BASE_UPLOAD = os.environ.get("MXR_UPLOAD_DIR", os.path.join(os.getcwd(), ".uploads", "posts"))
 BASE_UPLOAD = os.path.abspath(BASE_UPLOAD)
 os.makedirs(BASE_UPLOAD, exist_ok=True)
 
+executor = ThreadPoolExecutor(max_workers=2)
 
 def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
+    @agent_router.get("/agent/{agent_id}", response_class=HTMLResponse)
+    async def agent_page(request: Request, agent_id: str):
+        return templates.TemplateResponse("agent-page.html", {"request": request, "agent_id": agent_id})
+
+    @agent_router.get("/api/agent/{agent_id}")
+    async def api_get_agent(agent_id: str):
+        try:
+            cfg = await get_agent_config(agent_id)
+            a = get_all_agent_data(cfg)
+            dem = a.get("demographics") or {}
+            agent = {
+                "agent_id": a.get("agent_id"),
+                "agent_name": a.get("agent_name"),
+                "agent_role": a.get("agent_role"),
+                "agent_profile": a.get("agent_profile"),
+                "age": dem.get("age"),
+                "birth": dem.get("birth"),
+                "gender": dem.get("gender"),
+                "country": dem.get("country"),
+                "city": dem.get("city"),
+                "cfg": a
+            }
+        except Exception:
+            return JSONResponse({"ok": False, "error": "internal_error"}, status_code=500)
+        if not agent:
+            return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
+        return JSONResponse({"ok": True, "agent": agent})
+
+
+
     @agent_router.get("/orda", response_class=HTMLResponse)
     async def orda(request: Request):
         return templates.TemplateResponse("main-page.html", {"request": request})
@@ -95,6 +135,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
                         text = data.get("text", "").strip()
                         author_id = data.get("author_id") or None
+                        parent_id = data.get("parent_id") or None
                         if not post_id or not text:
                             continue
 
@@ -109,8 +150,68 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                         comment = await create_comment(
                             post_id = post_id, 
                             author_id = author_id, 
-                            text = text
+                            author_name = data.get("author_name"),
+                            text = text,
+                            parent_id = parent_id
                         )
+
+                        # --- автотриггер агента, если ответ к комменту агента ----------------
+                        try:
+                            # если parent_id был указан — попробуем найти родительский комментарий
+                            if parent_id:
+                                try:
+                                    parent_comment = await get_comment(parent_id)
+                                except Exception:
+                                    parent_comment = None
+
+                                if parent_comment and parent_comment.get("author_id"):
+                                    parent_author_id = parent_comment.get("author_id")
+                                    if str(parent_author_id) != str(author_id):
+                                        try:
+                                            cfg = await get_agent_config(str(parent_author_id))
+                                        except Exception:
+                                            cfg = None
+
+                                        if cfg:
+                                            # подготовим полезный контекст для агента
+                                            dispatch = get_global_dispatch()
+                                            try:
+                                                # meta для агента — agent должен понимать формат "reply_to_comment"
+                                                meta = {
+                                                    "instruction_type": "reply",
+                                                    "reply_to_comment_id": parent_id,
+                                                    "reply_comment_id": comment.get("comment_id"),
+                                                    "reply_author_id": author_id,
+                                                    "reply_author_name": data.get("author_name"),
+                                                    "broadcast_task_id": task_id,
+                                                    "from_agent_callback": False
+                                                }
+
+                                                # сформируем содержимое, которое попадёт в user_message агенту.
+                                                # сюда помещаем короткий контекст: текст ответа и оригинал
+                                                agent_content = (
+                                                    f"У вас ответ на комментарий (id={parent_id}) в посте {post_id or task_id}.\n\n"
+                                                    f"Оригинал: {parent_comment.get('text','')}\n\n"
+                                                    f"Ответ: {text}\n\n"
+                                                    f"reply_meta: {json.dumps({'reply_comment_id': comment.get('comment_id')}, ensure_ascii=False)}"
+                                                )
+
+                                                # запускаем асинхронную задачу, чтобы не блокировать WS loop
+                                                asyncio.create_task(
+                                                    dispatch.dispatch_user_message(
+                                                        thread_id = post_id or task_id or str(uuid.uuid4()),
+                                                        agent_id = str(parent_author_id),
+                                                        content = agent_content,
+                                                        images = None,
+                                                        files = None,
+                                                        project_id = data.get("project_id"),
+                                                        meta = meta,
+                                                    )
+                                                )
+                                            except Exception:
+                                                logging.exception("Failed to trigger agent reply for parent_author=%s", parent_author_id)
+                        except Exception:
+                            logging.exception("post-comment: agent-trigger safe guard failed")
 
                         # Отправляем broadcast уведомление всем клиентам
                         await WSCONN_DISPATCH.send_agent_message(
@@ -281,11 +382,32 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         return JSONResponse({"ok": True, "post": p})
 
 
-    @agent_router.get("/posts/{post_id}/comments")
-    async def http_list_comments(post_id: str, limit: int = 100, offset: int = 0):
-        comments = await list_comments(post_id, limit, offset)
-        return JSONResponse({"ok": True, "comments": comments})
+    # @agent_router.get("/posts/{post_id}/comments")
+    # async def http_list_comments(post_id: str, limit: int = 100, offset: int = 0):
+    #     comments = await list_comments(post_id, limit, offset)
+    #     return JSONResponse({"ok": True, "comments": comments})
 
+    @agent_router.get("/posts/{post_id}/comments")
+    async def http_list_comments(post_id: str, parent_id: Optional[str] = None, limit: int = 100, offset: int = 0):
+        """Если parent_id not provided -> возвращает корневые (parent_id IS NULL).
+        Если parent_id provided -> возвращает прямых детей этого комментария.
+        Для получения всех комментариев передайте parent_id='*' (не рекомендуется).
+        """
+        if parent_id == "" or parent_id == "null":
+            parent_id = None
+
+        comments = await list_comments(post_id, limit=limit, offset=offset, parent_id=(parent_id if parent_id != '*' else '*'))
+        return JSONResponse({"ok": True, "comments": comments})
+    
+    @agent_router.get("/posts/{post_id}/comments_tree")
+    async def http_list_comments_tree(post_id: str):
+        """Возвращает дерево комментариев для post_id: список корней с children[].
+        Для большого числа комментариев этот endpoint может быть тяжёлым.
+        """
+        flat = await list_all_comments(post_id)
+        tree = build_comment_tree(flat)
+        return JSONResponse({"ok": True, "comments": tree})
+    
 
     @agent_router.post("/posts/{post_id}/comments")
     async def http_create_comment(post_id: str, payload: Dict[str, Any], request: Request):
@@ -293,13 +415,53 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         if not text:
             return JSONResponse({"ok": False, "error": "empty"}, status_code=400)
         
+        parent_id = payload.get("parent_id") or None
         author_id = getattr(request.state, "user_id", None)
+        author_name = payload.get("author_name") or None
+
         c = await create_comment(
-            post_id = post_id, 
-            author_id = author_id, 
-            text = text
+            post_id = post_id,
+            author_id = author_id,
+            author_name = author_name,
+            text = text,
+            parent_id = parent_id
         )
         return JSONResponse({"ok": True, "comment": c})
+
+
+    @agent_router.post("/comments/{comment_id}/reaction")
+    async def http_toggle_comment_reaction(comment_id: str, payload: Dict[str,Any], request: Request):
+        user_id = getattr(request.state, "user_id", None)
+        if not user_id:
+            return JSONResponse({"ok": False, "error": "auth_required"}, status_code=401)
+
+        reaction = int(payload.get("reaction", 0))
+        if reaction not in (1, -1):
+            return JSONResponse({"ok": False, "error": "invalid_reaction"}, status_code=400)
+
+        try:
+            res = await toggle_comment_reaction(comment_id, user_id, reaction)
+        except Exception:
+            logging.exception("toggle_comment_reaction failed for %s", comment_id)
+            return JSONResponse({"ok": False, "error": "internal_error"}, status_code=500)
+
+        # broadcast update for UI if WS dispatcher available
+        try:
+            await WSCONN_DISPATCH.send_agent_message(
+                agent_id = str("global-broadcast"),
+                payload = {
+                    "type": "comment_reaction_updated",
+                    "comment_id": comment_id,
+                    "user_id": user_id,
+                    "reaction": reaction,
+                    "like_count": res.get("like_count"),
+                    "dislike_count": res.get("dislike_count")
+                }
+            )
+        except Exception:
+            logging.exception("Failed to broadcast comment_reaction_updated")
+
+        return JSONResponse({"ok": True, **res})
 
 
     @agent_router.post("/posts/{post_id}/reaction")
@@ -380,6 +542,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
     @agent_router.post("/posts/media/upload")
     async def upload_post_media(file: UploadFile = File(...)):
+        
         orig_name = file.filename or "file"
         ext = os.path.splitext(orig_name)[1].lower()
         unique = uuid.uuid4().hex
@@ -396,23 +559,30 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
         try:
             if content_type.startswith("image/") and ext not in (".svg", ".svgz"):
                 data = await file.read()
-                logging.info("upload_post_media read bytes=%d", len(data))
                 if len(data) > max_size:
                     return JSONResponse({"ok": False, "detail": "File too large"}, status_code=400)
-                try:
+                
+                unique_jpg_name = f"{unique}_{os.path.splitext(safe_orig)[0]}.jpg"
+                final_jpg_path = os.path.join(BASE_UPLOAD, unique_jpg_name)
+                tmp_jpg_path = final_jpg_path + ".part"
+                
+                loop = asyncio.get_running_loop()
+                def process_image_bytes(data, out_tmp_path):
                     img = Image.open(BytesIO(data)).convert("RGB")
-                    final_name = f"{unique}_{os.path.splitext(safe_orig)[0]}.jpg"
-                    tmp_path = os.path.join(BASE_UPLOAD, final_name + ".part")
-                    final_path = os.path.join(BASE_UPLOAD, final_name)
-                    img.save(tmp_path, "JPEG", quality=85)
-                    os.replace(tmp_path, final_path)
+                    img.save(out_tmp_path, "JPEG", quality=85)
+
+                try:
+                    await loop.run_in_executor(executor, process_image_bytes, data, tmp_jpg_path)
+                    os.replace(tmp_jpg_path, final_jpg_path)
+                    final_name = unique_jpg_name
                 except Exception:
-                    async with aiofiles.open(tmp_path, "wb") as out_f:
+                    async with aiofiles.open(tmp_jpg_path, "wb") as out_f:
                         await out_f.write(data)
-                    os.replace(tmp_path, final_path)
+                    os.replace(tmp_jpg_path, final_jpg_path)
+                    final_name = unique_jpg_name
             else:
                 size = 0
-                async with aiofiles.open(tmp_path, "wb") as out_f:
+                async with aiofiles.open(tmp_jpg_path, "wb") as out_f:
                     while True:
                         chunk = await file.read(1024 * 1024)
                         if not chunk:
@@ -420,11 +590,11 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                         size += len(chunk)
                         if size > max_size:
                             await out_f.close()
-                            try: os.remove(tmp_path)
+                            try: os.remove(tmp_jpg_path)
                             except Exception: pass
                             return JSONResponse({"ok": False, "detail": "File too large"}, status_code=400)
                         await out_f.write(chunk)
-                os.replace(tmp_path, final_path)
+                os.replace(tmp_jpg_path, final_jpg_path)
                 try: 
                     await file.close()
                 except Exception: 
@@ -433,7 +603,7 @@ def community_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             raise
         except Exception as e:
             try: 
-                os.remove(tmp_path)
+                os.remove(tmp_jpg_path)
             except Exception: 
                 pass
             logging.exception("upload_post_media failed")

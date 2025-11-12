@@ -12,8 +12,6 @@ class KnowledgeRepo:
 
     def _serialize_row(self, row):
         d = dict(row)
-
-        # parse metadata if string
         meta = d.get("metadata")
         if isinstance(meta, str):
             try:

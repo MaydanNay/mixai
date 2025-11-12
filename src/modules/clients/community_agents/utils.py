@@ -2,64 +2,9 @@
 
 import re
 import json
-import math
 import logging
+import html as _html
 from typing import Any, Dict, List, Optional
-
-from src.modules.clients.community_agents.instructions import build_instruction
-from src.modules.clients.community_agents.agent_store_db import get_agent_config
-
-async def build_system_instruction_for_customer(agent_id: str, override_type: str | None = None) -> tuple[str | None, dict | None]:
-    """Возвращает (system_instruction, cfg).
-    Использует поле cfg['instruction_type'] или cfg['persona'].get('default_type') для выбора типа.
-    """
-    try:
-        cfg = await get_agent_config(str(agent_id))
-    except Exception:
-        logging.exception("Failed to load agent config for %s", agent_id)
-        cfg = None
-
-    try:
-        system_instr = build_instruction(cfg, content_type=override_type)
-        logging.info(f"system_instr: {system_instr}")
-    except Exception:
-        logging.exception("Failed to build instruction for %s with type=%s", agent_id, override_type)
-    return system_instr, cfg
-
-
-def extract_gender_simple(cfg) -> str | None:
-    """Жёстко: ожидаем структуру как в примере.
-    Возвращает "female" или "male" или None.
-    """
-    try:
-        if not cfg:
-            return None
-        
-        cfg_obj = cfg
-        profile = cfg_obj.get("profile")
-        if not profile or not isinstance(profile, dict):
-            return None
-
-        g = profile.get("gender")
-        if not g:
-            return None
-
-        s = str(g).strip().lower()
-        if s in ("female", "f", "woman", "girl", "женский", "жен"):
-            return "female"
-        if s in ("male", "m", "man", "boy", "мужской", "муж"):
-            return "male"
-        
-        # попытка contains
-        if "female" in s or "жен" in s:
-            return "female"
-        if "male" in s or "муж" in s:
-            return "male"
-    except Exception:
-        return None
-
-    return None
-
 
 def parse_reaction_to_int(val) -> int | None:
     if val is None:
@@ -73,7 +18,7 @@ def parse_reaction_to_int(val) -> int | None:
         except Exception:
             return None
 
-    s = str(val).strip().lower()
+    s = str(val).strip()
     if not s:
         return None
 
@@ -111,7 +56,6 @@ def parse_json_safe(v: Any) -> Any:
         try:
             return json.loads(s)
         except Exception:
-            import re
             m = re.search(r'(\{[\s\S]*\}|\[[\s\S]*\])', s)
             if m:
                 try:
@@ -120,6 +64,7 @@ def parse_json_safe(v: Any) -> Any:
                     return None
             return None
     return None
+
 
 def normalize_list(v: Any) -> List[Any]:
     if v is None:
@@ -130,10 +75,16 @@ def normalize_list(v: Any) -> List[Any]:
         if '\n' in v:
             items = [s.strip() for s in v.splitlines() if s.strip()]
             return items
-        # split by comma but keep items that have commas inside (best-effort)
         parts = [s.strip() for s in v.split(',') if s.strip()]
         return parts
     return [v]
+
+def normalize_any_list(v):
+    parsed = parse_json_safe(v)
+    if parsed is not None:
+        return normalize_list(parsed)
+    return normalize_list(v)
+
 
 def to_bool(v: Any) -> bool:
     if isinstance(v, bool):
@@ -165,198 +116,275 @@ def to_float_or_none(v: Any) -> Optional[float]:
 
 
 
-def extract_agent(cfg: Dict[str, Any]) -> Dict[str, Any]:
-    """Извлекает широкий набор полей из конфигурации агента (cfg).
-    Возвращает словарь с нормализованными значениями.
+def extract_agents_from_response(resp: Any) -> Optional[List[Dict]]:
+    """Попытаться извлечь список агентов из ответа SDK.
+    Возвращает list[dict] или None (если не получилось).
     """
-    out: Dict[str, Any] = {}
+    parsed = getattr(resp, "output_parsed", None)
+    if parsed is not None:
+        return _unwrap_agents(parsed)
 
-    # Простые топовые поля (могут находиться как в корне, так и в cfg['meta'])
-    out["agent_id"] = cfg.get("agent_id") or (cfg.get("meta") or {}).get("agent_id") or (cfg.get("meta") or {}).get("agent_id")
-    out["business_id"] = cfg.get("business_id") or cfg.get("business") or (cfg.get("meta") or {}).get("business_id")
-    out["agent_name"] = cfg.get("agent_name") or cfg.get("agent") and cfg["agent"].get("agent_name") or None
-    out["agent_role"] = cfg.get("agent_role") or cfg.get("agent") and cfg["agent"].get("agent_role") or None
-    out["avatar"] = cfg.get("avatar") or None
-    out["normalized"] = to_bool(cfg.get("normalized") if "normalized" in cfg else (cfg.get("meta") or {}).get("normalized"))
+    # 2) поле output_text (SDK/old responses)
+    out_text = getattr(resp, "output_text", None)
+    if out_text:
+        parsed = _try_load_json(out_text)
+        if parsed is not None:
+            return _unwrap_agents(parsed)
 
-    # meta timestamps
-    meta = cfg.get("meta") or {}
-    out["created_at"] = meta.get("created_at") or meta.get("created_at_iso") or None
-    out["created_at_iso"] = meta.get("created_at_iso") or None
-    out["synthetic_flag"] = to_bool(meta.get("synthetic_flag"))
+    # 3) иногда SDK возвращает output = [ { "content": [ { "type":"output_text", "text": "..." } ] } ]
+    outputs = getattr(resp, "output", None)
+    if isinstance(outputs, list):
+        texts = []
+        for frag in outputs:
+            # frag может быть dict или объект — пробуем оба
+            content = frag.get("content") if isinstance(frag, dict) else getattr(frag, "content", None)
+            if not content:
+                continue
+            for c in content:
+                text_piece = c.get("text") if isinstance(c, dict) else getattr(c, "text", None)
+                if text_piece:
+                    texts.append(text_piece)
+        if texts:
+            out_text = "\n".join(texts)
+            parsed = _try_load_json(out_text)
+            if parsed is not None:
+                return _unwrap_agents(parsed)
 
-    # profile может быть строкой (текст биографии) или объектом
-    profile_field = cfg.get("profile")
-    profile_obj = None
-    profile_text = None
-
-    if isinstance(profile_field, dict):
-        profile_obj = profile_field
-    elif isinstance(profile_field, str):
-        # если строка — возможно plain-text biography или JSON
-        parsed = parse_json_safe(profile_field)
-        if isinstance(parsed, dict):
-            profile_obj = parsed
-        else:
-            profile_text = profile_field.strip()
-    else:
-        # попробовать взять profile из вложенного agent
-        nested = cfg.get("agent") or {}
-        pf = nested.get("profile")
-        if isinstance(pf, dict):
-            profile_obj = pf
-        elif isinstance(pf, str):
-            parsed = parse_json_safe(pf)
-            if isinstance(parsed, dict):
-                profile_obj = parsed
-            else:
-                profile_text = pf.strip()
-
-    # Если объект не найден, но есть общая строка 'profile' в cfg (иногда profile как текст в корне)
-    if profile_obj is None and profile_text is None and isinstance(cfg.get("profile"), str):
-        profile_text = cfg.get("profile").strip()
-
-    out["profile_text"] = profile_text
-    out["profile"] = profile_obj or {}
-
-    # удобная ссылка на p = profile object (пустой dict если нет)
-    p = out["profile"]
-
-    # --- Демография ---
-    dem = cfg.get("demographics") or p.get("demographics") or {}
-    out["demographics"] = {
-        "age": to_int_or_none(dem.get("age")),
-        "birth": dem.get("birth") or None,
-        "gender": dem.get("gender") or None,
-        "country": dem.get("country") or None,
-        "region": dem.get("region") or None,
-        "city": dem.get("city") or None,
-        "timezone": dem.get("timezone") or None,
-        "marital_status": dem.get("marital_status") or None,
-        "children_count": to_int_or_none(dem.get("children_count")),
-        "education_level": dem.get("education_level") or None,
-        "hobbies": normalize_list(dem.get("hobbies")),
-        "home_owner": to_bool(dem.get("home_owner")),
-        "vehicle": to_bool(dem.get("vehicle")),
-        "family_tree": normalize_list(dem.get("family_tree")),
-        "commute_minutes": to_int_or_none(dem.get("commute_minutes")),
-    }
-
-    # --- Психология / личность ---
-    psy = cfg.get("psychology") or p.get("psychology") or {}
-    personality = psy.get("personality") or {}
-    big5 = personality.get("big5") or {}
-    out["psychology"] = {
-        "religion": psy.get("religion"),
-        "worldview": psy.get("worldview"),
-        "core_values": psy.get("core_values") or (personality.get("values") if isinstance(personality.get("values"), str) else None),
-        "core_values_list": normalize_list(personality.get("values") or psy.get("core_values") or []),
-        "moral_principles": psy.get("moral_principles"),
-        "self_concept": psy.get("self_concept"),
-        "fears": psy.get("fears"),
-        "dream": psy.get("dream"),
-        "motivations": psy.get("motivations"),
-        "achievements": psy.get("achievements"),
-        "character": psy.get("character"),
-        "temperament": psy.get("temperament"),
-        "personality_big5": {
-            "openness": to_float_or_none(big5.get("openness")),
-            "conscientiousness": to_float_or_none(big5.get("conscientiousness")),
-            "extraversion": to_float_or_none(big5.get("extraversion")),
-            "agreeableness": to_float_or_none(big5.get("agreeableness")),
-            "neuroticism": to_float_or_none(big5.get("neuroticism")),
-        },
-        "personality_values": normalize_list(personality.get("values") or []),
-        "personality_quirks": normalize_list(personality.get("quirks") or []),
-        "advantages": psy.get("advantages"),
-        "disadvantages": psy.get("disadvantages"),
-    }
-
-    # --- Physical health ---
-    ph = cfg.get("physical_health") or p.get("physical_health") or {}
-    height = to_float_or_none(ph.get("height_cm"))
-    weight = to_float_or_none(ph.get("weight_kg"))
-    bmi = None
-    if height and weight:
+    # 4) regex fallback: найти первый JSON-объект/массив в тексте
+    combined = getattr(resp, "output_text", "") or str(resp)
+    m = re.search(r'(\{[\s\S]*?\}|\[[\s\S]*?\])', combined, flags=re.S)
+    if m:
         try:
-            h_m = float(height) / 100.0
-            if h_m > 0:
-                bmi = round(float(weight) / (h_m * h_m), 2)
+            parsed = json.loads(m.group(1))
+            return _unwrap_agents(parsed)
         except Exception:
-            bmi = None
+            logging.debug("regex json load failed", exc_info=True)
 
-    out["physical_health"] = {
-        "height_cm": height,
-        "weight_kg": weight,
-        "bmi": bmi,
-        "hair_growth": ph.get("hair_growth") or {},
-        "disabilities": normalize_list(ph.get("disabilities") or []),
-        "allergies": normalize_list(ph.get("allergies") or []),
-        "chronic_conditions": normalize_list(ph.get("chronic_conditions") or []),
-        "healthy_habits": normalize_list(ph.get("healthy_habits") or []),
-        "bad_habits": normalize_list(ph.get("bad_habits") or []),
-    }
+    return None
 
-    # --- Финансы (внутри profile.financial или cfg['financial']) ---
-    fin = cfg.get("financial") or p.get("financial") or {}
-    # Если expenses_breakdown приходит как массив строк "food:100, rent:500" пытаемся превратить в dict
-    eb = fin.get("expenses_breakdown")
-    if isinstance(eb, str):
-        bd = {}
-        for part in [s.strip() for s in eb.split(',') if s.strip()]:
-            if ':' in part:
-                k, v = part.split(':', 1)
-                bd[k.strip()] = to_float_or_none(v.strip())
+def _try_load_json(text: str):
+    try:
+        return json.loads(text)
+    except Exception:
+        return None
+
+def _unwrap_agents(parsed: Any) -> Optional[List[Dict]]:
+    if isinstance(parsed, list):
+        return parsed
+    if isinstance(parsed, dict):
+        if "agents" in parsed and isinstance(parsed["agents"], list):
+            return parsed["agents"]
+        for v in parsed.values():
+            if isinstance(v, list):
+                return v
+    return None
+
+
+
+
+
+
+# словарь русских меток для известных полей
+LABELS_RU = {
+    "demographics": "Демография",
+    "age": "Возраст",
+    "birth": "Дата рождения",
+    "gender": "Пол",
+    "country": "Страна",
+    "region": "Регион",
+    "city": "Город",
+    "timezone": "Часовой пояс",
+    "marital_status": "Семейное положение",
+    "children_count": "Количество детей",
+    "education_level": "Уровень образования",
+    "hobbies": "Хобби",
+    "home_owner": "Владеет жильём",
+    "vehicle": "Автомобиль",
+    "family_tree": "Состав семьи",
+
+    "psychology": "Психология",
+    "core_values": "Ценности",
+    "motivations": "Мотивации",
+    "fears": "Страхи",
+    "personality": "Личность",
+    "personality_big5": "Big5 (черты)",
+
+    "physical_health": "Физическое здоровье",
+    "height_cm": "Рост (см)",
+    "weight_kg": "Вес (кг)",
+    "bmi": "ИМТ",
+    "allergies": "Аллергии",
+    "chronic_conditions": "Хронические заболевания",
+
+    "experience": "Опыт",
+    "expertise": "Области экспертизы",
+    "skills": "Навыки",
+    "hard_skills": "Hard-скиллы",
+    "soft_skills": "Soft-скиллы",
+    "languages": "Языки",
+    "current_occupation": "Текущая профессия",
+    "occupation_history": "История занятости",
+
+    "financial": "Финансы",
+    "income_monthly": "Ежемесячный доход",
+    "currency": "Валюта",
+    "income_type": "Тип дохода",
+    "income_sources": "Источники дохода",
+    "expenses_monthly": "Ежемесячные расходы",
+    "expenses_breakdown": "Распределение расходов",
+    "savings_rate": "Доля сбережений",
+    "debt_total": "Общий долг",
+    "budget_for_product": "Бюджет на продукт",
+    "price_sensitivity": "Чувствительность к цене",
+
+    "behavioral": "Поведение покупателя",
+    "purchase_frequency": "Частота покупок",
+    "avg_order_value": "Средний чек",
+    
+    "preferred_channels": "Предпочитаемые каналы",
+    "decision_time_days": "Время принятия решения (дней)",
+    "brand_loyalty": "Лояльность бренду",
+    "trust_level": "Уровень доверия",
+    "tech_savviness": "Техническая грамотность",
+
+    "favorite_topics": "Любимые темы",
+    "disliked_topics": "Нелюбимые темы",
+}
+
+def _prettify_key(k: str) -> str:
+    """Fallback: преобразовать snake_case в нормальную метку."""
+    if not isinstance(k, str) or not k:
+        return str(k)
+    s = k.replace('_', ' ').strip()
+    return s.capitalize()
+
+# --- inline render helpers (заменяют _render_value / render_profile_html поведение) ---
+def _render_primitive_inline(val) -> str:
+    """Преобразует примитив / список / dict в одну строку, безопасно."""
+    if val is None:
+        return "<i>—</i>"
+    if isinstance(val, bool):
+        return "Да" if val else "Нет"
+    if isinstance(val, (int, float)):
+        return str(val)
+    if isinstance(val, str):
+        s = val.strip()
+        return _html.escape(s) if s else "<i>—</i>"
+    if isinstance(val, list):
+        if not val:
+            return "<i>пусто</i>"
+        # элементы примитивы или dict/list — привести в строку
+        parts = []
+        for it in val:
+            if isinstance(it, (dict, list)):
+                try:
+                    parts.append(_html.escape(json.dumps(it, ensure_ascii=False)))
+                except Exception:
+                    parts.append(_html.escape(str(it)))
             else:
-                bd[part] = None
-        eb = bd
+                parts.append(_html.escape(str(it)))
+        return ", ".join(parts)
+    if isinstance(val, dict):
+        # представить как "k1: v1; k2: v2" (коротко)
+        parts = []
+        for kk, vv in val.items():
+            kk_label = LABELS_RU.get(kk) or _prettify_key(kk)
+            parts.append(f"{_html.escape(str(kk_label))}: {_html.escape(str(vv)) if not isinstance(vv, (dict, list)) else _html.escape(json.dumps(vv, ensure_ascii=False))}")
+        return "; ".join(parts)
+    try:
+        return _html.escape(str(val))
+    except Exception:
+        return "<i>—</i>"
 
-    out["financial"] = {
-        "currency": fin.get("currency") or None,
-        "income_monthly": to_float_or_none(fin.get("income_monthly")),
-        "income_type": fin.get("income_type"),
-        "income_sources": normalize_list(fin.get("income_sources")),
-        "expenses_monthly": to_float_or_none(fin.get("expenses_monthly")),
-        "expenses_breakdown": eb or {},
-        "disposable_income": to_float_or_none(fin.get("disposable_income")),
-        "savings_rate": to_float_or_none(fin.get("savings_rate")),
-        "debt_total": to_float_or_none(fin.get("debt_total")),
-        "credit_score_sim": fin.get("credit_score_sim"),
-        "budget_for_product": to_float_or_none(fin.get("budget_for_product")),
-        "price_sensitivity": fin.get("price_sensitivity"),
-        "financial_shock_resilience_months": to_float_or_none(fin.get("financial_shock_resilience_months")),
-    }
+def _kv_line(label: str, value_html: str, level: int = 0) -> str:
+    """Возвращает одну горизонтальную строку: <strong>Label:</strong> value"""
+    pad = level * 12
+    return f'<div style="padding-left:{pad}px;margin:4px 0;"><strong>{_html.escape(str(label))}:</strong>&nbsp;<span>{value_html}</span></div>'
 
-    # behavioral (покупательское поведение)
-    beh = cfg.get("behavioral") or p.get("behavioral") or {}
-    out["behavioral"] = {
-        "purchase_frequency": beh.get("purchase_frequency"),
-        "avg_order_value": to_float_or_none(beh.get("avg_order_value")),
-        "preferred_channels": normalize_list(beh.get("preferred_channels")),
-        "decision_time_days": to_int_or_none(beh.get("decision_time_days")),
-        "brand_loyalty": beh.get("brand_loyalty"),
-        "trust_level": beh.get("trust_level"),
-        "tech_savviness": beh.get("tech_savviness"),
-        "responsiveness": beh.get("responsiveness"),
-        "peak_contact_hours": normalize_list(beh.get("peak_contact_hours")),
-    }
+def render_profile_html(agent_data: Any) -> str:
+    """
+    Новый компактный рендер. Ожидает нормализованный dict (output get_all_agent_data).
+    Для каждого раздела (demographics, psychology, ...) выводит набор строк:
+      <Label>: <Value>
+    Если передан обычный profile (ненормализованный) — пытается обработать его максимально просто.
+    """
+    if not agent_data:
+        return '<div><i>профиль пуст</i></div>'
 
-    # навыки / компетенции / текстовые поля
-    out["expertise"] = normalize_list(p.get("expertise") or cfg.get("expertise") or [])
-    out["hard_skills"] = normalize_list(p.get("hard_skills") or cfg.get("hard_skills") or [])
-    out["soft_skills"] = normalize_list(p.get("soft_skills") or cfg.get("soft_skills") or [])
-    out["languages"] = normalize_list(p.get("languages") or cfg.get("languages") or [])
-    out["core_values_list"] = normalize_list(p.get("core_values") or out["psychology"].get("personality_values") or [])
-    out["motivations"] = p.get("motivations") or None
-    out["short_goals"] = p.get("short_goals") or None
-    out["long_goals"] = p.get("long_goals") or None
-    out["daily_routine"] = p.get("daily_routine") or None
-    out["favorite_topics"] = normalize_list(p.get("favorite_topics") or cfg.get("favorite_topics") or [])
-    out["disliked_topics"] = normalize_list(p.get("disliked_topics") or cfg.get("disliked_topics") or [])
+    # если передали полную config (не нормализованные поля) — попробовать нормализовать
+    likely_normalized = any(k in agent_data for k in ("demographics", "psychology", "financial", "behavioral", "experience"))
+    data = agent_data
+    if not likely_normalized:
+        # попробовать извлечь profile/agent_data
+        if isinstance(agent_data, dict) and any(k in agent_data for k in ("agent_data", "profile")):
+            data = agent_data.get("agent_data") or agent_data.get("profile") or agent_data
+        # иначе остаёмся с тем, что есть
 
-    # social_graph и дополнительные поля
-    out["social_graph"] = cfg.get("social_graph") or cfg.get("social") or None
-    out["agent_tools"] = cfg.get("agent_tools") or None
-    out["raw_config"] = cfg  # сохраняем оригинал если нужно
+    # корневой контейнер
+    out = ['<div class="profile-compact">']
 
-    return out
+    # порядок секций — сначала известные
+    sections_order = [
+        "demographics", "psychology", "physical_health", "experience", "financial", "behavioral",
+        "sociology", "memory", "private", "favorite_topics", "disliked_topics"
+    ]
+
+    for sec in sections_order:
+        if sec not in data:
+            continue
+        sec_label = LABELS_RU.get(sec) or _prettify_key(sec)
+        out.append(f'<div style="margin-top:10px;"><strong>{_html.escape(sec_label)}</strong></div>')
+        sec_val = data.get(sec)
+        # если секция — словарь с полями: выводим построчно каждое поле
+        if isinstance(sec_val, dict):
+            for k, v in sec_val.items():
+                # красивое имя поля
+                k_label = LABELS_RU.get(k) or _prettify_key(k)
+                val_html = _render_primitive_inline(v)
+                out.append(_kv_line(k_label, val_html, level=1))
+        else:
+            # если секция примитив / список — вывести одну строку
+            val_html = _render_primitive_inline(sec_val)
+            out.append(_kv_line("", val_html, level=1))
+
+    # если в данных есть дополнительные ключи — вывести их в конце
+    for k, v in data.items():
+        if k in sections_order:
+            continue
+        k_label = LABELS_RU.get(k) or _prettify_key(k)
+        # если value dict -> распаковать как набор строк
+        if isinstance(v, dict):
+            out.append(f'<div style="margin-top:8px;"><strong>{_html.escape(k_label)}</strong></div>')
+            for kk, vv in v.items():
+                kk_label = LABELS_RU.get(kk) or _prettify_key(kk)
+                out.append(_kv_line(kk_label, _render_primitive_inline(vv), level=1))
+        else:
+            out.append(_kv_line(k_label, _render_primitive_inline(v), level=0))
+
+    out.append('</div>')
+    return ''.join(out)
+
+
+
+
+def _extract_normalized_section(norm_section, key_name: str) -> dict:
+    """norm_section = _normalize_section(...)
+    Попытается вернуть dict блока в форме:
+      - norm_section[key_name] (если есть)
+      - иначе norm_section (если это dict)
+      - иначе первый элемент списка, или {}
+    """
+    if isinstance(norm_section, dict):
+        v = norm_section.get(key_name)
+        if v is None:
+            v = norm_section
+    else:
+        v = norm_section
+
+    if v is None:
+        return {}
+    if isinstance(v, list):
+        return v[0] if v and isinstance(v[0], dict) else {}
+    if isinstance(v, dict):
+        return v
+    return {}

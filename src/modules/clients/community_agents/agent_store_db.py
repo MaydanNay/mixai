@@ -6,7 +6,6 @@ from typing import Any, Dict, List, Optional
 
 from src.database.db_connection import db_conn
 
-
 async def upsert_agent_config(agent_id: str, config: Dict[str, Any]) -> None:
     """Вставляет или обновляет запись. config — произвольная dict (будет сохранена в JSONB).
     Ожидает что config уже содержит agent_id (если нет, присвоит).
@@ -14,7 +13,6 @@ async def upsert_agent_config(agent_id: str, config: Dict[str, Any]) -> None:
     agent_id_str = str(agent_id)
     cfg = dict(config)
     cfg["agent_id"] = agent_id_str
-    business_id = cfg.get("business_id")
     agent_name = cfg.get("agent_name")
     agent_role = cfg.get("agent_role")
     agent_tools = cfg.get("agent_tools")
@@ -22,17 +20,16 @@ async def upsert_agent_config(agent_id: str, config: Dict[str, Any]) -> None:
 
     await db_conn.execute_query("""
         INSERT INTO agents.community_agents (
-            agent_id, business_id, agent_name, agent_role, agent_tools, config
-        ) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)
+            agent_id, agent_name, agent_role, agent_tools, config
+        ) VALUES ($1, $2, $3, $4::jsonb, $5::jsonb)
         ON CONFLICT (agent_id) 
         DO UPDATE 
-            SET business_id = excluded.business_id,
-                agent_name = excluded.agent_name,
+            SET agent_name = excluded.agent_name,
                 agent_role = excluded.agent_role,
                 agent_tools = excluded.agent_tools,
                 config = excluded.config,
                 updated_at = now();
-    """, params = (agent_id_str, business_id, agent_name, agent_role,
+    """, params = (agent_id_str, agent_name, agent_role,
         json.dumps(agent_tools, ensure_ascii=False) if agent_tools is not None else None, cfg_json
     ), fetch=False)
 

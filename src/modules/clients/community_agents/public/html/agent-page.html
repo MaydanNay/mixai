@@ -1,0 +1,232 @@
+<!-- src/modules/clients/community_agents/public/html/agent-page.html -->
+
+<!doctype html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Профиль агента</title>
+        <link rel="stylesheet" href="/store/css/base.css">
+        <style>
+            .agent-page { max-width:720px; margin:20px auto; padding:16px; }
+            .field-row { display:flex; gap:8px; align-items:center; margin:6px 0; flex-wrap:wrap; }
+            .field-key { font-weight:600; margin-right:6px; white-space:nowrap; }
+            .field-value { word-break:break-word; }
+            .kv-group { margin-left:12px; border-left:1px solid #eee; padding-left:10px; }
+            .collapser { cursor:pointer; user-select:none; margin-right:6px; }
+            .meta-row { margin:10px 0; }
+            .toggle-raw { margin-top:12px; }
+        </style>
+    </head>
+    <body>
+        <div class="agent-page">
+            <h1 id="agentName">Профиль агента</h1>
+            <div id="agentFields"></div>
+            <pre id="rawJson" style="display:none"></pre>
+        </div>
+
+        <script>
+            (function(){
+                const agentId = "{{ agent_id|e }}";
+
+                function escapeHtml(s){
+                    return String(s===undefined||s===null?'':s)
+                        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                        .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+                }
+
+                const labelMap = {
+                    agent_id: 'ID агента',
+                    agent_name: 'Имя',
+                    agent_role: 'Роль',
+                    agent_profile: 'Профиль',
+                    age: 'Возраст',
+                    gender: 'Пол',
+                    country: 'Страна',
+                    city: 'Город',
+                    demographics: 'Демография',
+                    psychology: 'Психология',
+                    physical_health: 'Физическое здоровье',
+                    experience: 'Опыт',
+                    behavioral: 'Поведение',
+                    sociology: 'Социология',
+                    financial: 'Финансы',
+                    memory: 'Память',
+                    private: 'Приватное'
+                };
+
+                function createRow(keyLabel, valueEl){
+                    const row = document.createElement('div');
+                    row.className = 'field-row';
+                    const k = document.createElement('span');
+                    k.className = 'field-key';
+                    k.textContent = keyLabel + ':';
+                    row.appendChild(k);
+                    const v = document.createElement('span');
+                    v.className = 'field-value';
+                    if (typeof valueEl === 'string' || typeof valueEl === 'number' || valueEl instanceof Text) {
+                        v.innerHTML = escapeHtml(String(valueEl));
+                    } else {
+                        v.appendChild(valueEl);
+                    }
+                    row.appendChild(v);
+                    return row;
+                }
+
+                function formatPrimitive(v){
+                    if (v === null) return '—';
+                    if (typeof v === 'boolean') return v ? 'Да' : 'Нет';
+                    return String(v);
+                }
+
+                function renderObject(obj, container, pathPrefix){
+                    for (const key of Object.keys(obj)){
+                        const val = obj[key];
+                        const label = labelMap[key] || (key.charAt(0).toUpperCase() + key.slice(1));
+                        if (val === null || val === undefined){
+                            container.appendChild(createRow(label, formatPrimitive(null)));
+                            continue;
+                        }
+                        if (Array.isArray(val)){
+                            const prim = val.every(x => x === null || ['string','number','boolean'].includes(typeof x));
+                            if (prim){
+                                container.appendChild(createRow(label, formatPrimitive(val.join(', '))));
+                            } else {
+                                const wrapper = document.createElement('div');
+                                const header = document.createElement('div');
+                                header.className = 'field-row';
+                                const coll = document.createElement('span');
+                                coll.className = 'collapser';
+                                coll.textContent = '▸';
+                                header.appendChild(coll);
+                                const title = document.createElement('span');
+                                title.className = 'field-key';
+                                title.textContent = `${label} [${val.length}]`;
+                                header.appendChild(title);
+                                wrapper.appendChild(header);
+
+                                const list = document.createElement('div');
+                                list.className = 'kv-group';
+                                list.style.display = 'none';
+                                val.forEach((item, idx) => {
+                                    const itemTitle = document.createElement('div');
+                                    itemTitle.className = 'meta-row';
+                                    itemTitle.textContent = `#${idx+1}`;
+                                    list.appendChild(itemTitle);
+                                    if (item && typeof item === 'object'){
+                                        renderObject(item, list, `${pathPrefix}.${key}[${idx}]`);
+                                    } else {
+                                        list.appendChild(createRow((idx+1)+'' , formatPrimitive(item)));
+                                    }
+                                });
+                                wrapper.appendChild(list);
+                                coll.addEventListener('click', ()=>{
+                                    const opened = list.style.display !== 'none';
+                                    list.style.display = opened ? 'none' : 'block';
+                                    coll.textContent = opened ? '▸' : '▾';
+                                });
+                                container.appendChild(wrapper);
+                            }
+                            continue;
+                        }
+                        if (typeof val === 'object') {
+                            const wrapper = document.createElement('div');
+                            const header = document.createElement('div');
+                            header.className = 'field-row';
+                            const coll = document.createElement('span');
+                            coll.className = 'collapser';
+                            coll.textContent = '▸';
+                            header.appendChild(coll);
+                            const title = document.createElement('span');
+                            title.className = 'field-key';
+                            title.textContent = label;
+                            header.appendChild(title);
+                            wrapper.appendChild(header);
+
+                            const inner = document.createElement('div');
+                            inner.className = 'kv-group';
+                            inner.style.display = 'none';
+                            renderObject(val, inner, (pathPrefix?pathPrefix+'.':'')+key);
+                            wrapper.appendChild(inner);
+
+                            coll.addEventListener('click', ()=>{
+                                const opened = inner.style.display !== 'none';
+                                inner.style.display = opened ? 'none' : 'block';
+                                coll.textContent = opened ? '▸' : '▾';
+                            });
+
+                            container.appendChild(wrapper);
+                            continue;
+                        }
+                        container.appendChild(createRow(label, formatPrimitive(val)));
+                    }
+                }
+
+                async function load() {
+                    try {
+                        const resp = await fetch('/api/agent/' + encodeURIComponent(agentId));
+                        if (!resp.ok) {
+                            document.getElementById('agentName').textContent = 'Агент не найден';
+                            return;
+                        }
+                        const j = await resp.json();
+                        if (!j || !j.ok) {
+                            document.getElementById('agentName').textContent = 'Ошибка загрузки профиля';
+                            return;
+                        }
+                        const a = j.agent || {};
+                        document.getElementById('agentName').textContent = a.agent_name || 'Агент ' + agentId;
+
+                        const container = document.getElementById('agentFields');
+                        container.innerHTML = '';
+
+                        // Отдельно показываем основные поля (короткая шапка)
+                        const headerKeys = ['agent_id','agent_name','agent_role','age','gender','country','city'];
+                        headerKeys.forEach(k=>{
+                            if (a[k] !== undefined && a[k] !== null){
+                                const label = labelMap[k] || (k.charAt(0).toUpperCase() + k.slice(1));
+                                container.appendChild(createRow(label, formatPrimitive(a[k])));
+                            }
+                        });
+
+                        // Отступ
+                        container.appendChild(document.createElement('hr'));
+
+                        // Рендер полного cfg объекта (a.cfg)
+                        const cfgContainer = document.createElement('div');
+                        cfgContainer.id = 'cfgContainer';
+                        container.appendChild(cfgContainer);
+
+                        // const cfgObj = a.cfg || a;
+                        const cfgObj = Object.assign({}, a.cfg || a);
+                        headerKeys.forEach(k => { if (Object.prototype.hasOwnProperty.call(cfgObj, k)) delete cfgObj[k]; });
+                        renderObject(cfgObj, cfgContainer, '');
+
+                        // Кнопка для показа сырого JSON
+                        const rawToggle = document.createElement('button');
+                        rawToggle.className = 'toggle-raw';
+                        rawToggle.textContent = 'Показать сырой JSON';
+                        const rawPre = document.getElementById('rawJson');
+                        rawPre.style.display = 'none';
+                        rawToggle.addEventListener('click', ()=>{
+                            if (rawPre.style.display === 'none'){
+                                rawPre.style.display = 'block';
+                                rawPre.textContent = JSON.stringify(cfgObj, null, 2);
+                                rawToggle.textContent = 'Скрыть сырой JSON';
+                            } else {
+                                rawPre.style.display = 'none';
+                                rawToggle.textContent = 'Показать сырой JSON';
+                            }
+                        });
+                        container.appendChild(rawToggle);
+
+                    } catch (err) {
+                        console.error(err);
+                        document.getElementById('agentName').textContent = 'Ошибка загрузки профиля';
+                    }
+                }
+                load();
+            })();
+        </script>
+    </body>
+</html>

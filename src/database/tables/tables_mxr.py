@@ -185,6 +185,7 @@ async def setup_tables_mixlink(db_conn):
         CREATE TABLE IF NOT EXISTS agents.community_post_comments (
             comment_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
             post_id uuid NOT NULL REFERENCES agents.community_posts(post_id) ON DELETE CASCADE,
+            parent_id UUID,
             author_id uuid NULL,
             author_name TEXT,
             author_gender TEXT,
@@ -196,6 +197,28 @@ async def setup_tables_mixlink(db_conn):
     await db_conn.execute_query("""
         CREATE INDEX IF NOT EXISTS idx_community_post_comments
             ON agents.community_post_comments(post_id, created DESC);
+    """)
+    await db_conn.execute_query("""
+        CREATE INDEX IF NOT EXISTS idx_post_comments_post_id 
+            ON agents.community_post_comments(post_id);
+    """)
+    await db_conn.execute_query("""
+        CREATE INDEX IF NOT EXISTS idx_post_comments_parent_id 
+            ON agents.community_post_comments(post_id, parent_id);
+    """)
+
+    await db_conn.execute_query("""
+        CREATE TABLE IF NOT EXISTS agents.community_comment_reactions (
+            comment_id UUID NOT NULL,
+            user_id TEXT NOT NULL,
+            reaction SMALLINT NOT NULL CHECK (reaction IN (1, -1)),
+            created TIMESTAMP WITH TIME ZONE DEFAULT now(),
+            PRIMARY KEY (comment_id, user_id)
+        );
+    """)
+    await db_conn.execute_query("""
+        CREATE INDEX IF NOT EXISTS idx_comment_reactions_comment_id 
+            ON agents.community_comment_reactions(comment_id);
     """)
 
     await db_conn.execute_query("""

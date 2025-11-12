@@ -1,11 +1,6 @@
 count = 30
 
-a = {
-
-
-
-    
-}
+a = {}
 
 safety_flags = {
     "type": "object",
@@ -25,3 +20,15 @@ safety_flags = {
         "normalized": {"type": "boolean"}
     }
 }
+
+
+            # "metadata": {
+            #     "type": "object",
+            #     "required": ["schema_version", "generated_at"],
+            #     "properties": {
+            #         "schema_version": {"type": "string"},
+            #         "generated_at": {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$"},
+            #         "source": {"type": "string"},
+            #         "seed": {"type": ["string","integer"]}
+            #     }
+            # }

@@ -13,10 +13,11 @@ from datetime import datetime, timezone
 
 from src.modules.clients.community_agents.agent import AI_agents
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
+from src.modules.clients.community_agents.utils import parse_reaction_to_int
 from src.modules.clients.community_agents.agent_store_db import list_agent_configs
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 from src.modules.clients.community_agents.posts_repo import get_post_id_by_task, toggle_reaction
-from src.modules.clients.community_agents.utils import build_system_instruction_for_customer, extract_gender_simple, parse_reaction_to_int
+from src.modules.clients.community_agents.instructions import build_system_instruction_for_customer
 
 class DispatchCommunity():
     def __init__(self,
@@ -443,14 +444,8 @@ class DispatchCommunity():
 
             # Другие данные агента
             agent_name = (cfg.get("agent_name") if isinstance(cfg, dict) else None) or str(agent_id)
-            
-            agent_gender = extract_gender_simple(cfg)
-            if agent_gender == "female":
-                agent_avatar = "/store/images/default_female_avatar.svg"
-            elif agent_gender == "male":
-                agent_avatar = "/store/images/default_male_avatar.svg"
-            else:
-                agent_avatar = "/store/images/default_avatar.svg"
+            agent_avatar = (cfg.get("agent_avatar") if isinstance(cfg, dict) else None) or "/store/images/default_avatar.svg"
+            agent_gender = (cfg.get("agent_gender") if isinstance(cfg, dict) else None) or "other"
         except Exception:
             logging.exception("Failed to build system_instruction; falling back to empty")
             system_instr = None
@@ -508,11 +503,7 @@ class DispatchCommunity():
         except Exception:
             image_payload = ""
 
-        # assistant_messages = [{
-        #     "text_response": str(text_payload or ""),
-        #     "image_response": image_payload or ""
-        # }]
-
+        # Полировка ответа AI-человека
         assistant_messages = await assistant_response_handler.process_and_split_block_response(
             assistant_response = assistant_response, 
             max_length = 999, 
@@ -546,29 +537,28 @@ class DispatchCommunity():
                         # dispatch_key = str(self.business_id or "global-broadcast")
                         dispatch_key = "global-broadcast" if True else str(self.business_id or "global-broadcast")
 
-                        # try:
-                        #     await self.manager.send_agent_message(
-                        #         agent_id = dispatch_key,
-                        #         payload = {
-                        #             "type": "ai_response",
-                        #             "task_id": task_id_for_payload, 
-                        #             "agent_id": agent_id,
-                        #             "agent_name": agent_name,
-                        #             "agent_gender": agent_gender, 
-                        #             "agent_avatar": agent_avatar, 
-                        #             "project_id": str(project_id) if project_id else None,
-                        #             "thread_id": str(thread_id) if thread_id else None,
-                        #             "message": {
-                        #                 "text_response": response_text or "",
-                        #                 "attachments": assistant_images or [],
-                        #             },
-                        #             "created_at": datetime.now(timezone.utc).isoformat(),
-                        #             "idempotency_key": f"ai_resp_{task_id_for_payload}_{agent_id}_{int(time.time())}"
-                        #         }
-                        #     )
-                        # except Exception:
-                        #     logging.exception("Dispatch: manager.send_agent_message failed for %s", agent_id)
-                        #     raise
+                        try:
+                            await self.manager.send_agent_message(
+                                agent_id = dispatch_key,
+                                payload = {
+                                    "type": "ai_response",
+                                    "task_id": task_id_for_payload, 
+                                    "agent_id": agent_id,
+                                    "agent_name": agent_name,
+                                    "agent_gender": agent_gender, 
+                                    "agent_avatar": agent_avatar, 
+                                    "project_id": str(project_id) if project_id else None,
+                                    "thread_id": str(thread_id) if thread_id else None,
+                                    "message": {
+                                        "text_response": response_text or "",
+                                        "attachments": assistant_images or [],
+                                    },
+                                    "created_at": datetime.now(timezone.utc).isoformat(),
+                                    "idempotency_key": f"ai_resp_{task_id_for_payload}_{agent_id}_{int(time.time())}"
+                                }
+                            )
+                        except Exception:
+                            logging.exception("Dispatch: manager.send_agent_message failed for %s", agent_id)
 
                         # после успешной отправки ws-уведомления
                         try:
@@ -633,6 +623,7 @@ class DispatchCommunity():
 
                                     if parsed_comment:
                                         try:
+                                            parent_for_agent = (meta or {}).get("reply_to_comment_id")
                                             from src.modules.clients.community_agents.posts_repo import create_comment_for_task
                                             comment = await create_comment_for_task(
                                                 task_id_for_payload,
@@ -641,6 +632,7 @@ class DispatchCommunity():
                                                 author_gender = agent_gender, 
                                                 author_avatar = agent_avatar, 
                                                 text = parsed_comment,
+                                                parent_id = parent_for_agent
                                             )
                                             if comment and isinstance(comment, dict):
                                                 comment["author_gender"] = agent_gender
@@ -667,7 +659,7 @@ class DispatchCommunity():
                         break
                 except Exception:
                     RETRIES += 1
-                    logging.exception(f"Ошибка отправки сообщения агентом {self.agent_id} клиенту {agent_id}, попытка {RETRIES}/{MAX_RETRIES}")
+                    logging.exception(f"Ошибка отправки сообщения агентом {agent_id} клиенту, попытка {RETRIES}/{MAX_RETRIES}")
                     await asyncio.sleep(1)
             if RETRIES >= MAX_RETRIES:
                 logging.error(f"Dispatch: max retries reached for sending message to {agent_id}")

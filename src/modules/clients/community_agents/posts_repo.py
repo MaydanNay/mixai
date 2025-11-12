@@ -101,28 +101,29 @@ async def list_posts(limit: int = 50, offset: int = 0) -> List[Dict]:
     return [_record_to_dict(r) for r in (rows or [])]
 
 
-async def list_comments(post_id: str, limit: int = 100, offset: int = 0):
-    rows = await db_conn.execute_query("""
-        SELECT comment_id, post_id, author_id, author_name, author_gender, author_avatar, text, created
-        FROM agents.community_post_comments
-        WHERE post_id = $1
-        ORDER BY created ASC
-        LIMIT $2 OFFSET $3;
-    """, params=(post_id, limit, offset), fetch=True)
+# async def list_comments(post_id: str, limit: int = 100, offset: int = 0):
+#     rows = await db_conn.execute_query("""
+#         SELECT comment_id, post_id, parent_id, author_id, author_name, author_gender, author_avatar, text, created
+#         FROM agents.community_post_comments
+#         WHERE post_id = $1
+#         ORDER BY created ASC
+#         LIMIT $2 OFFSET $3;
+#     """, params=(post_id, limit, offset), fetch=True)
     
-    return [ {
-        "id": str(r["comment_id"]),
-        "post_id": str(r["post_id"]),
-        "author_id": str(r["author_id"]) if r["author_id"] else None,
-        "author_name": str(r["author_name"]) if r["author_name"] else None,
-        "author_gender": str(r["author_gender"]) if r["author_gender"] else None,
-        "author_avatar": str(r["author_avatar"]) if r["author_avatar"] else None,
-        "text": r["text"],
-        "created": r["created"].isoformat() if hasattr(r["created"], "isoformat") else r["created"]
-    } for r in (rows or []) ]
+#     return [ {
+#         "id": str(r["comment_id"]),
+#         "post_id": str(r["post_id"]),
+#         "parent_id": str(r["parent_id"]) if r.get("parent_id") else None,
+#         "author_id": str(r["author_id"]) if r["author_id"] else None,
+#         "author_name": str(r["author_name"]) if r["author_name"] else None,
+#         "author_gender": str(r["author_gender"]) if r["author_gender"] else None,
+#         "author_avatar": str(r["author_avatar"]) if r["author_avatar"] else None,
+#         "text": r["text"],
+#         "created": r["created"].isoformat() if hasattr(r["created"], "isoformat") else r["created"]
+#     } for r in (rows or []) ]
 
 
-async def create_comment(post_id: str, author_id: str | None, author_name: str = None, text: str = ""):
+async def create_comment(post_id: str, author_id: str | None, author_name: str = None, text: str = "", parent_id: str | None = None):
     """Создаёт комментарий и инкрементирует comment_count в транзакции.
     Возвращает dict {id, created}.
     """
@@ -132,10 +133,10 @@ async def create_comment(post_id: str, author_id: str | None, author_name: str =
         async with conn.transaction():
             row = await conn.fetchrow("""
                 INSERT INTO agents.community_post_comments (
-                    comment_id, post_id, author_id, author_name, text, created
-                ) VALUES ($1, $2, $3, $4, $5, now())
+                    comment_id, post_id, parent_id, author_id, author_name, text, created
+                ) VALUES ($1, $2, $3, $4, $5, $6, now())
                 RETURNING comment_id, created;
-            """, comment_id, post_id, author_id, author_name, text)
+            """, comment_id, post_id, parent_id, author_id, author_name, text)
 
             # обновляем счётчик комментариев
             await conn.execute("""
@@ -148,7 +149,9 @@ async def create_comment(post_id: str, author_id: str | None, author_name: str =
     
     return {
         "id": str(row["comment_id"]),
+        "comment_id": str(row["comment_id"]),
         "post_id": post_id,
+        "parent_id": parent_id,
         "author_id": author_id,
         "author_name": author_name,
         "text": text,
@@ -272,10 +275,10 @@ async def create_comment_for_task(
     author_name: str = None, 
     author_gender: str = None, 
     author_avatar: str = None, 
-    text: str = None
+    text: str = None,
+    parent_id: str = None
 ):
-    """Находит пост по task_id и создаёт комментарий атомарно.
-    """
+    """Находит пост по task_id и создаёт комментарий атомарно."""
     post_id = await get_post_id_by_task(task_id)
     if not post_id:
         raise RuntimeError("post_for_task_not_found")
@@ -286,10 +289,10 @@ async def create_comment_for_task(
         async with conn.transaction():
             row = await conn.fetchrow("""
                 INSERT INTO agents.community_post_comments (
-                    comment_id, post_id, author_id, author_name, author_gender, author_avatar, text, created
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+                    comment_id, post_id, parent_id, author_id, author_name, author_gender, author_avatar, text, created
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
                 RETURNING comment_id, created;
-            """, comment_id, post_id, author_id, author_name, author_gender, author_avatar, text)
+            """, comment_id, post_id, parent_id, author_id, author_name, author_gender, author_avatar, text)
 
             await conn.execute("""
                 UPDATE agents.community_posts
@@ -301,7 +304,9 @@ async def create_comment_for_task(
 
     return {
         "id": str(row["comment_id"]),
+        "comment_id": str(row["comment_id"]),
         "post_id": post_id,
+        "parent_id": parent_id,
         "author_id": author_id,
         "author_name": author_name,
         "author_gender": author_gender, 
@@ -309,6 +314,60 @@ async def create_comment_for_task(
         "text": text,
         "created": row["created"].isoformat() if hasattr(row["created"], "isoformat") else row["created"]
     }
+
+
+async def toggle_comment_reaction(comment_id: str, user_id: str, reaction: int):
+    """Хранит/переключает реакцию пользователя на комментарий.
+    Возвращает текущие подсчёты like/dislike.
+    """
+    pool = await db_conn.init_db_pool()
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            existing = await conn.fetchrow("""
+                SELECT reaction
+                FROM agents.community_comment_reactions
+                WHERE comment_id = $1 AND user_id = $2
+                FOR UPDATE
+            """, comment_id, user_id)
+
+            if existing is None:
+                await conn.execute("""
+                    INSERT INTO agents.community_comment_reactions (comment_id, user_id, reaction, created)
+                    VALUES ($1, $2, $3, now());
+                """, comment_id, user_id, reaction)
+            else:
+                cur = int(existing["reaction"])
+                if cur == reaction:
+                    await conn.execute("""
+                        DELETE FROM agents.community_comment_reactions
+                        WHERE comment_id = $1 AND user_id = $2;
+                    """, comment_id, user_id)
+                else:
+                    await conn.execute("""
+                        UPDATE agents.community_comment_reactions
+                        SET reaction = $3, created = now()
+                        WHERE comment_id = $1 AND user_id = $2;
+                    """, comment_id, user_id, reaction)
+
+            # Посчитаем актуальные счётчики
+            like_row = await conn.fetchrow("""
+                SELECT COUNT(*) AS cnt FROM agents.community_comment_reactions
+                WHERE comment_id = $1 AND reaction = 1
+            """, comment_id)
+            dislike_row = await conn.fetchrow("""
+                SELECT COUNT(*) AS cnt FROM agents.community_comment_reactions
+                WHERE comment_id = $1 AND reaction = -1
+            """, comment_id)
+
+            like_count = int(like_row["cnt"] or 0)
+            dislike_count = int(dislike_row["cnt"] or 0)
+
+            return {
+                "comment_id": comment_id,
+                "reaction": reaction,
+                "like_count": like_count,
+                "dislike_count": dislike_count
+            }
 
 
 async def delete_post(post_id: str) -> bool:
@@ -431,3 +490,114 @@ async def delete_post(post_id: str) -> bool:
 
 
     return True
+
+
+
+async def get_comment(comment_id: str) -> Optional[Dict]:
+    rows = await db_conn.execute_query("""
+        SELECT comment_id, post_id, parent_id, author_id, author_name, author_gender, author_avatar, text, created
+        FROM agents.community_post_comments
+        WHERE comment_id = $1
+        LIMIT 1;
+    """, params=(comment_id,), fetch=True)
+    if not rows:
+        return None
+    r = rows[0]
+    return {
+        "comment_id": str(r["comment_id"]),
+        "post_id": str(r["post_id"]),
+        "parent_id": str(r["parent_id"]) if r.get("parent_id") else None,
+        "author_id": str(r["author_id"]) if r["author_id"] else None,
+        "author_name": str(r["author_name"]) if r["author_name"] else None,
+        "author_gender": str(r["author_gender"]) if r.get("author_gender") else None,
+        "author_avatar": str(r["author_avatar"]) if r.get("author_avatar") else None,
+        "text": r["text"],
+        "created": r["created"].isoformat() if hasattr(r["created"], "isoformat") else r["created"]
+    }
+
+
+async def list_comments(post_id: str, limit: int = 100, offset: int = 0, parent_id: Optional[str] = None):
+    """
+    Возвращает flat список комментариев для поста.
+    Если parent_id is None  -> возвращает только корневые (parent_id IS NULL).
+    Если parent_id == '*'  -> возвращает все комментарии (без фильтра).
+    Если parent_id задан   -> возвращает только детей указанного parent_id.
+    """
+    if parent_id == '*':
+        rows = await db_conn.execute_query("""
+            SELECT comment_id, post_id, parent_id, author_id, author_name, author_gender, author_avatar, text, created
+            FROM agents.community_post_comments
+            WHERE post_id = $1
+            ORDER BY created ASC
+            LIMIT $2 OFFSET $3;
+        """, params=(post_id, limit, offset), fetch=True)
+    elif parent_id is None:
+        rows = await db_conn.execute_query("""
+            SELECT comment_id, post_id, parent_id, author_id, author_name, author_gender, author_avatar, text, created
+            FROM agents.community_post_comments
+            WHERE post_id = $1 AND parent_id IS NULL
+            ORDER BY created ASC
+            LIMIT $2 OFFSET $3;
+        """, params=(post_id, limit, offset), fetch=True)
+    else:
+        rows = await db_conn.execute_query("""
+            SELECT comment_id, post_id, parent_id, author_id, author_name, author_gender, author_avatar, text, created
+            FROM agents.community_post_comments
+            WHERE post_id = $1 AND parent_id = $2
+            ORDER BY created ASC
+            LIMIT $3 OFFSET $4;
+        """, params=(post_id, parent_id, limit, offset), fetch=True)
+
+    return [ {
+        "comment_id": str(r["comment_id"]),
+        "post_id": str(r["post_id"]),
+        "parent_id": str(r["parent_id"]) if r.get("parent_id") else None,
+        "author_id": str(r["author_id"]) if r["author_id"] else None,
+        "author_name": str(r["author_name"]) if r["author_name"] else None,
+        "author_gender": str(r["author_gender"]) if r["author_gender"] else None,
+        "author_avatar": str(r["author_avatar"]) if r["author_avatar"] else None,
+        "text": r["text"],
+        "created": r["created"].isoformat() if hasattr(r["created"], "isoformat") else r["created"]
+    } for r in (rows or []) ]
+
+
+async def list_all_comments(post_id: str):
+    """Возвращает все комментарии (flat) для поста, упорядоченные по created ASC."""
+    rows = await db_conn.execute_query("""
+        SELECT comment_id, post_id, parent_id, author_id, author_name, author_gender, author_avatar, text, created
+        FROM agents.community_post_comments
+        WHERE post_id = $1
+        ORDER BY created ASC;
+    """, params=(post_id,), fetch=True)
+
+    return [ {
+        "comment_id": str(r["comment_id"]),
+        "post_id": str(r["post_id"]),
+        "parent_id": str(r["parent_id"]) if r.get("parent_id") else None,
+        "author_id": str(r["author_id"]) if r["author_id"] else None,
+        "author_name": str(r["author_name"]) if r["author_name"] else None,
+        "author_gender": str(r["author_gender"]) if r["author_gender"] else None,
+        "author_avatar": str(r["author_avatar"]) if r["author_avatar"] else None,
+        "text": r["text"],
+        "created": r["created"].isoformat() if hasattr(r["created"], "isoformat") else r["created"]
+    } for r in (rows or []) ]
+
+
+def build_comment_tree(flat_comments: list) -> list:
+    """Преобразует flat список комментариев (каждый с comment_id, parent_id) в дерево.
+    Возвращает список корней, у каждого node есть поле 'children' = [].
+    """
+    id_map = {}
+    for c in flat_comments:
+        node = dict(c)
+        node.setdefault("children", [])
+        id_map[node["comment_id"]] = node
+
+    roots = []
+    for node in id_map.values():
+        pid = node.get("parent_id")
+        if pid and pid in id_map:
+            id_map[pid]["children"].append(node)
+        else:
+            roots.append(node)
+    return roots

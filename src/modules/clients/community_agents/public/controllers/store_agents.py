@@ -7,24 +7,58 @@ from typing import Dict, Any
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from src.modules.clients.community_agents.agent_store_db import (
-    get_agent_config, upsert_agent_config, list_agent_configs, delete_agent_config
-)
+from src.modules.clients.community_agents.utils import render_profile_html
+from src.modules.clients.community_agents.agents_data import get_all_agent_data
+from src.modules.clients.community_agents.agent_store_db import get_agent_config, upsert_agent_config, list_agent_configs, delete_agent_config
 
-from datetime import datetime, timezone
-try:
-    from zoneinfo import ZoneInfo
-    local_tz = ZoneInfo("Asia/Almaty")
-except Exception:
-    local_tz = timezone.utc
 
-# внутри вашего обработчика, до формирования system_instruction
-now = datetime.now(local_tz)
-now_human = now.strftime("%Y-%m-%d %H:%M:%S %Z%z")
-now_iso = now.isoformat()  
+# from datetime import datetime, timezone
+# try:
+#     from zoneinfo import ZoneInfo
+#     local_tz = ZoneInfo("Asia/Almaty")
+# except Exception:
+#     local_tz = timezone.utc
+
+# now = datetime.now(local_tz)
+# now_human = now.strftime("%Y-%m-%d %H:%M:%S %Z%z")
+# now_iso = now.isoformat()  
 
 # Храним задачи (task_id -> status info)
-TASKS: Dict[str, Dict[str, Any]] = {}
+# TASKS: Dict[str, Dict[str, Any]] = {}
+
+
+def to_list(v, sep=','):
+    if v is None: return []
+    if isinstance(v, list): return v
+    if isinstance(v, str):
+        if '\n' in v and sep == '\n': return [s.strip() for s in v.split('\n') if s.strip()]
+        return [s.strip() for s in v.split(sep) if s.strip()]
+    return [v]
+
+def to_number(v, default=None):
+    try:
+        if v is None or v == "": return default
+        return float(v)
+    except Exception:
+        return default
+
+def parse_breakdown(raw):
+    if not raw:
+        return {}
+    if isinstance(raw, dict):
+        return raw
+    parts = [p.strip() for p in str(raw).split(',') if p.strip()]
+    d = {}
+    for p in parts:
+        if ':' in p:
+            k, v = p.split(':', 1)
+            try:
+                d[k.strip()] = float(v.strip())
+            except Exception:
+                d[k.strip()] = v.strip()
+    return d
+            
+            
 
 def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
     @agent_router.get("/store/agents/create", response_class=HTMLResponse)
@@ -42,21 +76,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             agent_name = str(payload.get("agent_name", "")).strip()
             if not agent_name:
                 return JSONResponse({"ok": False, "error": "agent_name required"}, status_code=400)
-
-            def to_list(v, sep=','):
-                if v is None: return []
-                if isinstance(v, list): return v
-                if isinstance(v, str):
-                    if '\n' in v and sep == '\n': return [s.strip() for s in v.split('\n') if s.strip()]
-                    return [s.strip() for s in v.split(sep) if s.strip()]
-                return [v]
-
-            def to_number(v, default=None):
-                try:
-                    if v is None or v == "": return default
-                    return float(v)
-                except Exception:
-                    return default
 
             profile_in = payload.get("profile") or {}
 
@@ -94,7 +113,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             price_sensitivity = min(1.0, max(0.0, (debt_total / max(1.0, income_monthly or 1.0)) * 0.5))
 
             if budget_for_product is None:
-                # Часть disposable уходит на покупки, зависит от savings_rate и price_sensitivity
                 if disposable_income is not None:
                     k = 0.4 * (1.0 - (savings_rate or 0.0)) * (1.0 - price_sensitivity)
                     budget_for_product = round(disposable_income * k, 2)
@@ -148,8 +166,8 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             household_size = int(to_number(demo.get("household_size") or 1))
             marital_status = demo.get("marital_status") or None
             children_count = int(to_number(demo.get("children_count") or 0))
-            home_owner = (demo.get("home_owner")) in (True, "true", "True", "True")
-            vehicle = (demo.get("vehicle")) in (True, "true", "True", "True")
+            home_owner = (demo.get("home_owner")) in (True, "true", "True", )
+            vehicle = (demo.get("vehicle")) in (True, "true", "True")
             commute_minutes = int(to_number(demo.get("commute_minutes") or 0))
             demographics = {
                 "household_size": household_size,
@@ -237,7 +255,40 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
 
     @agent_router.get("/store/agents", response_class=HTMLResponse)
     async def agents_list_page(request: Request):
-        return templates.TemplateResponse("agents-list.html", {"request": request})
+        try:
+            items = await list_agent_configs()
+            agents = []
+            seen = set()
+            for it in items:
+                cfg = it or {}
+                aid = cfg.get("meta", {}).get("agent_id") or None
+                if not aid:
+                    continue
+                if aid in seen:
+                    continue
+                seen.add(aid)
+
+                agent_data = cfg.get("agent_data") or cfg
+                agent_profile = cfg.get("agent_profile") or cfg
+
+                try:
+                    norm = get_all_agent_data(cfg)
+                except Exception:
+                    norm = {"agent_id": aid, "agent_name": cfg.get("agent_name") or (cfg.get("agent") or {}).get("agent_name"), "raw_config": cfg}
+
+                norm["profile_html"] = render_profile_html(norm)
+                norm["raw_config"] = cfg
+                norm["agent_profile"] = agent_profile
+                norm["agent_name"] = norm.get("agent_name") or cfg.get("agent_name")
+                norm["agent_role"] = norm.get("agent_role") or cfg.get("agent_role")
+                norm["agent_id"] = aid
+                agents.append(norm)
+
+            return templates.TemplateResponse("agents-list.html", {"request": request, "agents": agents})
+        except Exception as e:
+            logging.exception("agents_list_page failed")
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
+
 
 
     @agent_router.get("/store/agents/{agent_id}.json")
@@ -271,37 +322,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             # merge profile
             profile_existing = existing.get("profile") or {}
             profile_in = payload.get("profile") or {}
-
-            def to_list(v, sep=','):
-                if v is None: return []
-                if isinstance(v, list): return v
-                if isinstance(v, str):
-                    if '\n' in v and sep == '\n': return [s.strip() for s in v.split('\n') if s.strip()]
-                    return [s.strip() for s in v.split(sep) if s.strip()]
-                return [v]
-
-            def to_number(v, default=None):
-                try:
-                    if v is None or v == "": return default
-                    return float(v)
-                except Exception:
-                    return default
-
-            def parse_breakdown(raw):
-                if not raw:
-                    return {}
-                if isinstance(raw, dict):
-                    return raw
-                parts = [p.strip() for p in str(raw).split(',') if p.strip()]
-                d = {}
-                for p in parts:
-                    if ':' in p:
-                        k, v = p.split(':', 1)
-                        try:
-                            d[k.strip()] = float(v.strip())
-                        except Exception:
-                            d[k.strip()] = v.strip()
-                return d
             
             fin_in = profile_in.get("financial") or {}
             income_monthly = to_number(fin_in.get("income_monthly") or profile_in.get("income_monthly") or profile_existing.get("financial", {}).get("income_monthly"))
@@ -346,8 +366,8 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
             household_size = int(to_number(dem_in.get("household_size") or profile_in.get("household_size") or profile_existing.get("demographics", {}).get("household_size") or 1))
             marital_status = dem_in.get("marital_status") or profile_in.get("marital_status") or profile_existing.get("demographics", {}).get("marital_status")
             children_count = int(to_number(dem_in.get("children_count") or profile_in.get("children_count") or profile_existing.get("demographics", {}).get("children_count") or 0))
-            home_owner = (dem_in.get("home_owner") or profile_in.get("home_owner") or profile_existing.get("demographics", {}).get("home_owner")) in (True, "true", "True", "True")
-            vehicle = (dem_in.get("vehicle") or profile_in.get("vehicle") or profile_existing.get("demographics", {}).get("vehicle")) in (True, "true", "True", "True")
+            home_owner = (dem_in.get("home_owner") or profile_in.get("home_owner") or profile_existing.get("demographics", {}).get("home_owner")) in (True, "true", "True")
+            vehicle = (dem_in.get("vehicle") or profile_in.get("vehicle") or profile_existing.get("demographics", {}).get("vehicle")) in (True, "true", "True")
             commute_minutes = int(to_number(dem_in.get("commute_minutes") or profile_in.get("commute_minutes") or profile_existing.get("demographics", {}).get("commute_minutes") or 0))
 
             demographics = {
@@ -359,7 +379,6 @@ def store_agents_router(agent_router: APIRouter, templates) -> APIRouter:
                 "commute_minutes": commute_minutes
             }
             
-            # ----- build final cfg_profile (take from profile_in when present, else fallback to existing)
             def pick(k, default=None):
                 return profile_in.get(k, profile_existing.get(k, default))
 

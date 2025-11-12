@@ -1,4 +1,4 @@
-# src/modules/clients/community_agents/public/controllers/store_agents.py
+# src/modules/clients/community_agents/public/controllers/autocreate.py
 
 import os
 import re
@@ -12,8 +12,15 @@ from openai import AsyncOpenAI
 from fastapi import Depends, APIRouter, Request, Query
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from src.modules.clients.community_agents.schemas.core import core_schema
-from src.modules.clients.community_agents.schemas.capabilities import get_capabilities_schema
+from src.modules.clients.community_agents.schemas.core import get_core_schema
+from src.modules.clients.community_agents.schemas.financial import get_fin_schema
+from src.modules.clients.community_agents.schemas.memory import get_memory_schema
+from src.modules.clients.community_agents.schemas.private import get_private_schema
+from src.modules.clients.community_agents.schemas.experience import get_experienc_schema
+from src.modules.clients.community_agents.schemas.behavioral import get_behavioral_schema
+from src.modules.clients.community_agents.schemas.sociology import get_sociology_schema
+
+from src.modules.clients.community_agents.utils import extract_agents_from_response
 from src.modules.clients.community_agents.agent_store_db import get_agent_config, upsert_agent_config
 
 from datetime import datetime, timezone
@@ -29,8 +36,31 @@ if not openai_key:
     raise ValueError("[agent.py] OPENAI_KEY не найден в .env файле!")
 openai_client = AsyncOpenAI(api_key=openai_key)
 
+def _normalize_response_for_field(resp_obj, field_name):
+    """Нормализует варианты ответов LLM для поля (experience/behavioral/...).
+    Принимает:
+      - resp_obj: результат extract_agents_from_response(...)
+      - field_name: строка, например "experience"
+    Возвращает: (wrapper_dict, field_value)
+      - wrapper_dict: dict (если возможно) с ключом field_name, либо {'note': '..._generation_error'}
+      - field_value: значение внутри wrapper_dict[field_name] или None
+    """
+    if isinstance(resp_obj, dict) and field_name in resp_obj:
+        return resp_obj, resp_obj.get(field_name)
+    if isinstance(resp_obj, list):
+        if len(resp_obj) == 1 and isinstance(resp_obj[0], dict) and field_name in resp_obj[0]:
+            return resp_obj[0], resp_obj[0].get(field_name)
+        return {field_name: resp_obj}, resp_obj
+    if isinstance(resp_obj, str):
+        try:
+            parsed = json.loads(resp_obj)
+            return _normalize_response_for_field(parsed, field_name)
+        except Exception:
+            pass
+    return {"note": f"{field_name}_generation_error", "raw": resp_obj}, None
 
-async def call_responses_api(system_instruction, user_prompt, wrapper_schema):
+
+async def call_responses_api(system_instruction, user_prompt, wrapper_schema, wrapper_name="core"):
     # response_format={
     #     "type": "json_schema",
     #     "json_schema": cap_schema,
@@ -47,7 +77,7 @@ async def call_responses_api(system_instruction, user_prompt, wrapper_schema):
             text = {
                 "format": {
                     "type": "json_schema",
-                    "name": "core",
+                    "name": wrapper_name,
                     "schema": wrapper_schema,
                     "strict": True
                 }
@@ -58,7 +88,7 @@ async def call_responses_api(system_instruction, user_prompt, wrapper_schema):
         return resp
     except Exception as e:
         logging.exception("Responses API call failed")
-        return JSONResponse({"ok": False, "error": f"responses api failed: {e}"}, status_code=500)
+        return {"ok": False, "error": f"responses api failed: {e}"}
 
 
 
@@ -83,24 +113,11 @@ def autocreate_router(agent_router: APIRouter, templates) -> APIRouter:
 
             # Нынешнее время
             now = datetime.now(local_tz)
-            now_human = now.strftime("%Y-%m-%d %H:%M:%S %Z%z")
             now_iso = now.isoformat()  
-
             criteria = payload.get("criteria") or {}
-            business_id_in = payload.get("business_id")
-            manager_business_id = business_id_in or str(uuid.uuid4())
 
             # Получаем основную схему
-            explanation_and_example, schema = await core_schema()
-
-            # подготовим строгую инструкцию
-            system_instruction = ("""
-                Ты — генератор конфигураций виртуальных агентов.
-                Каждая сгенерированная запись — это вымышленный, цельный и реалистичный человек: не реальная личность и не копия реального человека, но максимально приближенная. 
-                Возвращай ТОЛЬКО JSON-массив длины = {count} с объектами-спецификациями агентов. (никакого текста вне JSON). 
-                                  
-                {explanation_and_example}
-            """).replace("{count}", str(count)).replace("{now_human}", now_human).replace("{now_iso}", now_iso).replace("{explanation_and_example}", explanation_and_example)
+            system_instruction, example_agent, schema = await get_core_schema(count)
 
             # Собираем user prompt, включаем критерии в виде простого списка
             criteria_lines = []
@@ -109,259 +126,58 @@ def autocreate_router(agent_router: APIRouter, templates) -> APIRouter:
                     if v is None or v == "":
                         continue
                     criteria_lines.append(f"{k}: {v}")
-            criteria_text = "\\n".join(criteria_lines) if criteria_lines else "no extra constraints"
+            criteria_text = "\n".join(criteria_lines) if criteria_lines else "no extra constraints"
 
-            # Сформируем пользовательский prompt — просим массив с count элементами; кратко запросить уникальность имени
+            # Сформируем пользовательский запрос
             user_prompt = (
                 f"Сгенерируй {count} уникальных агентов.\n"
                 f"Запрос отправлен: {now_iso}\n"
                 f"Учитывай критерии:\n{criteria_text}\n"
-                "Каждому агенту дай уникальное человеческое имя для agent_name и заполни все поля уникальными значениями.\n"
+                "Каждому агенту дай уникальное человеческое имя и заполни все поля уникальными значениями.\n\n"
+                "Полный пример одного валидного агента (используй как образец структуры и типов):\n"
+                + json.dumps(example_agent, ensure_ascii=False, indent=2)
             )
 
-            # schema — то, что вы уже формируете и которое сейчас имеет type: "array"
-            wrapper_schema = {
-                "type": "object",
-                "properties": {
-                    "agents": {
-                        "type": "array",
-                        "minItems": count,
-                        "maxItems": count,
-                        "items": schema
-                    }
-                },
-                "required": ["agents"],
-                "additionalProperties": False,
-            }
-
-            # --- вставить сразу тут, прямо после определения wrapper_schema ---
-            def forbid_additional(sch):
-                if not isinstance(sch, dict):
-                    return sch
-                if sch.get("type") == "object" or "properties" in sch:
-                    sch.setdefault("additionalProperties", False)
-                props = sch.get("properties")
-                if isinstance(props, dict):
-                    for v in props.values():
-                        forbid_additional(v)
-                items = sch.get("items")
-                if isinstance(items, dict):
-                    forbid_additional(items)
-                elif isinstance(items, list):
-                    for it in items:
-                        forbid_additional(it)
-                for comb in ("oneOf", "anyOf", "allOf"):
-                    if comb in sch and isinstance(sch[comb], list):
-                        for sub in sch[comb]:
-                            forbid_additional(sub)
-                return sch
-
-            forbid_additional(wrapper_schema)
-
-
-
-            # ---------------- Call Responses API directly ----------------
-            resp = call_responses_api(
+            # Вызываем Responses API
+            resp = await call_responses_api(
                 system_instruction = system_instruction,
                 user_prompt = user_prompt,
-                wrapper_schema = wrapper_schema
+                wrapper_schema = schema,
+                wrapper_name = "core"
             )
 
+            # Парсинг ответа OpenAI
+            agents = extract_agents_from_response(resp)
+            if not isinstance(agents, list):
+                logging.error("Failed to parse agents from response; resp=%r", getattr(resp, "output_text", repr(resp)))
+                return JSONResponse({"ok": False, "error": "LLM returned non-list or unparsable JSON", "raw": str(resp)}, status_code=500)
 
 
-            # ---------------- Parse the API result robustly ----------------
-            parsed = None
-            parsed = getattr(resp, "output_parsed", None)
-            if parsed is not None and not isinstance(parsed, (dict, list)):
-                try:
-                    parsed = json.loads(json.dumps(parsed))
-                except Exception:
-                    parsed = None
 
-            # If parsed is a dict and contains the named format (e.g. "core") or wrapper "agents", unwrap it
-            if isinstance(parsed, dict):
-                if "core" in parsed and isinstance(parsed["core"], (dict, list)):
-                    parsed = parsed["core"]
-                elif "agents" in parsed and isinstance(parsed["agents"], list):
-                    parsed = parsed["agents"]
-                else:
-                    for v in parsed.values():
-                        if isinstance(v, list):
-                            parsed = v
-                            break
-
-            # If still None or not list, try to extract JSON text from resp.output (SDK objects) robustly
-            if not isinstance(parsed, list):
-                try:
-                    outputs = getattr(resp, "output", None)
-                    texts = []
-
-                    # outputs may be a list of ResponseOutputMessage objects or dicts
-                    if isinstance(outputs, list):
-                        for frag in outputs:
-                            content = getattr(frag, "content", None) if not isinstance(frag, dict) else frag.get("content")
-                            if isinstance(content, list):
-                                for c in content:
-                                    text_piece = None
-                                    if isinstance(c, dict):
-                                        if c.get("type") == "output_text":
-                                            text_piece = c.get("text")
-                                    else:
-                                        text_piece = getattr(c, "text", None)
-                                    if text_piece:
-                                        texts.append(text_piece)
-                    out_text = "\n".join(texts).strip() if texts else None
-
-                    # fallback: resp.output_text attribute (some SDK responses provide this)
-                    if not out_text and hasattr(resp, "output_text"):
-                        out_text = getattr(resp, "output_text", None)
-
-                    # If we have some text, try to json.loads it (try object or array)
-                    if out_text:
-                        try:
-                            parsed_candidate = json.loads(out_text)
-                            parsed = parsed_candidate
-                        except Exception:
-                            m = re.search(r'(\{.*\}|\[.*\])', out_text, flags=re.S)
-                            if m:
-                                try:
-                                    parsed = json.loads(m.group(1))
-                                except Exception:
-                                    parsed = None
-                except Exception:
-                    parsed = None
-
-            # If parsed is a dict with agents key, unwrap to list
-            if isinstance(parsed, dict) and "agents" in parsed and isinstance(parsed["agents"], list):
-                parsed = parsed["agents"]
-
-            # Final check: require list
-            if not isinstance(parsed, list):
-                logging.error("Responses API did not return a JSON array after robust parsing; resp=%r", resp)
-                raw = getattr(resp, "raw", None) or str(resp)
-                return JSONResponse({"ok": False, "error": "LLM returned non-list or unparsable JSON", "raw": raw}, status_code=500)
-
-            if parsed is None:
-                try:
-                    if hasattr(resp, "output") and isinstance(resp.output, list) and len(resp.output) > 0:
-                        fragment = resp.output[0]
-                        if isinstance(fragment, dict) and "content" in fragment:
-                            texts = []
-                            for c in fragment["content"]:
-                                if isinstance(c, dict) and c.get("type") == "output_text":
-                                    texts.append(c.get("text", ""))
-                            out_text = "\n".join(texts).strip()
-                            if out_text:
-                                try:
-                                    parsed = json.loads(out_text)
-                                except Exception:
-                                    m = re.search(r'(\[.*\])', out_text, flags=re.S)
-                                    if m:
-                                        try:
-                                            parsed = json.loads(m.group(1))
-                                        except Exception:
-                                            parsed = None
-                    # fallback
-                    if parsed is None and hasattr(resp, "output_text"):
-                        try:
-                            parsed = json.loads(resp.output_text)
-                        except Exception:
-                            m = re.search(r'(\[.*\])', str(resp.output_text), flags=re.S)
-                            if m:
-                                try:
-                                    parsed = json.loads(m.group(1))
-                                except Exception:
-                                    parsed = None
-                except Exception:
-                    parsed = None
-
-            if not isinstance(parsed, list):
-                logging.error("Responses API did not return a JSON array, got: %r", parsed or resp)
-                raw = getattr(resp, "raw", None) or str(resp)
-                return JSONResponse({"ok": False, "error": "LLM returned non-list or unparsable JSON", "raw": raw}, status_code=500)
-
-
-            # "metadata": {
-            #     "type": "object",
-            #     "required": ["schema_version", "generated_at"],
-            #     "properties": {
-            #         "schema_version": {"type": "string"},
-            #         "generated_at": {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$"},
-            #         "source": {"type": "string"},
-            #         "seed": {"type": ["string","integer"]}
-            #     }
-            # }
-
-            # ---------------- Post-process each generated profile and save ----------------
+            # ----- CORE -----
             created = []
-            for idx, item in enumerate(parsed):
+            for idx, agent in enumerate(agents):
                 try:
-                    if not isinstance(item, dict):
+                    if not isinstance(agent, dict):
                         continue
 
                     # Нормализуем поля
                     aid = str(uuid.uuid4())
-                    name = str(item.get("agent_name"))
-                    role = str(item.get("agent_role"))
-                    profile = item.get("profile")
-                    avatar = ""
+                    demographics = agent.get("demographics") or {}
+                    gender = demographics.get("gender") or None
+                    if gender == "Мужской":
+                        agent_avatar = "/store/images/default_male_avatar.svg"
+                    elif gender == "Женский":
+                        agent_avatar = "/store/images/default_female_avatar.svg"
+                    else:
+                        agent_avatar = "/store/images/default_avatar.svg"
 
-                    dem = item.get("demographics") or {}
-                    cfg_demographics = {
-                        "gender": dem.get("gender"),
-                        "birth": dem.get("birth"),
-                        "age": dem.get("age"),
-                        "country": dem.get("country"),
-                        "region": dem.get("region"),
-                        "city": dem.get("city"),
-                        "timezone": dem.get("timezone"),
-                        "marital_status": dem.get("marital_status"),
-                        "children_count": dem.get("children_count"),
-                        "education_level": dem.get("education_level"),
-                        "hobbies": dem.get("hobbies"),
-                        "home_owner": dem.get("home_owner"),
-                        "vehicle": dem.get("vehicle"),
-                        "family_tree": dem.get("family_tree"),
-                    }
-                
-                    psy = item.get("psychology") or {}
-                    personality = psy.get("personality") or {}
-                    cfg_psychology = {
-                        "religion": psy.get("religion"),
-                        "worldview": psy.get("worldview"),
-                        "core_values": psy.get("core_values"),
-                        "moral_principles": psy.get("moral_principles"),
-                        "self_concept": psy.get("self_concept"),
-                        "fears": psy.get("fears"),
-                        "dream": psy.get("dream"),
-                        "motivations": psy.get("motivations"),
-                        "achievements": psy.get("achievements"),
-                        "character": psy.get("character"),
-                        "temperament": psy.get("temperament"),
-
-                        "personality": {
-                            "big5": personality.get("big5"),
-                            "values": personality.get("values"),
-                            "disadvantages": personality.get("disadvantages"),
-                        },
-                        
-                        "advantages": psy.get("advantages"),
-                        "disadvantages": psy.get("disadvantages"),
-                    }
-
-                    phy_h = item.get("physical_health") or {}
-                    cfg_physical_health = {
-                        "height_cm": phy_h.get("height_cm"),
-                        "weight_kg": phy_h.get("weight_kg"),
-                        "hair_growth": phy_h.get("hair_growth"),
-                        "disabilities": phy_h.get("disabilities"),
-                        "chronic_conditions": phy_h.get("chronic_conditions"),
-                        "healthy_habits": phy_h.get("healthy_habits"),
-                        "bad_habits": phy_h.get("bad_habits"),
-                    }
+                    logging.info(f"gender: {gender}")
+                    logging.info(f"agent_avatar: {agent_avatar}")
+                    psychology = agent.get("psychology") or {}
+                    physical_health = agent.get("physical_health") or {}
                 
                     cfg = {
-                        "business_id": manager_business_id,
                         "meta": {
                             "agent_id": aid,
                             "created_at": int(time.time()),
@@ -369,67 +185,253 @@ def autocreate_router(agent_router: APIRouter, templates) -> APIRouter:
                             "version": "",
                             "synthetic_flag": True
                         },
-                        "agent_name": name,
-                        "agent_role": role,
-                        "profile": profile,
-                        "avatar": avatar,
-                        "demographics": cfg_demographics,
-                        "psychology": cfg_psychology,
-                        "physical_health": cfg_physical_health,
-                        "social_graph": "",
-                        "normalized": True,
+                        "agent_name": agent.get("agent_name"),
+                        "agent_role": agent.get("agent_role"),
+                        "agent_profile": agent.get("agent_profile"),
+                        "agent_avatar": agent_avatar,
+                        "agent_data": {
+                            "demographics": demographics,
+                            "psychology": psychology,
+                            "physical_health": physical_health,
+                        }
                     }
 
 
-                    # --- Сгенерировать capabilities на основе одного core-профиля ---
+
+                    # ----- EXPERIENCE -----
                     try:
-                        cap_sys, cap_schema = await get_capabilities_schema(1)
+                        exp_sys, exp_example, exp_schema = await get_experienc_schema(1, agent)
 
                         user_prompt_for_cap = (
-                            "Input core_profile (JSON). Generate exactly 1 capabilities object "
+                            "Input core_profile (JSON). Generate exactly 1 experiences object "
                             "matching the provided JSON schema. Return ONLY the JSON array/object.\n\n"
-                            f"core_profile: {json.dumps(item, ensure_ascii=False)}"
+                            "Полный пример одного валидного агента (используй как образец структуры и типов):\n"
+                            + json.dumps(exp_example, ensure_ascii=False, indent=2)
                         )
 
-                        # ---------------- Call Responses API directly ----------------
-                        cap_resp = call_responses_api(
-                            system_instruction = cap_sys,
+                        # Вызываем Responses API
+                        exp_resp = await call_responses_api(
+                            system_instruction = exp_sys,
                             user_prompt = user_prompt_for_cap,
-                            wrapper_schema = cap_schema
+                            wrapper_schema = exp_schema,
+                            wrapper_name = "experience"
                         )
 
-                        # парсинг аналогично core (robust)
-                        cap_parsed = getattr(cap_resp, "output_parsed", None)
-                        if cap_parsed is None:
-                            # попробовать извлечь из output_text
-                            try:
-                                if hasattr(cap_resp, "output_text"):
-                                    cap_parsed = json.loads(cap_resp.output_text)
-                            except Exception:
-                                m = re.search(r'(\{.*\}|\[.*\])', str(getattr(cap_resp, "output_text", "")), flags=re.S)
-                                if m:
-                                    try:
-                                        cap_parsed = json.loads(m.group(1))
-                                    except Exception:
-                                        cap_parsed = None
-
-                        # приведение к объекту (возвращаем один объект)
-                        cap_obj = None
-                        if isinstance(cap_parsed, list) and len(cap_parsed) > 0:
-                            cap_obj = cap_parsed[0]
-                        elif isinstance(cap_parsed, dict):
-                            cap_obj = cap_parsed
-
-                        if not isinstance(cap_obj, dict):
-                            logging.warning("capabilities generation failed or returned invalid JSON for agent %s", aid)
-                            cap_obj = {"note": "capabilities_generation_failed", "inference_notes": "see logs"}
-
+                        # Парсинг ответа OpenAI
+                        raw_exp = extract_agents_from_response(exp_resp)
+                        exp_obj, exp_data = _normalize_response_for_field(raw_exp, "experience")
+                        if exp_data is None:
+                            logging.error("Failed to parse experience from response; resp=%r", getattr(exp_resp, "output_text", repr(exp_resp)))
+                            raise ValueError("experience parsing failed")
+                        
+                        exp_data = exp_obj.get("experience")
                     except Exception:
-                        logging.exception("failed to generate capabilities for agent %s", aid)
-                        cap_obj = {"note": "capabilities_generation_error"}
+                        logging.exception("failed to generate experience for agent %s", aid)
+                        exp_obj = {"note": "experience_generation_error"}
+                        exp_data = None
 
-                    # Добалвяем capabilities в cfg
-                    cfg["capabilities"] = cap_obj
+                    # Добалвяем experience в cfg
+                    agent_data = cfg.get("agent_data")
+                    agent_data["experience"] = exp_obj
+
+
+
+                    # ----- BEHAVIORAL -----
+                    try:
+                    #     profile_with_exp = dict(agent)
+                    #     profile_with_exp["experience"] = exp_data
+                    #     beh_sys, beh_example, beh_schema = await get_behavioral_schema(1, profile_with_exp)
+
+                        beh_sys, beh_example, beh_schema = await get_behavioral_schema(1, agent_data)
+
+                        user_prompt_for_beh = (
+                            "Input profile (core + experience). Generate exactly 1 behavioral object "
+                            "matching the provided JSON schema. Return ONLY the JSON object/array.\n\n"
+                            "Полный пример одного валидного объекта (используй как образец структуры и типов):\n"
+                            + json.dumps(beh_example, ensure_ascii=False, indent=2)
+                        )
+
+                        # Вызываем Responses API
+                        beh_resp = await call_responses_api(
+                            system_instruction = beh_sys,
+                            user_prompt = user_prompt_for_beh,
+                            wrapper_schema = beh_schema,
+                            wrapper_name = "behavioral"
+                        )
+
+                        raw_beh = extract_agents_from_response(beh_resp)
+                        beh_obj, beh_data = _normalize_response_for_field(raw_beh, "behavioral")
+                        if beh_data is None:
+                            logging.error("Failed to parse experience from response; resp=%r", getattr(beh_resp, "output_text", repr(beh_resp)))
+                            raise ValueError("experience parsing failed")
+
+                        beh_data = beh_obj.get("behavioral")
+                    except Exception:
+                        logging.exception("failed to generate behavioral for agent %s", aid)
+                        beh_obj = {"note": "behavioral_generation_error"}
+                        beh_data = None
+
+                    agent_data["behavioral"] = beh_obj
+
+
+
+                    # ----- SOCIOLOGY -----
+                    try:
+                        # profile_with_beh = dict(agent)
+                        # profile_with_beh["experience"] = exp_data
+                        # profile_with_beh["behavioral"] = beh_data
+                        # soc_sys, soc_example, soc_schema = await get_sociology_schema(1, profile_with_beh)
+
+                        soc_sys, soc_example, soc_schema = await get_sociology_schema(1, agent_data)
+
+                        user_prompt_for_soc = (
+                            "Input profile (core + experience + behavioral). Generate exactly 1 sociology object "
+                            "matching the provided JSON schema. Return ONLY the JSON object/array.\n\n"
+                            "Полный пример одного валидного объекта (используй как образец структуры и типов):\n"
+                            + json.dumps(soc_example, ensure_ascii=False, indent=2)
+                        )
+
+                        # Вызываем Responses API
+                        soc_resp = await call_responses_api(
+                            system_instruction = soc_sys,
+                            user_prompt = user_prompt_for_soc,
+                            wrapper_schema = soc_schema,
+                            wrapper_name = "sociology"
+                        )
+
+                        raw_soc = extract_agents_from_response(soc_resp)
+                        soc_obj, soc_data = _normalize_response_for_field(raw_soc, "sociology")
+                        if soc_data is None:
+                            logging.error("Failed to parse experience from response; resp=%r", getattr(soc_resp, "output_text", repr(soc_resp)))
+                            raise ValueError("experience parsing failed")
+                        
+                        soc_data = soc_obj.get("sociology")
+                    except Exception:
+                        logging.exception("failed to generate sociology for agent %s", aid)
+                        soc_obj = {"note": "sociology_generation_error"}
+                        soc_data = None
+
+                    agent_data["sociology"] = soc_obj
+
+
+
+                    # ----- FINANCIAL -----
+                    try:
+                        profile_with_all = dict(agent)
+                        profile_with_all["experience"] = exp_data
+                        profile_with_all["behavioral"] = beh_data
+                        profile_with_all["sociology"] = soc_data
+
+                        fin_sys, fin_example, fin_schema = await get_fin_schema(1, profile_with_all)
+
+                        user_prompt_for_fin = (
+                            "Input profile (core + experience + behavioral + sociology). Generate exactly 1 financial object "
+                            "matching the provided JSON schema. Return ONLY the JSON object/array.\n\n"
+                            "Пример:\n" + json.dumps(fin_example, ensure_ascii=False, indent=2)
+                        )
+
+                        # Вызываем Responses API
+                        fin_resp = await call_responses_api(
+                            system_instruction=fin_sys,
+                            user_prompt=user_prompt_for_fin,
+                            wrapper_schema=fin_schema,
+                            wrapper_name="financial"
+                        )
+
+                        raw_fin = extract_agents_from_response(fin_resp)
+                        fin_obj, fin_data = _normalize_response_for_field(raw_fin, "financial")
+                        if fin_data is None:
+                            logging.error("Failed to parse experience from response; resp=%r", getattr(fin_resp, "output_text", repr(fin_resp)))
+                            raise ValueError("experience parsing failed")
+
+                        fin_data = fin_obj.get("financial")
+                    except Exception:
+                        logging.exception("failed to generate financial for agent %s", aid)
+                        fin_obj = {"note": "financial_generation_error"}
+                        fin_data = None
+
+                    agent_data["financial"] = fin_obj
+
+
+
+                    # ----- MEMORY -----
+                    try:
+                        profile_with_fin = dict(agent)
+                        profile_with_fin["experience"] = exp_data
+                        profile_with_fin["behavioral"] = beh_data
+                        profile_with_fin["sociology"] = soc_data
+                        profile_with_fin["financial"] = fin_data
+
+                        mem_sys, mem_example, mem_schema = await get_memory_schema(1, profile_with_fin)
+
+                        user_prompt_for_mem = (
+                            "Input profile (core + experience + behavioral + sociology + financial). Generate exactly 1 memory object "
+                            "matching the provided JSON schema. Return ONLY the JSON object/array.\n\n"
+                            "Пример:\n" + json.dumps(mem_example, ensure_ascii=False, indent=2)
+                        )
+
+                        # Вызываем Responses API
+                        mem_resp = await call_responses_api(
+                            system_instruction=mem_sys,
+                            user_prompt=user_prompt_for_mem,
+                            wrapper_schema=mem_schema,
+                            wrapper_name="memory"
+                        )
+
+                        raw_mem = extract_agents_from_response(mem_resp)
+                        mem_obj, mem_data = _normalize_response_for_field(raw_mem, "memory")
+                        if mem_data is None:
+                            logging.error("Failed to parse experience from response; resp=%r", getattr(mem_resp, "output_text", repr(mem_resp)))
+                            raise ValueError("experience parsing failed")
+                        
+                        mem_data = mem_obj.get("memory")
+                    except Exception:
+                        logging.exception("failed to generate memory for agent %s", aid)
+                        mem_obj = {"note": "memory_generation_error"}
+                        mem_data = None
+
+                    agent_data["memory"] = mem_obj
+
+
+
+                    # ----- PRIVATE -----
+                    try:
+                        profile_with_mem = dict(agent)
+                        profile_with_mem["experience"] = exp_data
+                        profile_with_mem["behavioral"] = beh_data
+                        profile_with_mem["sociology"] = soc_data
+                        profile_with_mem["financial"] = fin_data
+                        profile_with_mem["memory"] = mem_data
+
+                        priv_sys, priv_example, priv_schema = await get_private_schema(1, profile_with_mem)
+
+                        user_prompt_for_priv = (
+                            "Input profile (core + experience + behavioral + sociology + financial + memory). Generate exactly 1 private object "
+                            "matching the provided JSON schema. Return ONLY the JSON object/array.\n\n"
+                            "Пример:\n" + json.dumps(priv_example, ensure_ascii=False, indent=2)
+                        )
+
+                        # Вызываем Responses API
+                        priv_resp = await call_responses_api(
+                            system_instruction=priv_sys,
+                            user_prompt=user_prompt_for_priv,
+                            wrapper_schema=priv_schema,
+                            wrapper_name="private"
+                        )
+
+                        raw_priv = extract_agents_from_response(priv_resp)
+                        priv_obj, priv_data = _normalize_response_for_field(raw_priv, "private")
+                        if priv_data is None:
+                            logging.error("Failed to parse experience from response; resp=%r", getattr(priv_resp, "output_text", repr(priv_resp)))
+                            raise ValueError("experience parsing failed")
+                        
+                        priv_data = priv_obj.get("private")
+                    except Exception:
+                        logging.exception("failed to generate private for agent %s", aid)
+                        priv_obj = {"note": "private_generation_error"}
+                        priv_data = None
+
+                    agent_data["private"] = priv_obj
 
                     # Сохранение
                     await upsert_agent_config(aid, cfg)
