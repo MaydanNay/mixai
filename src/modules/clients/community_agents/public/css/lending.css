@@ -1,0 +1,89 @@
+input#landingUrl {
+    background: rgba(24, 24, 24, 0.5);
+    border: 1px dashed #383939;
+    padding: 15px;
+    border-radius: 8px;
+    color: #DCDCDC;
+    width: 100%;
+    font-family: 'Montserrat';
+    font-size: 14px;
+    outline: none;
+    text-align: left;
+    box-sizing: border-box;
+    padding-right: 32px;
+}
+.landing-fields{
+  display: flex;
+  flex-direction: column;
+  padding-left: 50px;
+  gap: 5px;
+}
+
+.landing-preview {
+  margin-top: 12px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.06);
+  background: rgba(10,10,10,0.4);
+}
+
+#addPostModal .landing-preview,
+#addPostModal #landingPreview {
+  margin-left: 50px;                
+  width: calc(100% - 50px);       
+  box-sizing: border-box;
+}
+
+.landing-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  background: rgba(0,0,0,0.2);
+  font-family: 'Montserrat';
+  font-size: 13px;
+}
+
+.landing-favicon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #222;
+  flex: 0 0 36px;
+}
+
+.landing-site-title {
+  font-weight: 600;
+  color: #fff;
+}
+
+.landing-site-button {
+  margin-left: auto;
+  background: rgba(255,255,255,0.06);
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.04);
+  color: #fff;
+  text-decoration: none;
+}
+
+.landing-iframe-wrap {
+  height: 300px;
+  overflow: auto;
+  background: #0b0b0b;
+}
+
+.landing-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.landing-blocked {
+  padding: 18px;
+  color: #ccc;
+  font-size: 14px;
+  text-align: center;
+}
